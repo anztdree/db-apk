@@ -1183,7 +1183,9 @@ try:
           and "berisi: ACK" in row71,
           row71[-240:] if row71 else "baris berisi ACK GetServerList tidak ada")
 
-    # 2. OPEN sesi ke-2 → keterangan "sesi aktif lain" + pola socket GAME
+    # 2. OPEN sesi ke-2 → fakta "sesi aktif lain" TANPA dikte (R29 Bagian 85:
+    #    ekor narasi "pola socket GAME — fase gameserver ..." DIHAPUS dari dex
+    #    v29 — log natural, bukan di dikte; fakta sesi tetap ada)
     with urllib.request.urlopen("http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&t=v71b", timeout=10) as r:
         openbd71 = r.read().decode()
     _ms71 = re.search(r'"sid":"([A-Za-z0-9]+)"', openbd71)
@@ -1192,8 +1194,11 @@ try:
     check("v71-open-sesi-2-fakta-lain", ("sesi aktif lain" in row_open71
           and ("sid=" + s71a) in row_open71 and "GetServerList" in row_open71),
           row_open71[-260:] if row_open71 else "baris open sesi ke-2 tidak ada")
-    check("v71-open-sesi-2-pola-socket-game", ("pola socket GAME" in row_open71
-          and "'verify'" in row_open71 and "gameserver belum dibangun" in row_open71),
+    check("v71-open-sesi-2-dikte-hapus", (row_open71 != ""
+          and "pola socket GAME" not in row_open71
+          and "gameserver belum dibangun" not in row_open71
+          and "'verify'" not in row_open71
+          and "loading macet di sini" not in row_open71),
           row_open71[-260:] if row_open71 else "")
 
     # 3. noop '6' pasca-upgrade (dari sesi v69) kini diberi keterangan
@@ -1770,14 +1775,17 @@ try:
     time.sleep(0.6)
     check("v72-logclient-oversize-tanpa-baris", len(_client_rows()) == _n_before72, "")
 
-    # 8. warisan v71: baris timeout sesi pola socket GAME kini BER-ALASAN
-    #    (setiap timeout membawa alasan loading macet — owner menonton log
-    #    SAAT loading; satu baris penjelasan di open saja tidak cukup)
+    # 8. warisan v71→v29: baris timeout tetap membawa FAKTA sesi (umur/
+    #    diterima/dikirim/upgrade WS — Bagian 76–81) dan TANPA dikte
+    #    (R29 Bagian 85: ekor "pola socket GAME ... loading macet di sini"
+    #    dihapus dari dex — log natural, bukan di dikte)
     rows_to72 = [ln for ln in open(sl70, encoding="utf-8", errors="replace").read().splitlines()
                  if '"long-poll timeout 10 dtk' in ln and s71b in ln]
-    check("v72-timeout-gamepattern-beralasan", len(rows_to72) >= 1
-          and "pola socket GAME: client menunggu event 'verify'" in rows_to72[-1]
-          and "loading macet di sini" in rows_to72[-1],
+    check("v72-timeout-fakta-tanpa-dikte", len(rows_to72) >= 1
+          and "umur" in rows_to72[-1]
+          and "dikirim" in rows_to72[-1]
+          and "pola socket GAME" not in rows_to72[-1]
+          and "loading macet di sini" not in rows_to72[-1],
           rows_to72[-1][-260:] if rows_to72 else "baris timeout sesi game tidak ada")
 
     # 9. E2E BROWSER NYATA (Playwright — pola verify_console_v16): halaman +

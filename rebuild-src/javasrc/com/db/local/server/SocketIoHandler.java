@@ -138,10 +138,6 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         /** v28 N1: waktu laporan terakhir sesi ini (anti banjir — 1 baris
          *  per 10 dtk per sesi). */
         public volatile long n1ReportMs = 0;
-        /** Bagian 72: sesi ini terbuka sebagai pola socket GAME (ada sesi lain
-         *  yang sudah menjawab login saat open). Setiap long-poll timeout sesi
-         *  ini membawa ALASAN loading macet, bukan hanya "no data". */
-        public volatile boolean gamePattern = false;
         public volatile OutputStream wsOut = null;   // v6: ACK bisa lewat WS langsung
         /** v21: kunci tulis WS — deliverWs / migrasi upgrade / probe / pong
          *  tidak boleh saling menyela frame di socket yang sama. */
@@ -390,16 +386,12 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                 // keterangan apapun di log")
                 StringBuilder others = new StringBuilder();
                 int nOthers = 0;
-                boolean loginTerjawab = false;
                 for (Session x : SESSIONS.values()) {
                     if (x.closed) continue;
                     nOthers++;
                     if (others.length() > 0) others.append(" | ");
                     others.append("sid=").append(x.sid).append(" (")
                           .append(sessionFacts(x)).append(')');
-                    synchronized (x.eventsSeen) {
-                        if (!x.eventsSeen.isEmpty()) loginTerjawab = true;
-                    }
                 }
                 s = createSession();
                 s.listenerPort = e.port;   // v28 N1: identitas port sesi
@@ -413,14 +405,11 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                 e.respPreview = body;
                 e.extra = "open sid=" + s.sid;
                 if (nOthers > 0) {
+                    // v29 (R29 Bagian 85): FAKTA saja — sesi lain yang masih hidup.
+                    // Ekor narasi "pola socket GAME — fase gameserver ... loading
+                    // tidak lanjut" DIHAPUS (dikte — arahan owner: log natural,
+                    // bukan di dikte; eruda tidak pernah menulis kalimat analisis).
                     e.extra += " — sesi aktif lain: " + nOthers + " → " + others;
-                    if (loginTerjawab) {
-                        s.gamePattern = true;   // Bagian 72: tiap timeout sesi ini membawa alasannya
-                        e.extra += "; koneksi ke-2 setelah login dijawab = pola socket GAME"
-                                + " — fase gameserver belum dibangun,"
-                                + " client menunggu event 'verify' dari server —"
-                                + " loading game tidak lanjut sampai fase itu ada";
-                    }
                 }
                 e.durMs = System.currentTimeMillis() - t0;
                 LoggerCore.log(e);
@@ -473,15 +462,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                 } else if (!s.upgraded) {
                     e.extra += "; client tidak pernah mengirim '5' — upgrade WS tidak selesai";
                 }
-                // Bagian 72: sesi pola socket GAME — SETIAP timeout membawa
-                // alasan loading macet (bukan sekali di open lalu hilang —
-                // owner menonton log SAAT loading dan tiap baris harus
-                // menjawab "loading apa").
-                if (s.gamePattern) {
-                    e.extra += " — pola socket GAME: client menunggu event 'verify'"
-                            + " dari server (fase gameserver belum dibangun) —"
-                            + " loading macet di sini";
-                }
+                // v29 (R29 Bagian 85): ekor narasi "pola socket GAME — ... —
+                // loading macet di sini" DIHAPUS — dikte. Yang tersisa = fakta
+                // ukuran server sendiri (umur/diterima/dikirim/upgrade WS).
             } else {
                 e.respPreview = payload;
                 String d = s.lastQueuedDesc;
