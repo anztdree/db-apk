@@ -34,11 +34,11 @@ print('sanity: base APK v28 OK — %d B' % len(base))
 
 # ---- kontrak dex ----
 assert dex2[:4] == b'dex\n', 'bukan dex'
-assert dex2.count(b'v29') == 2 and dex2.count(b'v20') == 2, 'marker v29/v20 salah count'
+assert dex2.count(b'v29') == 4, 'marker v29 salah count'
 assert b'v19' not in dex2, 'v19 masih ada di dex v29'
 for ban in ('v18', 'v21', 'v22', 'v23', 'v24', 'v25', 'v26', 'v27', 'v28'):
     assert ban.encode() not in dex2, 'marker lama masih ada di dex v29: ' + ban
-for m in (b'MOD-LOCALSERVER v29', b'>v20<', b'handler.process',
+for m in (b'MOD-LOCALSERVER v29', b'>v29<', b'handler.process',
           b'DragonBall Local', b'LOGIN-SERVER', b'login-server',
           b'history.sqlite', b'SaveUserEnterInfo',
           b'server.ndjson', b'level":"ERROR', b'404 MISSING: ',
@@ -79,13 +79,22 @@ for m in (b'MOD-LOCALSERVER v29', b'>v20<', b'handler.process',
           b" dtk \xe2\x80\x94 client tidak mengirim '5' \xe2\x80\x94 upgrade websocket tidak selesai",
           b'client bisu ', b' dtk \xe2\x80\x94 batch terakhir sid ', b' \xe2\x80\x94 worker beat mati',
           b'watchdog-n1-n2', b'mini-server up',
-          # kontrak v29 — formatter v20 eruda-tiru
-          b'function pushEntry', b'function normQ', b'function engineLabel',
-          b'function factSep', b'function itemLines', b'function xMain',
-          b'GET socket.io polling sid=', b'socket.io sid=',
-          b'upgrade WS 101', b'noop ',
-          b'CLIENT script \xc3\x97', b'SDK-CONFIG seed \xc3\x97',
-          b'WS EVENT (no ack): ',
+          # kontrak v29 — FORMAT CONTROL OWNER (6 tag/baris + 25 ikon +
+          # anti-senyap 3 lapis + kamus main.min.js; NOL penggabungan)
+          b'"bagian":"', b'"icon":"', b'"msg":"',
+          b'SISTEM', b'SDK-SERVER', b'MAIN-SERVER', b'CHAT-SERVER',
+          b'DUNGEON-SERVER', b'>SDK-SERVER</span>', b'>LOGIN-SERVER</span>',
+          b'<eio-', b'socket.io EIO=3', b'serverItem.url',
+          b'websocket upgrade', b'loadSingleScript', b'pipa log mati',
+          b'tidak di-bind', b'tidak terjadi', b'tanpa verify',
+          b'clientStartGame tidak berjalan',
+          b"cap('beat',null,'",
+          '\u7f51\u7edc\u5df2\u8fde\u63a5\uff0c\u7b49\u5f85\u9a8c\u8bc1'.encode('utf-8'),
+          b'x.timeout=8000', b'x.onloadend', b"r:'takeover'",
+          b'__dbWorkerTakeover',
+          b'function pushEntry', b'function normQ', b'function factSep',
+          b'function itemLines', b'GET socket.io polling sid=',
+          b'function togDetail', b'function bagianOf', b'function mainOf',
           b'function textLines', b'function emojiOf', b'function copyLines',
           b'entryLines(e,isDup(e))'):
     assert m in dex2, 'marker v29 hilang: %r' % m
@@ -95,6 +104,7 @@ for ban in (b'pola socket GAME',
             b"menunggu event 'verify' dari server",
             b'loading macet di sini',
             b'koneksi ke-2 setelah login dijawab',
+            b'function xMain', b'function engineLabel',
             b"icon:'check}}\n",
             b'exit-history.ndjson',
             b'serverListJson', b'enterGameResponse', b'routeEvent', b'ACK: 43',

@@ -146,6 +146,21 @@ public final class LocalServerStarter {
         e.method = kind;
         e.path = msg;
         e.status = 0;
+        // v29 — contoh A: BOOT = 🚀 · EXTRACT = 🧩 · SISTEM
+        e.bagian = LoggerCore.B_SISTEM;
+        if ("EXTRACT".equals(kind)) {
+            e.icon = "\uD83E\uDDE9";   // 🧩
+            // `🧩 extract server_root/bs — 2759 files` (contoh A)
+            if (msg.startsWith("extract ") && msg.endsWith(")")) {
+                int i = msg.indexOf(" done (");
+                if (i > 0) {
+                    e.msg = msg.substring(0, i) + " \u2014 "
+                            + msg.substring(i + 7, msg.length() - 1) + " files";
+                }
+            }
+        } else {
+            e.icon = "\uD83D\uDE80";   // 🚀
+        }
         LoggerCore.log(e);
     }
 

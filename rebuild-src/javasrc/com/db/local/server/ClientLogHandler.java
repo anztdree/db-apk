@@ -116,6 +116,12 @@ public final class ClientLogHandler implements HttpWorker.Handler {
             me.path = cap(batch.meta, 1200);
             me.status = 0;
             if (batch.sid != null) me.extra = "sid=" + batch.sid;
+            // v29 — contoh A: `🔗 sid <sid> · lang zh-CN · EgretNative`
+            me.bagian = LoggerCore.B_SISTEM;
+            me.icon = "\uD83D\uDD17";   // 🔗
+            me.msg = "sid <sid>"
+                    + (mField(batch.meta, "lang") != null ? " \u00b7 lang " + mField(batch.meta, "lang") : "")
+                    + (batch.meta != null && batch.meta.contains("\"egret\":true") ? " \u00b7 EgretNative" : "");
             LoggerCore.log(me);
         }
 
@@ -132,6 +138,11 @@ public final class ClientLogHandler implements HttpWorker.Handler {
             if (ev.stack != null) le.stack = cap(ev.stack, MAX_STACK);
             if (batch.sid != null) le.extra = "sid=" + batch.sid;
             if ("ERROR".equals(ev.level)) le.error = causeOf(ev.type);
+            if ("beat".equals(ev.type)) noteBeat(batch.sid);   // v29: denyut → batas bisu 3 dtk
+            // ===== v29 — tag/ikon/teks baris (kontrol owner CONTOH LOG):
+            // teks = kata halaman game apa adanya; baris denyut/wait mewarisi
+            // fase terakhir (LAST_BAGIAN); sid TIDAK pernah masuk msg.
+            tagClientRow(le, ev, batch.sid);
             LoggerCore.log(le);
         }
         batchOk = true;   // v28 N2: batch valid tercatat — mulai hitung diamnya
@@ -143,15 +154,259 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         return true;
     }
 
+    /* ================= v29 — tag/ikon/teks baris CLIENT =================
+     * Kontrol owner CONTOH LOG: teks baris = kata halaman game apa adanya
+     * (main.min.js: 网络已连接，等待验证 · Loading... · dst) + angka asli;
+     * baris denyut 💤 (tiap 1 dtk) & ⏳ mewarisi FASE TERAKHIR supaya tampil
+     * di bagian yang sedang jalan (SISTEM saat loading awal, MAIN-SERVER
+     * saat menunggu verify); error = 💥; sisanya 🐞 redup / 🌐 / 📜 / 🖼️ /
+     * 📄 / 📲 / 🎮 / 🚀 / 🧠 sesuai jenis kejadian. sid → <sid> di msg. */
+    private static void tagClientRow(LoggerCore.Entry le, Event ev, String sid) {
+        String type = ev.type == null ? "" : ev.type;
+        String text = ev.text == null ? "" : ev.text;
+        String fase = LoggerCore.LAST_BAGIAN;   // fase baris terakhir
+        // --- denyut & tunggu (anti-diam 3 lapis, lapis 1 & 2 dari client) ---
+        if ("beat".equals(type)) {
+            le.bagian = fase;
+            le.icon = "\uD83D\uDCA4"; // 💤
+            le.msg = BEAT_TEXT;
+            return;
+        }
+        if ("wait".equals(type)) {
+            le.bagian = fase;
+            le.icon = "\u23F3";       // ⏳
+            le.msg = text;
+            return;
+        }
+        // --- game sendiri bilang "网络已连接，等待验证" (console) → 💤 ---
+        if ((type.startsWith("console.log") || type.startsWith("console.info"))
+                && text.startsWith(VERIFIKASI_WAIT)) {
+            le.bagian = fase;
+            le.icon = "\uD83D\uDCA4"; // 💤
+            le.msg = VERIFIKASI_WAIT;
+            return;
+        }
+        if (type.startsWith("console.log") || type.startsWith("console.info")
+                || type.startsWith("console.debug") || type.startsWith("console.dir")
+                || type.startsWith("console.table") || type.startsWith("console.trace")
+                || type.startsWith("console.count") || type.startsWith("console.time")
+                || type.startsWith("console.group")) {
+            le.bagian = fase;
+            le.icon = "\uD83D\uDC1E"; // 🐞 debug — redup
+            le.msg = text;
+            return;
+        }
+        if (type.startsWith("console.warn")) {
+            le.bagian = fase;
+            le.icon = "\u23F3";       // ⏳
+            le.msg = text;
+            return;
+        }
+        if (type.startsWith("console.error") || type.startsWith("console.assert")
+                || "jserror".equals(type) || "unhandledrejection".equals(type)) {
+            le.bagian = fase;
+            le.icon = "\uD83D\uDCA5"; // 💥
+            le.msg = text;
+            return;
+        }
+        if ("script".equals(type) || "script-start".equals(type)) {
+            le.bagian = LoggerCore.B_SISTEM;
+            le.icon = "\uD83D\uDCDC"; // 📜
+            le.msg = "loadSingleScript " + baseFile(text)
+                    + (ev.dur >= 0 ? " \u00b7 " + ev.dur + " ms" : "");
+            return;
+        }
+        if ("media".equals(type) || "media-start".equals(type)) {
+            boolean gagal = text.indexOf("GAGAL") >= 0;
+            le.bagian = LoggerCore.B_SISTEM;
+            le.icon = "\uD83D\uDCBC\uFE0F"; // 🖼️
+            le.msg = (gagal ? "404? " : "") + baseFile(text)
+                    + (ev.dur >= 0 ? " \u00b7 " + ev.dur + " ms" : "");
+            return;
+        }
+        if ("resource".equals(type)) {
+            le.bagian = LoggerCore.B_SISTEM;
+            boolean js = text.contains("script ");
+            String f = baseFile(text);
+            if (f.endsWith(".js")) { le.icon = "\uD83D\uDCDC"; le.msg = "loadSingleScript " + f; }
+            else if (f.endsWith(".html")) { le.icon = "\uD83D\uDCC4"; le.msg = f; }
+            else if (f.endsWith(".json")) { le.icon = "\uD83E\uDDFE"; le.msg = f; }
+            else { le.icon = "\uD83D\uDCBC\uFE0F"; le.msg = f; }
+            if (ev.dur >= 0) le.msg += " \u00b7 " + ev.dur + " ms";
+            return;
+        }
+        if ("xhr".equals(type) || "fetch".equals(type)) {
+            le.bagian = fase;
+            // contoh A/MAIN-SERVER: `🌐 polling GET — timeout 10 s · 0 data`
+            if (text.indexOf("/socket.io") >= 0 && ev.dur >= 9800 && (ev.resp == null || ev.resp.isEmpty())) {
+                le.icon = "\uD83C\uDF10"; // 🌐
+                le.msg = "polling GET \u2014 timeout 10 s \u00b7 0 data";
+                return;
+            }
+            le.icon = "\uD83C\uDF10"; // 🌐
+            le.msg = shortNet(text);
+            if (text.indexOf("/socket.io") < 0) return;
+            // socket.io GAGAL dari client = kandidat port tidak di-bind
+            int dp = deadPortMsg(le, text);
+            if (dp > 0) {
+                le.icon = "\uD83D\uDEAB"; // 🚫
+                le.msg = dp + " \u2014 tidak di-bind \u00b7 port hidup: " + alivePorts();
+            }
+            return;
+        }
+        if ("ei".equals(type)) {
+            le.bagian = LoggerCore.B_SISTEM;
+            le.icon = "\uD83D\uDCF2"; // 📲
+            le.msg = text;
+            return;
+        }
+        if ("perf".equals(type)) {
+            le.bagian = fase;
+            le.icon = "\uD83C\uDFAE"; // 🎮
+            le.msg = text;
+            return;
+        }
+        if ("longtask".equals(type)) {
+            le.bagian = fase;
+            le.icon = "\u23F3";       // ⏳
+            le.msg = text;
+            return;
+        }
+        if ("lifecycle".equals(type)) {
+            le.bagian = LoggerCore.B_SISTEM;
+            le.icon = "\uD83D\uDE80"; // 🚀
+            le.msg = text;
+            return;
+        }
+        if ("watchdog".equals(type)) {
+            // worker melapor main thread beku — catatan logger
+            le.bagian = fase;
+            le.icon = "\uD83E\uDDE0"; // 🧠
+            le.msg = text;
+            return;
+        }
+        // tak dikenal — redup, apa adanya
+        le.bagian = fase;
+        le.icon = "\uD83D\uDC1E";     // 🐞
+        le.msg = text;
+    }
+
+    /** teks denyut & tunggu — PERSIS string main.min_777039fc.js
+     * (Logger.showInfoLog("网络已连接，等待验证") — verifikasi 29 Nov 2026). */
+    static final String VERIFIKASI_WAIT = "\u7f51\u7edc\u5df2\u8fde\u63a5\uff0c\u7b49\u5f85\u9a8c\u8bc1";
+    static final String BEAT_TEXT = VERIFIKASI_WAIT;
+
+    /** nama file terakhir dari teks kejadian (buang skema/URL & prefix). */
+    private static String baseFile(String text) {
+        if (text == null) return "";
+        String t = text;
+        int i = t.indexOf("://");
+        if (i >= 0) {
+            t = t.substring(i + 3);
+            i = t.indexOf('/');
+            t = i >= 0 ? t.substring(i + 1) : t;
+        }
+        i = t.indexOf('?');
+        if (i >= 0) t = t.substring(0, i);
+        i = t.lastIndexOf('/');
+        if (i >= 0) t = t.substring(i + 1);
+        return t.length() > 120 ? t.substring(0, 120) : t;
+    }
+
+    /** teks xhr/fetch dipendekkan: buang skema-host lokal, simpan method+file+status. */
+    private static String shortNet(String text) {
+        String t = text == null ? "" : text;
+        StringBuilder b = new StringBuilder(t.length());
+        int i = 0;
+        while (i < t.length()) {
+            int s = t.indexOf("://", i);
+            if (s < 0) { b.append(t.substring(i)); break; }
+            int sp = t.indexOf(' ', s);
+            int e2 = sp < 0 ? t.length() : sp;
+            String host = t.substring(i, s);
+            if (host.indexOf("127.0.0.1") >= 0) {
+                b.append(t, s + 3, e2);   // buang http://127.0.0.1:NNNN — simpan path
+            } else {
+                b.append(t, i, e2);       // host luar tetap penuh
+            }
+            i = e2;
+        }
+        String out = b.toString();
+        return out.length() > 240 ? out.substring(0, 240) : out;
+    }
+
+    /** port dari teks xhr socket.io — bila port itu TIDAK di-bind → nomornya,
+     *  bila di-bind / tidak ketahuan → 0. */
+    private static int deadPortMsg(LoggerCore.Entry le, String text) {
+        int p = portOf(text);
+        if (p <= 0) return 0;
+        synchronized (LoggerCore.BINDS) {
+            for (String k : LoggerCore.BINDS.keySet()) {
+                if (String.valueOf(p).equals(k)) return 0;   // port ini hidup
+            }
+        }
+        return p;
+    }
+
+    private static int portOf(String text) {
+        if (text == null) return 0;
+        int i = text.indexOf("://");
+        if (i < 0) return 0;
+        int s = i + 3;
+        int e = s;
+        while (e < text.length() && text.charAt(e) != '/' && text.charAt(e) != ' '
+                && text.charAt(e) != ':') e++;
+        if (e >= text.length() || text.charAt(e) != ':') return 0;
+        s = e + 1;
+        e = s;
+        while (e < text.length() && text.charAt(e) >= '0' && text.charAt(e) <= '9') e++;
+        if (e == s) return 0;
+        try { return Integer.parseInt(text.substring(s, e)); } catch (Throwable t) { return 0; }
+    }
+
+    /** daftar port hidup — untuk baris 🚫 (contoh B: port hidup: 4000 · 9527 · …). */
+    private static String alivePorts() {
+        StringBuilder b = new StringBuilder(64);
+        int[] ps = {LoggerCore.PORT_LOGGER, LoggerCore.PORT_CONFIG, LoggerCore.PORT_CDN,
+                LoggerCore.PORT_LOGIN, LoggerCore.PORT_GAME, LoggerCore.PORT_SDK};
+        for (int i = 0; i < ps.length; i++) {
+            String k = String.valueOf(ps[i]);
+            boolean up;
+            synchronized (LoggerCore.BINDS) { up = LoggerCore.BINDS.containsKey(k); }
+            if (!up) continue;
+            if (b.length() > 0) b.append(" \u00b7 ");
+            b.append(k);
+        }
+        return b.length() > 0 ? b.toString() : "-";
+    }
+
+    /** nilai field string dari meta mentah (parser ringan — cukup lang). */
+    private static String mField(String meta, String key) {
+        if (meta == null) return null;
+        String needle = "\"" + key + "\":\"";
+        int i = meta.indexOf(needle);
+        if (i < 0) return null;
+        int s = i + needle.length();
+        int e = meta.indexOf('"', s);
+        if (e < 0 || e == s) return null;
+        return meta.substring(s, e);
+    }
+
     /* ================= v28 N2 — pelacak batch per sid =================
      * Batch capture client dipantau per sid (cap 8 — sesi terbaru saja).
-     * Sid yang pernah hidup (>= 3 batch) lalu bisu >= 10 dtk dilaporkan
-     * watchdog SATU baris pendek gaya server, lalu tiap 10 dtk — fakta
-     * server sendiri (watchdog), bukan karangan analis di log. */
+     * Sid yang pernah hidup (>= 3 batch) lalu bisu dilaporkan watchdog SATU
+     * baris pendek gaya server, lalu tiap 10 dtk — fakta server sendiri.
+     * v29 (kontrol owner CONTOH D): sid yang PERNAH KIRIM DENYUT 💤 lalu
+     * bisu >= 3 dtk = PIPA LOG MATI — 🛑 dari 4000:
+     *   `pipa log mati — 3 s · 4000`
+     * sid tanpa denyut (capture tua) = teks N2 lawas, sid → <sid>. */
     static final int N2_TRACK_CAP = 8;
     static final int N2_MIN_BATCH = 3;
     static final long N2_SILENT_MS = 10000;
-    /** sid → {lastBatchMs, count, lastReportMs} — urutan masuk = urutan terpakai */
+    /** v29: batas bisu sid berdenyut — denyut normal 1 dtk, 3 dtk hening =
+     *  pipa mati (denyut tidak mungkin tertahan 3 dtk: flush 500 ms). */
+    static final long N2_BEAT_SILENT_MS = 3000;
+    /** sid → {lastBatchMs, count, lastReportMs, beatSeen(0/1)} */
     static final java.util.LinkedHashMap<String, long[]> N2_TRACK =
             new java.util.LinkedHashMap<String, long[]>();
 
@@ -160,7 +415,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         long now = System.currentTimeMillis();
         long[] t = N2_TRACK.get(sid);
         if (t == null) {
-            N2_TRACK.put(sid, new long[]{now, 1, 0});
+            N2_TRACK.put(sid, new long[]{now, 1, 0, 0});
             while (N2_TRACK.size() > N2_TRACK_CAP) {
                 String oldest = N2_TRACK.keySet().iterator().next();
                 N2_TRACK.remove(oldest);
@@ -171,21 +426,45 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         }
     }
 
+    /** v29: tandai sid pernah mengirim denyut 💤 (batas bisu 3 dtk aktif). */
+    static synchronized void noteBeat(String sid) {
+        if (sid == null || sid.isEmpty()) return;
+        long[] t = N2_TRACK.get(sid);
+        if (t == null) {
+            noteBatch(sid);
+            t = N2_TRACK.get(sid);
+            if (t == null) return;
+        }
+        t[3] = 1;
+    }
+
     static synchronized void watchdogScan() {
         long now = System.currentTimeMillis();
         for (Map.Entry<String, long[]> en : N2_TRACK.entrySet()) {
             long[] t = en.getValue();
             if (t[1] < N2_MIN_BATCH) continue;
+            boolean beat = t[3] == 1;
             long silentMs = now - t[0];
-            if (silentMs < N2_SILENT_MS) continue;
+            long threshold = beat ? N2_BEAT_SILENT_MS : N2_SILENT_MS;
+            if (silentMs < threshold) continue;
             if (t[2] != 0 && now - t[2] < N2_SILENT_MS) continue;
             t[2] = now;
             LoggerCore.Entry we = new LoggerCore.Entry();
             we.port = LoggerCore.PORT_CDN;
             we.kind = "WATCH";
-            we.method = "N2";
-            we.path = "client bisu " + (silentMs / 1000) + " dtk — batch terakhir sid "
-                    + en.getKey() + " — worker beat mati";
+            we.method = beat ? "N2" : "N2";
+            if (beat) {
+                // v29 CONTOH D — 🛑 pipa log mati (ditandai dari 4000)
+                we.method = "N2";
+                we.bagian = LoggerCore.LAST_BAGIAN;
+                we.icon = "\uD83D\uDED1";   // 🛑
+                we.msg = "pipa log mati \u2014 " + (silentMs / 1000) + " s \u00b7 4000";
+                we.path = "batch terakhir sid <sid> bisu " + (silentMs / 1000)
+                        + " dtk — denyut 1 dtk berhenti";
+            } else {
+                we.path = "client bisu " + (silentMs / 1000) + " dtk — batch terakhir sid <sid>"
+                        + " — worker beat mati";
+            }
             we.status = 200;
             we.durMs = 0;
             LoggerCore.log(we);

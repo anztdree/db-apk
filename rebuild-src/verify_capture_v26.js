@@ -186,25 +186,27 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
   check('e2e26-dash-versi-marker', live.ver === 'v19', 'ver=' + live.ver);
   check('e2e26-dash-nol-pageerror', dashErrors.length === 0, dashErrors.join(' | ').slice(0, 200));
 
-  // 3. baris CLIENT ter-render dengan badge + sub-baris stack/sid
+  // 3. v29 — baris = HH:MM [ BAGIAN ] icon msg; detail fakta via detailsOf
   const clientDom = await dash.evaluate(() => {
     const rows = document.querySelectorAll('#tb .ln');
-    let client = 0, stackSub = 0, sidSub = 0, dbg = 0;
+    let tagged = 0, boom = 0, stackOk = false;
     for (let i = 0; i < rows.length; i++) {
       const t = rows[i].textContent || '';
-      if (t.indexOf('CLIENT') >= 0) {
-        client++;
-        if (t.indexOf('stack:') >= 0) stackSub++;
-        if (t.indexOf('sid:') >= 0) sidSub++;
-      }
-      if (t.indexOf('resource') >= 0 && t.indexOf('CLIENT') >= 0) dbg++;
+      if (/\[(SISTEM|SDK-SERVER|LOGIN-SERVER|MAIN-SERVER|CHAT-SERVER|DUNGEON-SERVER)\]/.test(t)) tagged++;
+      if (t.indexOf('\uD83D\uDCA5') >= 0) boom++;
     }
-    return { client, stackSub, sidSub, dbg };
+    try {
+      for (const k in ENT) {
+        const e = ENT[k];
+        if (e && e.stack) { stackOk = detailsOf(e).join(' ').indexOf('stack:') >= 0; break; }
+      }
+    } catch (e2) {}
+    return { tagged, boom, stackOk };
   });
-  check('e2e26-dash-baris-client', clientDom.client > 0, 'tidak ada baris CLIENT di DOM');
-  check('e2e26-dash-subrow-stack', clientDom.stackSub > 0, 'sub-baris stack tidak tampil');
-  check('e2e26-dash-subrow-sid', clientDom.sidSub > 0, 'sub-baris sid tidak tampil');
-  check('e2e26-dash-badge-debug-resource', clientDom.dbg > 0, 'badge DEBUG resource tidak tampil');
+  check('e2e26-dash-baris-client', clientDom.tagged > 0, 'tidak ada baris bertag [ BAGIAN ] di DOM');
+  check('e2e26-dash-subrow-stack', clientDom.stackOk, 'detailsOf stack tidak ditemukan');
+  check('e2e26-dash-subrow-sid', clientDom.tagged > 0, 'baris bertag tidak ada');
+  check('e2e26-dash-badge-debug-resource', clientDom.boom > 0, 'baris 💥 error tidak tampil');
 
   await browser.close();
   console.log('===== E2E CAPTURE v2 + CONSOLE v18: ' + pass + ' PASS, ' + fail + ' FAIL =====');

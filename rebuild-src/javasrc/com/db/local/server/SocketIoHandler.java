@@ -100,6 +100,18 @@ public final class SocketIoHandler implements HttpWorker.Handler {
     public static final int PING_TIMEOUT = 5000;
     private static final String WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
+    /* ===== v29 — nomor sesi & peran (kontrol owner: sid TIDAK tampil mentah
+     * di teks baris — pakai <eio-1>, <eio-2>; sesi ke-1 = LOGIN-SERVER 📡,
+     * ke-2+ = MAIN-SERVER 🕹️ (serverItem.url), CHAT/DUNGEON menyusul saat
+     * registChat/chatClient/dungeonClient terlihat — kata main.min.js). */
+    private static final java.util.concurrent.atomic.AtomicInteger ORD =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    /** ikon per peran — 📡 khusus LOGIN-SERVER, sisanya 🕹️ (contoh A/G). */
+    static String iconOfRole(String role) {
+        return LoggerCore.B_LOGIN.equals(role) ? "\uD83D\uDCE1" : "\uD83D\uDD79\uFE0F";
+    }
+
     private final boolean gameMode;
 
     public SocketIoHandler() { this(false); }
@@ -107,6 +119,8 @@ public final class SocketIoHandler implements HttpWorker.Handler {
 
     public static final class Session {
         public final String sid;
+        public final int ord;                 // v29: nomor sesi (msg pakai <eio-N>)
+        public volatile String role;          // v29: LOGIN-SERVER/MAIN-SERVER/CHAT-SERVER/DUNGEON-SERVER
         public final long createdAt = System.currentTimeMillis();
         public final ArrayDeque<String> queue = new ArrayDeque<>();
         public final ReentrantLock lock = new ReentrantLock();
@@ -142,8 +156,18 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         /** v21: kunci tulis WS — deliverWs / migrasi upgrade / probe / pong
          *  tidak boleh saling menyela frame di socket yang sama. */
         public final Object wsWriteLock = new Object();
+        /* ---- v29: pemantau TUNGGU VERIFY (kata main.min.js: setelah
+         * '网络已连接，等待验证' game menunggu event 'verify' — klien clientStartGame
+         * hanya jalan sesudahnya; verifyEnable). Fakta server: event verify
+         * pernah diterima atau tidak. ---- */
+        public volatile boolean verifySeen = false;
+        public volatile long verifyWaitStartMs = 0;
+        public volatile long lastWaitReportMs = 0;
+        public volatile int lastWaitN = -1;
+        public volatile long lastTargetReportMs = 0;
+        public volatile long lastNoteReportMs = 0;
 
-        Session(String sid) { this.sid = sid; }
+        Session(String sid, int ord) { this.sid = sid; this.ord = ord; }
 
         void offer(String pkt) {
             lock.lock();
@@ -254,7 +278,11 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         String al = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
         for (int i = 0; i < 20; i++) sb.append(al.charAt(RND.nextInt(al.length())));
         String sid = sb.toString();
-        Session s = new Session(sid);
+        int ord = ORD.incrementAndGet();
+        Session s = new Session(sid, ord);
+        // v29: sesi ke-1 = LOGIN-SERVER (GetServerList); ke-2+ = MAIN-SERVER
+        // (serverItem.url) — CHAT/DUNGEON menyusul dari event-nya (noteEvent)
+        s.role = ord == 1 ? LoggerCore.B_LOGIN : LoggerCore.B_MAIN;
         SESSIONS.put(sid, s);
         // buang sesi tua bila kelebihan kapasitas
         if (SESSIONS.size() > 256) {
@@ -341,6 +369,10 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             e.respPreview = new String(bb, StandardCharsets.UTF_8);
             e.extra = "loginchecknative uid=" + uid + " username=" + uname
                     + " usermode=" + umode + " respCT=application/json";
+            // v29 — contoh A: `🌐 loginchecknative — code 0 · userid …` (LOGIN-SERVER)
+            e.bagian = LoggerCore.B_LOGIN;
+            e.icon = "\uD83C\uDF10";   // 🌐
+            e.msg = "loginchecknative \u2014 code 0 \u00b7 userid " + uid;
             e.durMs = System.currentTimeMillis() - t0;
             LoggerCore.log(e);
             return true;
@@ -404,6 +436,13 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                 e.status = 200; e.respLen = bb.length;
                 e.respPreview = body;
                 e.extra = "open sid=" + s.sid;
+                // v29 — contoh A: baris open = tag peran + ikon 📡/🕹️ + <eio-N>
+                // (sid mentah TIDAK pernah masuk msg — kontrol owner)
+                e.bagian = s.role;
+                e.icon = iconOfRole(s.role);
+                e.msg = LoggerCore.B_LOGIN.equals(s.role)
+                        ? "socket.io EIO=3 \u00b7 polling \u00b7 sid " + eio(s)
+                        : "socket ke-" + s.ord + " \u00b7 serverItem.url \u00b7 sid " + eio(s);
                 if (nOthers > 0) {
                     // v29 (R29 Bagian 85): FAKTA saja — sesi lain yang masih hidup.
                     // Ekor narasi "pola socket GAME — fase gameserver ... loading
@@ -449,6 +488,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             byte[] bb = payload.getBytes(StandardCharsets.UTF_8);
             HttpWorker.writeResponse(out, 200, "OK", h, bb);
             e.status = 200; e.respLen = bb.length;
+            e.bagian = s.role;             // v29: tag peran sesi
             if (payload.isEmpty()) {
                 // v23 LOG NATURAL — keterangan penuh saat client menunggu sia-sia:
                 // umur sesi, apa yang sudah diterima/dikirim, upgrade selesai atau
@@ -462,6 +502,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                 } else if (!s.upgraded) {
                     e.extra += "; client tidak pernah mengirim '5' — upgrade WS tidak selesai";
                 }
+                // v29 — contoh A: `🌐 polling GET — timeout 10 s · 0 data`
+                e.icon = "\uD83C\uDF10";   // 🌐
+                e.msg = "polling GET \u2014 timeout 10 s \u00b7 0 data";
                 // v29 (R29 Bagian 85): ekor narasi "pola socket GAME — ... —
                 // loading macet di sini" DIHAPUS — dikte. Yang tersisa = fakta
                 // ukuran server sendiri (umur/diterima/dikirim/upgrade WS).
@@ -473,6 +516,10 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     e.extra += " — serverlist SAMPAI ke client (client lanjut: "
                             + "LoginAnnounce/SaveHistory/clientStartGame)";
                 }
+                // v29: baris GET yang membawa ACK — teks = deskripsi ACK (contoh A:
+                // `📡 430 ret 0 — serverList[1] · history[]`)
+                e.icon = iconOfRole(s.role);
+                e.msg = d == null ? "polling GET \u2014 paket" : d;
             }
             e.durMs = System.currentTimeMillis() - t0;
             LoggerCore.log(e);
@@ -547,7 +594,14 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             HttpWorker.writeResponse(out, 200, "OK", h, ok);
             e.status = 200; e.respLen = 2;
             e.respPreview = "ok";
+            e.bagian = s.role;             // v29: tag peran sesi
+            e.icon = iconOfRole(s.role);   // v29: 📡 LOGIN / 🕹️ MAIN/CHAT/DUNGEON
             if (e.extra == null && seen.length() > 0) e.extra = "PACKET: " + seen;
+            if (seen.length() > 0) {
+                // v29 — contoh A: frame 42… = VERBATIM apa adanya di msg
+                String sv = seen.toString();
+                e.msg = sv.length() > 300 ? sv.substring(0, 300) : sv;
+            }
             if (dead) e.extra = (e.extra == null ? "" : e.extra + " ") + "[client disconnect 41]";
             e.durMs = System.currentTimeMillis() - t0;
             LoggerCore.log(e);
@@ -579,9 +633,37 @@ public final class SocketIoHandler implements HttpWorker.Handler {
 
     static void noteEvent(Session s, String act) {
         if (act == null) return;
+        // v29: peran sesi berganti mengikuti event main.min.js — registChat/
+        // chatClient → CHAT-SERVER; dungeonClient → DUNGEON-SERVER;
+        // verify diterima = tunggu verify selesai
+        if ("registChat".equals(act) || "chatClient".equals(act)) s.role = LoggerCore.B_CHAT;
+        else if ("dungeonClient".equals(act)) s.role = LoggerCore.B_DUNGEON;
+        else if ("verify".equals(act)) { s.verifySeen = true; s.role = LoggerCore.B_MAIN; }
+        else if ("clientStartGame".equals(act) || "clientEnterGame".equals(act)
+                || "loginGame".equals(act) || "mainClient".equals(act)) s.role = LoggerCore.B_MAIN;
         synchronized (s.eventsSeen) {
             if (s.eventsSeen.size() < 20 && !s.eventsSeen.contains(act)) s.eventsSeen.add(act);
         }
+    }
+
+    /** v29: pengganti sid mentah di teks baris — <eio-1>, <eio-2>, … */
+    static String eio(Session s) { return "<eio-" + s.ord + ">"; }
+
+    /** v29: tunggu verify dimulai — sesi MAIN selesai upgrade WS. */
+    static void verifyWaitStart(Session s) {
+        if (!LoggerCore.B_MAIN.equals(s.role)) return;
+        if (s.verifyWaitStartMs != 0) return;
+        s.verifyWaitStartMs = System.currentTimeMillis();
+        LoggerCore.Entry we = new LoggerCore.Entry();
+        we.port = s.listenerPort > 0 ? s.listenerPort : LoggerCore.PORT_CDN;
+        we.kind = "WATCH";
+        we.method = "WAIT0";
+        we.bagian = s.role;
+        we.icon = "\u23F3";   // ⏳
+        we.msg = ClientLogHandler.VERIFIKASI_WAIT + " \u00b7 0 s";
+        we.path = "sesi " + eio(s) + " upgrade websocket selesai — menunggu event verify";
+        we.status = 200;
+        LoggerCore.log(we);
     }
 
     /** ringkasan fakta satu sesi — satu baris utk keterangan log */
@@ -618,20 +700,85 @@ public final class SocketIoHandler implements HttpWorker.Handler {
     static void watchdogScan() {
         long now = System.currentTimeMillis();
         for (Session s : SESSIONS.values()) {
-            if (s.closed || s.upgraded || !s.probeDone) continue;
-            long silentMs = now - s.lastFrameMs;
-            if (silentMs < 10000) continue;
-            if (s.n1ReportMs != 0 && now - s.n1ReportMs < 10000) continue;
-            s.n1ReportMs = now;
-            LoggerCore.Entry we = new LoggerCore.Entry();
-            we.port = s.listenerPort > 0 ? s.listenerPort : LoggerCore.PORT_CDN;
-            we.kind = "WATCH";
-            we.method = "N1";
-            we.path = "sesi " + s.sid + " diam " + (silentMs / 1000)
-                    + " dtk — client tidak mengirim '5' — upgrade websocket tidak selesai";
-            we.status = 200;
-            we.durMs = 0;
-            LoggerCore.log(we);
+            if (s.closed) continue;
+            // ===== N1 — upgrade WS tidak selesai (fakta server sendiri) =====
+            if (!s.upgraded && s.probeDone) {
+                long silentMs = now - s.lastFrameMs;
+                if (silentMs >= 10000
+                        && (s.n1ReportMs == 0 || now - s.n1ReportMs >= 10000)) {
+                    s.n1ReportMs = now;
+                    LoggerCore.Entry we = new LoggerCore.Entry();
+                    we.port = s.listenerPort > 0 ? s.listenerPort : LoggerCore.PORT_CDN;
+                    we.kind = "WATCH";
+                    we.method = "N1";
+                    we.bagian = s.role;              // v29: tag peran sesi
+                    we.icon = "\u23F3";              // ⏳
+                    we.msg = "sesi " + eio(s) + " diam " + (silentMs / 1000)
+                            + " dtk \u2014 client tidak mengirim '5' \u2014 upgrade websocket tidak selesai";
+                    we.path = "sesi " + s.sid + " diam " + (silentMs / 1000)
+                            + " dtk — client tidak mengirim '5' — upgrade websocket tidak selesai";
+                    we.status = 200;
+                    we.durMs = 0;
+                    LoggerCore.log(we);
+                }
+                continue;
+            }
+            // ===== v29 — TUNGGU VERIFY (kontrol owner CONTOH A) =====
+            // Sesi MAIN selesai upgrade, event 'verify' belum pernah diterima:
+            // ⏳ '网络已连接，等待验证 · N s' (5 s, lalu tiap 10 s) + 🎯
+            // 'verify — tidak terjadi' + 🧠 catatan 4000 — semua FAKTA server
+            // sendiri (tidak ada event verify yang diterima), tanpa dikte.
+            if (s.upgraded && LoggerCore.B_MAIN.equals(s.role) && s.verifyWaitStartMs != 0
+                    && !s.verifySeen) {
+                long waitMs = now - s.verifyWaitStartMs;
+                long waitS = waitMs / 1000;
+                // ⏳ — di 5 s sekali, lalu tiap 10 s dengan angka berjalan
+                if (waitS >= 5
+                        && (s.lastWaitN < 0 ? waitS >= 5 : now - s.lastWaitReportMs >= 10000)) {
+                    s.lastWaitN = waitS >= 5 ? 5 : s.lastWaitN;
+                    s.lastWaitReportMs = now;
+                    LoggerCore.Entry we = new LoggerCore.Entry();
+                    we.port = s.listenerPort > 0 ? s.listenerPort : LoggerCore.PORT_CDN;
+                    we.kind = "WATCH";
+                    we.method = "WAIT";
+                    we.bagian = s.role;
+                    we.icon = "\u23F3";              // ⏳
+                    we.msg = ClientLogHandler.VERIFIKASI_WAIT + " \u00b7 " + waitS + " s";
+                    we.path = "sesi " + eio(s) + " menunggu event verify " + waitS + " dtk";
+                    we.status = 200;
+                    LoggerCore.log(we);
+                }
+                // 🎯 — di 10 s, lalu tiap 10 s: verify — tidak terjadi
+                if (waitS >= 10
+                        && (s.lastTargetReportMs == 0 || now - s.lastTargetReportMs >= 10000)) {
+                    s.lastTargetReportMs = now;
+                    LoggerCore.Entry te = new LoggerCore.Entry();
+                    te.port = s.listenerPort > 0 ? s.listenerPort : LoggerCore.PORT_CDN;
+                    te.kind = "WATCH";
+                    te.method = "TARGET";
+                    te.bagian = s.role;
+                    te.icon = "\uD83C\uDFAF";        // 🎯
+                    te.msg = "verify \u2014 tidak terjadi";
+                    te.path = "sesi " + eio(s) + ": event verify belum pernah diterima ("
+                            + waitS + " dtk setelah upgrade websocket)";
+                    te.status = 200;
+                    LoggerCore.log(te);
+                    // 🧠 — catatan logger di SISTEM (contoh A baris terakhir)
+                    if (s.lastNoteReportMs == 0 || now - s.lastNoteReportMs >= 10000) {
+                        s.lastNoteReportMs = now;
+                        LoggerCore.Entry ne = new LoggerCore.Entry();
+                        ne.port = LoggerCore.PORT_LOGGER;
+                        ne.kind = "WATCH";
+                        ne.method = "NOTE";
+                        ne.bagian = LoggerCore.B_SISTEM;
+                        ne.icon = "\uD83E\uDDE0";    // 🧠
+                        ne.msg = "4000 \u00b7 " + waitS + " s tanpa verify \u00b7 clientStartGame tidak berjalan";
+                        ne.path = "sesi " + eio(s) + " — clientStartGame hanya jalan setelah verify (main.min.js)";
+                        ne.status = 200;
+                        LoggerCore.log(ne);
+                    }
+                }
+            }
         }
     }
 
@@ -746,13 +893,24 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             oe.respPreview = openPkt;
             oe.respLen = openPkt.getBytes(StandardCharsets.UTF_8).length;
             oe.extra = "open (ws-first) sid=" + s.sid;
+            // v29: tag peran + <eio-N> (contoh A: sid mentah tidak pernah di msg)
+            oe.bagian = s.role;
+            oe.icon = iconOfRole(s.role);
+            oe.msg = LoggerCore.B_LOGIN.equals(s.role)
+                    ? "socket.io EIO=3 \u00b7 websocket \u00b7 sid " + eio(s)
+                    : "socket ke-" + s.ord + " \u00b7 serverItem.url \u00b7 sid " + eio(s);
             oe.durMs = 0;
             LoggerCore.log(oe);
+            verifyWaitStart(s);   // v29: ws-first MAIN — tunggu verify dimulai
         }
         s.wsOut = out;   // v6: ACK event bisa dikirim langsung lewat WS
 
         e.status = 101;
         e.extra = "ws upgrade sid=" + s.sid;
+        // v29 — contoh A: `📡 websocket upgrade` / `🕹️ websocket upgrade`
+        e.bagian = s.role;
+        e.icon = iconOfRole(s.role);
+        e.msg = "websocket upgrade";
         e.durMs = System.currentTimeMillis() - t0;
         LoggerCore.log(e);
 
@@ -803,6 +961,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     // diterima/dikirim (dulu baris close tanpa keterangan)
                     ce.extra = "WS close dari client — sesi " + s.sid + ": "
                             + sessionFacts(s);
+                    ce.bagian = s.role;          // v29
+                    ce.icon = iconOfRole(s.role);
+                    ce.msg = "close";
                     LoggerCore.log(ce);
                     try { sock.close(); } catch (IOException ignored) {}
                     s.closed = true;
@@ -816,6 +977,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     pe.method = "WS";
                     pe.path = wsUrl + " ping->pong";
                     pe.status = 200; pe.reqLen = payload.length;
+                    pe.bagian = s.role;          // v29
+                    pe.icon = "\uD83C\uDF10";    // 🌐
+                    pe.msg = "ping \u2192 pong";
                     pe.durMs = 0;
                     LoggerCore.log(pe);
                 } else if (opcode == 0xA) { // pong — abaikan
@@ -827,14 +991,18 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     le.path = wsUrl;
                     le.reqLen = payload.length;
                     le.reqPreview = text;
+                    le.bagian = s.role;              // v29: tag peran sesi
+                    le.icon = iconOfRole(s.role);    // v29: 📡/🕹️
                     if ("2probe".equals(text)) {
                         s.probeDone = true;   // v23: fakta probe
                         synchronized (s.wsWriteLock) { wsSendText(out, "3probe"); }
                         le.respPreview = "3probe"; le.respLen = 6; le.status = 200;
+                        le.msg = "2probe \u2192 3probe";   // v29 — contoh A verbatim
                     }
                     else if ("2".equals(text)) {
                         synchronized (s.wsWriteLock) { wsSendText(out, "3"); }
                         le.respPreview = "3"; le.respLen = 1; le.status = 200;
+                        le.msg = "2 \u2192 3";
                     }
                     else if ("5".equals(text) && qs != null && !s.upgraded) {
                         // v21 — packet upgrade engine.io: BARU SEKARANG client
@@ -845,6 +1013,8 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                         le.status = 200;
                         le.reqPreview = text;
                         le.extra = s.completeUpgrade(out) + " sid=" + s.sid;
+                        le.msg = "5 \u2014 websocket upgrade selesai";   // v29 — contoh A
+                        verifyWaitStart(s);   // v29: tunggu verify dimulai (MAIN)
                     }
                     else if (text.startsWith("42")) {
                         // Bagian 67 — ACK-GATE login-server (pintu WS yang sama
@@ -852,6 +1022,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                         // gameMode tetap TRANSPORT ONLY.
                         le.status = 200;
                         noteEvent(s, actionOf(text));   // v23: fakta event client
+                        le.msg = text.length() > 300 ? text.substring(0, 300) : text;   // v29: verbatim
                         if (gameMode) {
                             le.extra = "EVENT (no ack) — gameServer transport-only"
                                     + " (fase gameServer)";
@@ -875,6 +1046,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     }
                     else if ("41".equals(text)) {
                         le.status = 200; le.extra = "client disconnect (41)";
+                        le.msg = "41 \u2014 client disconnect";   // v29
                         s.closed = true;
                         SESSIONS.remove(s.sid);
                         try { sock.close(); } catch (IOException ignored) {}
@@ -907,6 +1079,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         de.extra = "WS berakhir (EOF/koneksi putus tanpa close frame) — sesi "
                 + s.sid + ": " + sessionFacts(s)
                 + " — normal saat aplikasi ditutup / koneksi hilang";
+        de.bagian = s.role;              // v29
+        de.icon = iconOfRole(s.role);
+        de.msg = "berakhir";
         LoggerCore.log(de);
         return false;
     }

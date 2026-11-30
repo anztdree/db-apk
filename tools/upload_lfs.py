@@ -13,7 +13,7 @@ def upload(file_path, pointer_path):
     oid = hashlib.sha256(data).hexdigest()
     req = urllib.request.Request(
         'https://github.com/anztdree/db-apk.git/info/lfs/objects/batch',
-        data=json.dumps({'objects': [{'oid': oid, 'size': size, 'user_defined': {}}],
+        data=json.dumps({'objects': [{'oid': oid, 'size': size}],
                          'operation': 'upload'}).encode(),
         method='POST')
     req.add_header('Authorization', 'Basic ' + base64.b64encode(

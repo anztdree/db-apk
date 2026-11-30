@@ -8522,3 +8522,102 @@ DICABUT. Render di atas = kata server APA ADANYA:
 - Draft dibekukan: APK v29 tidak di-sign, LFS tidak disentuh, release-mod
   tetap v28, NOL rilis.
 - Commit ini HANYA catatan + draft kode (ditandai draft) — bukan rilis.
+
+---
+
+## Bagian 87 — v29 RILIS: FORMAT LOG CONTROL OWNER (6 TAG + 25 IKON + ANTI-SENYAP 3 LAPIS)
+
+Tanggal: 30 Nov 2026 (Asia/Jakarta). Arahan owner: **"dah implementasi yg jelas rebuild yg bener"**
+— implementasi format yang disepakati lewat CONTOH-LOG.md, dibangun di atas pola v28
+(jangan bikin baru — REBUILD-PATTERN.md diikuti penuh: javac → D8 → patch → raw-copy → sign).
+
+### 87.1 — KAMUS DIVERIFIKASI DI FILE ASLI (bukan karangan)
+
+`js/main.min_777039fc.js` (4.914.149 B) diekstrak dari APK v28 (assets/server_root/bs/js/)
+dan SEMUA teks baris diverifikasi VERBATIM:
+- `Logger.showInfoLog("网络已连接，等待验证",a.serverName)` — dipakai sebagai teks denyut 💤
+  dan tunggu ⏳. CATATAN JUJUR: `网络已连接` berdiri sendiri TIDAK ADA di kedua main.min
+  (777039fc & 243021c9) — contoh lama menulis versi pendek; v29 memakai bentuk asli utuh.
+- `登录出错` · `离线时间过长，需要重新登录。` · `无渠道登录` · `Loading...+…+"%"` (LoadingUI) ✓
+- `handler.process` · `GetServerList` · `SaveHistory` · `LoginAnnounce` · `SaveUserEnterInfo` ·
+  `SaveLanguage` · `loginGame` · `verify` · `verifyEnable` · `clientStartGame` · `clientEnterGame` ·
+  `clientRequestServer` · `loginClient` · `mainClient` · `chatClient` · `dungeonClient` ·
+  `registChat` · `startListenNotify` · `Kickout` · `TSSocketErrorType{Unknow,Error,ReconnectError,
+  ReconnectFail,Timeout,Disconnect}` · `showReconnectionLoading` · `reconnectionAttempts` ·
+  `runScene` (84×) · `startBtnTap` · `selectNewServer` · `onLoginSuccess` · `last_game_server` ·
+  `serverItem` · `serverList` · `offlineReason` ✓
+- `index-native.html`: `loadSingleScript` · `ExternalInterface.addCallback("startGame")` ✓
+- wire engine.io v2.1.2 EIO=3: polling · websocket · `2probe/3probe` · `5` · frame `420/430/421/431/422` ✓
+
+### 87.2 — FORMAT BARIS (kata owner, kini di dex)
+
+`HH:MM [ BAGIAN ] icon pesan` — ENAM tag: SISTEM · SDK-SERVER · LOGIN-SERVER ·
+MAIN-SERVER · CHAT-SERVER · DUNGEON-SERVER; tag di SETIAP baris; SATU garis waktu
+kronologis (tanpa blok per server); PORT hanya di banner atas SEKALI; ikon = 25 ikon
+sistem game (tutup) dari field NDJSON; teks = field `msg` apa adanya + ANGKA; sid
+TIDAK pernah di teks — penggantinya `<eio-1>/<eio-2>/<sid>` (nomor urut sesi engine.io).
+Baris arsip NDJSON baru membawa field: `"bagian"` + `"icon"` + `"msg"` (sebelum field kind —
+additive; baris arsip lama tetap terbaca, dashboard jatuh ke render fallback mainText/emojiOf).
+
+### 87.3 — PEMETAAN TAG
+
+- SDK-SERVER = listener 9530 (t4game); LOGIN-SERVER = 5050 loginchecknative + sesi
+  engine.io PERTAMA (GetServerList); MAIN-SERVER = sesi ke-2+ (serverItem.url) —
+  CHAT-SERVER/DUNGEON-SERVER menyusul saat `registChat/chatClient` / `dungeonClient`
+  terlihat; SISTEM = sisanya (9527 config, CDN, manifest, upgrade, capture, binds, logger).
+- Baris denyut 💤 / tunggu ⏳ / catatan 🧠 mewarisi FASE TERAKHIR (LoggerCore.LAST_BAGIAN)
+  supaya tampil di bagian yang sedang jalan — contoh A: denyut SISTEM saat loading awal,
+  MAIN-SERVER saat menunggu verify.
+
+### 87.4 — ANTI-SENYAP 3 LAPIS (jawaban "loading lognya diam")
+
+1. 💤 denyut 1 dtk dari capture client — teks PERSIS string game;
+2. ⏳ eskalasi 5 s lalu tiap 10 s (client `wait` + server WATCH per sesi: 0 s di
+   upgrade WS selesai, 5 s, 10 s, …) + 🎯 `verify — tidak terjadi` (tiap 10 s setelah 10 s)
+   + 🧠 `4000 · N s tanpa verify · clientStartGame tidak berjalan`;
+3. 🛑 `pipa log mati — N s · 4000` dari N2 (batas 3 dtk bagi sid yang pernah mengirim
+   denyut; sid tanpa denyut memakai teks N2 lawas).
+
+### 87.5 — 4 CACAT CAPTURE DIPERBAIKI (warisan daftar v28)
+
+① hook XHR TIDAK lagi melompati `/socket.io` — percobaan io() yang GAGAL kini terlihat
+(client-side; kalau servernya tidak pernah kebangun tidak ada baris server sama sekali);
+② flush worker diberi `x.timeout=8000` + `x.onloadend` — `inflight` TIDAK PERNAH nyangkut;
+③ XHR worker yang gagal status 0 dua kali = ALIH-KENDALI ke main thread
+(`postMessage({r:'takeover',events:…})` → `__dbWorkerTakeover` — shell device yang
+membuang XHR worker tidak lagi membuang log); ④ denyut 1 dtk (87.4).
+
+### 87.6 — 🚫 PORT TIDAK ADA (contoh B)
+
+XHR socket.io GAGAL dari client + port di URL TIDAK ada di BINDS → baris 🚫
+`<port> — tidak di-bind · port hidup: 4000 · 9527 · 9528 · 5050 · 5051 · 9530`.
+
+### 87.7 — DASHBOARD 4000 DIROMBAK SESUAI FORMAT
+
+Satu garis waktu; baris = `HH:MM [ BAGIAN ] icon msg`; warna tag per bagian (6 warna);
+💤/🧠 redup; ⏳ amber; ERROR merah HANYA dari field level; klik baris = detail fakta
+(extra/preview/stack — ↳ otomatis dicabut sesuai contoh: NOL sub-baris); ×N/gabung
+chatter/gabung frame engine.io DICABUT (formatter v20 draf v29 lama — diganti).
+Banner: `🚀 com.db.local · natural · MOD-LOCALSERVER v29` + baris port 6 tag + `sid <isi>`.
+Toolbar tetap: cari, filter error, salin (= PERSIS teks render), jeda. GAP/drop notices tetap.
+
+### 87.8 — BUILD + UJI (bukti verify-artifacts/)
+
+- compile 34 file (javac 21.0.13, -source/-target 8) — nol error; D8 8.3.37 →
+  classes.dex 189.632 B; patch_marker_v29: SEMUA kontrak warisan v20..v28 lulus +
+  kontrak v29 baru (field bagian/icon/msg, 6 tag, teks kamus, denyut, takeover,
+  `[ BAGIAN ]` banner) + rotasi 4× v19→v29 + larangan dikte R29 tetap; verifikasi
+  struktur dex penuh (map 17 entri berakhir tepat di EOF);
+- rebuild_v29_raw: base v28 sha cocok; 6.428 entri; beda HANYA classes2.dex;
+  QHinfo proven; classes.dex airplane v19 byte-identik;
+- sign: zipalign verified + signature verified [v1, v2, v3] — keystore dblocalmod SAMA;
+- smoke desktop: **294 PASS, 0 FAIL** (termasuk E2E Chromium capture v2+v3);
+- golden formatter (`verify_formatter_v29.js`): 28 baris dari CONTOH-LOG.md
+  (contoh A/B/D/E + fallback baris lama) → **SAMA TEKS-PER-TEKS, 0 beda**;
+- APK: `db-local(MOD-LOCALSERVER-v29).apk` 202.703.838 B
+  sha256 `e032658e1384ebb7b67b97230a6f061ecd280a6e90589470f88d7f5b637cea69`.
+
+### 87.9 — STATUS
+
+Release-mod = v29. LFS dirotasi (pointer v29); v28 tetap bisa diambil dari history LFS.
+Format contoh (CONTOH-LOG.md) KINI ADALAH PERILAKU DEX — bukan lagi dokumen rencana.

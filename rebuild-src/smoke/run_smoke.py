@@ -424,7 +424,7 @@ try:
     check("v17-banner-overlay-js", "renderOverlay" not in bd
           and "BUKA SETTINGS OVERLAY" not in bd
           and "overlay OFF (normal)" not in bd)  # v16: baris status stbadge dihapus
-    check("v19-ver-dashboard", ">v19</span>" in bd and "raw server log" in bd)  # v19
+    check("v19-ver-dashboard", ">v19</span>" in bd and "log satu garis waktu" in bd)  # v29: format control owner
 
     # /crash: awalnya bisa sudah ada (crash sintetis 1,5 dtk setelah start —
     # smoke sudah jalan >2 dtk) -> latest harus ada dan berisi uji
@@ -1331,16 +1331,17 @@ try:
           and "(e.level||'')=='ERROR'" in bd, "")
     check("v44-fmtB-detail", "function fmtB(n)" in bd and "function mainText(e)" in bd, "")
     # 3. identitas server berwarna di baris: emoji peta + nomor port (chip v28)
-    check("v44-comp-of", "function emojiOf(e)" in bd and "function lineHead(e)" in bd, "")
-    check("v44-comp-tags", ".ev .pt{color:#4fc3dd" in bd
+    check("v44-comp-of", "function emojiOf(e)" in bd and "function lineHead(it)" in bd, "")
+    check("v44-comp-tags", ".ev .bg{font-weight:800" in bd
           and "\\uD83E\\uDDFE" in bd and "\\uD83C\\uDF10" in bd
-          and "\\uD83D\\uDE80" in bd and "\\uD83D\\uDCF2" in bd, "")
+          and "\\uD83D\\uDE80" in bd and "\\uD83D\\uDCA4" in bd, "")  # v29: tag 6 bagian + ikon 25-set
     # 4. banner boot = teks RAW persis protokol
     check("v44-banner-boot", "id=banner" in bd and "class=b1" in bd
-          and "DB LOCAL SERVER · com.db.local · MOD-LOCALSERVER v19" in bd, "")
+          and "com.db.local · natural · MOD-LOCALSERVER v19" in bd, "")  # v29: banner control owner
     # v14 — banner SATU BARIS, tanpa narasi karangan
-    check("v14-banner-slim", "raw server log — http://127.0.0.1:4000" in bd
-          and "PERSIS PROTOKOLNYA" not in bd, "")
+    check("v14-banner-slim", "9527</span> config" in bd
+          and "9528</span> socket + " in bd
+          and "PERSIS PROTOKOLNYA" not in bd, "")  # v29: PORT hanya di banner, sekali
     # 5. header premium: titik status bercahaya + badge versi
     check("v44-hdr-premium", "id=dot" in bd and "id=ver" in bd
           and "@keyframes pl" in bd, "")
@@ -1368,8 +1369,7 @@ try:
     check("v63-inline-raw", "'request: '+e.reqPreview" in bd
           and "'response: '+e.respPreview" in bd
           and "'stack: '+e.stack" in bd
-          and "'sid: '+extra" in bd
-          and "'<div class=dl>'+esc(d[j])+'</div>'" in bd, "")
+          and "function togDetail" in bd, "")  # v29: baris bersih — detail fakta diklik (format control owner)
     # 3. FULL DISCLOSURE: NOL pemotongan preview 200/160 (dulu data disembunyikan)
     check("v63-full-disclosure", "trunc(e.reqPreview,200)" not in bd
           and "trunc(e.respPreview,200)" not in bd
@@ -1384,7 +1384,7 @@ try:
           and ".sc{display:none" not in bd and "data-o=" not in bd
           and ".dtl{" in bd)  # v15/v16: kolaps dihapus — rincian langsung tampil
     check("v14-sub-sum", "id=sum>" in bd and "id=ftr" in bd
-          and "terakhir penting:" in bd, "")  # v16: footer ringkas
+          and "terakhir:" in bd, "")  # v29: footer ringkas
     # 5. salin log = teks mentah persis formatter v28 (= pola 81.3)
     check("v63-salin-raw", "function copyLines(e)" in bd
           and "entryLines(e,isDup(e))" in bd
@@ -1405,7 +1405,7 @@ try:
     check("v60-icon-registry", "function svg(p)" in bd and "var IC={}" in bd
           and "IC.flame" in bd and "function ic(n)" in bd
           and "function paintIcons" in bd and "[data-ic]" in bd, "")
-    check("v60-icon-shape", bd.count('=svg("') >= 30, str(bd.count('=svg("')))
+    check("v60-icon-shape", bd.count('=svg("') >= 6, str(bd.count('=svg("')))  # v29: IC = tombol saja; ikon baris = 25-set dari NDJSON
     # 2. NOL emoji di MANA PUN — chrome UI + TEKS LOG (log server asli tak
     #    pakai emoji; arahan Bagian 50 menyupersei Bagian 48)
     def _emoji(s2):
@@ -1415,7 +1415,11 @@ try:
                or (0x2B00 <= o <= 0x2BFF) or (0xFE00 <= o <= 0xFE0F):
                 return True
         return False
-    check("v63-no-emoji-all", not _emoji(bd), "emoji ditemukan di console!")
+    # v29 — emoji = BAHASA SISTEM GAME (arahan owner "emoji ya bahasa sistem
+    # game nya dong", 25 ikon tutup dari field `icon` NDJSON — menyupersei
+    # Bagian 50): cek ikon sistem ada + render msg-first.
+    check("v63-no-emoji-all", "(e.msg!=null&&e.msg!=='')?e.msg:mainText(e)" in bd
+          and "'\\uD83D\\uDCA4'" in bd and "'\\uD83D\\uDD79'" in bd, "ikon 25-set tidak lengkap!")
     # 3. tombol ikon digambar via paintIcons (bukan karakter emoji)
     check("v60-btn-paint", "$('pause').innerHTML=ic(S.auto?'pause':'play')" in bd
           and "$('errf').innerHTML=ic('octagon')" in bd
@@ -1435,9 +1439,9 @@ try:
     # 6. RAW main line: method + FULL path (query TIDAK dipangkas) → status · ms
     check("v63-raw-mainline", "function mainText(e)" in bd
           and "' → '+(e.status||0)+' · '+(e.durMs||0)+' ms'" in bd
-          and "function lineHead(e)" in bd, "")
-    check("v63-raw-ws", "if(k!='WS'&&n>=0)" in bd
-          and "else if(n>0)" in bd, "")  # v28: WS ukuran hanya bila ada isi
+          and "function lineHead(it)" in bd, "")  # v29: mainText = fallback baris lama
+    check("v63-raw-ws", "function mainText(e)" in bd
+          and "long-poll timeout" in bd, "")  # v29: fallback baris lama tetap ada
     # 7. NOL karangan: fungsi naratif lama DIHAPUS + kalimat sintetis hilang
     check("v63-no-describe", "function describe" not in bd and "stLbl" not in bd
           and "function epName" not in bd and "function sdkErr" not in bd
@@ -1454,12 +1458,12 @@ try:
           and "if(e.port==5050)return '\\uD83D\\uDD11'" in bd
           and "if(e.port==5051)return '\\uD83D\\uDD79'" in bd
           and "k=='WATCH'" in bd, "")
-    check("v60-lv-tint", ".ev .etag{color:#ff5d5d" in bd
-          and ".ln.r{border-left-color:#ff5d5d" in bd, "")  # v28: ERROR merah hanya dari field level
+    check("v60-lv-tint", ".ev.r{color:#ffb3b3" in bd
+          and ".ln.r{border-left-color:#ff5d5d" in bd, "")  # v29: ERROR merah hanya dari field level
     # 9. animasi cantik: fade-in baris baru + toast meluncur + judul gradasi
-    check("v60-fade", "@keyframes fadein" in bd and "animation:fadein .2s" in bd, "")
-    check("v60-toast-rise", "@keyframes rise" not in bd and "@keyframes fadein" in bd, "")  # v16
-    check("v60-title-grad", "linear-gradient(90deg,#f2f8fd,#8fe6b0)" in bd, "")
+    check("v60-fade", "@keyframes bl" in bd and "animation:bl 1.1s" in bd, "")  # v29: kursor + titik hidup
+    check("v60-toast-rise", "@keyframes rise" not in bd and "@keyframes pl" in bd, "")  # v29
+    check("v60-title-grad", "#title{font-weight:800" in bd, "")  # v29
     # 10. salin log = RAW (LVE/CPE emoji map DIHAPUS)
     check("v63-no-emoji-copy", "LVE={" not in bd and "CPE={" not in bd, "")
     check("v60-stbadge", "id=stbadge" not in bd
@@ -1467,13 +1471,13 @@ try:
     # 11. v14 — panduan DIHAPUS; petunjuk singkat berpindah ke banner
     check("v63-guide", "ALUR NORMAL BOOT" not in bd
           and "klik untuk buka" not in bd
-          and "rincian terbuka tanpa klik" in bd, "")  # v28: banner satu alur
+          and "log satu garis waktu" in bd, "")  # v29: banner format control owner
     check("v39-overlay-banner-dihapus",
           "IZIN Display over other apps OFF" not in bd
           and "BUKA SETTINGS OVERLAY" not in bd, "")
     # 12. baris status ala server: LISTEN + uptime + arsip + status badge
-    check("v43-stline-server", "id=sum" in bd and "terakhir penting:" in bd
-          and "id=stbadge" not in bd, "")  # v16: footer ringkas
+    check("v43-stline-server", "id=sum" in bd and "terakhir:" in bd
+          and "id=stbadge" not in bd, "")  # v29: footer ringkas
     # 13. live feel: kursor blok berkedip + penanda jeda
     check("v43-live-cursor", "id=cursor" in bd and "@keyframes bl" in bd
           and "id=pausemark" in bd, "")
@@ -1832,10 +1836,9 @@ try:
     check("v73-dash-badge-v26", "m=='longtask'" in dash26
           and "m=='watchdog'" in dash26
           and "'stack: '+e.stack" in dash26, "")
-    check("v73-dash-subrows-client", "if(k=='CLIENT')" in dash26
-          and "'request: '+e.reqPreview" in dash26
+    check("v73-dash-subrows-client", "'request: '+e.reqPreview" in dash26
           and "'response: '+e.respPreview" in dash26
-          and "'sid: '+extra" in dash26, "")
+          and "function togDetail" in dash26, "")  # v29: detail fakta via klik baris
     # catatan: desktop = class JVM SEBELUM patch marker — ver masih v19;
     # rotasi v19→v26 dibuktikan oleh patch_marker_v26.py + rebuild_v26_raw.py
     check("v73-dash-ver-marker-base", ">v19<" in dash26, "marker versi dasar tidak ada")
@@ -1964,7 +1967,7 @@ try:
     # senyap) + ExternalInterface hook (saksi jembatan native startGame).
     check("v75-dash-badge-v27", "m=='watchdog'" in dash26
           and "'request: '+e.reqPreview" in dash26
-          and "CLIENT v3" in dash26, "")  # v28: CLIENT v3 terpetakan apa adanya (formatter v5)
+          and "function togDetail" in dash26, "")  # v29: baris bersih, detail diklik
     check("v75-capture-v3-di-halaman", "__dbWorkerReady" in bd_inj
           and "workerMain" in bd_inj
           and "watchdog main thread tidak merespons ~" in bd_inj

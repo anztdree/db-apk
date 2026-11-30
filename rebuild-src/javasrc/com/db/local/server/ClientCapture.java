@@ -118,10 +118,12 @@ public final class ClientCapture {
         "   Main thread beku (eksekusi JS besar / sync panjang) TIDAK lagi\n" +
         "   menggagalkan pengiriman log; beat 1 dtk yang berhenti = sinyal\n" +
         "   beku, dilaporkan worker sendiri (thread worker tetap hidup). ---- */\n" +
-        "var WORKER=null;var WORKER_READY=false;\n" +
+        "var WORKER=null;var WORKER_READY=false;var WORKER_TAKEOVER=false;\n" +
+        "var lastEvt=(new Date).getTime();var lastBeatMs=0;var waitN=0;\n" +
         "window.__dbWorkerReady=false;\n" +
         "function workerMain(){var sid='',ep='/log/client',meta=null,metaSent=false;\n" +
         " var buf=[],fails=0,delay=500,inflight=false,nextFlush=0;var MAXBUF=400;\n" +
+        " var zero=0,takeover=false;\n" +
         " var lastBeat=0,beats=0,frozen=false,frozeAt=0,warnT0=0,lastType='',started=(new Date).getTime();\n" +
         " function now(){return (new Date).getTime()}\n" +
         " function drop(){if(buf.length>MAXBUF){var d=-1;\n" +
@@ -133,7 +135,7 @@ public final class ClientCapture {
         "  if(typeof dur==='number'&&isFinite(dur))e.dur=Math.round(dur);\n" +
         "  buf.push(e);drop();}catch(e2){}}\n" +
         " function flush(){\n" +
-        "  if(inflight||!buf.length)return;\n" +
+        "  if(inflight||!buf.length||takeover)return;\n" +
         "  var payload;var withMeta=(!metaSent&&meta)?true:false;\n" +
         "  try{payload={v:2,sid:sid,events:buf};\n" +
         "   if(withMeta)payload.meta=meta;\n" +
@@ -142,11 +144,21 @@ public final class ClientCapture {
         "  try{var x=new XMLHttpRequest();\n" +
         "   x.open('POST',ep,true);\n" +
         "   x.setRequestHeader('Content-Type','application/json');\n" +
+        "   x.timeout=8000;\n" +
         "   x.onload=function(){inflight=false;\n" +
         "    if(x.status===0||x.status>=400){fails++;delay=Math.min(delay*2,5000);\n" +
-        "     buf=sent.concat(buf);drop();}\n" +
-        "    else{fails=0;delay=500;if(withMeta)metaSent=true;}};\n" +
+        "     if(x.status===0){zero++;\n" +
+        "      if(zero>=2&&!takeover){takeover=true;\n" +
+        "       try{postMessage({r:'takeover',events:sent.concat(buf)});}catch(e6){}buf=[];}\n" +
+        "      else{buf=sent.concat(buf);drop();}}\n" +
+        "     else{buf=sent.concat(buf);drop();}}\n" +
+        "    else{zero=0;fails=0;delay=500;if(withMeta)metaSent=true;}};\n" +
         "   x.onerror=function(){inflight=false;fails++;delay=Math.min(delay*2,5000);\n" +
+        "    buf=sent.concat(buf);drop();};\n" +
+        "   x.ontimeout=function(){inflight=false;fails++;delay=Math.min(delay*2,5000);\n" +
+        "    buf=sent.concat(buf);drop();};\n" +
+        "   x.onloadend=function(){if(!inflight)return;inflight=false;\n" +
+        "    fails++;delay=Math.min(delay*2,5000);\n" +
         "    buf=sent.concat(buf);drop();};\n" +
         "   x.send(payload);}catch(e){inflight=false;fails++;delay=Math.min(delay*2,5000);\n" +
         "    buf=sent.concat(buf);drop();}}\n" +
@@ -181,15 +193,34 @@ public final class ClientCapture {
         " WORKER=new Worker(URL.createObjectURL(new Blob(['('+workerMain.toString()+')()'],{type:'application/javascript'})));\n" +
         " WORKER.onmessage=function(ev){try{\n" +
         "  if(ev.data&&ev.data.r==='ready'){WORKER_READY=true;window.__dbWorkerReady=true;\n" +
-        "   try{WORKER.postMessage({m:'meta',meta:buildMeta()});}catch(e2){}}}catch(e){}};\n" +
+        "   try{WORKER.postMessage({m:'meta',meta:buildMeta()});}catch(e2){}}\n" +
+        "  else if(ev.data&&ev.data.r==='takeover'){\n" +
+        "   WORKER_TAKEOVER=true;window.__dbWorkerTakeover=true;\n" +
+        "   try{if(ev.data.events&&ev.data.events.length){\n" +
+        "    buf=buf.concat(ev.data.events);\n" +
+        "    if(buf.length>MAXBUF)buf.splice(0,buf.length-MAXBUF);}}catch(e5){}\n" +
+        "   flush();}}catch(e){}};\n" +
         " WORKER.onerror=function(){try{WORKER_READY=false;}catch(e){}};\n" +
         " try{WORKER.postMessage({m:'cfg',sid:sid,ep:location.origin+EP});}catch(e3){}\n" +
         " window.__dbWorker=true;\n" +
         "}catch(e){WORKER=null;}}\n" +
         "initWorker();\n" +
         "setInterval(function(){try{if(WORKER&&WORKER_READY)WORKER.postMessage({m:'beat',n:buf.length});}catch(e){}},1000);\n" +
+        "/* ---- ANTI-SENYAP 3 LAPIS (kontrol owner: loading TIDAK BOLEH diam):\n" +
+        "   lapis 1: 💤 denyut tiap 1 dtk; lapis 2: ⏳ naik 5 s lalu tiap 10 s;\n" +
+        "   lapis 3: pipa mati = 🛑 dari server (ClientLogHandler N2). Teks =\n" +
+        "   PERSIS Logger.showInfoLog di main.min_777039fc.js. ---- */\n" +
+        "setInterval(function(){try{\n" +
+        " var now=(new Date).getTime();var gap=now-lastEvt;\n" +
+        " if(gap>=5000){\n" +
+        "  if(gap>=10000){if(now-lastBeatMs>=10000){cap('wait','WARN','\u7f51\u7edc\u5df2\u8fde\u63a5\uff0c\u7b49\u5f85\u9a8c\u8bc1 · '+Math.round(gap/1000)+' s');lastBeatMs=now;}}\n" +
+        "  else{if(waitN<5){cap('wait','WARN','\u7f51\u7edc\u5df2\u8fde\u63a5\uff0c\u7b49\u5f85\u9a8c\u8bc1 · 5 s');waitN=5;lastBeatMs=now;}}\n" +
+        " }\n" +
+        " else if(now-lastBeatMs>=1000){cap('beat',null,'\u7f51\u7edc\u5df2\u8fde\u63a5\uff0c\u7b49\u5f85\u9a8c\u8bc1');lastBeatMs=now;}\n" +
+        "}catch(e){}},1000);\n" +
         "function cap(type,level,text,dur,stack,body,resp){try{\n" +
-        " if(WORKER&&WORKER_READY){var ev={ts:(new Date).getTime(),type:type,\n" +
+        " if(type!=='beat'&&type!=='wait'){lastEvt=(new Date).getTime();waitN=0;}\n" +
+        " if(WORKER&&WORKER_READY&&!WORKER_TAKEOVER){var ev={ts:(new Date).getTime(),type:type,\n" +
         "  text:String(text).substring(0,MAXTEXT)};\n" +
         "  if(level)ev.level=level;\n" +
         "  if(typeof dur==='number'&&isFinite(dur))ev.dur=Math.round(dur);\n" +
@@ -287,7 +318,7 @@ public final class ClientCapture {
         "var origSend=XMLHttpRequest.prototype.send;\n" +
         "XMLHttpRequest.prototype.open=function(method,url){\n" +
         " try{var u=String(url||'');\n" +
-        "  if(u.indexOf(EP)<0&&u.indexOf('/socket.io')<0){\n" +
+        "  if(u.indexOf(EP)<0){\n" +
         "   var self=this;var m=String(method||'GET');var t0=(new Date).getTime();\n" +
         "   var us=u.substring(0,300);\n" +
         "   this.addEventListener('loadend',function(){\n" +
@@ -308,7 +339,7 @@ public final class ClientCapture {
         "  var u;var m;\n" +
         "  try{u=(input&&input.url)?String(input.url):String(input);\n" +
         "   m=(init&&init.method)?String(init.method):((input&&input.method)?String(input.method):'GET');\n" +
-        "   if(u.indexOf(EP)>=0||u.indexOf('/socket.io')>=0)return origFetch.apply(window,arguments);\n" +
+        "   if(u.indexOf(EP)>=0)return origFetch.apply(window,arguments);\n" +
         "  }catch(e){return origFetch.apply(window,arguments);}\n" +
         "  var t0=(new Date).getTime();var us=u.substring(0,300);\n" +
         "  try{return origFetch.apply(window,arguments).then(function(res){\n" +

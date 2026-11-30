@@ -431,6 +431,29 @@ public final class SdkHandler implements HttpWorker.Handler {
         e.respLen = bb.length;
         e.respPreview = body;
         e.extra = extra;
+        // ===== v29 — contoh A: `🌐 v1/system/init — result true` /
+        // `🔑 registerVisitor — uid … · authToken` (SDK-SERVER) =====
+        e.bagian = LoggerCore.B_SDK;
+        String seg = p.startsWith("/v1/") ? p.substring(4) : p;   // buang /v1/
+        if (seg.startsWith("user/") || seg.startsWith("auth/")) {
+            e.icon = "\uD83D\uDD11";   // 🔑 auth/login
+            if (body.contains("authToken")) {
+                String uid = m.get("uid");
+                e.msg = seg + " \u2014 " + (uid == null || uid.isEmpty() ? "" : "uid " + uid + " \u00b7 ")
+                        + "authToken";
+            } else {
+                e.msg = seg;
+            }
+        } else if (body.contains("\"data\":\"")) {
+            e.icon = "\uD83C\uDF10";   // 🌐
+            e.msg = seg + " \u2014 data \"\"";
+        } else if (body.contains("\"result\":true")) {
+            e.icon = "\uD83C\uDF10";   // 🌐
+            e.msg = seg + " \u2014 result true";
+        } else {
+            e.icon = "\uD83C\uDF10";   // 🌐
+            e.msg = seg + " \u2014 " + bb.length + " B";
+        }
         e.durMs = System.currentTimeMillis() - t0;
         LoggerCore.log(e);
         return true;

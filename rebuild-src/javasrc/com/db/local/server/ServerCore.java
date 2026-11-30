@@ -125,9 +125,33 @@ public final class ServerCore {
                 e.method = "BIND";
                 e.path = "port " + en.getKey() + " — " + en.getValue();
                 e.status = en.getValue().contains("OK") ? 0 : 500;
+                // v29 — contoh A/B: bind OK = 🚀 tanpa port di msg (port cukup
+                // di banner); bind GAGAL = 🚫 <port> — tidak di-bind · port hidup: …
+                e.bagian = LoggerCore.B_SISTEM;
+                if (e.status == 0) {
+                    e.icon = "\uD83D\uDE80";   // 🚀
+                } else {
+                    e.icon = "\uD83D\uDEAB";   // 🚫
+                    e.msg = en.getKey() + " \u2014 tidak di-bind \u00b7 port hidup: " + aliveList();
+                }
                 LoggerCore.log(e);
             }
         }
+    }
+
+    /** daftar port yang benar-benar hidup — untuk baris 🚫 (contoh B). */
+    private static String aliveList() {
+        StringBuilder b = new StringBuilder(64);
+        for (int p : new int[]{LoggerCore.PORT_LOGGER, LoggerCore.PORT_CONFIG,
+                LoggerCore.PORT_CDN, LoggerCore.PORT_LOGIN, LoggerCore.PORT_GAME,
+                LoggerCore.PORT_SDK}) {
+            String k = String.valueOf(p);
+            String v = LoggerCore.BINDS.get(k);
+            if (v == null || !v.contains("OK")) continue;
+            if (b.length() > 0) b.append(" \u00b7 ");
+            b.append(k);
+        }
+        return b.length() > 0 ? b.toString() : "-";
     }
 
     private static void bindAndServe(int port, HttpWorker.Handler handler, String label) {

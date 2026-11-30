@@ -37,6 +37,36 @@ public final class LoggerCore {
     public static final int PORT_LOGGER = 4000;
     public static final int PORT_GAME  = 5051;   // Bagian 21 — server game (serverItem.url)
     public static final int PORT_FALLBACK = 4001;
+
+    /* ===== v29 — ENAM TAG BARIS (kontrol owner: "SDK - SERVER , LOGIN - SERVER,
+     * MAIN - SERVER, CHAT - SERVER, DUNGEON - SERVER . SELEBIHNYA NAMANYA LOG
+     * SESUAI DENGAN KAMUS MAIN.MIN.JS" — sisanya = SISTEM, kata owner persis:
+     * "[ INDEX-NATIVE ] manifest STARTGAME UPGRADE SETTING BS ITU SEMUANYA
+     * MASUKNYA DI [ SISTEM ]"). Satu garis waktu, tag di SETIAP baris —
+     * tidak ada blok per server (kenyataan: log lintas server berseling). */
+    public static final String B_SISTEM   = "SISTEM";
+    public static final String B_SDK      = "SDK-SERVER";
+    public static final String B_LOGIN    = "LOGIN-SERVER";
+    public static final String B_MAIN     = "MAIN-SERVER";
+    public static final String B_CHAT     = "CHAT-SERVER";
+    public static final String B_DUNGEON  = "DUNGEON-SERVER";
+
+    /** tag bawaan per port — baris yang tidak menandai sendiri: 9530 = SDK,
+     *  5050 = LOGIN, sisanya SISTEM (sesi socket menandai diri di
+     *  SocketIoHandler — LOGIN/MAIN/CHAT/DUNGEON ikut peran sesinya). */
+    public static String bagianOf(int port) {
+        if (port == PORT_SDK)   return B_SDK;
+        if (port == PORT_LOGIN) return B_LOGIN;
+        return B_SISTEM;
+    }
+
+    /** FASE TERAKHIR (bagian baris sebelumnya) — baris denyut/wait client
+     *  mewarisi fase ini supaya 💤/⏳ tampil di bagian yang SEDANG berjalan
+     *  (kontrol owner: contoh A — denyut SISTEM saat loading awal, MAIN-SERVER
+     *  saat menunggu verify). Volatile — ditulis LoggerCore.log, dibaca
+     *  ClientLogHandler. */
+    public static volatile String LAST_BAGIAN = B_SISTEM;
+
     /** preview teks maksimum (naik dari 2 KB — Bagian 18, prioritas kelengkapan log) */
     public static final int BODY_PREVIEW_MAX = 4096;
     /** preview teks untuk file statis game (js/json/html/…) */
@@ -62,6 +92,16 @@ public final class LoggerCore {
         public String extra;     // mis. JSON config ter-decode (9527) / event socket.io / respCT / sid=… (CLIENT v74)
         public String stack;     // BARU v74 — stack JS dari capture client (jserror/unhandledrejection/console.trace)
         public String error;
+        /* ===== v29 — FORMAT BARIS (kontrol owner, CONTOH LOG):
+         *   HH:MM [ BAGIAN ] icon pesan
+         * bagian = 6 tag (di atas); icon = 25 ikon sistem game (tutup);
+         * msg = teks baris SIAP-TAMPIL — kata server/main.min.js apa adanya,
+         * angka asli, TANPA kalimat karangan. sid TIDAK pernah masuk msg
+         * (kontrol owner: "GANTI TEKS PENGGANTI LAIN" — msg pakai <eio-N>/<sid>).
+         * null = baris lama/penanda belum — dashboard jatuh ke render lawas. */
+        public String bagian;
+        public String icon;
+        public String msg;
 
         String esc(String s) { return s == null ? "" : JsonUtil.esc(s); }
 
@@ -70,8 +110,14 @@ public final class LoggerCore {
             b.append("{\"seq\":").append(seq)
              .append(",\"ts\":").append(ts)
              .append(",\"time\":\"").append(esc(fmtTime(ts)))
-             .append("\",\"port\":").append(port)
-             .append(",\"kind\":\"").append(esc(kind))
+             .append("\",\"port\":").append(port);
+            // v29: tag + ikon + teks baris — SEBELUM kind supaya pembaca
+            // arsip langsung melihat BAGIAN baris (kontrol owner: sekali
+            // lirik tahu error di server mana)
+            if (bagian != null) b.append(",\"bagian\":\"").append(esc(bagian)).append('"');
+            if (icon != null)   b.append(",\"icon\":\"").append(esc(icon)).append('"');
+            if (msg != null)    b.append(",\"msg\":\"").append(esc(msg)).append('"');
+            b.append(",\"kind\":\"").append(esc(kind))
              .append("\",\"method\":\"").append(esc(method))
              .append("\",\"path\":\"").append(esc(path))
              .append("\",\"status\":").append(status);
@@ -164,6 +210,10 @@ public final class LoggerCore {
         synchronized (SEQLOCK) {
             e.seq = SEQ.incrementAndGet();
             if (e.ts == 0) e.ts = System.currentTimeMillis();
+            // v29: baris tanpa penanda → tag bawaan port (ikon/msg null =
+            // dashboard jatuh ke render lawas — baris arsip lama tetap tampil)
+            if (e.bagian == null) e.bagian = bagianOf(e.port);
+            LAST_BAGIAN = e.bagian;
             json = e.toJson();
             DiskWriter w = DiskWriter.INSTANCE;
             if (w != null) w.enqueue(json);

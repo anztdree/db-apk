@@ -203,13 +203,13 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
     for (let i = 0; i < rows.length; i++) {
       const t = rows[i].textContent || '';
       if (t.indexOf('watchdog') >= 0 && t.indexOf('tidak merespons') >= 0) wd++;
-      if (t.indexOf('script mulai:') >= 0) ssr++;
+      if (t.indexOf('loadSingleScript') >= 0) ssr++;
       if (t.indexOf('ExternalInterface') >= 0) ei++;
     }
     return { wd, ssr, ei };
   });
   check('e2e27-dash-watchdog-badge-warn', clientDom.wd > 0, 'baris watchdog WARN tidak ter-render');
-  check('e2e27-dash-scriptstart-badge-debug', clientDom.ssr > 0, 'script-start DEBUG tidak ter-render');
+  check('e2e27-dash-scriptstart-badge-debug', clientDom.ssr > 0, 'loadSingleScript tidak ter-render');
   check('e2e27-dash-ei-tampil', clientDom.ei > 0, 'baris ei tidak ter-render');
   check('e2e27-dash-nol-pageerror', dashErrors.length === 0, dashErrors.join(' | ').slice(0, 200));
 

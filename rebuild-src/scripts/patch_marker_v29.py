@@ -2,37 +2,37 @@
 # PATCH MARKER DEX v29 — classes2.dex LOGIN-SERVER (pola v20..v28 — rumus spec
 # DEX + verifikasi struktur penuh, warisan fix force-close v25).
 #
-# ARAHAN OWNER (28 Nov 2026, kata-kata persis):
-#   "anda ini emang anjing !! log yg saya kirim itu log yg dari hasil anda !
-#    saya tanya di game sedang loading sedangkan log anda kek tai begitu
-#    jelas gk dia itu lagi loading itu ngapain !! suruh rombak log malah kek
-#    tai hasilnya sama jeleknya !! gk ada yg berubah total .!!"
-#   (lanjutan KESALAHAN 8 Bagian 85: "INI LOG HARUS NATURAL BUKAN DI DIKTE!!")
-# → v29 = IMPLEMENTASI FORMAT v7 ERUDA-TIRU (85.5, oke implisit "suruh
-#   rombak log"):
-#   1. R29 DITKTE DIHAPUS DARI DEX: SocketIoHandler — ekor "pola socket GAME:
-#      client menunggu event 'verify' dari server (fase gameserver belum
-#      dibangun) — loading macet di sini" di long-poll timeout + ekor
-#      "koneksi ke-2 setelah login dijawab = pola socket GAME — ..." di open.
-#      Yang tersisa = fakta ukuran server sendiri (umur/diterima/dikirim/
-#      upgrade WS + N1/N2 yang sudah disetujui Bagian 76–81).
-#   2. R25–R28 + R30: formatter v20 eruda-tiru di LoggerHandler (nama file,
-#      ×N pengulangan, chatter digabung, frame engine.io per sesi digabung,
-#      status berwarna) — NOL narasi formatter.
+# ARAHAN OWNER (kontrol penuh lewat CONTOH LOG — dokumen CONTOH-LOG.md, teks
+# diverifikasi VERBATIM di js/main.min_777039fc.js 4,9 MB dari APK):
+#   1. "SDK - SERVER , LOGIN - SERVER, MAIN - SERVER, CHAT - SERVER,
+#      DUNGEON - SERVER . SELEBIHNYA NAMANYA LOG SESUAI DENGAN KAMUS
+#      MAIN.MIN.JS" → ENAM TAG: 5 di atas + SISTEM (kata owner: "[ INDEX-NATIVE ]
+#      manifest STARTGAME UPGRADE SETTING BS ITU SEMUA MASUKNYA DI [ SISTEM ]").
+#   2. FORMAT BARIS = `HH:MM [ BAGIAN ] icon pesan` — tag di SETIAP baris,
+#      SATU garis waktu kronologis, TANPA blok per server (kata owner:
+#      "kenyataan gak akan mgkin log bisa urut sesuai server ituu").
+#   3. PORT hanya di BANNER paling atas, SEKALI.
+#   4. IKON = 25 ikon sistem game tutup (kontrol owner: "emoji ya bahasa
+#      sistem game nya dong") — field `icon` NDJSON.
+#   5. TEKS = kata main.min.js / index-native.html / wire asli + ANGKA —
+#      NOL kalimat karangan; sid TIDAK PERNAH di teks (owner: "GANTI TEKS
+#      PENGGANTI LAIN" → msg pakai <eio-1>/<eio-2>/<sid>).
+#   6. ANTI-SENYAP 3 LAPIS: 💤 denyut 1 dtk (client) · ⏳ naik 5 s/10 s ·
+#      🛑 pipa log mati dari 4000 (N2, batas 3 dtk bagi sid berdenyut).
+#   7. 4 CACAT CAPTURE DIPERBAIKI: ① hook XHR tidak lagi melompati
+#      /socket.io ② flush worker diberi x.timeout=8000 + x.onloadend
+#      (inflight TIDAK PERNAH nyangkut) ③ worker XHR gagal status 0 ×2 =
+#      ALIH-KENDALI ke main thread (r:'takeover') ④ denyut 1 dtk.
 #
 # RUMUS HEADER DEX (spec — warisan v23/v25..v28, dipertahankan):
 #   signature (SHA-1)  @ offset 12..32, dihitung atas d[32:] s/d akhir file
 #   checksum (adler32) @ offset 8..12,  dihitung atas d[12:] s/d akhir file
 # VERIFIKASI STRUKTUR (warisan v25 — wajib): checksum+signature self-check,
 # header magic/file_size/header_size/endian_tag, map_list di-parse PENUH
-# (17 entri berakhir TEPAT di EOF, offset naik, elemen tetap dicek,
-# map_list 0x1000 penutup), section header dalam batas. Gagal = sys.exit.
+# (entri berakhir TEPAT di EOF, offset naik, section header dalam batas).
 #
-# MARKER (4 "v19" di sumber, rotasi KONTEKS — bukan count-saja):
-#   LoggerHandler <span id=ver>v19</span>          → v20 (formatter v20)
-#   LoggerHandler banner ...MOD-LOCALSERVER v19</div> → v20 (formatter v20)
-#   LocalServerStarter ...MOD-LOCALSERVER v19 — serverRoot=  → v29 (APK)
-#   CrashHook      MOD-LOCALSERVER v19 — CRASH REPORT        → v29 (APK)
+# MARKER (4 "v19" di sumber, rotasi konteks): SEMUA → v29 (formatter =
+# APK — satu nomor versi, tanpa sub-versi formatter).
 import struct, sys, hashlib, zlib
 
 IN  = sys.argv[1] if len(sys.argv) > 1 else '/tmp/v29/dexout/classes.dex'
@@ -46,17 +46,17 @@ for ban in (b'v18', b'v20', b'v21', b'v22', b'v23', b'v24', b'v25', b'v26',
             b'v27', b'v28', b'v29'):
     assert ban not in d, ban.decode() + ' ada di base? (sumber harus netral)'
 
-# rotasi KONTEKS: dashboard = formatter v20; server (BOOT/crash) = APK v29
+# rotasi: dashboard ver + banner + starter + crashhook → SEMUA v29
 assert d.count(b'id=ver>v19<') == 1, 'span ver v19 tidak unik'
 assert d.count(b'MOD-LOCALSERVER v19</div>') == 1, 'banner v19 tidak unik'
-d = d.replace(b'id=ver>v19<', b'id=ver>v20<')
-d = d.replace(b'MOD-LOCALSERVER v19</div>', b'MOD-LOCALSERVER v20</div>')
+d = d.replace(b'id=ver>v19<', b'id=ver>v29<')
+d = d.replace(b'MOD-LOCALSERVER v19</div>', b'MOD-LOCALSERVER v29</div>')
 assert d.count(b'v19') == 2, 'sisa v19 harus 2 (starter + crashhook): %d' % d.count(b'v19')
 d = d.replace(b'v19', b'v29')
-assert d.count(b'v29') == 2 and d.count(b'v20') == 2 and b'v19' not in d
+assert d.count(b'v29') == 4 and b'v19' not in d and b'v20' not in d
 
-# ---- kontrak login-server (warisan v20..v27 — tetap wajib di v29) ----
-for m in (b'MOD-LOCALSERVER v29', b'>v20<', b'handler.process',
+# ---- kontrak warisan login-server (v20..v27) ----
+for m in (b'MOD-LOCALSERVER v29', b'>v29<', b'handler.process',
           b'DragonBall Local', b'LOGIN-SERVER', b'login-server',
           b'history.sqlite', b'SaveUserEnterInfo',
           b'server.ndjson', b'level":"ERROR', b'404 MISSING: ',
@@ -69,9 +69,7 @@ for m in (b'MOD-LOCALSERVER v29', b'>v20<', b'handler.process',
           b'WS close dari client'):
     assert m in d, 'kontrak lama hilang: %s' % m.decode()
 
-# ---- kontrak v24 (capture client — Bagian 72, tetap wajib di v29) ----
-# catatan v29: ekor dikte 'pola socket GAME: client menunggu event ' +
-# 'loading macet di sini' DIHAPUS dari dex (R29) — pindah ke daftar DILARANG.
+# ---- kontrak v24 (capture client) ----
 for m in (b'/log/client',
           b'__dbClientCapture',
           b'CLIENT',
@@ -84,7 +82,7 @@ for m in (b'/log/client',
           b'XHR halaman game gagal/4xx di client'):
     assert m in d, 'kontrak v24 hilang: %s' % m.decode()
 
-# ---- kontrak v26 (capture v2 + fix fatal console — tetap wajib di v29) ----
+# ---- kontrak v26 (capture v2 + fix fatal console) ----
 for m in (b'__dbSid',                             # sid sesi halaman
           b'device halaman game: ua=',            # baris CLIENT meta
           b'resource sweep dibatasi 3000',        # sweep resource timing
@@ -94,8 +92,8 @@ for m in (b'__dbSid',                             # sid sesi halaman
           b'console.timeEnd ',                    # console lengkap
           b'console.group',                       # kedalaman group
           b'PerformanceObserver',                 # longtask observer
-          b"m=='longtask'",                       # badge WARN longtask
-          b'stack:',                              # sub-baris stack dashboard
+          b"m=='longtask'",                       # isBad longtask
+          b'stack:',                              # detail stack (klik baris)
           b'"stack":"',                           # NDJSON field stack
           b'navigator.sendBeacon',                # flush terakhir
           b'visibilitychange',
@@ -110,66 +108,85 @@ for m in (b'__dbWorkerReady',                          # tanda worker siap di wi
           b'watchdog main thread belum pernah merespons ~',  # beku sejak awal
           b'beat 1 dtk berhenti',                      # fakta sinyal beku
           b'kejadian terakhir: ',                      # label aktivitas terakhir
-          b"m=='watchdog'",                            # badge WARN watchdog (isBad)
+          b"m=='watchdog'",                            # isBad watchdog
           b'script mulai: ',                           # MutationObserver mulai
           b'media mulai: ',                            # MutationObserver media
           b'MutationObserver',                         # mekanisme script-start
           b'ExternalInterface call ',                  # saksi jembatan native
           b'ExternalInterface addCallback ',           # callback terdaftar
           b'ExternalInterface hook terpasang',         # hook terpasang (egret ada)
-          b"'request: '+e.reqPreview",                 # detail CLIENT v3 (formatter)
-          # catatan v29: penanda komentar 'CLIENT v3' di JS dashboard tidak
-          # lagi diwajibkan — formatter v20 menulis ulang blok render; fitur
-          # detail CLIENT dijaga oleh kontrak "'request: '+e.reqPreview".
+          b"'request: '+e.reqPreview",                 # detail CLIENT (klik)
           b"'('+workerMain.toString()+')()'"):         # pembentukan worker Blob
     assert m in d, 'kontrak v27 hilang: %s' % m.decode()
 
-# ---- kontrak v28 (N1 + N2 watchdog — fakta server sendiri, tetap di v29) ----
-for m in (b"k=='WATCH'",                                # kind watchdog (formatter)
-          b"m=='N2'",                                   # N2 batch client bisu
+# ---- kontrak v28 (N1 + N2 watchdog — fakta server sendiri) ----
+for m in (b"k=='WATCH'",                                # emojiOf legacy
+          b"m=='N2'",
           b" dtk \xe2\x80\x94 client tidak mengirim '5' \xe2\x80\x94 upgrade websocket tidak selesai",
-          b'client bisu ',                              # N2 teks
+          b'client bisu ',                              # N2 teks lawas (tanpa denyut)
           b' dtk \xe2\x80\x94 batch terakhir sid ',
           b' \xe2\x80\x94 worker beat mati',
           b'watchdog-n1-n2',                            # nama thread
-          b'mini-server up',                            # formatter: pengelompok boot (R18)
+          b'mini-server up',
           b"function textLines",                        # formatter murni (uji smoke)
-          b"function emojiOf"):                         # peta emoji (chip port)
+          b"function emojiOf"):                         # fallback ikon baris lama
     assert m in d, 'kontrak v28 hilang: %s' % m.decode()
 
-# ---- kontrak v29 BARU (formatter v20 eruda-tiru + R29) ----
-for m in (b'function pushEntry',                       # mesin render satu
-          b'function normQ',                           # R25 nama file
-          b'function engineLabel',                     # R28 label frame
-          b'function factSep',                         # fakta sesi → ' · '
-          b'function itemLines',                       # baris + ↳
-          b'function xMain',                           # R26 ×N
-          b'GET socket.io polling sid=',               # baris long-poll hang
-          b'socket.io sid=',                           # baris gabungan sesi
-          b'upgrade WS 101',                           # label upgrade
-          b'noop ',                                    # label noop 6
-          b'CLIENT script \xc3\x97',                   # R27 chatter script (×)
-          b'SDK-CONFIG seed \xc3\x97',                 # R27 chatter seed (×)
-          b'WS EVENT (no ack): ',                      # paket bermakna (kata dex)
-          b"function copyLines",                       # salin = teks render
-          b'entryLines(e,isDup(e))'):                  # kompat salin (needle v63)
-    assert m in d, 'kontrak v29 hilang: %s' % m.decode()
+# ---- kontrak v29 BARU — FORMAT CONTROL OWNER ----
+# (a) NDJSON: field tag/ikon/teks baris (LoggerCore.toJson)
+for m in (b'"bagian":"', b'"icon":"', b'"msg":"',
+          # (b) ENAM TAG (LoggerCore konstanta + dashboard banner)
+          b'SISTEM', b'SDK-SERVER', b'LOGIN-SERVER', b'MAIN-SERVER',
+          b'CHAT-SERVER', b'DUNGEON-SERVER',
+          b'>SDK-SERVER</span>', b'>LOGIN-SERVER</span>', b'>MAIN-SERVER</span>',
+          b'>CHAT-SERVER</span>', b'>DUNGEON-SERVER</span>',
+          b'com.db.local \xc2\xb7 natural \xc2\xb7 MOD-LOCALSERVER v29',
+          # (c) teks baris — kamus wire + main.min.js (msg)
+          b'loginchecknative ',                       # + code 0 · userid
+          b'430 ret 0 ',                              # ACK GetServerList
+          b'431 ret 0 ',                              # ACK SaveHistory
+          b'<eio-',                                   # pengganti sid mentah di msg
+          b'socket.io EIO=3',                         # open sesi login
+          b'serverItem.url',                          # open sesi game (main.min.js)
+          b'websocket upgrade',                       # baris 101
+          b'2probe',                                  # probe verbatim
+          b'timeout 10 s',                            # polling GET hening
+          b'loadSingleScript',                        # loader index-native.html
+          b'pipa log mati',                           # N2 berdenyut — 🛑 dari 4000
+          b'tidak di-bind',                           # 🚫 port tidak ada (contoh B)
+          b'tidak terjadi',                           # 🎯 verify — tidak terjadi
+          b'tanpa verify', b'clientStartGame tidak berjalan',   # 🧠 catatan 4000
+          # (d) anti-senyap 3 lapis — denyut 1 dtk + eskalasi + takeover
+          b"cap('beat',null,'",                       # denyut (teks verbatim di bawah)
+          '\u7f51\u7edc\u5df2\u8fde\u63a5\uff0c\u7b49\u5f85\u9a8c\u8bc1'.encode('utf-8'),
+          b"x.timeout=8000", b"x.onloadend",          # ② flush worker tak nyangkut
+          b"r:'takeover'", b'__dbWorkerTakeover',     # ③ alih-kendali worker→main
+          # (e) dashboard — render baris bersih + detail fakta diklik
+          b'function togDetail', b'function bagianOf', b'function mainOf',
+          b"function copyLines", b'entryLines(e,isDup(e))'):
+    assert m in d, 'kontrak v29 hilang: %r' % m
 
-# ---- R29: DITKTE DILARANG di dex v29 ----
+# ---- R29 + v29: DILARANG di dex ----
 for ban in (b'pola socket GAME',
             b'gameserver belum dibangun',
             b"menunggu event 'verify' dari server",
             b'loading macet di sini',
-            b'koneksi ke-2 setelah login dijawab'):
-    assert ban not in d, 'dikte masih ada di dex v29: %s' % ban.decode()
+            b'koneksi ke-2 setelah login dijawab',
+            # formatter v20 (×N/gabung) dicabut — baris = SATU kejadian, apa adanya
+            b'function xMain', b'function engineLabel', b'CLIENT script \xc3\x97',
+            b'SDK-CONFIG seed \xc3\x97', b'WS EVENT (no ack): ',
+            # sid mentah TIDAK PERNAH di teks baris (kontrak msg) — v29 melarang
+            # pola lama "sid=" + sid di msg watcher (teks N2 lama):
+            b'batch terakhir sid s-'):
+    assert ban not in d, 'string terlarang masih ada di dex v29: %r' % ban
 
 # ---- FIX FATAL bersyarat: kutip penutup console TIDAK BOLEH berbentuk rusak ----
 assert b"icon:'check}}\n" not in d, "console rusak (kutip tak ditutup) MASIH ADA — v29 menolak"
 
 # ---- bersih teks (81.2): rujukan internal DIHAPUS dari kata server ----
-for ban in (b'atlas \xc2\xa7',                 # "atlas §" di TEKS (komentar Java tidak masuk dex)
+for ban in (b'atlas \xc2\xa7',
             b'LOGIN-SERVER-PLAN.md',
-            b' \xe2\x80\x94 Bagian 21',        # " — Bagian 21"
+            b' \xe2\x80\x94 Bagian 21',
             b'owner edit \xe2\x80\x94 seed tidak menimpa'):
     assert ban not in d, 'rujukan internal masih ada di teks log: %s' % ban.decode()
 
@@ -202,8 +219,7 @@ assert bytes(d[:8]) == b'dex\n035\x00', 'magic dex bukan 035'
 assert u32(32) == size, 'file_size != ukuran file'
 assert u32(36) == 0x70, 'header_size != 0x70'
 assert u32(40) == 0x12345678, 'endian_tag tidak sah'
-# 3) map_list di-parse PENUH — layout map_item YANG BENAR:
-#      ushort type; ushort unused; uint size(=jumlah item); uint offset;
+# 3) map_list di-parse PENUH
 map_off = u32(52)
 assert 0x70 <= map_off < size, 'map_off di luar file'
 nmap = u32(map_off)
@@ -251,7 +267,7 @@ for sz_field, off_field, name, esz in sec:
 import os
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 open(OUT, 'wb').write(bytes(d))
-print('PATCH OK (v29 — rumus spec + verifikasi struktur penuh): %s -> %s (%d B)' % (IN, OUT, len(d)))
+print('PATCH OK (v29 — format control owner: 6 tag + 25 ikon + anti-senyap 3 lapis): %s -> %s (%d B)' % (IN, OUT, len(d)))
 print('  checksum 0x%08x | sha1 %s | map %d entri berakhir tepat di EOF' % (
     u32(8), hashlib.sha1(bytes(d[32:])).hexdigest()[:16] + '…', nmap))
 print('sha256 classes2.dex v29: %s' % hashlib.sha256(bytes(d)).hexdigest())

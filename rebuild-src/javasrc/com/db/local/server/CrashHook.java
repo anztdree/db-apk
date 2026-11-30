@@ -232,6 +232,10 @@ public final class CrashHook {
             String trace = b.toString();
             e2.respPreview = trace.length() > 4000 ? trace.substring(0, 4000) : trace;
             e2.extra = "crash captured — logs/" + name;
+            // v29 — contoh D/E: 💥 crash (SISTEM)
+            e2.bagian = LoggerCore.B_SISTEM;
+            e2.icon = "\uD83D\uDCA5";   // 💥
+            e2.msg = "crash \u2014 " + name;
             LoggerCore.log(e2);
             return name;
         } catch (Throwable tt) {
@@ -242,6 +246,8 @@ public final class CrashHook {
                 e3.method = "CRASH";
                 e3.path = "(report failed)";
                 e3.error = String.valueOf(tt);
+                e3.bagian = LoggerCore.B_SISTEM;
+                e3.icon = "\uD83D\uDCA5";   // 💥
                 LoggerCore.log(e3);
             } catch (Throwable ignored) {}
             return "";

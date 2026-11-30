@@ -1,0 +1,26 @@
+===== BUILD v29 — 2026-11-30 06:49 UTC =====
+
+[1] compile javasrc+stubs (javac 21.0.13 -source 8 -target 8):
+    34 file sumber -> /tmp/v29/classes (BERSIH, nol error)
+[2] jar + D8 8.3.37 --release --min-api 21:
+    classes.dex 189.632 B (v28: 180.508 B — +9.124 B = format owner + anti-senyap)
+[3] patch_marker_v29.py — kontrak + rotasi 4x v19->v29 + header dex spec:
+    PATCH OK — checksum 0x40956d06 | sha1 5886933493a791d8… | map 17 entri berakhir tepat di EOF
+    sha256 classes2.dex v29: 3cd19a27a5d49f855c2949b24f610283829c16a42570798d3c3b8605f558208b
+[4] rebuild_v29_raw.py — base APK v28 (sha 6e34d765… LFS, cocok):
+    6428 entri byte-per-byte, beda HANYA classes2.dex; QHinfo proven; classes.dex airplane v19 tetap
+    v29_unsigned.apk 202.697.931 B
+[5] uber-apk-signer 1.3.0 (keystore dblocalmod — SAMA sejak v14):
+    zipalign verified + signature verified [v1, v2, v3]
+    CN=DB Local Mod, O=Owner, C=ID — exp 2056
+    APK final: db-local(MOD-LOCALSERVER-v29).apk 202.703.838 B
+    sha256: e032658e1384ebb7b67b97230a6f061ecd280a6e90589470f88d7f5b637cea69
+
+===== SMOKE DESKTOP FINAL =====
+PASS v75-browser-e2e-v27
+
+===== SMOKE v2: 294 PASS, 0 FAIL =====
+
+===== GOLDEN FORMATTER v29 (CONTOH-LOG.md) =====
+===== FORMATTER v29: 28 golden, 28 render, 0 beda =====
+SAMA TEKS-PER-TEKS

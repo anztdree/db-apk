@@ -5,6 +5,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Socket;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -133,6 +134,10 @@ public final class StaticHandler implements HttpWorker.Handler {
             e.error = "404 MISSING: " + req.path + " — tidak ada di server/"
                     + (assets != null ? " dan tidak ada di APK (assets)" : "");
             e.respPreview = "404 not found: " + req.path;
+            // v29 — contoh A: `🖼️ 404 denglujiemianxuanzhejiemiannew21_png`
+            e.bagian = LoggerCore.B_SISTEM;
+            e.icon = iconOf(e.port, req.path);
+            e.msg = "404 " + baseName(req.path);
             e.durMs = System.currentTimeMillis() - t0;
             LoggerCore.log(e);
             return true;
@@ -182,8 +187,92 @@ public final class StaticHandler implements HttpWorker.Handler {
             e.extra = extra.toString();
             e.respPreview = "[bin " + respData.length + " B]";
         }
+        // v29 — tag/ikon/teks baris (kontrol owner CONTOH LOG):
+        // `🧾 setting_BS_Android.bin — loginServer http://127.0.0.1 · loginPort 9528 …`
+        // `📥 all.zip — 19385098 B · 171 ms` · `📄 index-native.html — 28 KB`
+        // `📥 base.version — 110` (isi file kecil) — kata/angka apa adanya
+        tagRow(e, req, data, respData, e.durMs);
         LoggerCore.log(e);
         return true;
+    }
+
+    /* ===== v29 — pembentuk baris file (ikon 25-set + msg) ===== */
+
+    /** nama file terakhir (tanpa query) — teks baris memakai NAMA FILE. */
+    static String baseName(String path) {
+        String t = path == null ? "" : path;
+        int i = t.indexOf('?');
+        if (i >= 0) t = t.substring(0, i);
+        i = t.lastIndexOf('/');
+        return i >= 0 ? t.substring(i + 1) : t;
+    }
+
+    /** ikon baris file — 25 ikon sistem game (kontrol owner, contoh A):
+     *  🧾 config/data · 📥 download · 📄 html/manifest · 📜 script js ·
+     *  🖼️ res (png/mp3/…) · 🌐 lainnya. */
+    static String iconOf(int port, String path) {
+        String p = path == null ? "" : path.toLowerCase();
+        String b = baseName(p);
+        if (b.endsWith(".bin")) return "\uD83E\uDDFE";            // 🧾 config bin
+        if (b.endsWith(".json")) {
+            if (b.contains("manifest")) return "\uD83D\uDCC4";    // 📄 manifest.json
+            return "\uD83E\uDDFE";                                // 🧾 json config
+        }
+        if (b.endsWith(".zip") || b.endsWith(".mp4")) return "\uD83D\uDCE5";   // 📥
+        if (b.endsWith(".html") || b.endsWith(".htm")) return "\uD83D\uDCC4";  // 📄
+        if (b.endsWith(".js")) return "\uD83D\uDCDC";             // 📜
+        if (b.endsWith(".png") || b.endsWith(".jpg") || b.endsWith(".jpeg")
+                || b.endsWith(".gif") || b.endsWith(".webp") || b.endsWith(".mp3")
+                || b.endsWith(".thm") || b.endsWith(".properties") || b.endsWith(".xml")
+                || b.endsWith(".css")) return "\uD83D\uDCBC\uFE0F";           // 🖼️ res
+        return port == LoggerCore.PORT_CONFIG ? "\uD83E\uDDFE" : "\uD83D\uDCE5";
+    }
+
+    /** ukuran gaya contoh: <100000 B → "N KB", selainnya "N B" mentah. */
+    private static String sizeOf(long n) {
+        if (n > 0 && n < 100000) return (n / 1024) + " KB";
+        return n + " B";
+    }
+
+    /** isi baris msg — untuk .bin 9527: kunci config asli (contoh A/F). */
+    private static void tagRow(LoggerCore.Entry e, HttpWorker.Request req,
+                               byte[] raw, byte[] respData, long durMs) {
+        e.bagian = LoggerCore.B_SISTEM;
+        e.icon = iconOf(e.port, req.path);
+        String name = baseName(req.path);
+        // khusus 9527 .bin — kunci config TER-DECODE (contoh A baris 1;
+        // contoh F: field hilang = ❓ loginPort)
+        if (e.port == LoggerCore.PORT_CONFIG && name.endsWith(".bin")) {
+            String dec;
+            try { dec = decodeXor(raw); }
+            catch (Throwable t) { dec = null; }
+            LinkedHashMap<String, String> m = null;
+            try { m = LoginServerConfig.mapTop(dec); } catch (Throwable t) { m = null; }
+            if (m == null) { e.msg = name + " \u2014 \u2753 loginPort"; return; }
+            String ls = m.get("loginServer");
+            String lp = m.get("loginPort");
+            String lw = m.get("loginWebPort");
+            if (lp == null || lp.isEmpty()) { e.msg = name + " \u2014 \u2753 loginPort"; return; }
+            StringBuilder b = new StringBuilder(160);
+            b.append(name).append(" \u2014 loginServer ").append(ls == null ? "\u2753 loginServer" : ls)
+             .append(" \u00b7 loginPort ").append(lp);
+            if (lw != null && !lw.isEmpty()) b.append(" \u00b7 loginWebPort ").append(lw);
+            e.msg = b.toString();
+            return;
+        }
+        // file teks sangat kecil (base.version/resource.version) — isi = msg
+        if (raw != null && raw.length <= 64 && isTextType(
+                JsonUtil.contentType(req.path))) {
+            String c = new String(raw, 0, raw.length,
+                    java.nio.charset.StandardCharsets.UTF_8).trim();
+            if (!c.isEmpty() && c.indexOf('\n') < 0 && c.length() <= 40) {
+                e.msg = name + " \u2014 " + c;
+                return;
+            }
+        }
+        String msg = name + " \u2014 " + sizeOf(respData == null ? 0 : respData.length);
+        if (durMs >= 50) msg += " \u00b7 " + durMs + " ms";
+        e.msg = msg;
     }
 
     private static boolean isTextType(String ct) {
