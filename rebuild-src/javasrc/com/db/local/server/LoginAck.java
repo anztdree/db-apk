@@ -140,9 +140,15 @@ final class LoginAck {
                 }
             }
             // v29 — contoh A: `430 ret 0 — serverList[1] · history[]`
-            if (e != null) e.msg = "430 ret 0 \u2014 serverList["
-                    + LoginServerConfig.strArray(serverList).size() + "] \u00b7 history["
-                    + LoginServerConfig.strArray(history).size() + "]";
+            // v30 — + 🧠 serverItem: url yang AKAN dibuka client utk socket
+            // game (fakta ACK — kata owner "RINCI DETAIL LANGSUNG TANPA KLIK")
+            if (e != null) {
+                e.msg = "430 ret 0 \u2014 serverList["
+                        + LoginServerConfig.strArray(serverList).size() + "] \u00b7 history["
+                        + LoginServerConfig.strArray(history).size() + "]";
+                String siPort = serverItemPort(serverList);
+                if (siPort != null) e.msg += " \u00b7 serverItem url\u2192" + siPort;
+            }
             String off  = LoginServerConfig.str(file, "offlineReason");
             String lang = LoginServerConfig.str(file, "language");
             StringBuilder sb = new StringBuilder();
@@ -363,5 +369,22 @@ final class LoginAck {
     private static void note(LoggerCore.Entry e, String msg) {
         if (e == null) return;
         e.extra = e.extra == null ? msg : e.extra + " | " + msg;
+    }
+
+    /** v30 — port dari field "url" item pertama serverList (fakta ACK).
+     *  url http://127.0.0.1:9528 → "9528" (bentuk banner MAIN-SERVER). */
+    static String serverItemPort(String arrayRaw) {
+        int i = arrayRaw.indexOf("\"url\":\"");
+        if (i < 0) return null;
+        int a = i + 7;
+        int b = arrayRaw.indexOf('"', a);
+        if (b < 0) return null;
+        String url = arrayRaw.substring(a, b);
+        if (url.isEmpty()) return null;
+        int c = url.lastIndexOf(':');
+        if (c < 0) return url;
+        String p = url.substring(c + 1);
+        int q = p.indexOf('/');
+        return q >= 0 ? p.substring(0, q) : p;
     }
 }

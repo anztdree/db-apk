@@ -237,21 +237,24 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         }
         if ("xhr".equals(type) || "fetch".equals(type)) {
             le.bagian = fase;
-            // contoh A/MAIN-SERVER: `🌐 polling GET — timeout 10 s · 0 data`
-            if (text.indexOf("/socket.io") >= 0 && ev.dur >= 9800 && (ev.resp == null || ev.resp.isEmpty())) {
-                le.icon = "\uD83C\uDF10"; // 🌐
-                le.msg = "polling GET \u2014 timeout 10 s \u00b7 0 data";
+            // v30 — baris polling socket.io 200 TIDAK DIGANDAKAN dari client:
+            // server sudah mencatat SEMUA polling dalam format control owner
+            // (`GET /socket.io/?EIO=3&transport=polling&t=… · 200 · B · ms` +
+            // frame kirim/terima) — kata owner "untuk log polling yg bener
+            // laaaah berlaku semua line". Yang dilaporkan dari client HANYA
+            // yang tidak terlihat dari server: GAGAL total (status 0 —
+            // kandidat port tidak di-bind → 🚫) + HTTP error (>= 400).
+            if (text.indexOf("/socket.io") >= 0) {
+                if (!"ERROR".equals(ev.level)) return;   // 200 = duplikat server
+                int dp = deadPortMsg(le, text);
+                le.icon = "\uD83D\uDEAB"; // 🚫
+                le.msg = dp > 0
+                        ? dp + " \u2014 tidak di-bind \u00b7 port hidup: " + alivePorts()
+                        : shortNet(text);
                 return;
             }
             le.icon = "\uD83C\uDF10"; // 🌐
             le.msg = shortNet(text);
-            if (text.indexOf("/socket.io") < 0) return;
-            // socket.io GAGAL dari client = kandidat port tidak di-bind
-            int dp = deadPortMsg(le, text);
-            if (dp > 0) {
-                le.icon = "\uD83D\uDEAB"; // 🚫
-                le.msg = dp + " \u2014 tidak di-bind \u00b7 port hidup: " + alivePorts();
-            }
             return;
         }
         if ("ei".equals(type)) {

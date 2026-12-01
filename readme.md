@@ -8621,3 +8621,110 @@ Toolbar tetap: cari, filter error, salin (= PERSIS teks render), jeda. GAP/drop 
 
 Release-mod = v29. LFS dirotasi (pointer v29); v28 tetap bisa diambil dari history LFS.
 Format contoh (CONTOH-LOG.md) KINI ADALAH PERILAKU DEX — bukan lagi dokumen rencana.
+
+## Bagian 88 — v30 RILIS: BANNER PER SERVER + POLLING SEMUA LINE + TANPA KLIK (font kecil, garis batas jelas, HH:MM tetap)
+
+Tanggal: 1 Des 2026 (Asia/Jakarta). Arahan owner (kata-kata persis):
+**"rebuild lah tai trus di upload ke GitHub!!"** — implementasi 5 keputusan yang sudah
+dikunci di diskusi v29, dibangun di atas pola v29 (lanjutkan, bukan bikin baru —
+REBUILD-PATTERN.md diikuti penuh: javac → D8 → patch_marker_v30 → raw-copy base v29 → sign).
+
+### 88.1 — BANNER SATU BARIS PER SERVER ("pisahkan tiap server pakai banner agar jelas")
+
+Banner dashboard 4000 kini DELAPAN baris, SATU baris per server, font kecil:
+
+```
+🚀 com.db.local · natural · MOD-LOCALSERVER v30
+SISTEM 9527 config · 9528 CDN + capture · 4000 logger
+SDK-SERVER 9530
+LOGIN-SERVER 9528 socket + 5050 loginchecknative
+MAIN-SERVER serverItem.url→9528 (5051 siap)
+CHAT-SERVER chatInner
+DUNGEON-SERVER dungeonClient
+sid rTAE3GWBZvtdg9eBjnAq
+```
+
+`sid` = teks pengganti yang owner pilih sendiri (rTAE3GWBZvtdg9eBjnAq) — banner STATIS,
+tidak diisi dari baris lagi (`#bsid` dihapus); sid wire di baris tetap `<eio-1>/<eio-2>`.
+
+### 88.2 — POLLING SEMUA LINE ("untuk log polling yg bener laaaah berlaku semua line")
+
+SEMUA baris polling socket.io (EIO=3) mengikuti SATU format + frame wire verbatim
+LANGSUNG di baris berikutnya — TANPA KLIK:
+
+```
+📡 GET /socket.io/?EIO=3&transport=polling&t=Q8SNjcQ · 200 · 103 B · 1 ms
+terima 96:0{"sid":"<eio-1>","upgrades":["websocket"],"pingInterval":25000,"pingTimeout":5000}
+terima 2:40
+📡 POST /socket.io/?EIO=3&transport=polling&t=Q8T1abC · 200 · 2 B · 1 ms
+kirim 122:420["handler.process",{…,"action":"GetServerList",…}]
+📡 GET /socket.io/?EIO=3&transport=polling&t=Q8T2abD · 200 · 445 B · 2 ms
+terima 444:430[{…serverList…}]
+🧠 430 ret 0 — serverList[1] · history[0] · serverItem url→9528
+🕹️ GET /socket.io/?EIO=3&transport=polling&t=… · 200 · 0 B · 10003 ms   ← long-poll hening 10 s
+```
+
+- URL RELATIF tanpa host — perwakilan server = tag `[ LOGIN-SERVER ]`/`[ MAIN-SERVER ]`
+  di baris (oke owner: "yaa karena sudah ada perwakilan server di sub judul"); `t=` tetap ada.
+- Prefix panjang = prefix wire ASLI (fakta), sid di dalam frame → `<eio-N>` (kontrak msg).
+- `kirim` = client→server (POST), `terima` = server→client (GET) — label arah frame.
+- Ikon ikut socket: 📡 = SEMUA operasi socket login, 🕹️ = SEMUA operasi socket game
+  (termasuk timeout — 🌐 pada baris polling dicabut).
+- WS digabung SATU baris: `WS · kirim (6 B) 2probe · terima (6 B) 3probe` —
+  `WS · kirim (1 B) 5 — websocket upgrade selesai` — `WS · kirim (N B) 42[…] ·
+  terima (M B) 43[…]` — `WS · ping → pong` — `WS · close` — `WS · kirim (2 B) 41`.
+- NOL penggandaan: capture client TIDAK lagi mencetak baris polling 200 (server sudah
+  mencatatnya lengkap) — client hanya melapor bila GAGAL (status 0 → 🚫 tidak di-bind,
+  atau >= 400). Teks lama `polling GET — timeout 10 s · 0 data` diganti durasi asli.
+- Desc per PAKET (bukan per sesi): brainQueue/extraQueue sejajar antrean — baris GET
+  menampilkan fakta ACK/noop PERSIS paket yang benar-benar terkirim di payload itu
+  (cacat lama: desc ACK tertimpa desc noop ketika keduanya habis di drain berbeda).
+
+### 88.3 — TANPA KLIK ("JANGAN PERNAH KLIK UNTUK DETAIL WAJIB RINCI DETAIL LANGSUNG TANPA KLIK !!!")
+
+`function togDetail` + `div.onclick` DIHAPUS dari dex — kontrak patch_marker_v30
+MELARANG string itu ada. Detail fakta kini LANGSUNG tampil:
+- baris baru: detail inline di `msg` (frame kirim/terima + 🧠) sebagai sub-baris `.ev .sub`
+  beraksen garis kiri;
+- stack error: blok `.dtl` di bawah baris (selalu terbuka);
+- baris arsip lama (tanpa msg): request/response/extra langsung tampil (fallback).
+
+### 88.4 — FONT DIPERKECIL + GARIS BATAS PER LINE ("UKURAN FONT DI PERKECIL !!" / "GARIS BATAS PERLINE JEELAAAASSS")
+
+body 13→12px; baris `.ev` 12.5→11.5px (mobile 10.5px); sub-baris frame 10.5px (mobile
+9.5px); banner 12→11px (mobile 10px); detail `.dl` 11.5→10.5px; footer 11.5→10.5px.
+Kartu `.ln` (satu baris log = satu kartu): border lebih terang `#1e2d3d`, padding 5px
+10px, radius 7px, jarak 5px — setiap baris terpisah jelas, tidak menyatu.
+
+### 88.5 — HH:MM TETAP ("Waktu baris jadi HH:MM tetap ini gk boleh ganti biar gk panjang !!")
+
+Timestamp baris TETAP `HH:MM` tanpa detik — usulan HH:MM:SS.ms DIBATALKAN oleh owner.
+
+### 88.6 — BUILD + UJI (bukti verify-artifacts/login_server_v30_build_20261201.txt)
+
+- compile 34 file (javac 21.0.13, -source/-target 8) — nol error; D8 8.3.37 →
+  classes.dex 189.216 B; patch_marker_v30: SEMUA kontrak warisan v20..v29 lulus +
+  kontrak v30 baru (pollUrl/pollTail/wireFrames/wsFrame, `WS · `, banner per server,
+  sid pengganti rTAE…, detailHtml, `.ev .sub`) + LARANGAN baru: `function togDetail`,
+  `id=bsid`, `socket.io EIO=3 · polling` (teks lama), `polling GET — timeout 10 s`,
+  `2probe → 3probe`, `41 — client disconnect`; rotasi 4× v19→v30; verifikasi struktur
+  dex penuh (map 17 entri berakhir tepat di EOF); sha256 classes2.dex
+  `f79eb5af…58c6`;
+- rebuild_v30_raw: base v29 sha `e032658e…` VERIFIKASI COCOK; 6.428 entri; beda HANYA
+  classes2.dex; QHinfo proven; classes.dex airplane v19 byte-identik (6.697.176 B,
+  sha `62803bb1…`, byte patch @0x5e8180/@0x5d2438 utuh);
+- sign: zipalign verified + signature verified [v1, v2, v3] — keystore dblocalmod SAMA
+  (CN=DB Local Mod, exp 2056) → install-over v29 AMAN;
+- smoke desktop: **297 PASS, 0 FAIL** (294 warisan + 3 baru: v30-banner-per-server,
+  v30-no-click-detail, v30-font-kecil-garis) — termasuk E2E Chromium capture v2+v3;
+- golden formatter (`verify_formatter_v30.js`): 27 entri → **SAMA TEKS-PER-TEKS,
+  0 beda** + cek pelanggaran banner/klik = NOL;
+- APK: `db-local(MOD-LOCALSERVER-v30).apk` 202.703.838 B
+  sha256 `e3246a85a4d89da821af52fc62739649a821c68eee78a440e6c37f804de26153`.
+
+### 88.7 — STATUS
+
+Release-mod = v30; LFS dirotasi (pointer v30); v29 tetap bisa diambil dari history LFS.
+Format yang owner kunci di diskusi v29 KINI ADALAH PERILAKU DEX v30 — banner per server,
+polling semua line benar, tanpa klik, font kecil, garis batas per line jelas, HH:MM,
+URL relatif.

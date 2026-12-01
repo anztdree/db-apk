@@ -123,6 +123,11 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         public volatile String role;          // v29: LOGIN-SERVER/MAIN-SERVER/CHAT-SERVER/DUNGEON-SERVER
         public final long createdAt = System.currentTimeMillis();
         public final ArrayDeque<String> queue = new ArrayDeque<>();
+        /** v30: desc 🧠 (msg) per paket antrean — baris GET yang membawa paket
+         *  ini menampilkan fakta ACK/noop PERSIS paketnya (bukan paket lain). */
+        public final ArrayDeque<String> brainQueue = new ArrayDeque<>();
+        /** v30: desc extra ("berisi: …") per paket antrean — sejajar brainQueue. */
+        public final ArrayDeque<String> extraQueue = new ArrayDeque<>();
         public final ReentrantLock lock = new ReentrantLock();
         public volatile boolean closed = false;
         public volatile boolean closePendingNotified = false;
@@ -137,9 +142,6 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         public final java.util.List<String> eventsSeen =
                 new java.util.ArrayList<String>();   // action 42-handler.process (max 20)
         public volatile boolean probeDone = false;   // 2probe diterima (probe WS jalan)
-        /** deskripsi payload terakhir yang mengantre polling — muncul di baris
-         *  GET yang membawanya ("berisi: ACK 43x … — serverlist SAMPAI …"). */
-        public volatile String lastQueuedDesc = null;
         /** v21: true HANYA setelah client mengirim '5' (upgrade engine.io
          *  selesai) — bukan lagi saat handshake 101. */
         public volatile boolean upgraded = false;
@@ -169,11 +171,16 @@ public final class SocketIoHandler implements HttpWorker.Handler {
 
         Session(String sid, int ord) { this.sid = sid; this.ord = ord; }
 
-        void offer(String pkt) {
+        void offer(String pkt) { offer(pkt, null, null); }
+
+        /** v30: offer dgn desc 🧠 + desc extra — ikut paket sampai terkirim. */
+        void offer(String pkt, String brain, String extraDesc) {
             lock.lock();
             try {
                 queue.addLast(pkt);
-                if (queue.size() > 64) queue.pollFirst();
+                brainQueue.addLast(brain);
+                extraQueue.addLast(extraDesc);
+                if (queue.size() > 64) { queue.pollFirst(); brainQueue.pollFirst(); extraQueue.pollFirst(); }
             } finally {
                 lock.unlock();
             }
@@ -183,7 +190,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
          *  hanya bila upgrade BENAR-BENAR selesai (client sudah kirim '5').
          *  Bila belum (client masih polling) → antre polling; migrasi di
          *  completeUpgrade() yang meneruskan. */
-        String deliverWs(String pkt) {
+        String deliverWs(String pkt) { return deliverWs(pkt, null, null); }
+
+        String deliverWs(String pkt, String brain, String extraDesc) {
             OutputStream ws = wsOut;
             if (upgraded && ws != null) {
                 try {
@@ -193,7 +202,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     // WS putus → jatuh ke antre polling
                 }
             }
-            offer(pkt);
+            offer(pkt, brain, extraDesc);
             return "antre polling";
         }
 
@@ -201,8 +210,10 @@ public final class SocketIoHandler implements HttpWorker.Handler {
          *  polling. Client yang meng-emit lewat polling mendengarkan lewat
          *  polling; frame ditulis ke WS sebelum '5' = dibuang client
          *  (bukti bug v20 di device owner). */
-        String deliverPolling(String pkt) {
-            offer(pkt);
+        String deliverPolling(String pkt) { return deliverPolling(pkt, null, null); }
+
+        String deliverPolling(String pkt, String brain, String extraDesc) {
+            offer(pkt, brain, extraDesc);
             return "antre polling";
         }
 
@@ -218,42 +229,52 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             try {
                 String p;
                 while ((p = queue.pollFirst()) != null) {
+                    String br = brainQueue.pollFirst(), ex = extraQueue.pollFirst();
                     try {
                         synchronized (wsWriteLock) { wsSendText(out, p); }
                         moved++;
                     } catch (Throwable t) {
-                        offer(p);   // WS gagal — kembalikan ke antre
+                        offer(p, br, ex);   // WS gagal — kembalikan ke antre (desc ikut)
                     }
                 }
             } finally {
                 lock.unlock();
             }
-            offer("6");   // noop di transport lama — tanda upgrade selesai
-            // v23: noop '6' = payload polling berikutnya — keterangannya
-            // muncul di baris GET yang membawanya.
+            // v30: noop '6' membawa desc-nya sendiri — baris GET yang membawanya
+            // keterangan PERSIS paket ini (warisan v23, kini per paket)
+            offer("6", "noop 6 (upgrade selesai — transport pindah WS)",
+                  "noop 6 (upgrade selesai — transport pindah WS)");
             packetsOut += moved + 1;
-            lastQueuedDesc = "noop 6 (upgrade selesai — transport pindah WS)";
             return "upgrade selesai — " + moved + " antre pindah ke WS + noop 6";
         }
 
-        String drain(long waitMs) {
+        /** v30: drain mengumpulkan desc 🧠 + desc extra paket yang BENAR-BENAR
+         *  terkirim di payload ini (sejajar urutan paket). */
+        String drain(long waitMs, java.util.List<String[]> dscOut) {
             long deadline = System.currentTimeMillis() + waitMs;
             StringBuilder b = new StringBuilder();
             while (System.currentTimeMillis() < deadline) {
                 String p = null;
+                String[] dd = null;
                 lock.lock();
                 try {
                     p = queue.pollFirst();
+                    if (p != null) dd = new String[] { brainQueue.pollFirst(), extraQueue.pollFirst() };
                 } finally {
                     lock.unlock();
                 }
                 if (p != null) {
                     b.append(frame(p));
+                    if (dscOut != null && dd != null) dscOut.add(dd);
                     // kumpulkan packet lain yang sudah tersedia tanpa menunggu
                     lock.lock();
                     try {
                         String q;
-                        while ((q = queue.pollFirst()) != null) b.append(frame(q));
+                        while ((q = queue.pollFirst()) != null) {
+                            b.append(frame(q));
+                            if (dscOut != null) dscOut.add(new String[] {
+                                    brainQueue.pollFirst(), extraQueue.pollFirst() });
+                        }
                     } finally {
                         lock.unlock();
                     }
@@ -440,9 +461,11 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                 // (sid mentah TIDAK pernah masuk msg — kontrol owner)
                 e.bagian = s.role;
                 e.icon = iconOfRole(s.role);
-                e.msg = LoggerCore.B_LOGIN.equals(s.role)
-                        ? "socket.io EIO=3 \u00b7 polling \u00b7 sid " + eio(s)
-                        : "socket ke-" + s.ord + " \u00b7 serverItem.url \u00b7 sid " + eio(s);
+                e.durMs = System.currentTimeMillis() - t0;
+                // v30 — contoh: `📡 GET /socket.io/?EIO=3&transport=polling&t=…
+                // · 200 · 103 B · 1 ms` + frame open verbatim langsung tampil
+                e.msg = "GET " + pollUrl(req) + pollTail(200, bb.length, e.durMs)
+                        + "\n" + wireFrames(body, "terima", s);
                 if (nOthers > 0) {
                     // v29 (R29 Bagian 85): FAKTA saja — sesi lain yang masih hidup.
                     // Ekor narasi "pola socket GAME — fase gameserver ... loading
@@ -450,7 +473,6 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     // bukan di dikte; eruda tidak pernah menulis kalimat analisis).
                     e.extra += " — sesi aktif lain: " + nOthers + " → " + others;
                 }
-                e.durMs = System.currentTimeMillis() - t0;
                 LoggerCore.log(e);
                 return true;
             }
@@ -466,6 +488,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             }
             // poll — hold s.d. ada packet / timeout (1:1 long-poll server asli)
             String payload;
+            java.util.List<String[]> dsc = new java.util.ArrayList<String[]>();
             if (s.closed && !s.closePendingNotified) {
                 s.closePendingNotified = true;
                 payload = frame("1");           // 1:1 capture live: close packet
@@ -480,7 +503,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                 LoggerCore.log(e);
                 return true;
             } else {
-                payload = s.drain(10000);
+                payload = s.drain(10000, dsc);
             }
             Map<String, String> h = HttpWorker.baseHeaders("text/plain; charset=UTF-8");
             h.put("Access-Control-Allow-Origin", "*");
@@ -502,26 +525,39 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                 } else if (!s.upgraded) {
                     e.extra += "; client tidak pernah mengirim '5' — upgrade WS tidak selesai";
                 }
-                // v29 — contoh A: `🌐 polling GET — timeout 10 s · 0 data`
-                e.icon = "\uD83C\uDF10";   // 🌐
-                e.msg = "polling GET \u2014 timeout 10 s \u00b7 0 data";
+                // v30 — ikon ikut socket (📡/🕹️); durasi 10 s = fakta tunggu
+                e.icon = iconOfRole(s.role);
+                e.durMs = System.currentTimeMillis() - t0;
+                e.msg = "GET " + pollUrl(req) + pollTail(200, 0, e.durMs);
                 // v29 (R29 Bagian 85): ekor narasi "pola socket GAME — ... —
                 // loading macet di sini" DIHAPUS — dikte. Yang tersisa = fakta
                 // ukuran server sendiri (umur/diterima/dikirim/upgrade WS).
             } else {
                 e.respPreview = payload;
-                String d = s.lastQueuedDesc;
-                e.extra = "berisi: " + (d == null ? "paket engine.io/socket.io" : d);
-                if (d != null && d.contains("GetServerList")) {
+                // v30: desc per paket — gabung fakta ACK/noop yang BENAR-BENAR
+                // terkirim di payload ini (urutan paket, bukan warisan sesi)
+                StringBuilder dj = new StringBuilder();
+                StringBuilder xj = new StringBuilder();
+                for (String[] dd : dsc) {
+                    if (dd[0] != null) { if (dj.length() > 0) dj.append(" | "); dj.append(dd[0]); }
+                    if (dd[1] != null) { if (xj.length() > 0) xj.append(" | "); xj.append(dd[1]); }
+                }
+                String d = dj.length() > 0 ? dj.toString() : null;
+                String dx = xj.length() > 0 ? xj.toString() : null;
+                e.extra = "berisi: " + (dx != null ? dx
+                        : (d != null ? d : "paket engine.io/socket.io"));
+                if (dx != null && dx.contains("GetServerList")) {
                     e.extra += " — serverlist SAMPAI ke client (client lanjut: "
                             + "LoginAnnounce/SaveHistory/clientStartGame)";
                 }
-                // v29: baris GET yang membawa ACK — teks = deskripsi ACK (contoh A:
-                // `📡 430 ret 0 — serverList[1] · history[]`)
+                // v30 — `📡 GET /socket.io/?…&t=… · 200 · 445 B · 2 ms` +
+                // frame terima verbatim + 🧠 hasil baca ACK — tanpa klik
                 e.icon = iconOfRole(s.role);
-                e.msg = d == null ? "polling GET \u2014 paket" : d;
+                e.durMs = System.currentTimeMillis() - t0;
+                e.msg = "GET " + pollUrl(req) + pollTail(200, (int) e.respLen, e.durMs)
+                        + "\n" + wireFrames(payload, "terima", s);
+                if (d != null) e.msg += "\n\uD83E\uDDE0 " + d;
             }
-            e.durMs = System.currentTimeMillis() - t0;
             LoggerCore.log(e);
             return true;
         }
@@ -574,11 +610,10 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                         if (ack != null) {
                             // v21: ACK emit-polling SELALU antre polling —
                             // klien mendengarkan di transport yang ia pakai
-                            String via = s.deliverPolling(ack);
+                            String via = s.deliverPolling(ack,
+                                    e.msg,                 // v30: 🧠 = desc ACK (LoginAck)
+                                    shortAckDesc(e.extra)); // extra = "ACK 43x — <action>"
                             s.packetsOut++;   // v23
-                            if ("antre polling".equals(via)) {
-                                s.lastQueuedDesc = shortAckDesc(e.extra);   // v23
-                            }
                             e.extra = (e.extra == null ? "" : e.extra + " ")
                                     + "→ dikirim: " + via;
                         }
@@ -597,13 +632,13 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             e.bagian = s.role;             // v29: tag peran sesi
             e.icon = iconOfRole(s.role);   // v29: 📡 LOGIN / 🕹️ MAIN/CHAT/DUNGEON
             if (e.extra == null && seen.length() > 0) e.extra = "PACKET: " + seen;
-            if (seen.length() > 0) {
-                // v29 — contoh A: frame 42… = VERBATIM apa adanya di msg
-                String sv = seen.toString();
-                e.msg = sv.length() > 300 ? sv.substring(0, 300) : sv;
-            }
-            if (dead) e.extra = (e.extra == null ? "" : e.extra + " ") + "[client disconnect 41]";
             e.durMs = System.currentTimeMillis() - t0;
+            // v30 — `📡 POST /socket.io/?EIO=3&transport=polling&t=… · 200 ·
+            // 2 B · 1 ms` + frame kirim verbatim (paket penuh, sid → <eio-N>)
+            e.msg = "POST " + pollUrl(req) + pollTail(200, (int) e.respLen, e.durMs);
+            String postBody = new String(req.body, StandardCharsets.UTF_8);
+            if (postBody.length() > 0) e.msg += "\n" + wireFrames(postBody, "kirim", s);
+            if (dead) e.extra = (e.extra == null ? "" : e.extra + " ") + "[client disconnect 41]";
             LoggerCore.log(e);
             return true;
         }
@@ -648,6 +683,71 @@ public final class SocketIoHandler implements HttpWorker.Handler {
 
     /** v29: pengganti sid mentah di teks baris — <eio-1>, <eio-2>, … */
     static String eio(Session s) { return "<eio-" + s.ord + ">"; }
+
+    /* ---------- v30 — FORMAT POLLING/WS CONTROL OWNER ----------
+     * Arahan owner (kata-kata persis):
+     *   "untuk log polling yg bener laaaah berlaku semua line"
+     *   "yaa karena sudah ada perwakilan server di sub judul
+     *    [ main - server ] dan lainnya"  (URL relatif — tanpa host)
+     *   "JANGAN PERNAH KLIK UNTUK DETAIL WAJIB RINCI DETAIL LANGSUNG
+     *    TANPA KLIK !!!"
+     * Baris polling = `📡 GET /socket.io/?EIO=3&transport=polling&t=…
+     * · 200 · 103 B · 1 ms` — frame wire verbatim LANGSUNG jadi baris
+     * berikutnya: `kirim <len>:<pkt>` (client→server, POST) /
+     * `terima <len>:<pkt>` (server→client, GET); hasil baca ACK = 🧠.
+     * WS = digabung SATU baris: `WS · kirim (6 B) 2probe · terima (6 B)
+     * 3probe`. sid mentah → <eio-N>. */
+
+    /** v30 — URL polling RELATIF tanpa host (perwakilan server = tag
+     *  [ LOGIN-SERVER ]/[ MAIN-SERVER ] di baris) — t= apa adanya. */
+    static String pollUrl(HttpWorker.Request req) {
+        StringBuilder b = new StringBuilder("/socket.io/?EIO=3&transport=polling");
+        String t = req.q("t");
+        if (t != null && !t.isEmpty()) b.append("&t=").append(t);
+        return b.toString();
+    }
+
+    /** v30 — ekor fakta wire: `· 200 · 103 B · 1 ms`. */
+    static String pollTail(int status, int bytes, long ms) {
+        return " \u00b7 " + status + " \u00b7 " + bytes + " B \u00b7 " + ms + " ms";
+    }
+
+    /** v30 — payload polling `<len>:<pkt>…` → baris verbatim per paket.
+     *  Panjang di depan = prefix wire ASLI (fakta), sid → <eio-N>. */
+    static String wireFrames(String payload, String label, Session s) {
+        StringBuilder b = new StringBuilder();
+        int i = 0;
+        byte[] raw = payload.getBytes(StandardCharsets.UTF_8);
+        while (i < raw.length) {
+            int colon = i;
+            while (colon < raw.length && raw[colon] != ':') colon++;
+            if (colon >= raw.length) break;
+            int len;
+            try {
+                len = Integer.parseInt(new String(raw, i, colon - i, StandardCharsets.UTF_8));
+            } catch (NumberFormatException nfe) {
+                break;
+            }
+            int start = colon + 1;
+            int end = Math.min(raw.length, start + len);
+            if (b.length() > 0) b.append('\n');
+            String pkt = new String(raw, start, end - start, StandardCharsets.UTF_8);
+            if (s != null && s.sid != null && !s.sid.isEmpty()) pkt = pkt.replace(s.sid, eio(s));
+            b.append(label).append(' ')
+             .append(new String(raw, i, colon + 1 - i, StandardCharsets.UTF_8))
+             .append(pkt);
+            i = end;
+        }
+        return b.toString();
+    }
+
+    /** v30 — satu frame WS: `kirim (6 B) 2probe` / `terima (6 B) 3probe`.
+     *  shown = teks tampil (sid boleh sudah diganti <eio-N>). */
+    static String wsFrame(String pkt, String shown, String label) {
+        return label + " (" + pkt.getBytes(StandardCharsets.UTF_8).length + " B) " + shown;
+    }
+
+    static String wsFrame(String pkt, String label) { return wsFrame(pkt, pkt, label); }
 
     /** v29: tunggu verify dimulai — sesi MAIN selesai upgrade WS. */
     static void verifyWaitStart(Session s) {
@@ -896,9 +996,10 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             // v29: tag peran + <eio-N> (contoh A: sid mentah tidak pernah di msg)
             oe.bagian = s.role;
             oe.icon = iconOfRole(s.role);
-            oe.msg = LoggerCore.B_LOGIN.equals(s.role)
-                    ? "socket.io EIO=3 \u00b7 websocket \u00b7 sid " + eio(s)
-                    : "socket ke-" + s.ord + " \u00b7 serverItem.url \u00b7 sid " + eio(s);
+            // v30 — `WS · terima (N B) 0{"sid":"<eio-N>",…}` — frame open verbatim
+            String openShown = "0" + openJson(s.sid);
+            oe.msg = "WS \u00b7 " + wsFrame(openPkt,
+                    openShown.replace(s.sid, eio(s)), "terima");
             oe.durMs = 0;
             LoggerCore.log(oe);
             verifyWaitStart(s);   // v29: ws-first MAIN — tunggu verify dimulai
@@ -963,7 +1064,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                             + sessionFacts(s);
                     ce.bagian = s.role;          // v29
                     ce.icon = iconOfRole(s.role);
-                    ce.msg = "close";
+                    ce.msg = "WS \u00b7 close";
                     LoggerCore.log(ce);
                     try { sock.close(); } catch (IOException ignored) {}
                     s.closed = true;
@@ -978,8 +1079,8 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     pe.path = wsUrl + " ping->pong";
                     pe.status = 200; pe.reqLen = payload.length;
                     pe.bagian = s.role;          // v29
-                    pe.icon = "\uD83C\uDF10";    // 🌐
-                    pe.msg = "ping \u2192 pong";
+                    pe.icon = iconOfRole(s.role);  // v30: ikon ikut socket
+                    pe.msg = "WS \u00b7 ping \u2192 pong";
                     pe.durMs = 0;
                     LoggerCore.log(pe);
                 } else if (opcode == 0xA) { // pong — abaikan
@@ -997,12 +1098,15 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                         s.probeDone = true;   // v23: fakta probe
                         synchronized (s.wsWriteLock) { wsSendText(out, "3probe"); }
                         le.respPreview = "3probe"; le.respLen = 6; le.status = 200;
-                        le.msg = "2probe \u2192 3probe";   // v29 — contoh A verbatim
+                        // v30 — contoh owner: `WS · kirim (6 B) 2probe · terima (6 B) 3probe`
+                        le.msg = "WS \u00b7 " + wsFrame(text, "kirim")
+                                + " \u00b7 " + wsFrame("3probe", "terima");
                     }
                     else if ("2".equals(text)) {
                         synchronized (s.wsWriteLock) { wsSendText(out, "3"); }
                         le.respPreview = "3"; le.respLen = 1; le.status = 200;
-                        le.msg = "2 \u2192 3";
+                        le.msg = "WS \u00b7 " + wsFrame(text, "kirim")
+                                + " \u00b7 " + wsFrame("3", "terima");
                     }
                     else if ("5".equals(text) && qs != null && !s.upgraded) {
                         // v21 — packet upgrade engine.io: BARU SEKARANG client
@@ -1013,7 +1117,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                         le.status = 200;
                         le.reqPreview = text;
                         le.extra = s.completeUpgrade(out) + " sid=" + s.sid;
-                        le.msg = "5 \u2014 websocket upgrade selesai";   // v29 — contoh A
+                        // v30 — `WS · kirim (1 B) 5 — websocket upgrade selesai`
+                        le.msg = "WS \u00b7 " + wsFrame(text, "kirim")
+                                + " \u2014 websocket upgrade selesai";
                         verifyWaitStart(s);   // v29: tunggu verify dimulai (MAIN)
                     }
                     else if (text.startsWith("42")) {
@@ -1022,7 +1128,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                         // gameMode tetap TRANSPORT ONLY.
                         le.status = 200;
                         noteEvent(s, actionOf(text));   // v23: fakta event client
-                        le.msg = text.length() > 300 ? text.substring(0, 300) : text;   // v29: verbatim
+                        // v30 — `WS · kirim (N B) 42[...]` (+ `· terima (M B)
+                        // 43[...]` bila ada ACK) — frame penuh, tanpa klik
+                        le.msg = "WS \u00b7 " + wsFrame(text, "kirim");
                         if (gameMode) {
                             le.extra = "EVENT (no ack) — gameServer transport-only"
                                     + " (fase gameServer)";
@@ -1032,21 +1140,21 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                                 // v21: ACK emit-WS lewat WS langsung — tapi
                                 // HANYA bila upgrade benar-benar selesai; bila
                                 // belum, antre polling (migrasi '5' meneruskan)
-                                String via = s.deliverWs(ack);
+                                String via = s.deliverWs(ack,
+                                        shortAckDesc(le.extra),   // v30: 🧠 + extra per paket
+                                        shortAckDesc(le.extra));
                                 s.packetsOut++;   // v23
-                                if ("antre polling".equals(via)) {
-                                    s.lastQueuedDesc = shortAckDesc(le.extra);   // v23
-                                }
                                 le.respPreview = ack;
                                 le.respLen = ack.getBytes(StandardCharsets.UTF_8).length;
                                 le.extra = (le.extra == null ? "" : le.extra + " ")
                                         + "→ dikirim: " + via;
+                                le.msg += " \u00b7 " + wsFrame(ack, "terima");   // v30
                             }
                         }
                     }
                     else if ("41".equals(text)) {
                         le.status = 200; le.extra = "client disconnect (41)";
-                        le.msg = "41 \u2014 client disconnect";   // v29
+                        le.msg = "WS \u00b7 " + wsFrame(text, "kirim");   // v30: `WS · kirim (2 B) 41`
                         s.closed = true;
                         SESSIONS.remove(s.sid);
                         try { sock.close(); } catch (IOException ignored) {}

@@ -1342,6 +1342,21 @@ try:
     check("v14-banner-slim", "9527</span> config" in bd
           and "9528</span> socket + " in bd
           and "PERSIS PROTOKOLNYA" not in bd, "")  # v29: PORT hanya di banner, sekali
+    # v30 — banner SATU BARIS PER SERVER (control owner: "pisahkan tiap
+    # server pakai banner agar jelas") + sid pengganti pilihan owner + font
+    # diperkecil + garis batas per line + detail TANPA KLIK
+    check("v30-banner-per-server",
+          "SDK-SERVER</span> <span class=bp>9530</span>" in bd
+          and "LOGIN-SERVER</span> <span class=bp>9528</span> socket + <span class=bp>5050</span> loginchecknative" in bd
+          and "MAIN-SERVER</span> serverItem.url→<span class=bp>9528</span> (5051 siap)" in bd
+          and "CHAT-SERVER</span> chatInner" in bd
+          and "DUNGEON-SERVER</span> dungeonClient" in bd
+          and "rTAE3GWBZvtdg9eBjnAq" in bd, "")
+    check("v30-no-click-detail", "function togDetail" not in bd
+          and "function detailHtml" in bd
+          and "detailHtml(it.seq)" in bd, "")
+    check("v30-font-kecil-garis", "font-size:11.5px" in bd
+          and ".ev .sub{" in bd and "border-left:2px solid #223143" in bd, "")
     # 5. header premium: titik status bercahaya + badge versi
     check("v44-hdr-premium", "id=dot" in bd and "id=ver" in bd
           and "@keyframes pl" in bd, "")
@@ -1369,7 +1384,8 @@ try:
     check("v63-inline-raw", "'request: '+e.reqPreview" in bd
           and "'response: '+e.respPreview" in bd
           and "'stack: '+e.stack" in bd
-          and "function togDetail" in bd, "")  # v29: baris bersih — detail fakta diklik (format control owner)
+          and "function detailHtml" in bd
+          and "function togDetail" not in bd, "")  # v30: detail LANGSUNG tampil — TANPA KLIK (control owner)
     # 3. FULL DISCLOSURE: NOL pemotongan preview 200/160 (dulu data disembunyikan)
     check("v63-full-disclosure", "trunc(e.reqPreview,200)" not in bd
           and "trunc(e.respPreview,200)" not in bd
@@ -1838,7 +1854,8 @@ try:
           and "'stack: '+e.stack" in dash26, "")
     check("v73-dash-subrows-client", "'request: '+e.reqPreview" in dash26
           and "'response: '+e.respPreview" in dash26
-          and "function togDetail" in dash26, "")  # v29: detail fakta via klik baris
+          and "function detailHtml" in dash26
+          and "function togDetail" not in dash26, "")  # v30: detail fakta LANGSUNG — tanpa klik
     # catatan: desktop = class JVM SEBELUM patch marker — ver masih v19;
     # rotasi v19→v26 dibuktikan oleh patch_marker_v26.py + rebuild_v26_raw.py
     check("v73-dash-ver-marker-base", ">v19<" in dash26, "marker versi dasar tidak ada")
@@ -1967,7 +1984,8 @@ try:
     # senyap) + ExternalInterface hook (saksi jembatan native startGame).
     check("v75-dash-badge-v27", "m=='watchdog'" in dash26
           and "'request: '+e.reqPreview" in dash26
-          and "function togDetail" in dash26, "")  # v29: baris bersih, detail diklik
+          and "function detailHtml" in dash26
+          and "function togDetail" not in dash26, "")  # v30: baris bersih, detail langsung tanpa klik
     check("v75-capture-v3-di-halaman", "__dbWorkerReady" in bd_inj
           and "workerMain" in bd_inj
           and "watchdog main thread tidak merespons ~" in bd_inj

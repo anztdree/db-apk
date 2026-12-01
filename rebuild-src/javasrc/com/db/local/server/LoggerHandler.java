@@ -276,8 +276,13 @@ public final class LoggerHandler implements HttpWorker.Handler {
     }
 
     /* ======================================================================
-     * CONSOLE v29 — FORMAT BARIS CONTROL OWNER (CONTOH LOG):
+     * CONSOLE v30 — FORMAT BARIS CONTROL OWNER (CONTOH LOG):
      *     HH:MM [ BAGIAN ] icon pesan
+     * BANNER v30 = SATU BARIS PER SERVER (kata owner: "pisahkan tiap server
+     * pakai banner agar jelas") — font diperkecil ("UKURAN FONT DI PERKECIL
+     * !!"), garis batas per baris kartu .ln jelas ("GARIS BATAS PERLINE
+     * JEELAAAASSS"), detail fakta LANGSUNG tampil tanpa klik ("JANGAN
+     * PERNAH KLIK UNTUK DETAIL WAJIB RINCI DETAIL LANGSUNG TANPA KLIK !!!").
      * ENAM TAG per baris: SISTEM · SDK-SERVER · LOGIN-SERVER · MAIN-SERVER ·
      * CHAT-SERVER · DUNGEON-SERVER — SATU garis waktu kronologis, TANPA blok
      * per server (kenyataan: baris lintas server berseling — kata owner:
@@ -300,7 +305,7 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("<style>\n")
          .append("*{box-sizing:border-box}\n")
          .append("html,body{height:100%}\n")
-         .append("body{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;background:#04070c;color:#dce6f1;margin:0;font-size:13px;line-height:1.6;display:flex;flex-direction:column;user-select:text;-webkit-user-select:text}\n")
+         .append("body{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;background:#04070c;color:#dce6f1;margin:0;font-size:12px;line-height:1.55;display:flex;flex-direction:column;user-select:text;-webkit-user-select:text}\n")
          .append("body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(640px 320px at 10% -8%,rgba(61,220,132,.07),transparent 60%),radial-gradient(700px 340px at 96% -10%,rgba(79,195,221,.05),transparent 60%)}\n")
          .append(".ic{width:14px;height:14px;flex:none;display:inline-block;vertical-align:-2.5px}\n")
          .append("#hdr{position:relative;z-index:2;padding:10px 18px;background:rgba(8,14,22,.92);border-bottom:1px solid #16222f;box-shadow:0 6px 24px rgba(0,0,0,.4)}\n")
@@ -324,27 +329,28 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("#stream::-webkit-scrollbar{width:10px}\n")
          .append("#stream::-webkit-scrollbar-track{background:transparent}\n")
          .append("#stream::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#223143,#16212e);border-radius:6px;border:2px solid #04070c}\n")
-         .append("#banner{border:1px solid #1f5c37;border-radius:12px;background:linear-gradient(180deg,#0a1410,#081009);box-shadow:0 0 26px rgba(61,220,132,.14);padding:12px 18px;margin:0 0 12px;font-family:'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;font-size:12px;line-height:1.75;white-space:pre-wrap;word-break:break-word}\n")
-         .append("#banner .b1{font-weight:800;font-size:13px;color:#a9efc6}\n")
+         .append("#banner{border:1px solid #1f5c37;border-radius:10px;background:linear-gradient(180deg,#0a1410,#081009);box-shadow:0 0 26px rgba(61,220,132,.14);padding:9px 14px;margin:0 0 10px;font-family:'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;font-size:11px;line-height:1.7;white-space:pre-wrap;word-break:break-word}\n")
+         .append("#banner .b1{font-weight:800;font-size:12px;color:#a9efc6}\n")
          .append("#banner .b2{color:#7f97ac}\n")
          .append("#banner .bt{color:#cfe0ef}\n")
          .append("#banner .bp{color:#3ddc84}\n")
-         .append(".ln{position:relative;background:linear-gradient(180deg,#0a121b,#091017);border:1px solid #131f2b;border-left:3px solid #2a3a4c;border-radius:9px;padding:6px 12px 6px 13px;margin-bottom:6px;cursor:pointer;transition:border-color .15s}\n")
+         .append(".ln{position:relative;background:linear-gradient(180deg,#0a121b,#091017);border:1px solid #1e2d3d;border-left:3px solid #2a3a4c;border-radius:7px;padding:5px 10px 5px 11px;margin-bottom:5px;transition:border-color .15s}\n")
          .append(".ln:hover{border-color:#223142}\n")
          .append(".ln.dim{opacity:.55}\n")
          .append(".ln.g{border-left-color:#3ddc84}\n")
          .append(".ln.r{border-left-color:#ff5d5d;background:linear-gradient(180deg,#150b0e,#100a0c);border-color:#3a2026}\n")
          .append(".ln.y{border-left-color:#e0b34d}\n")
-         .append(".ev{color:#dce6f1;font-family:'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;font-size:12.5px;white-space:pre-wrap;word-break:break-word}\n")
+         .append(".ev{color:#dce6f1;font-family:'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;font-size:11.5px;white-space:pre-wrap;word-break:break-word}\n")
          .append(".ev .tm{color:#55677a;font-weight:600}\n")
          .append(".ev .bg{font-weight:800}\n")
          .append(".ev .em{color:#e8f0f8}\n")
+         .append(".ev .sub{display:block;color:#93a7b9;font-size:10.5px;line-height:1.5;border-left:2px solid #223143;padding-left:8px;margin:3px 0 0 12px}\n")
          .append(".ev.r{color:#ffb3b3}\n")
          .append(".ev.r .em{color:#ffd3d3}\n")
          .append(".dtl{margin-top:6px;display:flex;flex-direction:column;gap:3px;max-height:420px;overflow-y:auto}\n")
          .append(".dtl::-webkit-scrollbar{width:8px;height:8px}\n")
          .append(".dtl::-webkit-scrollbar-thumb{background:#223143;border-radius:5px}\n")
-         .append(".dl{font-family:'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;font-size:11.5px;color:#93a7b9;white-space:pre-wrap;word-break:break-word;border-left:2px solid #1b2836;padding:1px 0 1px 8px;margin-left:2px}\n")
+         .append(".dl{font-family:'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;font-size:10.5px;color:#93a7b9;white-space:pre-wrap;word-break:break-word;border-left:2px solid #1b2836;padding:1px 0 1px 8px;margin-left:2px}\n")
          .append("#cursor{display:inline-block;width:8px;height:14px;background:#3ddc84;vertical-align:-2px;animation:bl 1.1s step-end infinite;box-shadow:0 0 8px rgba(61,220,132,.6)}\n")
          .append("@keyframes bl{50%{opacity:0}}\n")
          .append("#pausemark{color:#64778a;font-style:italic}\n")
@@ -355,9 +361,9 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append(".nt-w{border-color:#5c4a1f;background:#141008;color:#e0c98a}\n")
          .append(".nt-e{border-color:#3a2026;background:#150b0e;color:#ff8484}\n")
          .append("#ftr{position:relative;z-index:2;padding:9px 18px;border-top:1px solid #16222f;background:rgba(8,14,22,.94);display:flex;gap:8px;align-items:center;box-shadow:0 -6px 24px rgba(0,0,0,.4)}\n")
-         .append("#sum{color:#64778a;font-size:11.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n")
+         .append("#sum{color:#64778a;font-size:10.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n")
          .append("#sum b{color:#cfe0ef;font-weight:700}\n")
-         .append("@media(max-width:680px){#stream{padding:10px 10px 14px}#hdr{padding:9px 12px}#ftr{padding:8px 12px}#versub{display:none}.ln{padding:5px 8px;border-radius:8px}.ev{font-size:12px}#banner{padding:10px 13px;font-size:11px}input{min-width:70px;max-width:150px}}\n")
+         .append("@media(max-width:680px){#stream{padding:10px 10px 14px}#hdr{padding:9px 12px}#ftr{padding:8px 12px}#versub{display:none}.ln{padding:4px 8px;border-radius:7px}.ev{font-size:10.5px}.ev .sub{font-size:9.5px;margin-left:8px}#banner{padding:8px 11px;font-size:10px}#banner .b1{font-size:11px}input{min-width:70px;max-width:150px}}\n")
          .append("</style></head><body>\n")
 
          .append("<div id=hdr><div id=l1>")
@@ -373,14 +379,18 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("<div id=crashbn></div>\n")
          .append("<div id=notices></div>\n")
          .append("<div id=stream>")
-         // BANNER — PORT HANYA DI SINI, SEKALI (control owner). Format contoh:
+         // BANNER v30 — SATU BARIS PER SERVER (control owner: "pisahkan tiap
+         // server pakai banner agar jelas"), font kecil, sid = teks pengganti
+         // pilihan owner (rTAE…). Format contoh:
          //   🚀 com.db.local · natural · MOD-LOCALSERVER vNN
          //   SISTEM 9527 config · 9528 CDN + capture · 4000 logger
-         //   SDK-SERVER 9530 · LOGIN-SERVER 9528 socket + 5050 loginchecknative ·
-         //   MAIN-SERVER serverItem.url→9528 (5051 siap) · CHAT-SERVER chatInner ·
+         //   SDK-SERVER 9530
+         //   LOGIN-SERVER 9528 socket + 5050 loginchecknative
+         //   MAIN-SERVER serverItem.url→9528 (5051 siap)
+         //   CHAT-SERVER chatInner
          //   DUNGEON-SERVER dungeonClient
-         //   sid <terisi dari baris CLIENT terbaru>
-         .append("<div id=banner><div class=b1>🚀 com.db.local · natural · MOD-LOCALSERVER v19</div><div class=b2><span class=bt>SISTEM</span> <span class=bp>9527</span> config · <span class=bp>9528</span> CDN + capture · <span class=bp>4000</span> logger\n<span class=bt>SDK-SERVER</span> <span class=bp>9530</span> · <span class=bt>LOGIN-SERVER</span> <span class=bp>9528</span> socket + <span class=bp>5050</span> loginchecknative · <span class=bt>MAIN-SERVER</span> serverItem.url→<span class=bp>9528</span> (5051 siap) · <span class=bt>CHAT-SERVER</span> chatInner · <span class=bt>DUNGEON-SERVER</span> dungeonClient\n<span class=bt>sid</span> <span id=bsid>—</span></div></div>\n")
+         //   sid rTAE3GWBZvtdg9eBjnAq
+         .append("<div id=banner><div class=b1>🚀 com.db.local · natural · MOD-LOCALSERVER v19</div><div class=b2><span class=bt>SISTEM</span> <span class=bp>9527</span> config · <span class=bp>9528</span> CDN + capture · <span class=bp>4000</span> logger\n<span class=bt>SDK-SERVER</span> <span class=bp>9530</span>\n<span class=bt>LOGIN-SERVER</span> <span class=bp>9528</span> socket + <span class=bp>5050</span> loginchecknative\n<span class=bt>MAIN-SERVER</span> serverItem.url→<span class=bp>9528</span> (5051 siap)\n<span class=bt>CHAT-SERVER</span> chatInner\n<span class=bt>DUNGEON-SERVER</span> dungeonClient\n<span class=bt>sid</span> rTAE3GWBZvtdg9eBjnAq</div></div>\n")
          .append("<div id=tb></div><div id=tail><span id=pausemark></span><span id=cursor> </span></div></div>\n")
 
          .append("<div id=ftr><span id=sum>…</span></div>\n")
@@ -403,7 +413,7 @@ public final class LoggerHandler implements HttpWorker.Handler {
         StringBuilder s = new StringBuilder(20000);
         s.append("var S={since:0,q:'',auto:true,err:false};\n")
          .append("var ENT={},MAXC=3000,pollN=0,LASTSUM='',CRASHLATEST='',lastDrop=-1;\n")
-         .append("var SEEN={},COPYL={},SID='';\n")
+         .append("var SEEN={},COPYL={};\n")
          .append("function $(id){return document.getElementById(id)}\n")
          .append("function esc(x){return (x==null?'':''+x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}\n")
          /* ---- REGISTRY ICON SVG (chrome UI — ikon tombol, NOL emoji di tombol) ---- */
@@ -523,9 +533,17 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("  else cur+=c}\n")
          .append(" var t2=cur.trim();if(t2)out.push(t2);\n")
          .append(" return out.join(' · ')}\n")
-         /* ---- detail fakta (klik baris) — NOL tampil otomatis ---- */
+         /* ---- detail fakta — v30: LANGSUNG TAMPIL, TANPA KLIK (control owner:
+            "JANGAN PERNAH KLIK UNTUK DETAIL WAJIB RINCI DETAIL LANGSUNG TANPA
+            KLIK !!!"). Baris baru (dengan msg) sudah membawa detail inline
+            (frame kirim/terima + 🧠) — yang tersisa di sini hanya stack;
+            baris arsip LAMA (tanpa msg) tetap pakai request/response/extra. */
          .append("function detailsOf(e){\n")
-         .append(" var out=[],extra=maskTok(e.extra||'');\n")
+         .append(" var out=[];\n")
+         .append(" if(e.msg!=null&&e.msg!==''){\n")
+         .append("  if(e.stack)out.push('stack: '+e.stack);\n")
+         .append("  return out}\n")
+         .append(" var extra=maskTok(e.extra||'');\n")
          .append(" if(e.reqPreview)out.push('request: '+e.reqPreview);\n")
          .append(" if(e.respPreview)out.push('response: '+e.respPreview);\n")
          .append(" if(e.stack)out.push('stack: '+e.stack);\n")
@@ -537,7 +555,8 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("  for(var j=0;j<ls.length;j++)out.push('DECODED-XOR: '+ls[j])}\n")
          .append(" else if(extra)out.push(extra);\n")
          .append(" return out}\n")
-         /* ---- BARIS = HH:MM [ BAGIAN ] icon pesan (control owner) ---- */
+         /* ---- BARIS = HH:MM [ BAGIAN ] icon pesan (control owner) ----
+            msg multi-baris (frame kirim/terima + 🧠) = sub-baris beraksen. */
          .append("function hhmm(e){return (''+(e.time||'')).substring(11,16)}\n")
          .append("function lineHead(it){\n")
          .append(" return it.time+' [ '+it.bagian+' ] '+it.icon+' '}\n")
@@ -552,7 +571,9 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append(" var out=[lineHead(it)+it.main];\n")
          .append(" return out}\n")
          .append("function itemHtml(it){\n")
-         .append(" var h='<div class=\"ev'+(it.err?' r':'')+'\"><span class=tm>'+esc(it.time)+'</span> <span class=bg style=\"color:'+(BG[it.bagian]||'#8fa3b8')+'\">['+esc(it.bagian)+']</span> <span class=em>'+it.icon+'</span> <span class=em>'+esc(it.main)+'</span>';\n")
+         .append(" var ls=(''+it.main).split('\\n');\n")
+         .append(" var h='<div class=\"ev'+(it.err?' r':'')+'\"><span class=tm>'+esc(it.time)+'</span> <span class=bg style=\"color:'+(BG[it.bagian]||'#8fa3b8')+'\">['+esc(it.bagian)+']</span> <span class=em>'+it.icon+'</span> <span class=em>'+esc(ls[0])+'</span>';\n")
+         .append(" for(var i=1;i<ls.length;i++)h+='<div class=sub>'+esc(ls[i])+'</div>';\n")
          .append(" return h}\n")
          .append("function pushEntry(e,emit){\n")
          .append(" var it=itemOf(e);COPYL[e.seq]=itemLines(it);emit(it)}\n")
@@ -578,34 +599,28 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("  var ls=itemLines(itemOf(list[i]));\n")
          .append("  for(var j=0;j<ls.length;j++)out.push(ls[j])}\n")
          .append(" return out}\n")
-         /* ---- DOM render — mesin yang sama ---- */
+         /* ---- DOM render — detail fakta LANGSUNG tampil di bawah baris
+            (v30 — TANPA KLIK), garis batas per baris = kartu .ln ---- */
          .append("function emitItem(it){\n")
          .append(" var tb=$('tb');\n")
          .append(" var div=document.createElement('div');\n")
          .append(" div.className='ln'+(it.err?' r':'')+(it.dim?' dim':'')+(it.warn?' y':'');\n")
          .append(" div.setAttribute('data-seq',it.seq);\n")
-         .append(" div.innerHTML=itemHtml(it);\n")
-         .append(" div.onclick=function(){togDetail(div,it.seq)};\n")
+         .append(" div.innerHTML=itemHtml(it)+detailHtml(it.seq);\n")
          .append(" tb.appendChild(div)}\n")
-         .append("function togDetail(div,seq){\n")
-         .append(" var e=ENT[seq];if(!e)return;\n")
-         .append(" var ex=div.querySelector('.dtl');\n")
-         .append(" if(ex){ex.parentNode.removeChild(ex);return}\n")
-         .append(" var ds=detailsOf(e);\n")
-         .append(" if(!ds.length)return;\n")
-         .append(" var w=document.createElement('div');w.className='dtl';\n")
-         .append(" for(var i=0;i<ds.length;i++){var d=document.createElement('div');d.className='dl';d.textContent=ds[i];w.appendChild(d)}\n")
-         .append(" div.appendChild(w)}\n")
+         .append("function detailHtml(seq){\n")
+         .append(" var e=ENT[seq];if(!e)return '';\n")
+         .append(" var ds=detailsOf(e);if(!ds.length)return '';\n")
+         .append(" var w='<div class=dtl>';\n")
+         .append(" for(var i=0;i<ds.length;i++){w+='<div class=dl>'+esc(ds[i])+'</div>'}\n")
+         .append(" return w+'</div>'}\n")
          .append("function append(list){var tb=$('tb'),sc=$('stream');\n")
          .append(" var pin=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-60;\n")
          .append(" function emitA(it){emitItem(it);LASTSUM=lineHead(it)+it.main}\n")
          .append(" for(var i=0;i<list.length;i++){\n")
          .append("  var e=list[i];ENT[e.seq]=e;\n")
-         .append("  var sd=sidOf(e);\n")
-         .append("  if(sd&&e.extra&&(''+e.extra).indexOf('sid=')>=0)SID=sd;\n")
          .append("  pushEntry(e,emitA);\n")
          .append(" }\n")
-         .append(" if(SID)$('bsid').textContent=SID;\n")
          .append(" var rs=tb.children;var over=rs.length-MAXC;\n")
          .append(" for(var j2=0;j2<over;j2++)tb.removeChild(rs[0]);\n")
          .append(" applyFilter();\n")
