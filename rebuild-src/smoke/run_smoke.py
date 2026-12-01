@@ -1264,16 +1264,26 @@ try:
         wshdr73 += ws73.recv(4096)
     ws73.sendall(_wsframe69(b"2probe"))   # probe TANPA '5' — persis device v22
     _wsread69(ws73, b"3probe")
+    # v31 — akar '5' tidak pernah terkirim dibaca dr source engine.io-client
+    # 3.2.1: client menahan '5' sampai Polling.pause selesai (pollComplete),
+    # dan respons poll KOSONG (0 B) = decodePayload('') → parser error →
+    # Socket.onError → onClose('transport error') — client MEMBUNUH socketnya
+    # sendiri. v31: poll in-flight saat WS terbuka + probe jalan DILEPAS dgn
+    # noop 6 (BUKAN 0 B) — pause selesai milidetik, '5' menyusul.
     t71 = time.time()
     with urllib.request.urlopen(
             "http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&sid=" + s71b,
             timeout=15) as r:
         pl71b = r.read().decode()
     dt71 = time.time() - t71
-    row_to71 = _waitrow71(lambda ln: '"long-poll timeout 10 dtk' in ln and s71b in ln)
-    check("v71-poll-timeout-fakta", (dt71 >= 9.0 and row_to71 != ""
-          and "umur" in row_to71 and "tidak pernah mengirim '5'" in row_to71),
-          "dt=%.1fs %s" % (dt71, row_to71[-220:] if row_to71 else "baris timeout tidak ada"))
+    check("v71-release-noop-6", pl71b == "1:6" and dt71 < 3.0,
+          "dt=%.1fs payload=%r" % (dt71, pl71b[:40]))
+    # N1 tetap ada utk sesi yang BENAR-BENAR tak pernah kirim '5' (≥10 dtk diam
+    # — fakta server sendiri, warisan v28/v30)
+    row_to71 = _waitrow71(lambda ln: "tidak mengirim '5'" in ln and s71b in ln, 300)
+    check("v71-n1-watchdog-5-tidak-pernah", row_to71 != ""
+          and "tidak mengirim '5'" in row_to71,
+          row_to71[-220:] if row_to71 else "baris N1 tidak ada")
 
     # 7. seq = urutan tulis file (monotonik — dulu swap 59/60 di log device v22)
     #    Catatan: 2 baris pertama = simulasi sesi lama milik uji v70 (seq 1-2,
@@ -1795,18 +1805,16 @@ try:
     time.sleep(0.6)
     check("v72-logclient-oversize-tanpa-baris", len(_client_rows()) == _n_before72, "")
 
-    # 8. warisan v71→v29: baris timeout tetap membawa FAKTA sesi (umur/
-    #    diterima/dikirim/upgrade WS — Bagian 76–81) dan TANPA dikte
-    #    (R29 Bagian 85: ekor "pola socket GAME ... loading macet di sini"
-    #    dihapus dari dex — log natural, bukan di dikte)
+    # 8. warisan v71→v31: baris noop poll membawa FAKTA sesi (umur/diterima/
+    #    dikirim/upgrade WS) dan TANPA dikte (R29 Bagian 85 tetap: nol dikte)
     rows_to72 = [ln for ln in open(sl70, encoding="utf-8", errors="replace").read().splitlines()
-                 if '"long-poll timeout 10 dtk' in ln and s71b in ln]
-    check("v72-timeout-fakta-tanpa-dikte", len(rows_to72) >= 1
+                 if '"hold ' in ln and "noop 6" in ln and s71b in ln]
+    check("v72-noop-fakta-tanpa-dikte", len(rows_to72) >= 1
           and "umur" in rows_to72[-1]
           and "dikirim" in rows_to72[-1]
           and "pola socket GAME" not in rows_to72[-1]
           and "loading macet di sini" not in rows_to72[-1],
-          rows_to72[-1][-260:] if rows_to72 else "baris timeout sesi game tidak ada")
+          rows_to72[-1][-260:] if rows_to72 else "baris noop sesi game tidak ada")
 
     # 9. E2E BROWSER NYATA (Playwright — pola verify_console_v16): halaman +
     #    injeksi + hook + POST /log/client + baris NDJSON, satu rantai utuh

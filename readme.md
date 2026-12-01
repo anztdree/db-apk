@@ -8728,3 +8728,130 @@ Release-mod = v30; LFS dirotasi (pointer v30); v29 tetap bisa diambil dari histo
 Format yang owner kunci di diskusi v29 KINI ADALAH PERILAKU DEX v30 — banner per server,
 polling semua line benar, tanpa klik, font kecil, garis batas per line jelas, HH:MM,
 URL relatif.
+
+---
+
+## Bagian 89 — v31 RILIS: MAIN-SERVER DIGARAP (fase gameserver — fix akar '5' + handshake verify XXTEA + ACK-GATE main-server/)
+
+### 89.0 — ARAHAN OWNER (kata-kata persis)
+
+"dah lah tai capeeek ngurusin log anda tetep aja goblok .. estetik gak ada,
+cantik gak ada, rapi gk ada , jelas pun enggak . saya Tanyaa sekarang
+main-server mau di garap gimana !!"
+
+Jawabannya bukan lagi log — MAIN-SERVER digarap: fase gameserver, satu-satunya
+langkah yang membuat loading LANJUT (docs/LOGIN-SERVER-PLAN.md §0.3/§2.5).
+
+### 89.1 — AKAR `🎯 5 tidak pernah dikirim` DIBACA DARI SOURCE CLIENT (bukan tebakan)
+
+Client socket game = `socket.io.min_57ea9db7.js` = socket.io **2.1.2** →
+engine.io-client **3.2.1** (EIO=3). Source diunduh dari unpkg dan dibaca
+baris per baris (lib/socket.js, lib/transports/polling.js, lib/transport.js,
+engine.io-parser 2.1):
+
+1. `Socket.prototype.probe` — setelah `3probe`, client memanggil
+   `self.transport.pause(cb)`; **'5' baru dikirim di dalam cb** (setelah
+   `pollComplete` poll in-flight).
+2. `Polling.prototype.onData` → `parser.decodePayload(data,…)`:
+   **`data === ''` → `callback(err, 0, 1)`** — payload kosong = PARSER ERROR.
+   Paket `err` masuk `Socket.onPacket({type:'error'})` → `Socket.onError` →
+   **`onClose('transport error')`** — client MENUTUP socketnya sendiri:
+   probe WS ikut mati (freezeTransport), upgrade batal, session zombie
+   (tanpa poll baru, tanpa event) — PERSIS gejala device v22 seq 65-66 dan
+   paste v30 owner: poll 0 B · 10024 ms → ⏳ diam → '5' tak pernah datang.
+3. Server asli TIDAK PERNAH membalas poll kosong: poll gantung sampai ada
+   data (heartbeat pong paling telat +25 s), dan engine.io menutup transport
+   polling tanpa data dengan **NOOP '6'** (mod sudah pakai ini di
+   completeUpgrade — sekarang konsisten di semua jalur).
+
+### 89.2 — FIX v31 di SocketIoHandler
+
+1. **drain() tidak pernah balik payload kosong**: hold habis tanpa data →
+   `1:6` (noop). Baris log timeout kini `GET … · 200 · 3 B · 10024 ms` +
+   `terima 1:6` + fakta sesi (umur/diterima/dikirim/upgrade) — bukan 0 B.
+2. **RELEASE POLL untuk upgrade**: WS sesi sudah 101 (`wsOpen`) + 2probe
+   diterima (`probeAtMs`) tapi '5' belum → poll kosong segera dijawab noop
+   (jendela 2 s sejak probe, throttle 300 ms — anti request-storm bila
+   upgrade batal). Akibat: pause client selesai dalam milidetik → '5'
+   dalam milidetik → upgrade selesai (capture live server asli: probe →
+   '5' langsung).
+3. **Frame migrasi polling→WS saat '5' DILOG PENUH** (`WS · terima (N B)
+   <frame>` + 🧠 desc per paket) — ACK yang dulu hanya "1 antre pindah ke
+   WS" kini terlihat isinya (RINCI DETAIL tanpa klik tetap berlaku).
+4. **ACK lewat transport AKTIF** (deliverWs di semua jalur ACK): sebelum
+   upgrade = antre polling (perilaku lama), sesudah '5' = WS langsung —
+   ack tidak bisa lagi terdiam di antre polling yang tak pernah dikuras.
+5. **pingTimeout sesi game = 60000** (server game asli s2112:8041, live §1);
+   login tetap 5000 (capture live 610 persis) — open JSON game 97 B.
+
+### 89.3 — FASE GAMESERVER: HANDSHAKE verify XXTEA (kontrak LIVE §2.5)
+
+- Sesi game selesai upgrade ('5') → +200 ms server mengirim challenge
+  `42["verify","<UUID>"]` (UUID java.util.UUID, bentuk sama dengan capture
+  live `c6c7e07a-…`) — dilog penuh + 🧠.
+- Jawaban client `42<id>["verify","<b64>"]` divalidasi **TeaCrypt** (XXTEA/
+  btea 32-bit, DELTA 2654435769, rounds 6+52/n, key
+  `Utf8("verification").slice(0,16)` → k[3]=0 — persis class TEA main.min;
+  mirror Python tools/probe_live_game_verify.py yang DITERIMA server asli
+  2 sesi) → cocok → **ACK `43<id>[{"ret":0}]`** → `verifySeen` (⏳/🎯
+  berhenti) → jalur onOk client terbuka (clientStartGame → enterGame).
+- Tidak cocok / tidak sah → **challenge ulang** (kontrak §2.5: "gagal →
+  challenge ulang / destroy" — kita pilih ulang, sesi tetap hidup).
+- 🎯 saat challenge sudah dikirim: `jawaban verify — tidak ada` (fakta titik
+  tunggu berubah — bukan lagi "verify — tidak terjadi").
+
+### 89.4 — ACK-GATE GAME main-server/ + ROUTING BY EVENT
+
+- Seed boot baru: `main-server/enterGame.json` = `{}` = DIAM (pola PERSIS
+  LoginAck Bagian 67; isi nyata ACK enterGame tidak pernah ada di repo —
+  TIDAK dikarang — owner bisa mengisi file, dibaca ulang tiap event).
+- **Routing by EVENT** (bukan ordinal sesi — relogin membuat login socket
+  ber-ord besar): `verify` → handshake XXTEA; `handler.process` dengan
+  action 5-event login-atlas + SaveUserEnterInfo → gerbang LOGIN
+  (login-server/, perilaku v20..v30 utuh); `handler.process` lain
+  (enterGame…) → gerbang GAME (main-server/); event lain → no-ack + log
+  verbatim. Dasar: BEDAH instansiasi — loginClient verifyEnable=false hanya
+  mengirim 6 event itu; mainClient verifyEnable=true mengirim verify +
+  enterGame.
+- 5051 (gameMode) tetap ada sebagai listener game; serverItem.url tetap
+  →9528 (semua sesi game kini dilayani kontrak game penuh di 9528).
+
+### 89.5 — BUILD + UJI (bukti verify-artifacts/login_server_v31_build_20261201.txt)
+
+- compile 36 file (javac 21.0.13 — 28 javasrc: 26 + TeaCrypt.java +
+  MainServerConfig.java, 8 stub) — nol error; D8 8.3.37 → classes.dex
+  203.728 B; patch_marker_v31: SEMUA kontrak warisan v20..v30 lulus + 17
+  kontrak baru v31 + LARANGAN baru `long-poll timeout 10 dtk tanpa data`
+  (teks payload-kosong = pembunuh client); rotasi 4× v19→v31; verifikasi
+  struktur dex penuh (map 17 entri berakhir tepat di EOF); sha256
+  classes2.dex `d813354f…74ca`;
+- rebuild_v31_raw: base v30 sha `e3246a85…` VERIFIKASI COCOK; 6.428 entri;
+  beda HANYA classes2.dex; QHinfo proven; classes.dex airplane v19
+  byte-identik (sha `62803bb1…`, byte patch utuh);
+- sign: zipalign verified + signature verified [v1, v2, v3] — keystore
+  dblocalmod SAMA (CN=DB Local Mod, exp 2056) → install-over v30 AMAN;
+- HARNESS DESKTOP BARU (client tiruan engine.io-client 3.2.1 semantik
+  baris-per-baris, XXTEA encrypt port Python yang diterima server asli):
+  **8/8 PASS** — login: ACK GetServerList + SaveHistory + upgrade '5'
+  t+0.04 s; game: challenge +200 ms, jawaban XXTEA JS DITERIMA decrypt
+  Java → ACK ret 0 (uji silang lintas bahasa), enterGame {} = no ack,
+  poll release = `1:6` 1 ms;
+- smoke desktop: **298 PASS, 0 FAIL** — termasuk E2E Chromium 24/24; cek
+  v71/v72 diperbarui ke kontrak v31 (v71-release-noop-6 +
+  v71-n1-watchdog-5-tidak-pernah + v72-noop-fakta-tanpa-dikte); bukti
+  penuh login_server_v31_smoke_full_20261201.txt;
+- APK: `db-local(MOD-LOCALSERVER-v31).apk` 202.707.934 B
+  sha256 `ce4068aae74ac543e7ab63bb2f5529e2da48f86a9d807b3b04058d03ee321ddb`
+  — LFS terunggah (batch API + PUT HTTP 200 + verify HTTP 200, curl
+  streaming), pointer release-mod/ dirotasi.
+
+### 89.6 — STATUS + BATAS JUJUR
+
+Release-mod = v31; LFS dirotasi (pointer v31); v30 tetap bisa diambil dari
+history LFS. Yang BERUBAH: upgrade WS sesi game selesai (dulu macet/mati),
+challenge verify dikirim server dan di-ACK ret 0, enterGame client terlihat
+verbatim di log. Yang BELUM (batas jujur): isi ACK enterGame (struktur user
+data game) tidak pernah ada di repo — enterGame.json = {} = no ack, loading
+berhenti DI PINTU enterGame dengan paket client TERLIHAT PENUH di log —
+bahan event atlas game-server berikutnya (langkah berikutnya garap isi file
+itu per event, pola sama dengan login-server).

@@ -97,6 +97,18 @@ public final class LocalServerStarter {
                 logBoot("BOOT", "LOGIN-SERVER seed failed: " + t);
             }
 
+            // v31 — FASE GAMESERVER: seed main-server/ (ACK-GATE listener
+            // game — 1 event = 1 file, pola PERSIS login-server). enterGame.json
+            // = {} (DIAM — batas jujur; isi nyata ACK enterGame TIDAK pernah
+            // ada di repo, tidak dikarang — owner isi file ini kelak).
+            try {
+                MainServerConfig.ensure();
+                logBoot("BOOT", "MAIN-SERVER seed ready (1 file event): "
+                        + MainServerConfig.dir());
+            } catch (Throwable t) {
+                logBoot("BOOT", "MAIN-SERVER seed failed: " + t);
+            }
+
             final CountDownLatch readyEarly = new CountDownLatch(1);
             final Thread extractor = new Thread(() -> {
                 try {
