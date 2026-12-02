@@ -8855,3 +8855,78 @@ data game) tidak pernah ada di repo — enterGame.json = {} = no ack, loading
 berhenti DI PINTU enterGame dengan paket client TERLIHAT PENUH di log —
 bahan event atlas game-server berikutnya (langkah berikutnya garap isi file
 itu per event, pola sama dengan login-server).
+
+## Bagian 90 — v32 RILIS: MESIN FILE-ACK GAME PENUH (config SATU TEMPAT di android/data + rute action ASLI + enterGame DIJAWAB)
+
+### 90.1 — ARAHAN OWNER (kata-kata persis)
+
+1. "rebuild-src/assets/ ?? situ mau ngajakin ribut ? bukankah sudah di
+   sepakati di awal FOLDER config jadi 1 di android/data.. siapa suruh malah
+   di asset" — PETA SEED 508 FILE TIDAK DIKEMASKAN ke assets APK. SATU TEMPAT
+   di android/data, persis kesepakatan awal:
+   `/storage/emulated/0/Android/data/com.db.local/server/` —
+   `main-server/<type>/<action>.json` (496) + `dungeon-server/teamDungeonTeam/`
+   (7) + `chat-server/chat/` (5) + `logs/`. Peta = `MainServerSeeds.java`
+   (kode, bukan asset) → ditulis SAAT BOOT `MainServerConfig.ensure()`
+   (file SUDAH ADA tidak pernah ditimpa; rusak = reseed + WARN).
+2. "KERJAKAN YG BENAR !!" — rute action ASLI dipasang.
+
+### 90.2 — RUTE ACTION ASLI (bug tercatat STUDY §9.5 DIPERBAIKI)
+
+v31 punya cacat tercatat: `gameProcessAck` memanggil
+`MainServerConfig.eventRaw(ep.event)` — ep.event = "handler.process" — file
+enterGame.json TIDAK PERNAH terbaca (gate v31 hanya nokturnal). v32:
+`gameProcessAck(s, pkt, …)` mem-parse `(type,action)` DARI TEKS PAKET
+(`typeOf`/`actionOf`) → `dirFor(type)` (chat→chat-server,
+teamDungeonTeam→dungeon-server, lainnya main-server) →
+`eventRaw(dir,type,action)` dibaca ulang TIAP event → `resolveAck(dir,isi)`:
+- isi memuat `dataFile` → envelope owner: kunci lain dipertahankan, data =
+  stringi isi file (enterGame seed) + serverTime/server0Time segar
+- isi memuat `ret` → DIKIRIM PERSIS (owner kontrol penuh)
+- selainnya → wrap SATU bentuk `{"ret":0,"data":"<stringi>","serverTime":
+  <ms>,"server0Time":0}` (isi file tidak disalin ke envelope — bentuk
+  nilai owner utuh di dalam data; fakta §1.3 SEMUA ACK pembawa waktu)
+- file kosong `{}` = DIAM; file hilang = DIAM + log verbatim ("owner buat
+  <type>/<action>.json baru, TANPA rebuild")
+
+### 90.3 — enterGame DIJAWAB (dulu DIAM — batas v31 dihilangkan)
+
+ACK = `43<id>[{"ret":0,"data":"<stringi data/userState.json>","serverTime":
+<ms>,"server0Time":0}]` — kerangka 9 kunci WAJIB saveUserData (§4.1):
+user/hangup/summon/totalProps/currency/superSkill[]/heros._heros/
+scheduleInfo/curMainTask. Client: `0===e.ret` → JSON.parse(data) →
+loginSuccessCallBack → saveUserData → runScene("OverScene") — fase boot game
+LANJUT (bukan toast id10 lagi). registChat dijawab `{"_success":false}`
+(ret 0) — interval 3 dtk berhenti sendiri TANPA toast (§5).
+
+### 90.4 — BUILD + UJI (bukti verify-artifacts/login_server_v32_build_20261202.txt)
+
+- compile 37 file (javac 21.0.5 — 29 javasrc: 26 + TeaCrypt + MainServerConfig
+  + MainServerSeeds, 8 stub) — nol error; D8 8.3.37 → classes.dex 234.140 B
+  (+30 KB = peta 508 seed); patch_marker_v32: kontrak warisan v20..v31 + 14
+  kontrak baru v32 + LARANGAN `(1 event: enterGame)` / `batas fase gameServer`
+  / `eventRaw(ep.event)`; rotasi 4× v19→v32; map 17 entri EOF;
+  sha256 classes2.dex `b611d485…9f6ee`;
+- rebuild_v32_raw: base v31 signed sha `ce4068aa…` (LFS fetch_lfs.py) COCOK;
+  6.428 entri; beda HANYA classes2.dex; QHinfo proven; classes.dex airplane
+  v19 byte-identik `62803bb1…` patch utuh; TANPA entri assets peta seed;
+- sign: zipalign verified + signature verified [v1, v2, v3] — keystore
+  `dblocalmod` SAMA exp 2056 → install-over v31 AMAN;
+- APK: `db-local(MOD-LOCALSERVER-v32).apk` 202.720.222 B, sha256
+  `2bad3cd3ef1c2426e1e4cf6579e1a18ad04cfed1a5f7c6749aa9e907d6f1592b`;
+- HARNESS DESKTOP: 16/16 PASS (enterGame ACK ret number 0 + data 9 kunci +
+  serverTime segar + dataFile tidak bocor; registChat _success:false; rute
+  dungeon teamDungeonTeam → file dibaca ulang; action tanpa file NO ACK;
+  chat/login {} DIAM; poll release 1:6);
+- SMOKE DESKTOP: 299 PASS 0 FAIL (E2E Chromium 24/24; 2 cek baru:
+  v32-game-5051-entergame-ack + v32-seed-508-file-satu-tempat;
+  SmokeMain mirror boot APK — MainServerConfig.ensure()).
+
+### 90.5 — STATUS + BATAS JUJUR
+
+Release-mod = v32. Yang BERUBAH dari v31: loading game TIDAK lagi berhenti di
+pintu enterGame — ACK masuk dengan kerangka user state, registChat berhenti
+sendiri, dungeon/chat dirutekan. BATAS JUJUR: isi userState = KERANGKA
+minimum (9 kunci wajib; dunia kosong — 494 action lain seed `{}` = DIAM).
+Isi dunia per action = milik owner lewat FILE di android/data (edit live,
+TANPA rebuild) — NOL logika gameplay dikode.

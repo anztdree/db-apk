@@ -751,6 +751,17 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         return pkt.substring(a, b);
     }
 
+    /** nama type dari packet 42…["handler.process",{…,"type":"X",…}]
+     *  (v32 — rute folder server: type = folder, action = file). */
+    static String typeOf(String pkt) {
+        int i = pkt.indexOf("\"type\":\"");
+        if (i < 0) return null;
+        int a = i + 8;
+        int b = pkt.indexOf('"', a);
+        if (b < 0 || b - a > 64 || b - a == 0) return null;
+        return pkt.substring(a, b);
+    }
+
     static void noteEvent(Session s, String act) {
         if (act == null) return;
         // v29: peran sesi berganti mengikuti event main.min.js — registChat/
@@ -906,7 +917,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     // verifyEnable=false hanya mengirim keenam event ini)
                     return loginAckRoute(s, pkt, e);
                 }
-                return gameProcessAck(s, ep, e);
+                return gameProcessAck(s, pkt, ep, e);
             }
             return null;   // event lain — bukan tanggung jawab pintu ini
         } catch (Throwable t) {
@@ -966,34 +977,59 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         scheduleVerifyChallenge(s, 0);
     }
 
-    /** handler.process pada sesi game — ACK-GATE main-server/ (1 event = 1
-     *  file; pola LoginAck/Bagian 67). enterGame.json kosong {} = DIAM. */
-    static String gameProcessAck(Session s, EventParse ep, LoggerCore.Entry e) {
-        String raw = MainServerConfig.eventRaw(ep.event);
+    /** handler.process pada sesi game — ACK-GATE FILE v32 (1 event = 1 file
+     *  di folder servernya — pola LoginAck/Bagian 67). Rute ASLI dari paket
+     *  (bug eventRaw(ep.event) tercatat STUDY §9.5 DIPERBAIKI):
+     *  type → folder (MainServerConfig.dirFor), action → file.
+     *  Envelope: dataFile → di-resolve; ret → PERSIS; selainnya → dibungkus
+     *  ret 0 + serverTime/server0Time segar (fakta #3 — SEMUA ACK game
+     *  pembawa waktu). File kosong {} = DIAM; file hilang = DIAM + log. */
+    static String gameProcessAck(Session s, String pkt, EventParse ep,
+            LoggerCore.Entry e) {
+        String action = actionOf(pkt);
+        String type = typeOf(pkt);
+        if (action == null || type == null) {
+            String line = "EVENT (no ack): handler.process tanpa "
+                    + (action == null ? "action" : "type")
+                    + " — tidak ada file yang bisa dijawab";
+            if (e != null) e.extra = e.extra == null ? "" + line : e.extra + " | " + line;
+            return null;
+        }
+        String dir = MainServerConfig.dirFor(type);
+        String raw = MainServerConfig.eventRaw(dir, type, action);
         if (raw == null) {
-            String line = "EVENT (no ack): main-server \u2014 action di luar"
-                    + " inventaris (1 event: enterGame)";
-            if (e != null) e.extra = e.extra == null ? line : e.extra + " | " + line;
+            String line = "EVENT (no ack): " + dir + " — " + type + "/" + action
+                    + " di luar inventaris (file tidak ada — owner buat "
+                    + type + "/" + action + ".json baru, TANPA rebuild)";
+            if (e != null) e.extra = e.extra == null ? "" + line : e.extra + " | " + line;
             return null;
         }
         if (raw.isEmpty()) {
-            String line = "EVENT (no ack): main-server \u2014 " + ep.event
-                    + ".json kosong {} = DIAM (batas fase gameServer)";
-            if (e != null) e.extra = e.extra == null ? line : e.extra + " | " + line;
+            String line = "EVENT (no ack): " + dir + " — " + type + "/" + action
+                    + ".json kosong {} = DIAM";
+            if (e != null) e.extra = e.extra == null ? "" + line : e.extra + " | " + line;
             return null;
         }
         if (ep.ackId == null || ep.ackId.isEmpty()) {
-            String line = "EVENT (no ack): main-server \u2014 " + ep.event
+            String line = "EVENT (no ack): " + dir + " — " + type + "/" + action
                     + " tanpa ackId";
-            if (e != null) e.extra = e.extra == null ? line : e.extra + " | " + line;
+            if (e != null) e.extra = e.extra == null ? "" + line : e.extra + " | " + line;
             return null;
         }
-        String ack = LoginAck.frameOf(ep.ackId, raw);
-        String brain = "ACK 43" + ep.ackId + " \u2014 " + ep.event
-                + " (file " + ep.event + ".json dibaca ulang)";
-        String via = s.deliverWs(ack, brain, "ACK 43" + ep.ackId + " \u2014 " + ep.event);
+        String envelope = MainServerConfig.resolveAck(dir, raw);
+        if (envelope == null) {
+            String line = "EVENT (no ack): " + dir + " — " + type + "/" + action
+                    + " dataFile hilang/rusak = DIAM";
+            if (e != null) e.extra = e.extra == null ? "" + line : e.extra + " | " + line;
+            return null;
+        }
+        String ack = "43" + ep.ackId + "[" + envelope + "]";
+        String brain = "ACK 43" + ep.ackId + " — " + type + "/" + action
+                + " (file " + dir + "/" + type + "/" + action
+                + ".json dibaca ulang, serverTime segar)";
+        String via = s.deliverWs(ack, brain, "ACK 43" + ep.ackId + " — " + action);
         s.packetsOut++;
-        String line = brain + " \u2192 dikirim: " + via;
+        String line = brain + " → dikirim: " + via;
         if (e != null) e.extra = e.extra == null ? line : e.extra + " " + line;
         return ack;
     }

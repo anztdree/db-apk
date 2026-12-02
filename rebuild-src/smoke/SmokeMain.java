@@ -64,6 +64,9 @@ public class SmokeMain {
         // Bagian 67 — mirror APK boot: self-seed login-server 5 file event
         // (L2 — tepat setelah Db.open, persis LocalServerStarter)
         com.db.local.server.LoginServerConfig.ensure();
+        // v32 — mirror APK boot: seed peta 508 file main/dungeon/chat-server
+        // (persis LocalServerStarter — SEMUA di android/data, TIDAK di assets)
+        com.db.local.server.MainServerConfig.ensure();
         ServerCore.start(new File(doc), null, new CountDownLatch(0));
         // v17 — uji CrashHook: arg ke-3 "synthcrash" = buat laporan crash
         // sintetis 1,5 detik setelah start (hanya smoke desktop, bukan APK).

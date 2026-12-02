@@ -880,10 +880,35 @@ try:
           json.dumps(_d)[:160] if _d else "no ack")
     os.remove(LS + "/GetServerList.json")   # balik seed (auto)
 
-    # 12. listener GAME 5051 = TRANSPORT ONLY (file login ADA pun tetap NO ACK)
+    # 12. listener GAME 5051 = MESIN FILE-ACK v32 — enterGame DIJAWAB:
+    #     envelope dataFile ter-resolve (bug v31 eventRaw(ep.event) diperbaiki
+    #     — STUDY §9.5; dulu DIAM, kini ret 0 + data userState + waktu segar)
     _ack = _sockio({"type": "user", "action": "enterGame", "userId": "1700000000001",
                     "serverId": 1, "version": "1.0"}, 0, port=5051)
-    check("v67-game-5051-transport-only", _ack == "", repr(_ack[:80]))
+    _m12 = re.match(r'^43\d+\[(.+)\]$', _ack, re.S)
+    _env12 = None
+    if _m12:
+        try: _env12 = json.loads(_m12.group(1))
+        except ValueError: _env12 = None
+    check("v32-game-5051-entergame-ack", bool(_env12) and _env12.get("ret") == 0
+          and isinstance(_env12.get("serverTime"), int)
+          and _env12.get("server0Time") == 0
+          and '"_nickName"' in (_env12.get("data") or "")
+          and "dataFile" not in _env12,
+          repr(_ack[:120]))
+
+    # 12b. peta seed v32 — 508 file di SATU tempat (serverRoot android/data,
+    #      TIDAK di assets APK — disepakati owner): main 496 / dungeon 7 / chat 5
+    def _count_json(d):
+        _n = 0
+        for _r, _, _fs in os.walk(d):
+            _n += sum(1 for _f in _fs if _f.endswith(".json"))
+        return _n
+    _c_main = _count_json(ROOT + "/main-server")
+    _c_dun = _count_json(ROOT + "/dungeon-server")
+    _c_chat = _count_json(ROOT + "/chat-server")
+    check("v32-seed-508-file-satu-tempat", (_c_main, _c_dun, _c_chat) == (496, 7, 5),
+          "main=%d dungeon=%d chat=%d" % (_c_main, _c_dun, _c_chat))
 
     # 13. LOG GLOBAL 1 — semua jejak login di logs/ GLOBAL, NOL file log baru
     #     di login-server/; penanda di entri logger

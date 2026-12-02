@@ -1,0 +1,26 @@
+[0.01s] login1 socket.io connect (40 diterima) → emit GetServerList (jalur device: POST)
+[0.03s] login1 ACK GetServerList: {"ret":0,"data":"{\"serverList\":[\n    {\n      \"serverId\": \"1\",\n      \"url\": \"http://127.0
+[0.03s] login1 ACK SaveHistory: {"ret":0,"data":"{\"todayLoginCount\":1}"}
+[0.05s] login1 '5' terkirim — upgrade selesai
+[4.01s] PASS login1: ACK GetServerList diterima 
+[4.01s] PASS login1: ACK SaveHistory diterima 
+[4.01s] PASS login1: upgrade '5' SELESAI (dulu macet/mati) t+0.05 s
+[4.03s] game2 '5' terkirim — upgrade selesai
+[4.23s] game2 CHALLENGE verify diterima: 78c8b9b7-bb53-48d1-aacb-c28cc85fd3f7
+[4.24s] game2 kirim jawaban verify (b64 XXTEA): TgY1GRau3b5teWpI4ZQj6ulZ06cbPLPyjEc59n/Gk5lz…
+[4.24s] game2 verify ACK: {"ret":0}
+[7.01s] PASS game2: upgrade '5' SELESAI t+4.03 s
+[7.01s] PASS game2: challenge verify 42["verify",<uuid>] DITERIMA 
+[7.01s] PASS game2: ACK verify ret 0 (XXTEA JS diterima XXTEA Java) {"ret":0}
+[8.21s] PASS game2: enterGame ACK diterima (bukan DIAM lagi) {"ret":0,"data":"{\"user\":{\"_id\":\"\",\"_pwd\":\"\",\"_nickName\":\"Player\",\"_headIma
+[8.21s] PASS game2: envelope ret = number 0 PERSIS (0===e.ret) {"ret":0,"t":"number"}
+[8.21s] PASS game2: data = stringi userState (9 kunci wajib ada) user,hangup,summon,totalProps,backpackLevel,currency,superSkill,heros,scheduleInfo,curMainTask
+[8.22s] PASS game2: serverTime segar number + server0Time 0 di ENVELOPE (fakta #3) serverTime=1796198251899
+[8.22s] PASS game2: dataFile TIDAK bocor ke client (sudah jadi data) 
+[9.42s] PASS game2: registChat ACK ret 0 + data {"_success":false} (berhenti sendiri TANPA toast §5) {"ret":0,"data":"{\"_success\":false}","serverTime":1796198253099,"server0Time":0}
+[10.62s] PASS game2: rute dungeon type=teamDungeonTeam → file dibaca ulang {"ret":0,"data":"{\"ok\":1,\"teamId\":7}","serverTime":1796198254299,"server0Time":0}
+[11.82s] PASS game2: action tanpa file = NO ACK (client toast id10 setelah 10 dtk — TANPA crash) diam ✓
+[13.02s] PASS game2: chat/login.json seed {} = DIAM (aturan file kosong) diam ✓
+[13.03s] idle3 poll (wsOpen+probe) balik: "1:6" 11 ms
+[13.03s] PASS idle3 poll = noop 1:6 CEKAT (release jalur upgrade — bukan 0 B / tidak 10 dtk) 1:6 · 11 ms
+[13.03s] ===== SELESAI: 16/16 PASS =====

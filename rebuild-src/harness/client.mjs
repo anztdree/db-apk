@@ -1,8 +1,10 @@
-// v31 harness client — SEMANTIK PERSIS engine.io-client 3.2.1 + socket.io
+// v32 harness client — SEMANTIK PERSIS engine.io-client 3.2.1 + socket.io
 // client 2.1.2 (sumber dibaca dari unpkg; alur probe/pause/'5'/parser-error
 // diikuti baris per baris). Jalankan: bun client.mjs
+import { writeFileSync, rmSync } from "fs";
 const BASE = "http://127.0.0.1:9528";
 const WS_BASE = "ws://127.0.0.1:9528";
+const ROOT = process.argv[2] || "/tmp/v32/root";   // serverRoot HarnessMain (arg 1)
 const t0 = Date.now();
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(2)}s]`, ...a);
 
@@ -254,7 +256,7 @@ async function main() {
   // ===== SESI 2 — GAME (serverItem.url→9528): verify handshake XXTEA =====
   const e2 = new Eio3("game2");
   const s2 = new Sio(e2, "game");
-  let challenge = null, verifyAck = null, upgrade2At = 0, enterGameAckSeen = null;
+  let challenge = null, verifyAck = null, upgrade2At = 0;
   let upgrade2Wait;
   const upgrade2Promise = new Promise((res) => { upgrade2Wait = res; });
   s2.upgradedCb = upgrade2Wait;
@@ -276,10 +278,63 @@ async function main() {
   check("game2: ACK verify ret 0 (XXTEA JS diterima XXTEA Java)", !!verifyAck && String(verifyAck.ret) === "0",
     verifyAck ? JSON.stringify(verifyAck) : "tidak ada");
 
-  // ===== SESI 2 — enterGame (seed {} = no ack) =====
-  s2.emit("handler.process", { type: "user", action: "enterGame", loginToken: "", userId: "1796107722884", serverId: 1, version: "1.0", language: "in", gameVersion: "202109150935" }, (r) => { enterGameAckSeen = r; });
+  // ===== SESI 2 — enterGame (envelope dataFile DI-RESOLVE — mesin file-ACK v32) =====
+  let enterGameAck = null;
+  s2.emit("handler.process", { type: "user", action: "enterGame", loginToken: "", userId: "1796107722884", serverId: 1, version: "1.0", language: "in", gameVersion: "202109150935" }, (r) => { enterGameAck = r; });
   await new Promise((r) => setTimeout(r, 1200));
-  check("game2: enterGame seed {} = NO ACK (batas jujur fase gameServer)", enterGameAckSeen === null);
+  let enterData = null;
+  try { enterData = JSON.parse(enterGameAck.data); } catch {}
+  check("game2: enterGame ACK diterima (bukan DIAM lagi)", !!enterGameAck,
+    enterGameAck ? JSON.stringify(enterGameAck).slice(0, 90) : "tidak ada");
+  check("game2: envelope ret = number 0 PERSIS (0===e.ret)",
+    !!enterGameAck && enterGameAck.ret === 0 && typeof enterGameAck.ret === "number",
+    enterGameAck ? JSON.stringify({ ret: enterGameAck.ret, t: typeof enterGameAck.ret }) : "-");
+  check("game2: data = stringi userState (9 kunci wajib ada)",
+    !!enterData && enterData.user && enterData.hangup && enterData.summon
+      && enterData.totalProps && typeof enterData.currency === "number"
+      && Array.isArray(enterData.superSkill) && enterData.heros
+      && enterData.scheduleInfo && enterData.curMainTask,
+    enterData ? Object.keys(enterData).join(",") : "-");
+  check("game2: serverTime segar number + server0Time 0 di ENVELOPE (fakta #3)",
+    !!enterGameAck && typeof enterGameAck.serverTime === "number"
+      && enterGameAck.serverTime > 1e12 && enterGameAck.server0Time === 0,
+    enterGameAck ? ("serverTime=" + enterGameAck.serverTime) : "-");
+  check("game2: dataFile TIDAK bocor ke client (sudah jadi data)",
+    !!enterGameAck && !("dataFile" in enterGameAck), "");
+
+  // ===== SESI 2 — registChat (wrap generik: isi file tanpa ret → ret 0) =====
+  let registChatAck = null;
+  s2.emit("handler.process", { type: "user", action: "registChat", userId: "1796107722884", version: "1.0" }, (r) => { registChatAck = r; });
+  await new Promise((r) => setTimeout(r, 1200));
+  check("game2: registChat ACK ret 0 + data {\"_success\":false} (berhenti sendiri TANPA toast §5)",
+    !!registChatAck && registChatAck.ret === 0 && registChatAck.data === '{"_success":false}',
+    registChatAck ? JSON.stringify(registChatAck).slice(0, 90) : "tidak ada");
+
+  // ===== SESI 2 — rute DUNGEON (type teamDungeonTeam → folder dungeon-server) =====
+  const dungFile = ROOT + "/dungeon-server/teamDungeonTeam/queryUserTeam.json";
+  writeFileSync(dungFile, '{"ok":1,"teamId":7}');
+  let dungAck = null;
+  s2.emit("handler.process", { type: "teamDungeonTeam", action: "queryUserTeam", userId: "1796107722884" }, (r) => { dungAck = r; });
+  await new Promise((r) => setTimeout(r, 1200));
+  check("game2: rute dungeon type=teamDungeonTeam → file dibaca ulang",
+    !!dungAck && dungAck.ret === 0 && dungAck.data === '{"ok":1,"teamId":7}'
+      && dungAck.serverTime > 1e12,
+    dungAck ? JSON.stringify(dungAck).slice(0, 90) : "tidak ada");
+  rmSync(dungFile);   // balik seed {} (DIAM) — boot berikutnya reseed
+
+  // ===== SESI 2 — action di luar inventaris = NO ACK (fakta #5: toast id10, bukan crash) =====
+  let unknownAck = null;
+  s2.emit("handler.process", { type: "user", action: "contohTanpaFile", userId: "x" }, (r) => { unknownAck = r; });
+  await new Promise((r) => setTimeout(r, 1200));
+  check("game2: action tanpa file = NO ACK (client toast id10 setelah 10 dtk — TANPA crash)",
+    unknownAck === null, unknownAck ? JSON.stringify(unknownAck).slice(0, 60) : "diam ✓");
+
+  // ===== SESI 2 — chat type=rute chat-server (seed {} = DIAM) =====
+  let chatAck = null;
+  s2.emit("handler.process", { type: "chat", action: "login", userId: "1796107722884", serverId: 1, version: "1.0" }, (r) => { chatAck = r; });
+  await new Promise((r) => setTimeout(r, 1200));
+  check("game2: chat/login.json seed {} = DIAM (aturan file kosong)",
+    chatAck === null, chatAck ? JSON.stringify(chatAck).slice(0, 60) : "diam ✓");
 
   // ===== POLL IDLE via jalur release — noop 6, BUKAN 0 B (parser error) =====
   // sesi terpisah: open manual + poll dgn sid + WS probe → release → noop cepat
