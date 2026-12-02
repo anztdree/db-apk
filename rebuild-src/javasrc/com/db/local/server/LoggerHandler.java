@@ -379,18 +379,19 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("<div id=crashbn></div>\n")
          .append("<div id=notices></div>\n")
          .append("<div id=stream>")
-         // BANNER v30 — SATU BARIS PER SERVER (control owner: "pisahkan tiap
-         // server pakai banner agar jelas"), font kecil, sid = teks pengganti
-         // pilihan owner (rTAE…). Format contoh:
+         // BANNER v35 — BANNER KECIL PER SERVER, format owner:
+         //   "#SDK-SERVER <PORT> : AKTIF" · "#LOGIN-SERVER <PORT> : AKTIF"
+         //   "DAN SETERUSNYA SETIAP SERVER DI KASIH BANNER KECIL"
+         // Ikon per server dirapikan: 📡 LOGIN · 🕹️ MAIN · 💬 CHAT · ⚔️ DUNGEON.
          //   🚀 com.db.local · natural · MOD-LOCALSERVER vNN
-         //   SISTEM 9527 config · 9528 CDN + capture · 4000 logger
-         //   SDK-SERVER 9530
-         //   LOGIN-SERVER 9528 socket + 5050 loginchecknative
-         //   MAIN-SERVER serverItem.url→9528 (5051 siap)
-         //   CHAT-SERVER chatInner
-         //   DUNGEON-SERVER dungeonClient
+         //   #SISTEM 9527 · 9528 · 4000 : AKTIF
+         //   #SDK-SERVER 9530 : AKTIF
+         //   #LOGIN-SERVER 9528 · 5050 : AKTIF
+         //   #MAIN-SERVER 5051 → 9528 : AKTIF
+         //   #CHAT-SERVER chatInner : AKTIF
+         //   #DUNGEON-SERVER dungeonClient : AKTIF
          //   sid rTAE3GWBZvtdg9eBjnAq
-         .append("<div id=banner><div class=b1>🚀 com.db.local · natural · MOD-LOCALSERVER v19</div><div class=b2><span class=bt>SISTEM</span> <span class=bp>9527</span> config · <span class=bp>9528</span> CDN + capture · <span class=bp>4000</span> logger\n<span class=bt>SDK-SERVER</span> <span class=bp>9530</span>\n<span class=bt>LOGIN-SERVER</span> <span class=bp>9528</span> socket + <span class=bp>5050</span> loginchecknative\n<span class=bt>MAIN-SERVER</span> serverItem.url→<span class=bp>9528</span> (5051 siap)\n<span class=bt>CHAT-SERVER</span> chatInner\n<span class=bt>DUNGEON-SERVER</span> dungeonClient\n<span class=bt>sid</span> rTAE3GWBZvtdg9eBjnAq</div></div>\n")
+         .append("<div id=banner><div class=b1>🚀 com.db.local · natural · MOD-LOCALSERVER v19</div><div class=b2>#<span class=bt>SISTEM</span> <span class=bp>9527 · 9528 · 4000</span> : <span class=bp>AKTIF</span>\n#<span class=bt>SDK-SERVER</span> <span class=bp>9530</span> : <span class=bp>AKTIF</span>\n#<span class=bt>LOGIN-SERVER</span> <span class=bp>9528 · 5050</span> : <span class=bp>AKTIF</span>\n#<span class=bt>MAIN-SERVER</span> <span class=bp>5051 → 9528</span> : <span class=bp>AKTIF</span>\n#<span class=bt>CHAT-SERVER</span> <span class=bp>chatInner</span> : <span class=bp>AKTIF</span>\n#<span class=bt>DUNGEON-SERVER</span> <span class=bp>dungeonClient</span> : <span class=bp>AKTIF</span>\n<span class=bt>sid</span> rTAE3GWBZvtdg9eBjnAq</div></div>\n")
          .append("<div id=tb></div><div id=tail><span id=pausemark></span><span id=cursor> </span></div></div>\n")
 
          .append("<div id=ftr><span id=sum>…</span></div>\n")
@@ -492,7 +493,7 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append(" if(e.port==9527)return '\\uD83E\\uDDFE';\n")
          .append(" if(e.port==9530)return '\\uD83D\\uDCF2';\n")
          .append(" if(e.port==5050)return '\\uD83D\\uDD11';\n")
-         .append(" if(e.port==5051)return '\\uD83D\\uDD79';\n")
+         .append(" if(e.port==5051)return '\\uD83D\\uDD79\\uFE0F';\n")
          .append(" if(e.port==4000){\n")
          .append("  if(k=='EXTRACT')return '\\uD83E\\uDDE9';\n")
          .append("  if(m=='CRASHHOOK'||p.indexOf('CrashHook')==0)return '\\uD83D\\uDC1E';\n")

@@ -134,7 +134,7 @@ public final class StaticHandler implements HttpWorker.Handler {
             e.error = "404 MISSING: " + req.path + " — tidak ada di server/"
                     + (assets != null ? " dan tidak ada di APK (assets)" : "");
             e.respPreview = "404 not found: " + req.path;
-            // v29 — contoh A: `🖼️ 404 denglujiemianxuanzhejiemiannew21_png`
+            // v29 — contoh A: `📥 404 denglujiemianxuanzhejiemiannew21_png`
             e.bagian = LoggerCore.B_SISTEM;
             e.icon = iconOf(e.port, req.path);
             e.msg = "404 " + baseName(req.path);
@@ -209,7 +209,7 @@ public final class StaticHandler implements HttpWorker.Handler {
 
     /** ikon baris file — 25 ikon sistem game (kontrol owner, contoh A):
      *  🧾 config/data · 📥 download · 📄 html/manifest · 📜 script js ·
-     *  🖼️ res (png/mp3/…) · 🌐 lainnya. */
+     *  📥 res (png/mp3/…) · 🌐 lainnya. */
     static String iconOf(int port, String path) {
         String p = path == null ? "" : path.toLowerCase();
         String b = baseName(p);
@@ -221,10 +221,10 @@ public final class StaticHandler implements HttpWorker.Handler {
         if (b.endsWith(".zip") || b.endsWith(".mp4")) return "\uD83D\uDCE5";   // 📥
         if (b.endsWith(".html") || b.endsWith(".htm")) return "\uD83D\uDCC4";  // 📄
         if (b.endsWith(".js")) return "\uD83D\uDCDC";             // 📜
+        if (b.endsWith(".properties") || b.endsWith(".xml")) return "\uD83E\uDDFE";   // 🧾 config
         if (b.endsWith(".png") || b.endsWith(".jpg") || b.endsWith(".jpeg")
                 || b.endsWith(".gif") || b.endsWith(".webp") || b.endsWith(".mp3")
-                || b.endsWith(".thm") || b.endsWith(".properties") || b.endsWith(".xml")
-                || b.endsWith(".css")) return "\uD83D\uDCBC\uFE0F";           // 🖼️ res
+                || b.endsWith(".thm") || b.endsWith(".css")) return "\uD83D\uDCE5";  // 📥 res
         return port == LoggerCore.PORT_CONFIG ? "\uD83E\uDDFE" : "\uD83D\uDCE5";
     }
 

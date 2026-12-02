@@ -102,13 +102,15 @@ public final class SocketIoHandler implements HttpWorker.Handler {
 
     /* ===== v29 — nomor sesi & peran (kontrol owner: sid TIDAK tampil mentah
      * di teks baris — pakai <eio-1>, <eio-2>; sesi ke-1 = LOGIN-SERVER 📡,
-     * ke-2+ = MAIN-SERVER 🕹️ (serverItem.url), CHAT/DUNGEON menyusul saat
+     * ke-2+ = MAIN-SERVER 🕹️ (serverItem.url), CHAT 💬 / DUNGEON ⚔️ menyusul saat
      * registChat/chatClient/dungeonClient terlihat — kata main.min.js). */
     private static final java.util.concurrent.atomic.AtomicInteger ORD =
             new java.util.concurrent.atomic.AtomicInteger();
 
-    /** ikon per peran — 📡 khusus LOGIN-SERVER, sisanya 🕹️ (contoh A/G). */
+    /** ikon per peran — 📡 LOGIN · 🕹️ MAIN · 💬 CHAT · ⚔️ DUNGEON (banner v35). */
     static String iconOfRole(String role) {
+        if (LoggerCore.B_CHAT.equals(role)) return "\uD83D\uDCAC";      // 💬 CHAT-SERVER
+        if (LoggerCore.B_DUNGEON.equals(role)) return "\u2694\uFE0F";   // ⚔️ DUNGEON-SERVER
         return LoggerCore.B_LOGIN.equals(role) ? "\uD83D\uDCE1" : "\uD83D\uDD79\uFE0F";
     }
 
@@ -715,7 +717,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             e.status = 200; e.respLen = 2;
             e.respPreview = "ok";
             e.bagian = s.role;             // v29: tag peran sesi
-            e.icon = iconOfRole(s.role);   // v29: 📡 LOGIN / 🕹️ MAIN/CHAT/DUNGEON
+            e.icon = iconOfRole(s.role);   // v35: 📡 LOGIN · 🕹️ MAIN · 💬 CHAT · ⚔️ DUNGEON
             if (e.extra == null && seen.length() > 0) e.extra = "PACKET: " + seen;
             e.durMs = System.currentTimeMillis() - t0;
             // v30 — `📡 POST /socket.io/?EIO=3&transport=polling&t=… · 200 ·

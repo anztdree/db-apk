@@ -159,8 +159,8 @@ public final class ClientLogHandler implements HttpWorker.Handler {
      * (main.min.js: 网络已连接，等待验证 · Loading... · dst) + angka asli;
      * baris denyut 💤 (tiap 1 dtk) & ⏳ mewarisi FASE TERAKHIR supaya tampil
      * di bagian yang sedang jalan (SISTEM saat loading awal, MAIN-SERVER
-     * saat menunggu verify); error = 💥; sisanya 🐞 redup / 🌐 / 📜 / 🖼️ /
-     * 📄 / 📲 / 🎮 / 🚀 / 🧠 sesuai jenis kejadian. sid → <sid> di msg. */
+     * saat menunggu verify); error = 💥; sisanya 🐞 redup / 🌐 / 📜 / 📥 /
+     * 📄 / 📲 / 🕹️ / 🚀 / 🧠 sesuai jenis kejadian. sid → <sid> di msg. */
     private static void tagClientRow(LoggerCore.Entry le, Event ev, String sid) {
         String type = ev.type == null ? "" : ev.type;
         String text = ev.text == null ? "" : ev.text;
@@ -219,7 +219,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         if ("media".equals(type) || "media-start".equals(type)) {
             boolean gagal = text.indexOf("GAGAL") >= 0;
             le.bagian = LoggerCore.B_SISTEM;
-            le.icon = "\uD83D\uDCBC\uFE0F"; // 🖼️
+            le.icon = "\uD83D\uDCE5"; // 📥
             le.msg = (gagal ? "404? " : "") + baseFile(text)
                     + (ev.dur >= 0 ? " \u00b7 " + ev.dur + " ms" : "");
             return;
@@ -265,7 +265,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         }
         if ("perf".equals(type)) {
             le.bagian = fase;
-            le.icon = "\uD83C\uDFAE"; // 🎮
+            le.icon = "\uD83D\uDD79\uFE0F"; // 🕹️
             le.msg = text;
             return;
         }
