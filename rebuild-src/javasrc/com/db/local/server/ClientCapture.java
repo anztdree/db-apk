@@ -85,18 +85,48 @@ public final class ClientCapture {
 
     /** sisipkan capture script sebelum </head> pertama (case-insensitive).
      *  Kembalikan array ASLI bila anchor tidak ada — halaman disajikan
-     *  tanpa injeksi (jujur), tanpa pernah melempar. */
+     *  tanpa injeksi (jujur), tanpa pernah melempar.
+     *
+     *  v4 — LOG_CLEAN OFF: index-native.html produksi menulis
+     *  `window["Log_Clean"] = true` — flag itu MEMATIKAN logger game sendiri
+     *  (Logger.showInfoLog / serverDebugLog di main.min_777039fc.js: begitu
+     *  Log_Clean truthy, SEMUA panggilan dibiarkan kosong — "server
+     *  disconnect reason", "socket error", "重连", "跳转" tidak pernah sampai
+     *  console, itulah kenapa log hanya berisi frame wire). Flag ini
+     *  dibalik SAAT PENYAJIAN (bukan mengubah file APK) — kata game apa
+     *  adanya kini mengalir ke console → capture → timeline. Anchor tidak
+     *  ada = biarkan apa adanya (jujur). */
     public static byte[] inject(byte[] html) {
         try {
             if (html == null || html.length == 0) return html;
             String s = new String(html, java.nio.charset.StandardCharsets.UTF_8);
+            boolean logCleanOff = false;
+            if (s.contains("Log_Clean\"] = true")) {
+                s = s.replace("Log_Clean\"] = true", "Log_Clean\"] = false");
+                logCleanOff = true;
+            }
             int idx = s.toLowerCase().indexOf("</head>");
             if (idx < 0) return html;
-            StringBuilder sb = new StringBuilder(s.length() + SCRIPT.length() + 32);
+            StringBuilder sb = new StringBuilder(s.length() + SCRIPT.length() + 64);
             sb.append(s, 0, idx);
             sb.append(SCRIPT);
             sb.append(s, idx, s.length());
-            return sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] out = sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            if (logCleanOff) {
+                LoggerCore.Entry le = new LoggerCore.Entry();
+                le.port = LoggerCore.PORT_CDN;
+                le.kind = "HTML";
+                le.method = "GET";
+                le.path = "index-native.html";
+                le.status = 200;
+                le.bagian = LoggerCore.B_SISTEM;
+                le.icon = "\uD83D\uDC1E";   // 🐞
+                le.msg = "Log_Clean=false \u2014 logger game diaktifkan "
+                        + "(Logger.showInfoLog/serverDebugLog \u2192 console \u2192 capture)";
+                le.error = "Log_Clean\"] = false";
+                LoggerCore.log(le);
+            }
+            return out;
         } catch (Throwable t) {
             return html;   // jangan pernah menggagalkan penyajian halaman
         }
@@ -395,6 +425,101 @@ public final class ClientCapture {
         "  return oa.apply(this,arguments);};}\n" +
         " cap('ei',null,'ExternalInterface hook terpasang (egret ada)');\n" +
         "}catch(e){}},300);\n" +
+        "/* ---- v4 JEMBATAN GAME — dua luka ditutup di sini:\n" +
+        "   1) runtime native TIDAK menembakkan window.onerror untuk exception\n" +
+        "      di dalam callback socket.io — error ACK mati senyap, socket\n" +
+        "      ditutup di bawahnya (loop reconnect tanpa jejak apapun);\n" +
+        "   2) rantai enterGame loginSuccessCallBack → saveUserData →\n" +
+        "      reportToLoginEnterInfo → chatJoinRecord → registChat tidak\n" +
+        "      punya penanda — mati di tengah = tidak tahu titik mana.\n" +
+        "   Jalan keluar (PERILAKU GAME TIDAK DIUBAH — error di-rethrow apa\n" +
+        "   adanya): bungkus TSSocketClient.sendToServer/connectToServer/\n" +
+        "   listenNotify, TSUIController.prototype, UserDataParser,\n" +
+        "   SoundManager, OverScene — exception → 💥 stack penuh,\n" +
+        "   langkah rantai → 🧠 trace. ---- */\n" +
+        "function repErr(tag,err){try{\n" +
+        " var m=(err&&(err.message!==undefined))?String(err.message):String(err);\n" +
+        " var st=(err&&err.stack)?String(err.stack):'';\n" +
+        " cap('jserror','ERROR',tag+' \\u2014 '+m,null,(st.length>0)?st:null);}catch(e){}}\n" +
+        "function br(obj,name,pre,post){try{\n" +
+        " if(!obj||typeof obj[name]!=='function'||obj[name].__dbBr)return;\n" +
+        " var orig=obj[name];\n" +
+        " var w=function(){var a=arguments;\n" +
+        "  try{if(pre)cap('trace',null,(typeof pre==='function')?pre(a):pre);}catch(e0){}\n" +
+        "  try{var r=orig.apply(this,a);\n" +
+        "   try{if(post)cap('trace',null,(typeof post==='function')?post(a,r):post);}catch(e1){}\n" +
+        "   return r;\n" +
+        "  }catch(err){repErr(name,err);throw err;}};\n" +
+        " w.__dbBr=true;try{w.prototype=orig.prototype;}catch(e2){}\n" +
+        " obj[name]=w;}catch(e){}}\n" +
+        "function wrapSend(){try{\n" +
+        " var P=window.TSSocketClient&&window.TSSocketClient.prototype;\n" +
+        " if(!P||!P.sendToServer||P.sendToServer.__dbBr)return false;\n" +
+        " var orig=P.sendToServer;\n" +
+        " P.sendToServer=function(req,cb){\n" +
+        "  var typ=(req&&req.type)?String(req.type):'?';\n" +
+        "  var act=(req&&req.action)?String(req.action):'?';\n" +
+        "  var sz=0;try{sz=JSON.stringify(req).length;}catch(e0){}\n" +
+        "  try{cap('trace',null,'\\u2192 '+typ+'/'+act+' \\u00b7 '+sz+' B');}catch(e0b){}\n" +
+        "  var w=cb?function(){var a=arguments,ack=a[0];\n" +
+        "   try{var dl=(ack&&typeof ack.data==='string')?(' \\u00b7 data '+ack.data.length+' char'):'';\n" +
+        "    cap('trace',null,'\\u2190 ACK '+typ+'/'+act+' ret='+((ack&&ack.ret!==undefined)?ack.ret:'?')+dl);}catch(e0c){}\n" +
+        "   try{return cb.apply(this,a);}catch(err){repErr('ACK callback '+typ+'/'+act,err);throw err;}}:cb;\n" +
+        "  return orig.call(this,req,w);};\n" +
+        " P.sendToServer.__dbBr=true;return true;}catch(e){return false}}\n" +
+        "function wrapConnect(){try{\n" +
+        " var P=window.TSSocketClient&&window.TSSocketClient.prototype;\n" +
+        " if(!P||!P.connectToServer||P.connectToServer.__dbBr)return;\n" +
+        " var orig=P.connectToServer;\n" +
+        " P.connectToServer=function(url,ok,err){\n" +
+        "  var sn=this.serverName;var self=this;\n" +
+        "  try{cap('trace',null,'connectToServer '+String(url).substring(0,120)+' ('+sn+')');}catch(e0){}\n" +
+        "  var wok=ok?function(){try{return ok.apply(self,arguments);}\n" +
+        "   catch(e){repErr('onConnect '+sn,e);throw e;}}:ok;\n" +
+        "  var werr=err?function(){try{return err.apply(self,arguments);}\n" +
+        "   catch(e){repErr('onConnectError '+sn,e);throw e;}}:err;\n" +
+        "  return orig.call(this,url,wok,werr);};\n" +
+        " P.connectToServer.__dbBr=true;}catch(e){}}\n" +
+        "function wrapNotify(){try{\n" +
+        " var P=window.TSSocketClient&&window.TSSocketClient.prototype;\n" +
+        " if(!P||!P.listenNotify||P.listenNotify.__dbBr)return;\n" +
+        " var orig=P.listenNotify;\n" +
+        " P.listenNotify=function(h){var self=this;\n" +
+        "  var w=h?function(){var a=arguments;\n" +
+        "   try{return h.apply(self,a);}catch(err){repErr('Notify handler',err);throw err;}}:h;\n" +
+        "  return orig.call(this,w);};\n" +
+        " P.listenNotify.__dbBr=true;}catch(e){}}\n" +
+        "var bridgeDone=false;\n" +
+        "setInterval(function(){try{\n" +
+        " if(bridgeDone)return;\n" +
+        " var TP=window.TSUIController&&window.TSUIController.prototype;\n" +
+        " var UDP=window.UserDataParser;\n" +
+        " var P=window.TSSocketClient&&window.TSSocketClient.prototype;\n" +
+        " if(!P||!TP||!UDP)return;\n" +
+        " var n=0;\n" +
+        " if(wrapSend())n++;\n" +
+        " wrapConnect();wrapNotify();\n" +
+        " br(TP,'loginSuccessCallBack',null,'loginSuccessCallBack selesai \\u2014 menyusul SaveUserEnterInfo + chatJoinRecord + registChat');\n" +
+        " br(TP,'clientEnterGame','clientEnterGame \\u2014 kirim enterGame (loginToken,userId,serverId,gameVersion)',null);\n" +
+        " br(TP,'registChat','registChat tick (interval 3 s)',null);\n" +
+        " br(TP,'runScene',function(a){return 'runScene: '+a[0];},null);\n" +
+        " br(UDP,'saveUserData','saveUserData masuk (wajib: user,hangup,summon,totalProps,currency,superSkill,heros,scheduleInfo,curMainTask)','saveUserData selesai');\n" +
+        " try{var SM=window.SoundManager&&window.SoundManager.getInstance&&window.SoundManager.getInstance();\n" +
+        "  if(SM&&typeof SM.initSoundManager==='function')\n" +
+        "   br(SM,'initSoundManager',null,'initSoundManager selesai');}catch(e3){}\n" +
+        " var OV=window.OverScene&&window.OverScene.prototype;\n" +
+        " if(OV){\n" +
+        "  br(OV,'initAll','OverScene.initAll','OverScene.initAll selesai \\u2014 loadEffect async jalan');\n" +
+        "  br(OV,'loadEffect','OverScene.loadEffect (dragonbones loading)',null);\n" +
+        "  br(OV,'loadResource','OverScene.loadResource (runType dipilih)',null);\n" +
+        "  br(OV,'goHome','OverScene.goHome \\u2014 RES.loadGroup firstEnter','OverScene.goHome \\u2014 grup firstEnter selesai');\n" +
+        " }\n" +
+        " var OVD=window.OverSceneViewData&&window.OverSceneViewData.prototype;\n" +
+        " if(OVD&&typeof OVD.getLoadingImage==='function')\n" +
+        "  br(OVD,'getLoadingImage',null,null);\n" +
+        " bridgeDone=true;\n" +
+        " cap('ei',null,'jembatan game terpasang \\u2014 TSSocketClient/TSUIController/UserDataParser/OverScene (exception ACK/Notify kini terlihat)');\n" +
+        "}catch(e){}},250);\n" +
         "/* ---- RESOURCE TIMING SWEEP — file yang dilayani shell EgretNative\n" +
         "   dari lokal tidak pernah lewat server, tapi timeline performance\n" +
         "   WebView TETAP MENCATATNYA. Satu baris per file baru. ---- */\n" +

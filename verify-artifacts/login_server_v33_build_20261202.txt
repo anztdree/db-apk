@@ -1,0 +1,107 @@
+LOGIN+GAME SERVER v33 — BUILD CHAIN (2 Des 2026)
+================================================
+ARAHAN OWNER (log device v30, 2 Des 2026):
+  "nah lo jelas jelas yaaa disini visual game ada error tapi log sampah
+   anda jelasss Goblok gak cetak log error . di suruh Natural malah jadi
+   tai anjing"
+  → game visual error tapi log TIDAK mencetak errornya. Dua luka ditutup
+    (semua dari bukti main.min_777039fc.js — offset terverifikasi):
+
+BUKTI 1 — LOGGER GAME DIBISUKAN FLAG PRODUKSI:
+  index-native.html:34 `window["Log_Clean"] = true` +
+  main.min_777039fc.js @880617:
+    Logger.showInfoLog/serverDebugLog =
+      `return window&&window.Log_Clean?void(e=null):(console.log...)`
+  → begitu Log_Clean truthy, SEMUA panggilan dibiarkan kosong:
+    "server disconnect reason" (TSSocketClient connectWithSocket —
+    dipanggil SETIAP disconnect), "socket error", "重连", "跳转",
+    "登录出错" TIDAK PERNAH sampai console. Itulah kenapa log device
+    hanya berisi frame wire tanpa satu pun alasan disconnect.
+  FIX v33: flag dibalik SAAT PENYAJIAN (ClientCapture.inject — file APK
+  TIDAK diubah): `Log_Clean"] = true` → `Log_Clean"] = false` + baris
+  SISTEM 🐞 "Log_Clean=false — logger game diaktifkan".
+
+BUKTI 2 — EXCEPTION DI CALLBACK WS TIDAK SAMPAI window.onerror:
+  TSSocketClient.connectWithSocket (offset ~30259): socket.io ack callback
+  dipanggil dari event loop engine.io — exception di dalamnya (mis.
+  saveUserData/loginSuccessCallBack/OverScene) melewati native boundary
+  TANPA event 'error' window → capture jserror buta total → socket ditutup
+  di bawahnya → client reconnect (loop enterGame di log device).
+  FIX v33 — JEMBATAN (ClientCapture.SCRIPT v4, perilaku game 1:1 — error
+  di-RETHROW): wrap try/catch → cap('jserror','ERROR',…, stack penuh) pada:
+    - TSSocketClient.prototype.sendToServer   (SEMUA ack ACK game/login/chat)
+    - TSSocketClient.prototype.connectToServer (onOk/onError)
+    - TSSocketClient.prototype.listenNotify   (handler Notify/Kickout)
+    - TSUIController.prototype.loginSuccessCallBack / clientEnterGame /
+      registChat / runScene
+    - UserDataParser.saveUserData
+    - SoundManager.getInstance().initSoundManager
+    - OverScene.prototype.initAll/loadEffect/loadResource/goHome
+    - OverSceneViewData.prototype.getLoadingImage (baca
+      chapter[chapterLoading] tanpa guard — kandidat throw OverScene)
+  + TRACE RANTAI (🧠): '→ user/enterGame · N B', '← ACK user/enterGame
+  ret=0 · data N char', 'saveUserData masuk/selesai',
+  'loginSuccessCallBack selesai — menyusul SaveUserEnterInfo +
+  chatJoinRecord + registChat', 'runScene: X', 'connectToServer URL' —
+  langkah TERAKHIR sebelum 💥 = titik matinya rantai.
+  ClientLogHandler: event type 'trace' → 🧠 (bagian = fase terakhir).
+
+[1] javac 21.0.13 (Temurin/Debian, -source/-target 8) — 29 javasrc + 8 stub
+    — nol error
+[2] D8 8.3.37 --release --min-api 21 → classes.dex 239.824 B
+    (v32: 234.140 B — +5,7 KB = jembatan v4 + Log_Clean flip)
+    sumber netral: v19 ×4 PERSIS; v18/v20..v33 NOL
+[3] patch_marker_v33.py — SEMUA kontrak warisan v20..v32 lulus + 20 kontrak
+    baru v33 (jembatan game terpasang, function repErr/wrapSend/
+    wrapConnect/wrapNotify, ACK callback, Notify handler, onConnect,
+    __dbBr=true, cap('trace',null,, saveUserData masuk/selesai,
+    loginSuccessCallBack selesai, clientEnterGame — kirim enterGame,
+    connectToServer, registChat tick, OverScene.initAll, OverScene.goHome,
+    Log_Clean"] = true/false, Log_Clean=false — logger game diaktifkan)
+    + LARANGAN baru: bentuk JS rusak `Log_Clean"] = true"`;
+    rotasi 4× v19→v33; verifikasi struktur dex penuh (map 17 entri
+    berakhir tepat di EOF)
+    sha256 classes2.dex 90ab3b3b7dc5c3b7989edeffccaeaec404f804ea891bd1d2a4d467587793b6e1
+[4] rebuild_v33_raw.py — base APK v32 signed (sha 2bad3cd3… — fetch_lfs.py,
+    VERIFIKASI COCOK): 6.428 entri byte-per-byte, beda HANYA classes2.dex;
+    QHinfo proven (http://127.0.0.1:9530); classes.dex airplane v19
+    byte-identik (sha 62803bb1…, patch @0x5e8180/@0x5d2438 utuh);
+    resources.arsc STORED; TANPA entri assets peta seed (v32 — config
+    SATU TEMPAT android/data dipertahankan)
+[5] sign: uber-apk-signer 1.3.0 — zipalign verified + signature verified
+    [v1, v2, v3] — keystore dblocalmod SAMA (CN=DB Local Mod, O=Owner, C=ID,
+    exp 2056) → install-over v32 AMAN
+
+APK: db-local(MOD-LOCALSERVER-v33).apk 202.724.318 B
+sha256 6ed36459c2dc0bd15b03c536f08a17d91b0659f664fda66600417cef94a3a7ce
+
+===== UJI =====
+[A] SMOKE DESKTOP (run_smoke.py — server jalan di JVM + E2E Chromium):
+    299 PASS, 0 FAIL — semua kasus warisan v14..v75 tetap hijau
+[B] E2E BARU (verify_capture_v33.js — Playwright Chromium nyata,
+    kelas tiruan struktur PERSIS main.min_777039fc.js):
+    20 PASS, 0 FAIL:
+    - Log_Clean flip: halaman tersaji berisi false (true hilang) +
+      baris SISTEM Log_Clean=false + window.Log_Clean===false di page
+    - jembatan terpasang di sendToServer/connectToServer/listenNotify/
+      runScene/UserDataParser (flag __dbBr) + baris 📲 jembatan
+    - exception ACK (bentuk device: loginSuccessCallBack baca
+      null.chapterLoading) → baris 💥 jserror
+      "ACK callback user/enterGame — Cannot read properties of null
+       (reading 'chapterLoading')" + STACK berisi loginSuccessCallBack +
+      level ERROR
+    - jejak rantai: '→ user/enterGame · N B' dan
+      '← ACK user/enterGame ret=0 · data N char' + 'saveUserData masuk'
+    - rethrow = perilaku 1:1 (exception tetap naik ke pemanggil)
+    - console.log game (Log_Clean=false) 'server disconnect reason …'
+      → baris 🐞 tercetak
+
+===== YANG TERLIHAT DI DEVICE SETELAH v33 =====
+1. Setiap disconnect socket kini mencetak ALASANNYA sendiri (kata game):
+   "server disconnect reason <reason>" — ping timeout / transport close /
+   transport error — akar loop enterGame tidak lagi bisa sembunyi.
+2. Setiap exception di rantai ACK → 💥 + stack penuh — titik mati
+   terlihat PERSIS (file/fungsi/baris).
+3. Jejak 🧠 menandai langkah rantai enterGame: kirim → ACK →
+   saveUserData → loginSuccessCallBack → runScene — langkah terakhir
+   sebelum 💥 = titik matinya.

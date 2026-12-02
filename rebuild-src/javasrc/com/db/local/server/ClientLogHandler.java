@@ -288,6 +288,16 @@ public final class ClientLogHandler implements HttpWorker.Handler {
             le.msg = text;
             return;
         }
+        if ("trace".equals(type)) {
+            // v4 — jejak rantai client (jembatan capture: → user/enterGame,
+            // ← ACK user/enterGame ret 0 · data N char, saveUserData masuk/
+            // selesai, runScene: X, connectToServer …) — catatan logger,
+            // langkah terakhir sebelum 💥 adalah titik matinya rantai.
+            le.bagian = fase;
+            le.icon = "\uD83E\uDDE0"; // 🧠
+            le.msg = text;
+            return;
+        }
         // tak dikenal — redup, apa adanya
         le.bagian = fase;
         le.icon = "\uD83D\uDC1E";     // 🐞
