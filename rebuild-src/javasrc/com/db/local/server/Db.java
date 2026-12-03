@@ -143,9 +143,9 @@ public abstract class Db {
 
     static void log(String msg) {
         LoggerCore.Entry e = new LoggerCore.Entry();
-        e.port = LoggerCore.PORT_SDK;
-        e.kind = "SYS";
-        e.method = "SYS";
+        e.port = LoggerCore.PORT_LOGGER;   // v37 FIX: dulu PORT_SDK — baris seed
+        e.kind = "SYS";                    // salah tag [SDK-SERVER]; baris SYS
+        e.method = "SYS";                  // milik sistem logger (SISTEM)
         e.path = msg;
         e.status = 0;
         LoggerCore.log(e);

@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -44,7 +45,15 @@ import java.util.Map;
  *  7. NOL narasi formatter: tidak ada kalimat analisis karangan — yang tampil
  *     cuma fakta entri NDJSON (eruda tidak pernah menulis kalimat analisis).
  * Routing:
- *   GET /                    → console HTML live (poll incremental)
+ *   GET /                    → monitor site dari android/data/server/monitor/
+ *                              (index.html — file LIVE, owner edit tanpa rebuild);
+ *                              file belum ada → dashboard embedded fallback
+ *   GET /monitor.css         → css monitor dari disk (fallback: tidak ada = 404 —
+ *                              embedded tak butuh file terpisah)
+ *   GET /monitor.js          → js monitor dari disk (fallback: tidak ada = 404)
+ *   GET /wire                → JSON kamus kawat RE (config bin + serverList +
+ *                              serversetting vs konstanta port — jawab
+ *                              "sampai mana dan apa kurang" untuk KAWAT)
  *   GET /stats               → JSON counter per port + dropped + status disk NDJSON
  *   GET /health              → JSON status bind + ekstraksi + disk
  *   GET /logs?mode=all|port&port=P&limit=N&since=SEQ
@@ -69,9 +78,45 @@ public final class LoggerHandler implements HttpWorker.Handler {
         int status;
 
         if ("/".equals(p) || "".equals(p)) {
+            // v37 — MONITOR SITE DARI DISK (android/data/server/monitor/) —
+            // arahan owner: "index html dan kawannya dari debug monitor ini
+            // pindah ke android/data". File disk diutamakan (edit live tanpa
+            // rebuild dex); file belum ada → embedded fallback (dex tetap jalan).
+            byte[] mf = monitorFile("index.html");
             status = 200;
-            h = HttpWorker.baseHeaders("text/html; charset=utf-8");
-            body = HttpWorker.text(dashboardHtml());
+            if (mf != null) {
+                h = HttpWorker.baseHeaders("text/html; charset=utf-8");
+                body = mf;
+            } else {
+                h = HttpWorker.baseHeaders("text/html; charset=utf-8");
+                body = HttpWorker.text(dashboardHtml());
+            }
+        } else if ("/monitor.css".equals(p)) {
+            byte[] mf = monitorFile("monitor.css");
+            if (mf == null) {
+                status = 404;
+                h = HttpWorker.baseHeaders("application/json");
+                body = HttpWorker.text("{\"error\":\"monitor/monitor.css tidak ada di android/data — embedded fallback tidak butuh file ini\"}");
+            } else {
+                status = 200;
+                h = HttpWorker.baseHeaders("text/css; charset=utf-8");
+                body = mf;
+            }
+        } else if ("/monitor.js".equals(p)) {
+            byte[] mf = monitorFile("monitor.js");
+            if (mf == null) {
+                status = 404;
+                h = HttpWorker.baseHeaders("application/json");
+                body = HttpWorker.text("{\"error\":\"monitor/monitor.js tidak ada di android/data — embedded fallback tidak butuh file ini\"}");
+            } else {
+                status = 200;
+                h = HttpWorker.baseHeaders("text/javascript; charset=utf-8");
+                body = mf;
+            }
+        } else if ("/wire".equals(p)) {
+            status = 200;
+            h = HttpWorker.baseHeaders("application/json");
+            body = HttpWorker.text(wireJson());
         } else if ("/stats".equals(p)) {
             status = 200;
             h = HttpWorker.baseHeaders("application/json");
@@ -155,6 +200,163 @@ public final class LoggerHandler implements HttpWorker.Handler {
         return false; // Connection: close — tutup koneksi
     }
 
+    /* ===== v37 — MONITOR SITE DARI ANDROID/DATA (arahan owner: "index html
+     * dan kawannya dari debug monitor ini pindah ke android/data") =====
+     * File hidup di <serverRoot>/monitor/ (index.html · monitor.css ·
+     * monitor.js) — owner edit live TANPA rebuild dex. Sumber file = folder
+     * monitor-site/ repo (disisipkan ke assets/server_root/monitor/ di build
+     * APK mod → ekstraksi otomatis ke android/data). Dex hanya menyaji dari
+     * disk; embedded dashboardHtml() tetap ada sebagai fallback bila folder
+     * belum ada (dex baru di device lama). Nama file TIDAK dari input user
+     * (dipanggil dengan konstanta) — bebas path traversal. */
+    private byte[] monitorFile(String name) {
+        try {
+            String root = LoggerCore.serverRootPath;
+            if (root == null || root.isEmpty()) return null;
+            File f = new File(new File(root, "monitor"), name);
+            if (!f.isFile()) return null;
+            return readAll(f);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static byte[] readAll(File f) throws IOException {
+        FileInputStream in = new FileInputStream(f);
+        try {
+            byte[] buf = new byte[(int) Math.min(f.length(), Integer.MAX_VALUE - 8)];
+            int off = 0;
+            while (off < buf.length) {
+                int r = in.read(buf, off, buf.length - off);
+                if (r < 0) break;
+                off += r;
+            }
+            if (off != buf.length) {
+                byte[] out = new byte[off];
+                System.arraycopy(buf, 0, out, 0, off);
+                return out;
+            }
+            return buf;
+        } finally {
+            in.close();
+        }
+    }
+
+    /* ===== v37 — KAMUS KAWAT (panel RE "sampai mana dan apa kurang" untuk
+     * KAWAT — sumber: file LIVE di android/data vs konstanta dex) =====
+     * main.min.js TSSocketClient (terverifikasi biner — Bagian 93.4):
+     *   loginClient   → native getLoginServer() = loginServer + loginPort
+     *                   (fallback serversetting.json loginserver)
+     *   mainClient    → serverItem.url (ACK GetServerList)
+     *   chatClient    → serverItem.chaturl (diisi ACK registChat _chatServerUrl)
+     *   dungeonClient → serverItem.dungeonurl (ditimpa ACK enterGame
+     *                   myTeamServerSocketUrl bila ada)
+     * loginWebPort/loginPort = kunci NATIVE (tidak dibaca main.min.js) — kini
+     * dua-duanya 5051 = LOGIN-SERVER, kebingungan nama hilang. */
+    private String wireJson() {
+        StringBuilder b = new StringBuilder(1024);
+        b.append("{\"kamus\":{");
+        // config bin (file live di disk) — sumber url/update/loginPort/loginWebPort
+        LinkedHashMap<String, String> cfg = configBinLive();
+        b.append("\"CONFIG-SERVER\":{\"port\":").append(LoggerCore.PORT_CONFIG)
+         .append(",\"kawat\":\"config bin url+update (dibaca native Java)\",\"nilai\":{\"url\":\"")
+         .append(JsonUtil.esc(strOf(cfg, "url")))
+         .append("\",\"update\":\"").append(JsonUtil.esc(strOf(cfg, "update")))
+         .append("\"}}");
+        b.append(",\"LOGIN-SERVER\":{\"port\":").append(LoggerCore.PORT_LOGIN)
+         .append(",\"kawat\":\"loginClient (TSSocketClient login-server) = native getLoginServer loginServer+loginPort; loginchecknative native = loginServer+loginWebPort\",\"nilai\":{\"loginServer\":\"")
+         .append(JsonUtil.esc(strOf(cfg, "loginServer")))
+         .append("\",\"loginPort\":\"").append(JsonUtil.esc(strOf(cfg, "loginPort")))
+         .append("\",\"loginWebPort\":\"").append(JsonUtil.esc(strOf(cfg, "loginWebPort")))
+         .append("\",\"serversetting.loginserver\":\"").append(JsonUtil.esc(serversettingLoginserver()))
+         .append("\"}}");
+        LinkedHashMap<String, String> si = serverItemLive();
+        b.append(",\"MAIN-SERVER\":{\"port\":").append(LoggerCore.PORT_MAIN)
+         .append(",\"kawat\":\"mainClient (TSSocketClient main-server) — serverItem.url ACK GetServerList\",\"nilai\":{\"url\":\"")
+         .append(JsonUtil.esc(strOf(si, "url")))
+         .append("\"}}");
+        b.append(",\"CHAT-SERVER\":{\"port\":").append(LoggerCore.PORT_CHAT)
+         .append(",\"kawat\":\"chatClient (TSSocketClient chat-server) — serverItem.chaturl = ACK registChat _chatServerUrl\",\"nilai\":{\"chaturl\":\"")
+         .append(JsonUtil.esc(strOf(si, "chaturl")))
+         .append("\"}}");
+        b.append(",\"DUNGEON-SERVER\":{\"port\":").append(LoggerCore.PORT_DUNGEON)
+         .append(",\"kawat\":\"dungeonClient (TSSocketClient dungeon-server) — serverItem.dungeonurl; ditimpa ACK enterGame myTeamServerSocketUrl\",\"nilai\":{\"dungeonurl\":\"")
+         .append(JsonUtil.esc(strOf(si, "dungeonurl")))
+         .append("\"}}");
+        b.append(",\"CONFIG-BIN\":{\"port\":").append(LoggerCore.PORT_CONFIG_BIN)
+         .append(",\"kawat\":\"assets config_BS.properties (APK) → setting_BS_Android.bin\",\"nilai\":{}}");
+        b.append(",\"SDK-SERVER\":{\"port\":").append(LoggerCore.PORT_SDK)
+         .append(",\"kawat\":\"assets QHinfo (APK)\",\"nilai\":{}}");
+        b.append(",\"LOGGER\":{\"port\":").append(LoggerCore.PORT_LOGGER)
+         .append(",\"kawat\":\"dashboard debug (fallback 4001) — monitor site = android/data/server/monitor/\",\"nilai\":{}}");
+        b.append("},\"binds\":{");
+        boolean first = true;
+        synchronized (LoggerCore.BINDS) {
+            for (Map.Entry<String, String> en : LoggerCore.BINDS.entrySet()) {
+                if (!first) b.append(',');
+                first = false;
+                b.append('"').append(JsonUtil.esc(en.getKey())).append("\":\"")
+                 .append(JsonUtil.esc(en.getValue())).append('"');
+            }
+        }
+        b.append("}}");
+        return b.toString();
+    }
+
+    /** config bin LIVE (disk) — decode XOR; file tidak ada → map kosong. */
+    private LinkedHashMap<String, String> configBinLive() {
+        try {
+            String root = LoggerCore.serverRootPath;
+            File f = new File(new File(new File(new File(root, "bs"), "db"), "android"),
+                    "setting_BS_Android.bin");
+            if (!f.isFile()) return new LinkedHashMap<>();
+            LinkedHashMap<String, String> m = LoginServerConfig.mapTop(
+                    StaticHandler.decodeXor(readAll(f)));
+            return m == null ? new LinkedHashMap<>() : m;
+        } catch (Throwable t) {
+            return new LinkedHashMap<>();
+        }
+    }
+
+    /** serversetting.json LIVE — kunci loginserver (fallback loginClient). */
+    private String serversettingLoginserver() {
+        try {
+            String root = LoggerCore.serverRootPath;
+            File f = new File(new File(new File(new File(root, "bs"), "resource"),
+                    "properties"), "serversetting.json");
+            if (!f.isFile()) return "";
+            LinkedHashMap<String, String> m = LoginServerConfig.mapTop(
+                    new String(readAll(f), java.nio.charset.StandardCharsets.UTF_8));
+            return m == null ? "" : (m.get("loginserver") == null ? "" : m.get("loginserver"));
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** serverItem LIVE dari login-server/GetServerList.json — url/chaturl/
+     *  dungeonurl (pencarian substring pertama — bentuk file owner bebas). */
+    private LinkedHashMap<String, String> serverItemLive() {
+        LinkedHashMap<String, String> out = new LinkedHashMap<>();
+        try {
+            String root = LoggerCore.serverRootPath;
+            File f = new File(new File(root, "login-server"), "GetServerList.json");
+            if (!f.isFile()) return out;
+            String s = new String(readAll(f), java.nio.charset.StandardCharsets.UTF_8);
+            for (String k : new String[]{"url", "chaturl", "dungeonurl"}) {
+                java.util.regex.Matcher m = java.util.regex.Pattern
+                        .compile("\"" + k + "\"\\s*:\\s*\"([^\"]*)\"").matcher(s);
+                if (m.find()) out.put(k, m.group(1));
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    private static String strOf(LinkedHashMap<String, String> m, String k) {
+        if (m == null) return "";
+        String v = m.get(k);
+        return v == null ? "" : v;
+    }
+
     private void parseLogsParams(HttpWorker.Request req, int[] lim, long[] since, int[] portFilter) {
         lim[0] = 500;
         try {
@@ -174,12 +376,15 @@ public final class LoggerHandler implements HttpWorker.Handler {
         ArrayList<LoggerCore.Entry> list;
         long oldest = 0;
         long dropped = LoggerCore.droppedGlobal;
-        int portIdx = 5;
-        if (portFilter == LoggerCore.PORT_CONFIG) portIdx = 0;
-        else if (portFilter == LoggerCore.PORT_CDN) portIdx = 1;
+        int portIdx = 7;   // v37: slot LOGGER (default bila port tidak dikenal)
+        if (portFilter == LoggerCore.PORT_CONFIG_BIN) portIdx = 0;
+        else if (portFilter == LoggerCore.PORT_CONFIG) portIdx = 1;
         else if (portFilter == LoggerCore.PORT_LOGIN) portIdx = 2;
-        else if (portFilter == LoggerCore.PORT_SDK) portIdx = 3;
-        else if (portFilter == LoggerCore.PORT_LOGGER) portIdx = 4;
+        else if (portFilter == LoggerCore.PORT_MAIN) portIdx = 3;
+        else if (portFilter == LoggerCore.PORT_CHAT) portIdx = 4;
+        else if (portFilter == LoggerCore.PORT_DUNGEON) portIdx = 5;
+        else if (portFilter == LoggerCore.PORT_SDK) portIdx = 6;
+        else if (portFilter == LoggerCore.PORT_LOGGER) portIdx = 7;
         if (portFilter != 0) {
             mode = "port";
             list = LoggerCore.latestPort(portFilter, limit, since);
@@ -334,6 +539,12 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("#banner .b2{color:#7f97ac}\n")
          .append("#banner .bt{color:#cfe0ef}\n")
          .append("#banner .bp{color:#3ddc84}\n")
+         .append("#banner .bi{color:#55677a}\n")
+         .append("#wire{margin-top:6px;border-top:1px dashed #1f3d2b;padding-top:6px;font-size:10px;line-height:1.8}\n")
+         .append("#wire .wl{white-space:pre-wrap}\n")
+         .append("#wire .wok{color:#3ddc84}\n")
+         .append("#wire .wna{color:#55677a}\n")
+         .append("#wire .wk{color:#cfe0ef}\n")
          .append(".ln{position:relative;background:linear-gradient(180deg,#0a121b,#091017);border:1px solid #1e2d3d;border-left:3px solid #2a3a4c;border-radius:7px;padding:5px 10px 5px 11px;margin-bottom:5px;transition:border-color .15s}\n")
          .append(".ln:hover{border-color:#223142}\n")
          .append(".ln.dim{opacity:.55}\n")
@@ -368,7 +579,7 @@ public final class LoggerHandler implements HttpWorker.Handler {
 
          .append("<div id=hdr><div id=l1>")
          .append("<span id=logo><span data-ic=flame></span></span><span id=dot></span>")
-         .append("<span id=title>DB LOCAL SERVER</span><span id=ver>v19</span><span id=versub>· com.db.local · log satu garis waktu</span>")
+         .append("<span id=title>DB LOCAL SERVER</span><span id=ver>v37</span><span id=versub>· com.db.local · kamus main.min.js · monitor = android/data/server/monitor/</span>")
          .append("<span id=sp></span>")
          .append("<label id=qwrap><span data-ic=search></span><input id=q placeholder='cari…'></label>")
          .append("<button id=errf class=ib title='Filter: tampil warn/error saja'></button>")
@@ -379,20 +590,26 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("<div id=crashbn></div>\n")
          .append("<div id=notices></div>\n")
          .append("<div id=stream>")
-         // BANNER v35 — BANNER KECIL PER SERVER, format owner:
-         //   "#SDK-SERVER <PORT> : AKTIF" · "#LOGIN-SERVER <PORT> : AKTIF"
-         //   "DAN SETERUSNYA SETIAP SERVER DI KASIH BANNER KECIL"
-         // Ikon per server dirapikan: 📡 LOGIN · 🕹️ MAIN · 💬 CHAT · ⚔️ DUNGEON.
-         //   🚀 com.db.local · natural · MOD-LOCALSERVER vNN
-         //   #SISTEM 9527 · 9528 · 4000 : AKTIF
-         //   #SDK-SERVER 9530 : AKTIF
-         //   #LOGIN-SERVER 9528 · 5050 : AKTIF
-         //   #MAIN-SERVER 5051 → 9528 : AKTIF
-         //   #CHAT-SERVER chatInner : AKTIF
-         //   #DUNGEON-SERVER dungeonClient : AKTIF
-         //   sid rTAE3GWBZvtdg9eBjnAq
-         .append("<div id=banner><div class=b1>🚀 com.db.local · natural · MOD-LOCALSERVER v19</div><div class=b2>#<span class=bt>SISTEM</span> <span class=bp>9527 · 9528 · 4000</span> : <span class=bp>AKTIF</span>\n#<span class=bt>SDK-SERVER</span> <span class=bp>9530</span> : <span class=bp>AKTIF</span>\n#<span class=bt>LOGIN-SERVER</span> <span class=bp>9528 · 5050</span> : <span class=bp>AKTIF</span>\n#<span class=bt>MAIN-SERVER</span> <span class=bp>5051 → 9528</span> : <span class=bp>AKTIF</span>\n#<span class=bt>CHAT-SERVER</span> <span class=bp>chatInner</span> : <span class=bp>AKTIF</span>\n#<span class=bt>DUNGEON-SERVER</span> <span class=bp>dungeonClient</span> : <span class=bp>AKTIF</span>\n<span class=bt>sid</span> rTAE3GWBZvtdg9eBjnAq</div></div>\n")
-         .append("<div id=tb></div><div id=tail><span id=pausemark></span><span id=cursor> </span></div></div>\n")
+         // BANNER v37 — KAMUS MAIN.MIN.JS (peta port baru arahan owner):
+        //   #CONFIG-BIN 9527 : AKTIF       (setting_BS_Android.bin)
+        //   #CONFIG-SERVER 5050 : AKTIF    (config bin url+update: halaman + upgrade)
+        //   #LOGIN-SERVER 5051 : AKTIF     (loginClient — loginPort + loginWebPort)
+        //   #MAIN-SERVER 5052 : AKTIF      (mainClient — serverItem.url)
+        //   #CHAT-SERVER 5053 : AKTIF      (chatClient — serverItem.chaturl)
+        //   #DUNGEON-SERVER 5054 : AKTIF   (dungeonClient — serverItem.dungeonurl)
+        //   #SDK-SERVER 9530 : AKTIF       (QHinfo)
+        //   #LOGGER 4000 : AKTIF           (monitor site = android/data/server/monitor/)
+        .append("<div id=banner><div class=b1>🚀 com.db.local · natural · MOD-LOCALSERVER v37</div><div class=b2>"
+            + "#<span class=bt>CONFIG-BIN</span> <span class=bp>9527</span> : <span class=bp>AKTIF</span> <span class=bi>setting_BS_Android.bin</span>\n"
+            + "#<span class=bt>CONFIG-SERVER</span> <span class=bp>5050</span> : <span class=bp>AKTIF</span> <span class=bi>config bin url+update · halaman + upgrade</span>\n"
+            + "#<span class=bt>LOGIN-SERVER</span> <span class=bp>5051</span> : <span class=bp>AKTIF</span> <span class=bi>loginClient · loginPort + loginWebPort = 5051</span>\n"
+            + "#<span class=bt>MAIN-SERVER</span> <span class=bp>5052</span> : <span class=bp>AKTIF</span> <span class=bi>mainClient · serverItem.url</span>\n"
+            + "#<span class=bt>CHAT-SERVER</span> <span class=bp>5053</span> : <span class=bp>AKTIF</span> <span class=bi>chatClient · serverItem.chaturl</span>\n"
+            + "#<span class=bt>DUNGEON-SERVER</span> <span class=bp>5054</span> : <span class=bp>AKTIF</span> <span class=bi>dungeonClient · serverItem.dungeonurl</span>\n"
+            + "#<span class=bt>SDK-SERVER</span> <span class=bp>9530</span> : <span class=bp>AKTIF</span> <span class=bi>QHinfo</span>\n"
+            + "#<span class=bt>LOGGER</span> <span class=bp>4000</span> : <span class=bp>AKTIF</span> <span class=bi>monitor site = android/data/server/monitor/</span>"
+            + "</div><div id=wire class=b2></div></div>\n")
+        .append("<div id=tb></div><div id=tail><span id=pausemark></span><span id=cursor> </span></div></div>\n")
 
          .append("<div id=ftr><span id=sum>…</span></div>\n")
 
@@ -439,7 +656,10 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append(" return bagianOf(e)}\n")
          .append("function bagianOf(e){\n")
          .append(" if(e.port==9530)return 'SDK-SERVER';\n")
-         .append(" if(e.port==5050)return 'LOGIN-SERVER';\n")
+         .append(" if(e.port==5051)return 'LOGIN-SERVER';\n")
+         .append(" if(e.port==5052)return 'MAIN-SERVER';\n")
+         .append(" if(e.port==5053)return 'CHAT-SERVER';\n")
+         .append(" if(e.port==5054)return 'DUNGEON-SERVER';\n")
          .append(" return 'SISTEM'}\n")
          .append("function iconOf(e){return e.icon?e.icon:emojiOf(e)}\n")
          .append("function mainOf(e){return (e.msg!=null&&e.msg!=='')?e.msg:mainText(e)}\n")
@@ -492,8 +712,10 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append(" if(k=='CRASH')return '\\uD83D\\uDC1E';\n")
          .append(" if(e.port==9527)return '\\uD83E\\uDDFE';\n")
          .append(" if(e.port==9530)return '\\uD83D\\uDCF2';\n")
-         .append(" if(e.port==5050)return '\\uD83D\\uDD11';\n")
-         .append(" if(e.port==5051)return '\\uD83D\\uDD79\\uFE0F';\n")
+         .append(" if(e.port==5051)return '\\uD83D\\uDD11';\n")
+         .append(" if(e.port==5052)return '\\uD83D\\uDD79\\uFE0F';\n")
+         .append(" if(e.port==5053)return '\\uD83D\\uDCAC';\n")
+         .append(" if(e.port==5054)return '\\u2694\\uFE0F';\n")
          .append(" if(e.port==4000){\n")
          .append("  if(k=='EXTRACT')return '\\uD83E\\uDDE9';\n")
          .append("  if(m=='CRASHHOOK'||p.indexOf('CrashHook')==0)return '\\uD83D\\uDC1E';\n")
@@ -681,6 +903,19 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append(" $('cursor').style.display=S.auto?'inline-block':'none';\n")
          .append(" $('pausemark').textContent=S.auto?'':'jeda — pembaruan otomatis berhenti'};\n")
          .append("function note(c2,icon,txt){var d=document.createElement('div');d.className='nt '+c2;d.innerHTML=ic(icon)+'<span> '+txt+'</span>';$('notices').appendChild(d)}\n")
+         .append("function renderWire(){fetch('/wire').then(function(r){return r.json()}).then(function(j){\n")
+         .append(" var w=$('wire');if(!j||!j.kamus){w.innerHTML='';return}\n")
+         .append(" var h='',K=j.kamus,order=['CONFIG-BIN','CONFIG-SERVER','LOGIN-SERVER','MAIN-SERVER','CHAT-SERVER','DUNGEON-SERVER','SDK-SERVER','LOGGER'];\n")
+         .append(" for(var i=0;i<order.length;i++){var k=order[i],st=K[k];if(!st)continue;\n")
+         .append("  h+='<div class=wl><span class=wk>#'+k+'</span> <span class=wna>'+st.port+'</span> — ';\n")
+         .append("  var nv=[],vals=st.nilai||{};\n")
+         .append("  for(var vk in vals){var vv=(''+vals[vk]).split('http://').join('');\n")
+         .append("   nv.push(vk+'='+((vv.length>28)?vv.slice(0,26)+'…':vv))}\n")
+         .append("  h+=(nv.length?nv.join(' · '):'—')+'</div>'}\n")
+         .append(" var up=[],bs=j.binds||{};\n")
+         .append(" for(var bk in bs)if(String(bs[bk]).indexOf('OK')>=0)up.push(bk);\n")
+         .append(" h+='<div class=wl><span class=wok>PORT HIDUP:</span> '+(up.join(' · ')||'-')+'</div>';\n")
+         .append(" w.innerHTML=h}).catch(function(){})}\n")
          .append("function url(){return '/logs?mode=all&limit=1000&since='+S.since}\n")
          .append("function poll(){\n")
          .append(" if(!S.auto){setTimeout(poll,500);return}\n")
@@ -689,11 +924,11 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("  if(j.entries.length){append(j.entries);S.since=j.seqNewest}\n")
          .append("  var tot=(j.droppedGlobal||0)+(j.droppedPort||0);\n")
          .append("  if(tot>0&&tot!==lastDrop){lastDrop=tot;note('nt-e','octagon','buffer penuh: '+tot+' entri terbuang — arsip disk tetap utuh')}\n")
-         .append("  pollN++;if(pollN%3==0)renderCrash();\n")
+         .append("  pollN++;if(pollN%3==0)renderCrash();if(pollN%8==1)renderWire();\n")
          .append("  setTimeout(poll,1200);\n")
          .append(" }).catch(function(){setTimeout(poll,3000)})}\n")
          .append("document.title='DB LOCAL SERVER :'+location.port;\n")
-         .append("paintIcons();renderCrash();poll();\n");
+         .append("paintIcons();renderCrash();renderWire();poll();\n");
         return s.toString();
     }
 }

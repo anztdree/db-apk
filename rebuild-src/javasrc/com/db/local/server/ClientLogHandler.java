@@ -35,7 +35,7 @@ import java.util.Map;
  * EgretNative dari penyimpanan lokal dan KARENA ITU tidak pernah sampai ke
  * listener HTTP server, longtask, lifecycle, perf, XHR/fetch + body) menjadi
  * SATU baris NDJSON di file global yang SAMA:
- *   kind=CLIENT · port=9528 (chip CDN di dashboard) · method=jenis kejadian ·
+ *   kind=CLIENT · port=5050 (chip CONFIG-SERVER di dashboard) · method=jenis kejadian ·
  *   path=teks apa adanya dari halaman · level=ERROR (field error terisi)
  * bila kejadian itu memang error (console.error / jserror / GAGAL muat /
  * XHR gagal atau 4xx / fetch gagal / longtask tidak — longtask WARN).
@@ -88,7 +88,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         }
 
         // transport capture sendiri: hitung, JANGAN jadi baris access log
-        LoggerCore.countSelf(LoggerCore.PORT_CDN, req.body.length, 4, false);
+        LoggerCore.countSelf(LoggerCore.PORT_CONFIG, req.body.length, 4, false);
         boolean batchOk = false;
 
         Batch batch;
@@ -385,8 +385,9 @@ public final class ClientLogHandler implements HttpWorker.Handler {
     /** daftar port hidup — untuk baris 🚫 (contoh B: port hidup: 4000 · 9527 · …). */
     private static String alivePorts() {
         StringBuilder b = new StringBuilder(64);
-        int[] ps = {LoggerCore.PORT_LOGGER, LoggerCore.PORT_CONFIG, LoggerCore.PORT_CDN,
-                LoggerCore.PORT_LOGIN, LoggerCore.PORT_GAME, LoggerCore.PORT_SDK};
+        int[] ps = {LoggerCore.PORT_LOGGER, LoggerCore.PORT_CONFIG_BIN, LoggerCore.PORT_CONFIG,
+                LoggerCore.PORT_LOGIN, LoggerCore.PORT_MAIN, LoggerCore.PORT_CHAT,
+                LoggerCore.PORT_DUNGEON, LoggerCore.PORT_SDK};
         for (int i = 0; i < ps.length; i++) {
             String k = String.valueOf(ps[i]);
             boolean up;
@@ -468,7 +469,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
             if (t[2] != 0 && now - t[2] < N2_SILENT_MS) continue;
             t[2] = now;
             LoggerCore.Entry we = new LoggerCore.Entry();
-            we.port = LoggerCore.PORT_CDN;
+            we.port = LoggerCore.PORT_CONFIG;   // v37: pipa capture = origin halaman 5050
             we.kind = "WATCH";
             we.method = beat ? "N2" : "N2";
             if (beat) {
@@ -491,7 +492,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
 
     private static LoggerCore.Entry base(HttpWorker.Request req, long t0) {
         LoggerCore.Entry e = new LoggerCore.Entry();
-        e.port = LoggerCore.PORT_CDN;   // origin halaman game = 9528 → chip CDN
+        e.port = LoggerCore.PORT_CONFIG;   // v37: origin halaman game = 5050 → chip CONFIG-SERVER
         e.method = req.method;
         e.path = "/log/client";
         e.reqLen = req.body.length;

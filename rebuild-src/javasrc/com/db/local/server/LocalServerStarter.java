@@ -21,9 +21,11 @@ import java.util.concurrent.CountDownLatch;
  * - ekstraksi assets/server_root/**  →  Android/data/com.db.local/server/**
  *   (root SEBELAH files/, fakta 13.1; files/ milik client — TIDAK disentuh)
  *   urutan ekstraksi: db/ → file kecil root → js/ → resource/ → upgrade/;
- *   latch readyEarly dilepas setelah js/ selesai (anti-blokir boot CDN 9528)
+ *   latch readyEarly dilepas setelah js/ selesai (anti-blokir boot CONFIG 5050)
  * - 9527 melayani /bs/db/android/*.bin LANGSUNG dari assets (anti-race boot)
- * - 5 listener bind 127.0.0.1: 9527/9528/5050/9530/4000 (fallback 4001)
+ * - 8 listener bind 127.0.0.1 (peta port baru v37, kamus main.min.js):
+ *   9527 CONFIG-BIN · 5050 CONFIG-SERVER · 5051 LOGIN-SERVER · 5052 MAIN-SERVER
+ *   · 5053 CHAT-SERVER · 5054 DUNGEON-SERVER · 9530 SDK · 4000 LOGGER (fallback 4001)
  * - v3 (Bagian 18): DiskWriter NDJSON diinisialisasi PALING AWAL — semua entry
  *   (BOOT/EXTRACT/bind/HTTP/WS) tertulis di <serverRoot>/logs/ dari detik pertama
  * - SEMUA exception ditelan (dilaporkan ke logger) — jangan pernah crash app

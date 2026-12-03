@@ -44,7 +44,7 @@ android/data/com.db.local/server/
 ├── bs/upgrade/{base.zip,all.zip,upgrade.json,size.json,base.version=110,resource.version=11390}
 ├── bs/resource/{json/,properties/,assets/,language/,default.res.json,default.thm.json,gameEui.json}
 ├── main-server/ dungeon-server/ chat-server/ logs/   (ACK-gate + arsip NDJSON, v32+)
-└── (CALON) monitor/                        ← monitor site v2 (Bagian 92)
+└── monitor/                                ← monitor site v37 TERPASANG (Bagian 37 — oke owner)
 ```
 
 CONFIG BIN ter-decode (saya dekode XOR "DragonBall" sendiri):

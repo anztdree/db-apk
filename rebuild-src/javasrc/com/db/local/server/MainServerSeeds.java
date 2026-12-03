@@ -13,14 +13,29 @@ package com.db.local.server;
  * MainServerConfig.ensure() menulis seed ini SAAT BOOT — file yang SUDAH ADA
  * TIDAK PERNAH ditimpa (aturan folder login-server), rusak = reseed + WARN.
  *
- * Isi seed: "{}" = DIAM (505 file); 2 file yang memblokir boot punya isi:
+ * Isi seed: "{}" = DIAM (505 file); 3 file yang memblokir boot punya isi:
  *   user/enterGame   — envelope + dataFile (MAIN-SERVER-STUDY §3/§4)
- *   user/registChat  — _success:false = berhenti retry TANPA toast (§5)
+ *   user/registChat  — v37: _success:true + _chatServerUrl = CHAT-SERVER 5053
+ *                      (peta port baru owner; main.min.js: ACK registChat
+ *                      mengisi serverItem.chaturl + worldRoomId/guildRoomId/
+ *                      teamDungeonChatRoom/teamChatRoomId dari _chatServerUrl/
+ *                      _worldRoomId/_guildRoomId/_teamDungeonChatRoom/_teamChatRoom
+ *                      — dulu _success:false = berhenti retry TANPA toast §5)
  *   data/userState   — kerangka 9 kunci WAJIB saveUserData (§4.1)
  */
 public final class MainServerSeeds {
 
     private MainServerSeeds() {}
+
+    /** v37 — CHAT-SERVER 5053: ACK registChat hidupkan chatClient (kamus
+     *  main.min.js). roomId "" = falsy di client (skip joinRoom) — owner isi
+     *  nilai asli live di main-server/user/registChat.json tanpa rebuild. */
+    public static final String REGIST_CHAT = "{\"_success\":true,"
+            + "\"_chatServerUrl\":\"http://127.0.0.1:" + LoggerCore.PORT_CHAT + "\","
+            + "\"_worldRoomId\":\"\","
+            + "\"_guildRoomId\":\"\","
+            + "\"_teamDungeonChatRoom\":\"\","
+            + "\"_teamChatRoom\":\"\"}";
 
     /** main-server — 495 action / 61 type + data/userState */
     public static final String[][] MAIN = {
@@ -490,7 +505,7 @@ public final class MainServerSeeds {
         {"user/getBulletinBrief", "{}"},
         {"user/queryPlayerHeadIcon", "{}"},
         {"user/readBulletin", "{}"},
-        {"user/registChat", "{\"_success\":false}"},
+        {"user/registChat", REGIST_CHAT},
         {"user/saveFastTeam", "{}"},
         {"user/setFastTeamName", "{}"},
         {"user/suggest", "{}"},

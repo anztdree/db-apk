@@ -2,6 +2,7 @@ package com.db.local.server;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Socket;
@@ -11,11 +12,19 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Listener 9527 (config bin mirror configus.sjmobilegame.com:443) dan 9528
- * (CDN mirror dragonh5cdn.popoh5.com:443) — file statis dari docroot server/.
+ * Listener 9527 (CONFIG-BIN — setting_BS_Android.bin, mirror
+ * configus.sjmobilegame.com:443) dan 5050 (CONFIG-SERVER — kawat config bin
+ * `url`+`update`: index-native.html + bs/upgrade + resource, mirror
+ * dragonh5cdn.popoh5.com:443) — file statis dari docroot server/.
  * Khusus 9527: /bs/db/android/*.bin dilayani LANGSUNG dari assets (fallback cepat,
  * anti-race dengan ekstraksi pertama) dan log menyertakan JSON ter-decode pasca-XOR
  * "DragonBall" (readme 15.6/16.6).
+ * v37 — NORMALISASI PORT CONFIG BIN: file dari APK/device lama menunjuk 9528
+ * (url/update/loginPort) dan 5050 (loginWebPort) — saat menyaji .bin di 9527,
+ * kunci url/update/loginPort/loginWebPort ditata ulang ke konstanta aktif
+ * (5050/5050/5051/5051) dan hasilnya DITULIS KEMBALI ke disk (edit live
+ * android/data — tanpa rebuild, satu sumber kebenaran = konstanta LoggerCore).
+ * URL non-127.0.0.1 tidak disentuh (maksud owner dihormati).
  * v4 (Bagian 19) — ANTI-RACE EKSTRAKSI TOTAL (akar popup "Server base.version is
  * Not Exist" — smali LaunchActivity memetakan HTTP 404 → string "404" lalu popup):
  * SEMUA file yang belum terekstrak ke server/ dilayani LANGSUNG dari assets
@@ -49,7 +58,7 @@ public final class StaticHandler implements HttpWorker.Handler {
         long t0 = System.currentTimeMillis();
         LoggerCore.Entry e = new LoggerCore.Entry();
         e.port = req.header("__listenerport") != null
-                ? Integer.parseInt(req.header("__listenerport")) : LoggerCore.PORT_CDN;
+                ? Integer.parseInt(req.header("__listenerport")) : LoggerCore.PORT_CONFIG;
         e.method = req.method;
         e.path = SocketIoHandler.fullUrl(req, e.port);   // v17: URL PENUH — tanpa pangkas
         e.reqLen = req.body.length;
@@ -104,6 +113,20 @@ public final class StaticHandler implements HttpWorker.Handler {
             if (f != null && f.isFile() && safe(f)) {
                 data = readAll(f);
             }
+        }
+
+        // v37 — NORMALISASI PORT: config bin menunjuk 127.0.0.1 → pastikan
+        // url/update/loginPort/loginWebPort = konstanta aktif (peta baru).
+        // Hasil ditulis kembali ke disk (edit live) — device lama tidak stuck.
+        if (data != null && e.port == LoggerCore.PORT_CONFIG_BIN
+                && req.path.endsWith(".bin")) {
+            data = normalizeConfigBin(data, f);
+        }
+        // v37 — serversetting.json: kunci `loginserver` (fallback loginClient
+        // di main.min.js) → LOGIN-SERVER 5051 bila menunjuk 127.0.0.1 — pola
+        // yang sama: edit live android/data, satu sumber kebenaran = konstanta.
+        if (data != null && req.path.endsWith("/serversetting.json")) {
+            data = normalizeServersetting(data, f);
         }
 
         // v4 (Bagian 19): fallback generik — file belum terekstrak? ambil dari assets.
@@ -322,12 +345,185 @@ public final class StaticHandler implements HttpWorker.Handler {
         }
     }
 
-    /** XOR kunci "DragonBall" — port literal LaunchActivity.java:60 (fakta 5.2) */
+    /** XOR kunci "DragonBall" — port literal LaunchActivity.java:60 (fakta 5.2).
+     *  XOR simetris — juga dipakai encodeXor. */
     public static String decodeXor(byte[] data) {
         byte[] key = "DragonBall".getBytes();
         byte[] out = new byte[data.length];
         for (int i = 0; i < data.length; i++) out[i] = (byte) (data[i] ^ key[i % key.length]);
         return new String(out, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    public static byte[] encodeXor(String s) {
+        byte[] src = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] key = "DragonBall".getBytes();
+        byte[] out = new byte[src.length];
+        for (int i = 0; i < src.length; i++) out[i] = (byte) (src[i] ^ key[i % key.length]);
+        return out;
+    }
+
+    /* ===== v37 — NORMALISASI SERVERSETTING.JSON =====
+     * Kunci `loginserver` = fallback loginClient (main.min.js:
+     * RES.getResByUrl("resource/properties/serversetting.json") →
+     * loginClient.connectToServer(n.loginserver)) — file cermin CDN lama
+     * menunjuk 9528 → ditata ulang ke LOGIN-SERVER (PORT_LOGIN) bila
+     * menunjuk 127.0.0.1; tulis kembali ke disk (edit live). Kunci lain
+     * (requireSDK dll.) utuh. TIDAK PERNAH throw. */
+    /** v37 — normalisasi serversetting.json SAAT BOOT (pola device: file live
+     *  di android/data harus menunjuk LOGIN-SERVER sebelum request pertama —
+     *  /wire dan kawat game membaca nilai baru sejak detik pertama). */
+    static void normalizeServersettingBoot(File docroot) {
+        try {
+            if (docroot == null) return;
+            File f = new File(new File(new File(new File(docroot, "bs"), "resource"),
+                    "properties"), "serversetting.json");
+            if (!f.isFile()) return;
+            normalizeServersetting(readAll(f), f);
+        } catch (Throwable ignored) {}
+    }
+
+    static byte[] normalizeServersetting(byte[] raw, File diskFile) {
+        try {
+            LinkedHashMap<String, String> m = LoginServerConfig.mapTop(
+                    new String(raw, java.nio.charset.StandardCharsets.UTF_8));
+            if (m == null) return raw;
+            String ls = m.get("loginserver");
+            String nLs = reHost(ls, LoggerCore.PORT_LOGIN);
+            if (nLs == null || nLs.equals(ls)) return raw;
+            m.put("loginserver", nLs);
+            String json = reserialize(m);
+            if (json == null) return raw;
+            byte[] out = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            if (diskFile != null && diskFile.isFile()) {
+                writeFileAtomic(diskFile, out);
+            }
+            LoggerCore.Entry e = new LoggerCore.Entry();
+            e.port = LoggerCore.PORT_CONFIG;
+            e.kind = "SYS";
+            e.method = "NORMALIZE";
+            e.status = 0;
+            e.bagian = LoggerCore.B_SISTEM;
+            e.icon = "\uD83E\uDDFE";   // 🧾
+            e.msg = "serversetting.json — normalisasi loginserver\u2192"
+                    + LoggerCore.PORT_LOGIN;
+            e.durMs = 0;
+            LoggerCore.log(e);
+            return out;
+        } catch (Throwable t) {
+            return raw;
+        }
+    }
+
+    /* ===== v37 — NORMALISASI PORT CONFIG BIN (peta baru, satu sumber kebenaran
+     * = konstanta LoggerCore; kawat dibaca native Java — main.min.js TIDAK
+     * membaca kunci-kunci ini, getLoginServer datang dari native) =====
+     *   url    → ganti host:port 127.0.0.1:<lama> → 127.0.0.1:<PORT_CONFIG>
+     *   update → idem (PATH dan query file dipertahankan persis)
+     *   loginPort    → PORT_LOGIN (loginClient — URL native getLoginServer)
+     *   loginWebPort → PORT_LOGIN (loginchecknative native HttpURLConnection)
+     * URL yang TIDAK menunjuk 127.0.0.1 tidak disentuh (maksud owner dihormati).
+     * Hasil ditulis kembali atomik ke disk (file di android/data — edit live);
+     * log banner SYS sekali saat ada perubahan (request berikutnya: file disk
+     * sudah cocok → tanpa log). TIDAK PERNAH throw — gagal = kirim apa adanya. */
+    static byte[] normalizeConfigBin(byte[] raw, File diskFile) {
+        try {
+            LinkedHashMap<String, String> m = LoginServerConfig.mapTop(decodeXor(raw));
+            if (m == null) return raw;   // bukan JSON — kirim apa adanya
+            boolean changed = false;
+            String url = m.get("url");
+            String upd = m.get("update");
+            String nUrl = reHost(url, LoggerCore.PORT_CONFIG);
+            String nUpd = reHost(upd, LoggerCore.PORT_CONFIG);
+            if (nUrl != null && !nUrl.equals(url)) { m.put("url", nUrl); changed = true; }
+            if (nUpd != null && !nUpd.equals(upd)) { m.put("update", nUpd); changed = true; }
+            String want = String.valueOf(LoggerCore.PORT_LOGIN);
+            String lp = trimOf(m.get("loginPort"));
+            String lw = trimOf(m.get("loginWebPort"));
+            if (!want.equals(lp)) { m.put("loginPort", want); changed = true; }
+            if (!want.equals(lw)) { m.put("loginWebPort", want); changed = true; }
+            if (!changed) return raw;
+            String json = reserialize(m);
+            if (json == null) return raw;
+            byte[] out = encodeXor(json);
+            if (diskFile != null && diskFile.isFile()) {
+                writeFileAtomic(diskFile, out);
+            }
+            LoggerCore.Entry e = new LoggerCore.Entry();
+            e.port = LoggerCore.PORT_CONFIG_BIN;
+            e.kind = "SYS";
+            e.method = "NORMALIZE";
+            e.status = 0;
+            e.bagian = LoggerCore.B_SISTEM;
+            e.icon = "\uD83E\uDDFE";   // 🧾
+            e.msg = "setting_BS_Android.bin — normalisasi port: url+update\u2192"
+                    + LoggerCore.PORT_CONFIG + " \u00b7 loginPort " + LoggerCore.PORT_LOGIN
+                    + " \u00b7 loginWebPort " + LoggerCore.PORT_LOGIN;
+            e.durMs = 0;
+            LoggerCore.log(e);
+            return out;
+        } catch (Throwable t) {
+            return raw;   // jangan pernah gagalkan penyajian config bin
+        }
+    }
+
+    private static String trimOf(String s) {
+        return s == null ? "" : s.trim();
+    }
+
+    /** ganti host:port pada URL http://127.0.0.1:<port>/… → 127.0.0.1:<port>
+     *  (path + query dipertahankan). URL non-127.0.0.1 / kosong = null (tidak
+     *  disentuh). */
+    static String reHost(String url, int port) {
+        if (url == null) return null;
+        String t = url.trim();
+        if (!t.startsWith("http://127.0.0.1:")) return null;
+        int i = "http://127.0.0.1:".length();
+        while (i < t.length() && t.charAt(i) >= '0' && t.charAt(i) <= '9') i++;
+        return "http://127.0.0.1:" + port + t.substring(i);
+    }
+
+    /** serial ulang map config (urutan kunci dipertahankan — mapTop verbatim).
+     *  angka/bool/null = literal, lainnya string. */
+    private static String reserialize(LinkedHashMap<String, String> m) {
+        try {
+            StringBuilder b = new StringBuilder(m.size() * 24 + 16);
+            b.append('{');
+            boolean first = true;
+            for (Map.Entry<String, String> en : m.entrySet()) {
+                if (!first) b.append(',');
+                first = false;
+                b.append('"').append(JsonUtil.esc(en.getKey())).append("\":");
+                String v = en.getValue();
+                if (v == null) v = "";
+                String t = v.trim();
+                if (t.matches("-?\\d+(\\.\\d+)?") || "true".equals(t)
+                        || "false".equals(t) || "null".equals(t)) {
+                    b.append(t);
+                } else {
+                    b.append('"').append(JsonUtil.esc(v)).append('"');
+                }
+            }
+            b.append('}');
+            return b.toString();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static void writeFileAtomic(File f, byte[] data) {
+        FileOutputStream fo = null;
+        try {
+            File tmp = new File(f.getAbsolutePath() + ".norm.tmp");
+            fo = new FileOutputStream(tmp);
+            fo.write(data);
+            fo.flush();
+            fo.getFD().sync();
+            fo.close();
+            fo = null;
+            if (!tmp.renameTo(f)) tmp.delete();
+        } catch (Throwable t) {
+            if (fo != null) try { fo.close(); } catch (Exception ignored) {}
+        }
     }
 
     /** preview body request: teks apa adanya (cap BODY_PREVIEW_MAX), biner kompakt */

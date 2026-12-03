@@ -30,13 +30,43 @@ import java.util.concurrent.atomic.AtomicLong;
  *  - kind: HTTP | WS | BOOT | EXTRACT | SYS (pembeda alur game vs sistem).
  */
 public final class LoggerCore {
-    public static final int PORT_CONFIG = 9527;
-    public static final int PORT_CDN    = 9528;
-    public static final int PORT_LOGIN  = 5050;
-    public static final int PORT_SDK    = 9530;
-    public static final int PORT_LOGGER = 4000;
-    public static final int PORT_GAME  = 5051;   // Bagian 21 — server game (serverItem.url)
-    public static final int PORT_FALLBACK = 4001;
+    /* ===== v37 — PETA PORT BARU AGAR JELAS (arahan owner, kamus main.min.js
+     * terverifikasi dari biner — Bagian 93.4 + main.min_777039fc.js dibaca
+     * langsung: 4 TSSocketClient "login-server"/"main-server"/"chat-server"/
+     * "dungeon-server"):
+     *
+     *   LOGGER 4000        — dashboard debug (arahan owner: tetap);
+     *                        file monitor/ pindah ke android/data/server/monitor/
+     *   CONFIG-BIN 9527    — setting_BS_Android.bin (config_BS.properties APK —
+     *                        mirror configus…:443); TIDAK disebut owner, tetap
+     *   CONFIG-SERVER 5050 — kawat config bin `url`+`update` (kunci dibaca
+     *                        native: index-native.html + bs/upgrade — cermin
+     *                        dragonh5cdn…:443); chain socket.io login + /log/client
+     *   LOGIN-SERVER 5051  — loginClient (TSSocketClient "login-server";
+     *                        URL dari native getLoginServer = loginServer +
+     *                        loginPort) + /loginchecknative (native HttpURLConnection
+     *                        = loginServer + loginWebPort) — loginPort DAN
+     *                        loginWebPort = 5051, satu nama, BUKAN dua lagi
+     *   MAIN-SERVER 5052   — mainClient (serverItem.url dari ACK GetServerList)
+     *   CHAT-SERVER 5053   — chatClient (serverItem.chaturl — diisi ACK registChat
+     *                        _chatServerUrl; main.min.js 2x)
+     *   DUNGEON-SERVER 5054 — dungeonClient (serverItem.dungeonurl — ditimpa
+     *                        ACK enterGame myTeamServerSocketUrl bila ada)
+     *   SDK-SERVER 9530    — QHinfo (mirror qsdk.t4game.com:80) — TIDAK disebut
+     *                        owner, tetap
+     *
+     * 9528 (CDN lama) DAN 5050/5051 (login/main lama) MATI — semua kawat yang
+     * menunjuk keduanya diganti port baru via seed + normalisasi config bin
+     * (StaticHandler) + serverList ACK (LoginServerConfig). */
+    public static final int PORT_CONFIG_BIN = 9527;
+    public static final int PORT_CONFIG     = 5050;
+    public static final int PORT_LOGIN      = 5051;
+    public static final int PORT_MAIN       = 5052;
+    public static final int PORT_CHAT       = 5053;
+    public static final int PORT_DUNGEON    = 5054;
+    public static final int PORT_SDK        = 9530;
+    public static final int PORT_LOGGER     = 4000;
+    public static final int PORT_FALLBACK   = 4001;
 
     /* ===== v29 — ENAM TAG BARIS (kontrol owner: "SDK - SERVER , LOGIN - SERVER,
      * MAIN - SERVER, CHAT - SERVER, DUNGEON - SERVER . SELEBIHNYA NAMANYA LOG
@@ -52,11 +82,17 @@ public final class LoggerCore {
     public static final String B_DUNGEON  = "DUNGEON-SERVER";
 
     /** tag bawaan per port — baris yang tidak menandai sendiri: 9530 = SDK,
-     *  5050 = LOGIN, sisanya SISTEM (sesi socket menandai diri di
-     *  SocketIoHandler — LOGIN/MAIN/CHAT/DUNGEON ikut peran sesinya). */
+     *  5051 = LOGIN, 5052 = MAIN, 5053 = CHAT, 5054 = DUNGEON; 9527/5050 (file
+     *  statis config/halaman/resource — kata owner "[ INDEX-NATIVE ] manifest
+     *  STARTGAME UPGRADE SETTING BS ITU SEMUANYA MASUKNYA DI [ SISTEM ]") =
+     *  SISTEM (sesi socket menandai diri di SocketIoHandler — LOGIN/MAIN/
+     *  CHAT/DUNGEON ikut peran listener-nya). */
     public static String bagianOf(int port) {
-        if (port == PORT_SDK)   return B_SDK;
-        if (port == PORT_LOGIN) return B_LOGIN;
+        if (port == PORT_SDK)     return B_SDK;
+        if (port == PORT_LOGIN)   return B_LOGIN;
+        if (port == PORT_MAIN)    return B_MAIN;
+        if (port == PORT_CHAT)    return B_CHAT;
+        if (port == PORT_DUNGEON) return B_DUNGEON;
         return B_SISTEM;
     }
 
@@ -168,7 +204,7 @@ public final class LoggerCore {
     private static final Object SEQLOCK = new Object();
     private static final ArrayDeque<Entry> GLOBAL = new ArrayDeque<>();
     @SuppressWarnings("unchecked")
-    private static final ArrayDeque<Entry>[] PER_PORT = new ArrayDeque[6];
+    private static final ArrayDeque<Entry>[] PER_PORT = new ArrayDeque[8];   // v37: 8 listener
     private static final Map<Integer, Counter> COUNTERS = new LinkedHashMap<>();
     private static final AtomicLong SEQ = new AtomicLong();
     public static final long STARTED_AT = System.currentTimeMillis();
@@ -183,7 +219,7 @@ public final class LoggerCore {
     public static volatile boolean overlayGranted = true;
     /** entri terbuang dari ring buffer (tidak hilang di disk — DiskWriter menulis semua) */
     public static volatile long droppedGlobal = 0;
-    public static final long[] droppedPort = new long[6];
+    public static final long[] droppedPort = new long[8];   // v37: 8 listener
 
     /** v36 — WATCHER 🎯 pasca-ACK enterGame: penghitung event game console
      *  (console.*, jserror, unhandledrejection, trace dari halaman) —
@@ -195,18 +231,22 @@ public final class LoggerCore {
 
     static {
         for (int i = 0; i < PER_PORT.length; i++) PER_PORT[i] = new ArrayDeque<>();
-        for (int p : new int[]{PORT_CONFIG, PORT_CDN, PORT_LOGIN, PORT_GAME, PORT_SDK, PORT_LOGGER})
+        for (int p : new int[]{PORT_CONFIG_BIN, PORT_CONFIG, PORT_LOGIN, PORT_MAIN,
+                PORT_CHAT, PORT_DUNGEON, PORT_SDK, PORT_LOGGER})
             COUNTERS.put(p, new Counter());
     }
 
     private static int slot(int port) {
         switch (port) {
-            case PORT_CONFIG: return 0;
-            case PORT_CDN:    return 1;
-            case PORT_LOGIN:  return 2;
-            case PORT_SDK:    return 3;
-            case PORT_LOGGER: return 4;
-            default:          return 5;
+            case PORT_CONFIG_BIN: return 0;
+            case PORT_CONFIG:     return 1;
+            case PORT_LOGIN:      return 2;
+            case PORT_MAIN:       return 3;
+            case PORT_CHAT:       return 4;
+            case PORT_DUNGEON:    return 5;
+            case PORT_SDK:        return 6;
+            case PORT_LOGGER:     return 7;
+            default:              return 7;   // v37: port logger dkk. masuk slot logger
         }
     }
 
@@ -335,7 +375,8 @@ public final class LoggerCore {
          .append(",\"droppedGlobal\":").append(droppedGlobal)
          .append(",\"droppedPort\":{");
         boolean first = true;
-        for (int p : new int[]{PORT_CONFIG, PORT_CDN, PORT_LOGIN, PORT_GAME, PORT_SDK, PORT_LOGGER}) {
+        for (int p : new int[]{PORT_CONFIG_BIN, PORT_CONFIG, PORT_LOGIN, PORT_MAIN,
+                PORT_CHAT, PORT_DUNGEON, PORT_SDK, PORT_LOGGER}) {
             if (!first) b.append(',');
             first = false;
             b.append('"').append(p).append("\":").append(droppedPort[slot(p)]);

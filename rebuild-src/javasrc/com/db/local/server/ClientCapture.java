@@ -114,7 +114,7 @@ public final class ClientCapture {
             byte[] out = sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
             if (logCleanOff) {
                 LoggerCore.Entry le = new LoggerCore.Entry();
-                le.port = LoggerCore.PORT_CDN;
+                le.port = LoggerCore.PORT_CONFIG;   // v37: origin halaman = CONFIG-SERVER 5050
                 le.kind = "HTML";
                 le.method = "GET";
                 le.path = "index-native.html";

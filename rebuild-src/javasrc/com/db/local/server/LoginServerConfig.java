@@ -81,7 +81,7 @@ public final class LoginServerConfig {
             + "  \"serverList\": [\n"
             + "    {\n"
             + "      \"serverId\": \"1\",\n"
-            + "      \"url\": \"http://127.0.0.1:9528\",\n"
+            + "      \"url\": \"http://127.0.0.1:5052\",\n"
             + "      \"new\": true,\n"
             + "      \"hot\": false,\n"
             + "      \"name\": \"DragonBall Local\",\n"
@@ -90,8 +90,12 @@ public final class LoginServerConfig {
             + "      \"offlineReason\": \"\",\n"
             + "      \"merge\": false,\n"
             + "      \"mergeTo\": \"\",\n"
-            + "      \"urlInner\": \"\",\n"
-            + "      \"chatInner\": \"\"\n"
+            + "      \"chaturl\": \"http://127.0.0.1:5053\",\n"
+            + "      \"dungeonurl\": \"http://127.0.0.1:5054\",\n"
+            + "      \"worldRoomId\": \"\",\n"
+            + "      \"guildRoomId\": \"\",\n"
+            + "      \"teamChatRoomId\": \"\",\n"
+            + "      \"teamDungeonChatRoom\": \"\"\n"
             + "    }\n"
             + "  ],\n"
             + "  \"history\": [],\n"
@@ -99,6 +103,16 @@ public final class LoginServerConfig {
             + "  \"offlineReason\": \"\",\n"
             + "  \"language\": \"\"\n"
             + "}\n";
+    /* v37 — peta port baru (arahan owner, kamus main.min.js terverifikasi
+     * biner): mainClient → serverItem.url = 5052 (8x mainClient connect),
+     * chatClient → serverItem.chaturl = 5053 (main.min.js 2x), dungeonClient →
+     * serverItem.dungeonurl = 5054 (5x; ditimpa myTeamServerSocketUrl ACK
+     * enterGame bila ada). 4 roomId dibaca client (worldRoomId 3x, guildRoomId
+     * 11x, teamChatRoomId 14x, teamDungeonChatRoom 5x) — "" = falsy (skip
+     * joinRoom); owner isi nilai asli live tanpa rebuild. urlInner/chatInner
+     * DIHAPUS (kunci TANPA konsumen di main.min.js — aturan kunci-konsumen
+     * Bagian 65). File existing di device TIDAK ditimpa (aturan folder) —
+     * owner hapus file → seed baru, atau edit url langsung. */
 
     public static final String DEFAULT_LOGINGAME =
             "{\n"

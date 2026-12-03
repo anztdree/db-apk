@@ -17,7 +17,23 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Listener 5050 (LOGIN) & 5051 (GAME) — socket.io v2.1.2 (EIO=3).
+ * Listener 5051 (LOGIN-SERVER) · 5052 (MAIN-SERVER) · 5053 (CHAT-SERVER) ·
+ * 5054 (DUNGEON-SERVER) — socket.io v2.1.2 (EIO=3); chain /socket.io/ di 5050
+ * memakai handler LOGIN-SERVER yang sama (origin halaman — pola v3).
+ *
+ * v37 — LISTENER PER PERAN (kamus main.min.js TSSocketClient, arahan owner
+ * peta port baru):
+ *   5051 LOGIN-SERVER  (loginClient — TSSocketClient "login-server";
+ *        verifyEnable=false — hanya 6 event atlas) + /loginchecknative native
+ *   5052 MAIN-SERVER   (mainClient — serverItem.url; verifyEnable=true)
+ *   5053 CHAT-SERVER   (chatClient — serverItem.chaturl; verifyEnable=true)
+ *   5054 DUNGEON-SERVER (dungeonClient — serverItem.dungeonurl; verifyEnable=true)
+ *   + chain /socket.io/ di 5050 (origin halaman — pola v3 terbukti) memakai
+ *     handler LOGIN yang sama.
+ * Routing event tetap BY EVENT (verify / 6 event atlas → LoginAck; lainnya →
+ * ACK-GATE main-server/dungeon-server/chat-server per dirFor) — listener mana
+ * pun menerima, jawaban SAMA. role sesi = peran LISTENER (bukan lagi urutan
+ * sesi di satu listener).
  *
  * Basis polling/WS 1:1 capture live server asli (Bagian 17, logs backup):
  *   - open: 96 char JSON sid 20 + pingInterval 25000 + pingTimeout 5000, 103 byte
@@ -48,14 +64,6 @@ import java.util.concurrent.locks.ReentrantLock;
  * LOGIN (5050) — sisa scope SDK:
  *   - /loginchecknative (GET): body raw = thirdParams JS;
  *     divalidasi getInt("code")==0 → WebView lanjut.
- *
- * v20 (Bagian 67) — ACK-GATE LOGIN-SERVER AKTIF di listener login (oke owner
- *   "implementasi dengan ini — tanpa log !! log global jdi 1"): event
- *   handler.process dijawab per file <action>.json (1 event atlas = 1 file,
- *   LoginAck + LoginServerConfig); file kosong {} = NO ACK; SaveUserEnterInfo
- *   selalu dijawab tanpa file (konstanta). Listener GAME (5051, gameMode=true)
- *   tetap TRANSPORT ONLY sampai fase gameServer. Log tetap GLOBAL 1 (NDJSON
- *   logs/ — TIDAK ada logs/ di login-server/).
  *
  * v21 (Bagian 69) — FIX "SERVERLIST TIDAK MUNCUL" (bukti device owner:
  *   release-mod/log-20261126-181501.ndjson seq 58-61):
@@ -114,10 +122,32 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         return LoggerCore.B_LOGIN.equals(role) ? "\uD83D\uDCE1" : "\uD83D\uDD79\uFE0F";
     }
 
-    private final boolean gameMode;
+    /** v37 — peran LISTENER (kamus main.min.js TSSocketClient) + verifyEnable
+     *  (BEDAH: loginClient=false hanya kirim 6 event atlas; main/chat/dungeon=
+     *  true — verify challenge + ACK file). gameMode = alias gameVerify untuk
+     *  baris yang masih memakai istilah lama. */
+    private final String role0;
+    private final boolean gameVerify;
+    private final boolean gameMode;   // alias gameVerify (kompat)
 
-    public SocketIoHandler() { this(false); }
-    public SocketIoHandler(boolean gameMode) { this.gameMode = gameMode; }
+    public SocketIoHandler() { this(LoggerCore.B_LOGIN, false); }
+    /** @deprecated pakai SocketIoHandler(String role, boolean gameVerify) */
+    public SocketIoHandler(boolean gameMode) {
+        this(gameMode ? LoggerCore.B_MAIN : LoggerCore.B_LOGIN, gameMode);
+    }
+    public SocketIoHandler(String role, boolean gameVerify) {
+        this.role0 = role;
+        this.gameVerify = gameVerify;
+        this.gameMode = gameVerify;
+    }
+
+    /** v37 — port fallback bila header __listenerport tidak ada. */
+    private int fallbackPort() {
+        if (LoggerCore.B_MAIN.equals(role0))    return LoggerCore.PORT_MAIN;
+        if (LoggerCore.B_CHAT.equals(role0))    return LoggerCore.PORT_CHAT;
+        if (LoggerCore.B_DUNGEON.equals(role0)) return LoggerCore.PORT_DUNGEON;
+        return LoggerCore.PORT_LOGIN;
+    }
 
     public static final class Session {
         public final String sid;
@@ -348,7 +378,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
          *  KLIK" tetap berlaku di jalur migrasi. */
         void logMigratedFrame(String pkt, String brain) {
             LoggerCore.Entry me = new LoggerCore.Entry();
-            me.port = listenerPort > 0 ? listenerPort : LoggerCore.PORT_CDN;
+            me.port = SocketIoHandler.sessionPort(this);
             me.kind = "WS";
             me.method = "WS";
             me.path = "sesi " + SocketIoHandler.eio(this) + " migrasi upgrade";
@@ -366,6 +396,17 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         }
     }
 
+    /** v37 — port baris sesi: listenerPort dulu; bila tidak ada → port peran
+     *  sesi (LOGIN 5051 · MAIN 5052 · CHAT 5053 · DUNGEON 5054 — kamus
+     *  main.min.js TSSocketClient). */
+    static int sessionPort(Session s) {
+        if (s.listenerPort > 0) return s.listenerPort;
+        if (LoggerCore.B_MAIN.equals(s.role))    return LoggerCore.PORT_MAIN;
+        if (LoggerCore.B_CHAT.equals(s.role))    return LoggerCore.PORT_CHAT;
+        if (LoggerCore.B_DUNGEON.equals(s.role)) return LoggerCore.PORT_DUNGEON;
+        return LoggerCore.PORT_LOGIN;
+    }
+
     static String frame(String pkt) {
         byte[] b = pkt.getBytes(StandardCharsets.UTF_8);
         return String.valueOf(b.length) + ":" + pkt;
@@ -374,18 +415,15 @@ public final class SocketIoHandler implements HttpWorker.Handler {
     private static final Map<String, Session> SESSIONS = new ConcurrentHashMap<>();
     private static final Random RND = new Random();
 
-    /** v31 — forceGame=true utk listener game (5051): SEMUA sesi game.
-     *  Listener login (5050/9528): ke-1 = LOGIN-SERVER, ke-2+ = MAIN-SERVER
-     *  (serverItem.url — pola v29 tetap). */
-    static Session createSession(boolean forceGame) {
+    /** v37 — sesi baru: peran + verifyEnable = milik LISTENER ini (bukan lagi
+     *  tebak urutan sesi di satu listener — listener kini terpisah per peran). */
+    Session createSession() {
         StringBuilder sb = new StringBuilder(20);
         String al = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
         for (int i = 0; i < 20; i++) sb.append(al.charAt(RND.nextInt(al.length())));
         String sid = sb.toString();
         int ord = ORD.incrementAndGet();
-        boolean game = forceGame || ord != 1;
-        Session s = new Session(sid, ord,
-                game ? LoggerCore.B_MAIN : LoggerCore.B_LOGIN, game);
+        Session s = new Session(sid, ord, role0, gameVerify);
         s.role = s.role0;
         SESSIONS.put(sid, s);
         // buang sesi tua bila kelebihan kapasitas
@@ -438,7 +476,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             String lp = req.header("__listenerport");
             if (lp != null && !lp.isEmpty()) realPort = Integer.parseInt(lp.trim());
         } catch (Throwable ignore) {}
-        e.port = realPort > 0 ? realPort : (gameMode ? LoggerCore.PORT_GAME : LoggerCore.PORT_LOGIN);
+        e.port = realPort > 0 ? realPort : fallbackPort();
         e.method = req.method;
         e.path = fullUrl(req, e.port);   // v17: URL PENUH — tanpa pangkas
         e.reqLen = req.body.length;
@@ -458,7 +496,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         // pursetruechild/feedtonight/singersmooth.onLoginFinished memetakan
         // getUid()/getUserName()/getToken()/isGuest(). Respons thirdParams
         // memakai nilai tsb, dan disimpan sebagai AKUN AKTIF untuk enterGame.
-        if (!gameMode && pNoQ.equals("/loginchecknative")) {
+        if (LoggerCore.B_LOGIN.equals(role0) && pNoQ.equals("/loginchecknative")) {
             // req.rawPath = path?query (req.path SUDAH tanpa query!) — parse dari rawPath
             Map<String, String> qp = parseQuery(req.rawPath);
             String uid = qp.get("uid");
@@ -532,7 +570,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     others.append("sid=").append(x.sid).append(" (")
                           .append(sessionFacts(x)).append(')');
                 }
-                s = createSession(gameMode);
+                s = createSession();
                 s.listenerPort = e.port;   // v28 N1: identitas port sesi
                 // v31 — sesi game (verify-enabled) pakai pingTimeout 60000
                 // persis server game asli (live §1)
@@ -853,7 +891,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         if (s.verifyWaitStartMs != 0) return;
         s.verifyWaitStartMs = System.currentTimeMillis();
         LoggerCore.Entry we = new LoggerCore.Entry();
-        we.port = s.listenerPort > 0 ? s.listenerPort : LoggerCore.PORT_CDN;
+        we.port = SocketIoHandler.sessionPort(s);
         we.kind = "WATCH";
         we.method = "WAIT0";
         we.bagian = s.role;
@@ -1081,7 +1119,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
 
     private static void watchLine(Session s, String msg) {
         LoggerCore.Entry we = new LoggerCore.Entry();
-        we.port = LoggerCore.PORT_GAME;
+        we.port = SocketIoHandler.sessionPort(s);
         we.kind = "SYS";
         we.method = "WATCH";
         we.path = "watcher \uD83C\uDFAF enterGame \u2014 " + msg;
@@ -1117,7 +1155,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     + " \u2192 ACK ret 0";
             String via = s.deliverWs(pkt, brain, "challenge verify (TEA key verification)");
             LoggerCore.Entry ce = new LoggerCore.Entry();
-            ce.port = s.listenerPort > 0 ? s.listenerPort : LoggerCore.PORT_CDN;
+            ce.port = SocketIoHandler.sessionPort(s);
             ce.kind = "WS";
             ce.method = "WS";
             ce.path = "sesi " + eio(s) + " challenge verify";
@@ -1252,7 +1290,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                         && (s.n1ReportMs == 0 || now - s.n1ReportMs >= 10000)) {
                     s.n1ReportMs = now;
                     LoggerCore.Entry we = new LoggerCore.Entry();
-                    we.port = s.listenerPort > 0 ? s.listenerPort : LoggerCore.PORT_CDN;
+                    we.port = SocketIoHandler.sessionPort(s);
                     we.kind = "WATCH";
                     we.method = "N1";
                     we.bagian = s.role;              // v29: tag peran sesi
@@ -1282,7 +1320,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     s.lastWaitN = waitS >= 5 ? 5 : s.lastWaitN;
                     s.lastWaitReportMs = now;
                     LoggerCore.Entry we = new LoggerCore.Entry();
-                    we.port = s.listenerPort > 0 ? s.listenerPort : LoggerCore.PORT_CDN;
+                    we.port = SocketIoHandler.sessionPort(s);
                     we.kind = "WATCH";
                     we.method = "WAIT";
                     we.bagian = s.role;
@@ -1300,7 +1338,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                             && (s.lastTargetReportMs == 0 || now - s.lastTargetReportMs >= 10000)) {
                         s.lastTargetReportMs = now;
                         LoggerCore.Entry te = new LoggerCore.Entry();
-                        te.port = s.listenerPort > 0 ? s.listenerPort : LoggerCore.PORT_CDN;
+                        te.port = SocketIoHandler.sessionPort(s);
                         te.kind = "WATCH";
                         te.method = "TARGET";
                         te.bagian = s.role;
@@ -1412,7 +1450,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         if (s == null) {
             // v21: koneksi WS-FIRST (tanpa polling sebelumnya) — sesi baru,
             // memang langsung WS murni → upgraded=true benar utk kasus ini.
-            s = createSession(gameMode);
+            s = createSession();
             s.listenerPort = e.port;   // v28 N1: identitas port sesi
             s.upgraded = true;
         }
@@ -1605,9 +1643,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                             }
                         } else {
                             noteEvent(s, actionOf(text));   // v23: fakta event client
-                            le.extra = gameMode
-                                    ? "EVENT (no ack) — gameServer transport-only (fase gameServer)"
-                                    : "EVENT (no ack) — event di luar inventaris";
+                            le.extra = "EVENT (no ack) — event di luar inventaris";
                         }
                     }
                     else if ("41".equals(text)) {
