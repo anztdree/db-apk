@@ -93,8 +93,11 @@ format `HH:MM [ BAGIAN ] icon pesan` — sesuai kontrak owner (v30).
 
 ## 37.7 — BATAS JUJUR
 
-- Semua uji = desktop JVM + browser headless, BUKAN device. Device test
-  menunggu build APK mod (dex rebuild di lingkaran build owner).
+- Semua uji = desktop JVM + browser headless. APK mod v37 sudah DIBANGUN di
+  sandbox (javac 21 + D8 8.3.37 + uber-apk-signer — rantai REBUILD-PATTERN.md):
+  `release-mod/db-local(MOD-LOCALSERVER-v37).apk` (LFS, sha 7542869f…, sign
+  v1/v2/v3 keystore SAMA). Bukti: verify-artifacts/build_v37_20261203.txt.
+  Uji DEVICE (install + login + masuk game) = owner.
 - `client.mjs` harness v32 masih menunjuk port lama (9528) — sejarah; uji
   peta baru = `verify_peta37.py`.
 - Panel KONTRAK DUNIA saveUserData (93.5) belum jadi panel — kawat dulu;

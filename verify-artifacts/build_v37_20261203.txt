@@ -1,0 +1,70 @@
+# BUKTI BUILD v37 — 2026-12-03 17:07 (dibangun di sandbox — bukan lagi lingkaran build owner)
+
+## classes2.dex v37 (login + game server)
+sha256 69c3eed9831a8a91ee69c4e8cc981ac4cbe4d83ba86c7339a7ce4267f08d9431 (256.732 B)
+- javac 21.0.13 (-source/-target 8) + D8 8.3.37 (--release --min-api 21)
+- marker: v37 ×4 (ver span + banner + starter BOOT + crash header), v18..v36 = 0, `9528` = 0
+- gate kontrak: rebuild-src/scripts/patch_marker_v37.py — kontrak warisan + kontrak v37
+  (peta port baru + monitor site) + TERLARANG + struktur dex (adler32/SHA-1/map 17 entri) — PASS
+
+## APK final
+db-local(MOD-LOCALSERVER-v37).apk — 202.740.952 B — sha256 7542869ff5fd3f8d7f63dc648864cc694303b9c3d203b3cf9eefe85ff8426714
+zipalign verified · signature verified [v1, v2, v3] · CN=DB Local Mod exp 2056 (keystore SAMA)
+base = APK v36 signed (sha de97e3dd…, dari LFS) — beda HANYA classes2.dex (ganti) +
+assets/server_root/monitor/{index.html,monitor.css,monitor.js} (3 entri BARU);
+classes.dex = airplane v19 byte-identik (6.697.176 B, sha 62803bb1…); QHinfo = 127.0.0.1:9530 utuh.
+
+## SMOKE desktop (verify_peta37.py) — boot ulang penuh dari kelas hasil kompilasi fresh
+PASS bind 9527 CONFIG-BIN
+PASS bind 5050 CONFIG-SERVER
+PASS bind 5051 LOGIN-SERVER
+PASS bind 5052 MAIN-SERVER
+PASS bind 5053 CHAT-SERVER
+PASS bind 5054 DUNGEON-SERVER
+PASS bind 9530 SDK-SERVER
+PASS bind 4000 LOGGER
+PASS chain 5050 socket.io open + frame 40
+PASS 5051 LOGIN open
+PASS GetServerList ACK di 5051
+PASS serverItem url→5052
+PASS chaturl 5053 + dungeonurl 5054 di ACK
+PASS ACK tanpa port lama 9528/5050
+PASS 5052 MAIN open
+PASS registChat ACK _chatServerUrl→5053
+PASS 5053 CHAT open
+PASS 5054 DUNGEON open
+PASS config bin url→5050
+PASS config bin update→5050
+PASS config bin loginPort=5051 + loginWebPort=5051
+PASS config bin path+query utuh
+PASS file disk ikut ternormalisasi (edit live android/data)
+PASS /wire LOGIN loginPort=5051 & loginWebPort=5051
+PASS /wire MAIN url=5052
+PASS /wire CHAT chaturl=5053
+PASS /wire DUNGEON dungeonurl=5054
+PASS /wire serversetting.loginserver=5051
+PASS /wire binds >= 8
+PASS / → monitor/index.html dari disk
+PASS /monitor.css dari disk
+PASS /monitor.js dari disk
+PASS fallback embedded dashboard (tanpa monitor/)
+PASS monitor disk kembali setelah restore
+PASS /wire JSON valid (regol kembali)
+
+===== SMOKE v37: 35 PASS, 0 FAIL =====
+
+## E2E browser (Chromium nyata via agent-browser, dashboard dari disk monitor site)
+- GET / → judul "DB LOCAL SERVER :4000" · ver v37 · monitor = android/data/server/monitor/
+- Banner 8 server: #CONFIG-BIN 9527 … #LOGGER 4000 : AKTIF (kamus main.min.js tampil)
+- Panel KAWAT: url=127.0.0.1:5050/bs/index-na… · loginPort=5051 · loginWebPort=5051 ·
+  MAIN 5052 · CHAT 5053 · DUNGEON 5054 · PORT HIDUP: 4000 · 5050 · 5051 · 5052 · 5053 · 5054 · 9527 · 9530
+- STREAM: format HH:MM [ BAGIAN ] icon pesan (tanpa detik) — seed + banner : AKTIF mengalir
+- console/page errors: 0
+- viewport 390px: NO-H-OVERFLOW
+- screenshot: /tmp/v37/shot_desktop.png · /tmp/v37/shot_mobile.png (bukti sesi build)
+
+## BATAS JUJUR
+- Semua uji = desktop JVM + browser headless sandbox. Uji DEVICE (install APK,
+  login, masuk game) = owner. APK sudah di LFS: release-mod/db-local(MOD-LOCALSERVER-v37).apk
+- Toolchain rebuild kini TERDOKUMENTASI jalan di sandbox: javac 21.0.13 (deb dpkg -x),
+  D8 8.3.37, uber-apk-signer 1.3.0 — tak perlu lingkaran build owner lagi.
