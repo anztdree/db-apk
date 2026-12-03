@@ -115,7 +115,11 @@ public final class ServerCore {
         return new StartResult(loggerPort, fallback);
     }
 
-    /** v3: hasil bind ikut masuk log (kind SYS) — kelihatan di dashboard & disk */
+    /** v3: hasil bind ikut masuk log (kind SYS) — kelihatan di dashboard & disk.
+     *  v36 — BANNER KECIL PER SERVER di stream (arahan owner):
+     *  `#SDK-SERVER 9530 : AKTIF` · `#LOGIN-SERVER 9528 : AKTIF` · dst —
+     *  satu baris kecil per server, 🚀 satu emoji; detail mirror tetap utuh
+     *  di path NDJSON (arsip disk), stream hanya banner. */
     private static void logBinds() {
         synchronized (LoggerCore.BINDS) {
             for (Map.Entry<String, String> en : LoggerCore.BINDS.entrySet()) {
@@ -125,11 +129,12 @@ public final class ServerCore {
                 e.method = "BIND";
                 e.path = "port " + en.getKey() + " — " + en.getValue();
                 e.status = en.getValue().contains("OK") ? 0 : 500;
-                // v29 — contoh A/B: bind OK = 🚀 tanpa port di msg (port cukup
-                // di banner); bind GAGAL = 🚫 <port> — tidak di-bind · port hidup: …
+                // v29/v36 — bind OK = 🚀 banner kecil `#<SERVER> <PORT> : AKTIF`;
+                // bind GAGAL = 🚫 <port> — tidak di-bind · port hidup: …
                 e.bagian = LoggerCore.B_SISTEM;
                 if (e.status == 0) {
                     e.icon = "\uD83D\uDE80";   // 🚀
+                    e.msg = bannerOf(en.getKey());
                 } else {
                     e.icon = "\uD83D\uDEAB";   // 🚫
                     e.msg = en.getKey() + " \u2014 tidak di-bind \u00b7 port hidup: " + aliveList();
@@ -137,6 +142,20 @@ public final class ServerCore {
                 LoggerCore.log(e);
             }
         }
+    }
+
+    /** v36 — teks banner kecil per server (arahan owner: "#SDK-SERVER <PORT> :
+     *  AKTIF / #LOGIN-SERVER <PORT> : AKTIF / DAN SETERUSNYA SETIAP SERVER DI
+     *  KASIH BANNER KECIL"). Port tidak dikenal → ikut format yang sama. */
+    private static String bannerOf(String port) {
+        if ("4000".equals(port) || "4001".equals(port))
+            return "#LOGGER " + port + " : AKTIF";
+        if ("9527".equals(port)) return "#CONFIG-SERVER 9527 : AKTIF";
+        if ("9528".equals(port)) return "#LOGIN-SERVER 9528 : AKTIF";
+        if ("5050".equals(port)) return "#LOGIN-SERVER 5050 : AKTIF";
+        if ("5051".equals(port)) return "#MAIN-SERVER 5051 : AKTIF";
+        if ("9530".equals(port)) return "#SDK-SERVER 9530 : AKTIF";
+        return "#" + port + " : AKTIF";
     }
 
     /** daftar port yang benar-benar hidup — untuk baris 🚫 (contoh B). */

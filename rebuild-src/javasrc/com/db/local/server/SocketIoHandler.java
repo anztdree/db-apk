@@ -917,6 +917,8 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     // event login-atlas — GERBANG LOGIN (5 event atlas §4 +
                     // SaveUserEnterInfo konstanta §4.6 — loginClient
                     // verifyEnable=false hanya mengirim keenam event ini)
+                    if ("SaveUserEnterInfo".equals(action))
+                        LoggerCore.saveUserEnterInfoAt = System.currentTimeMillis();   // v36 watcher 🎯
                     return loginAckRoute(s, pkt, e);
                 }
                 return gameProcessAck(s, pkt, ep, e);
@@ -1033,7 +1035,61 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         s.packetsOut++;
         String line = brain + " → dikirim: " + via;
         if (e != null) e.extra = e.extra == null ? line : e.extra + " " + line;
+        if ("enterGame".equals(action)) scheduleEnterGameWatcher(s);   // v36 🎯
         return ack;
+    }
+
+    /* ================= v36 — WATCHER 🎯 pasca-ACK enterGame =================
+     * Fakta device v33..v35: ACK enterGame ret 0 SAMPAI ke game (687 B),
+     * lalu rantai game gugur SENYAP — `跳转` (Logger.serverDebugLog sebelum
+     * runScene("OverScene"), main.min @797424) tidak pernah tercetak dan
+     * SaveUserEnterInfo tidak pernah dikirim; client menutup WS sendiri
+     * → reconnect loop. Dulu kejadian ini tidak meninggalkan SATU baris pun.
+     * Watcher: 6 s setelah ACK enterGame — bila SaveUserEnterInfo belum
+     * terlihat sejak ACK, cetak TIGA baris fakta 🎯 (bukan karangan):
+     *   🎯 跳转 — tidak terjadi
+     *   🎯 reportToLoginEnterInfo — tidak pernah terkirim
+     *   🎯 console game: +N event sejak ACK — 0 = console game TIDAK mengalir
+     *     (cek baris 📲 console wrap / io trap di atas) */
+    static final long ENTER_GAME_WATCH_MS = 6000;
+
+    static void scheduleEnterGameWatcher(Session s) {
+        try {
+            final long base = LoggerCore.clientGameEvents;
+            scheduler().schedule(() -> enterGameWatchFire(s, base),
+                    ENTER_GAME_WATCH_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (Throwable ignore) {}
+    }
+
+    static void enterGameWatchFire(Session s, long baseEvents) {
+        try {
+            long now = System.currentTimeMillis();
+            if (LoggerCore.saveUserEnterInfoAt > 0
+                    && now - LoggerCore.saveUserEnterInfoAt < ENTER_GAME_WATCH_MS * 4)
+                return;   // rantai enterGame SELESAI (SaveUserEnterInfo masuk) — diam
+            long delta = LoggerCore.clientGameEvents - baseEvents;
+            watchLine(s, "\u8df3\u8f6c \u2014 tidak terjadi ("
+                    + (ENTER_GAME_WATCH_MS / 1000) + " s setelah ACK enterGame ret 0)");
+            watchLine(s, "reportToLoginEnterInfo \u2014 tidak pernah terkirim");
+            watchLine(s, "console game: +" + delta + " event sejak ACK"
+                    + (delta == 0
+                        ? " \u2014 0 = console game TIDAK mengalir"
+                          + " (cek baris \uD83D\uDCF2 console wrap / io trap di atas)"
+                        : ""));
+        } catch (Throwable ignore) {}
+    }
+
+    private static void watchLine(Session s, String msg) {
+        LoggerCore.Entry we = new LoggerCore.Entry();
+        we.port = LoggerCore.PORT_GAME;
+        we.kind = "SYS";
+        we.method = "WATCH";
+        we.path = "watcher \uD83C\uDFAF enterGame \u2014 " + msg;
+        we.status = 0;
+        we.bagian = LoggerCore.B_MAIN;
+        we.icon = "\uD83C\uDFAF";   // 🎯
+        we.msg = msg;
+        LoggerCore.log(we);
     }
 
     /** jadwalkan challenge verify (+200 ms, kontrak §2.5) — idempoten. */

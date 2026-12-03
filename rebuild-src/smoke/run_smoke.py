@@ -591,6 +591,20 @@ try:
         "CDN game + socket.io login" in (e.get("path") or "")
         for e in lg["entries"]), "")
 
+    # v36 — BANNER KECIL PER SERVER di STREAM (logBinds → msg baris BIND) —
+    # arahan owner: "#SDK-SERVER <PORT> : AKTIF / #LOGIN-SERVER <PORT> : AKTIF /
+    # DAN SETERUSNYA SETIAP SERVER DI KASIH BANNER KECIL" — detail mirror tetap
+    # di path NDJSON, stream hanya banner 🚀
+    def _msg36(p):
+        return any((e.get("msg") or "") == p for e in lg["entries"])
+    check("v36-banner-stream",
+          _msg36("#CONFIG-SERVER 9527 : AKTIF")
+          and _msg36("#LOGIN-SERVER 9528 : AKTIF")
+          and _msg36("#LOGIN-SERVER 5050 : AKTIF")
+          and _msg36("#MAIN-SERVER 5051 : AKTIF")
+          and _msg36("#SDK-SERVER 9530 : AKTIF")
+          and _msg36("#LOGGER 4000 : AKTIF"), "")
+
     # ============ v17 — URL PENUH di log, NOL pangkas ============
     # Arahan owner (kata-kata persis):
     #  "ini log apa gk jelas , masih ada yg di sembunyikan"
@@ -896,6 +910,22 @@ try:
           and '"_nickName"' in (_env12.get("data") or "")
           and "dataFile" not in _env12,
           repr(_ack[:120]))
+
+    # 12c. v36 — WATCHER 🎯 pasca-ACK enterGame: 6 s setelah ACK ret 0
+    #      TANPA SaveUserEnterInfo → TIGA baris fakta 🎯 di log global
+    #      (跳转 — tidak terjadi · reportToLoginEnterInfo — tidak pernah
+    #      terkirim · console game: +0 = console game TIDAK mengalir).
+    #      Pelajaran device v35: kejadian ini dulu SENYAP total di log.
+    time.sleep(7)
+    st, hd, bd = get400("/logs?limit=4000")
+    _lg36 = json.loads(bd)["entries"]
+    _w36 = [e for e in _lg36 if (e.get("icon") or "") == "\U0001F3AF"]
+    check("v36-watcher-tiaochuan",
+          any((e.get("msg") or "").startswith("\u8df3\u8f6c \u2014 tidak terjadi") for e in _w36)
+          and any("reportToLoginEnterInfo \u2014 tidak pernah terkirim" in (e.get("msg") or "") for e in _w36)
+          and any((e.get("msg") or "").startswith("console game: +0") for e in _w36)
+          and len(_w36) >= 3,
+          "watcher 🎯 rows: %d" % len(_w36))
 
     # 12b. peta seed v32 — 508 file di SATU tempat (serverRoot android/data,
     #      TIDAK di assets APK — disepakati owner): main 496 / dungeon 7 / chat 5
@@ -1374,19 +1404,21 @@ try:
     check("v44-banner-boot", "id=banner" in bd and "class=b1" in bd
           and "com.db.local · natural · MOD-LOCALSERVER v19" in bd, "")  # v29: banner control owner
     # v14 — banner SATU BARIS, tanpa narasi karangan
-    check("v14-banner-slim", "9527</span> config" in bd
-          and "9528</span> socket + " in bd
-          and "PERSIS PROTOKOLNYA" not in bd, "")  # v29: PORT hanya di banner, sekali
+    # (v35/v36 — format #<SERVER> <PORT> : AKTIF; port hanya di banner, sekali)
+    check("v14-banner-slim", "9527 · 9528 · 4000</span> : <span class=bp>AKTIF</span>" in bd
+          and "PERSIS PROTOKOLNYA" not in bd, "")
     # v30 — banner SATU BARIS PER SERVER (control owner: "pisahkan tiap
     # server pakai banner agar jelas") + sid pengganti pilihan owner + font
     # diperkecil + garis batas per line + detail TANPA KLIK
+    # v35/v36 — banner SATU BARIS PER SERVER format #<SERVER> <PORT> : AKTIF
     check("v30-banner-per-server",
-          "SDK-SERVER</span> <span class=bp>9530</span>" in bd
-          and "LOGIN-SERVER</span> <span class=bp>9528</span> socket + <span class=bp>5050</span> loginchecknative" in bd
-          and "MAIN-SERVER</span> serverItem.url→<span class=bp>9528</span> (5051 siap)" in bd
-          and "CHAT-SERVER</span> chatInner" in bd
-          and "DUNGEON-SERVER</span> dungeonClient" in bd
+          "SDK-SERVER</span> <span class=bp>9530</span> : <span class=bp>AKTIF</span>" in bd
+          and "LOGIN-SERVER</span> <span class=bp>9528 · 5050</span> : <span class=bp>AKTIF</span>" in bd
+          and "MAIN-SERVER</span> <span class=bp>5051 → 9528</span> : <span class=bp>AKTIF</span>" in bd
+          and "CHAT-SERVER</span> <span class=bp>chatInner</span>" in bd
+          and "DUNGEON-SERVER</span> <span class=bp>dungeonClient</span>" in bd
           and "rTAE3GWBZvtdg9eBjnAq" in bd, "")
+    # (v36 banner stream diuji via API /logs — kasus v36-banner-stream di atas)
     check("v30-no-click-detail", "function togDetail" not in bd
           and "function detailHtml" in bd
           and "detailHtml(it.seq)" in bd, "")
@@ -1470,7 +1502,7 @@ try:
     # game nya dong", 25 ikon tutup dari field `icon` NDJSON — menyupersei
     # Bagian 50): cek ikon sistem ada + render msg-first.
     check("v63-no-emoji-all", "(e.msg!=null&&e.msg!=='')?e.msg:mainText(e)" in bd
-          and "'\\uD83D\\uDCA4'" in bd and "'\\uD83D\\uDD79'" in bd, "ikon 25-set tidak lengkap!")
+          and "'\\uD83D\\uDD79\\uFE0F'" in bd and "'\\uD83E\\uDDFE'" in bd, "ikon 25-set tidak lengkap!")
     # 3. tombol ikon digambar via paintIcons (bukan karakter emoji)
     check("v60-btn-paint", "$('pause').innerHTML=ic(S.auto?'pause':'play')" in bd
           and "$('errf').innerHTML=ic('octagon')" in bd
@@ -1507,7 +1539,7 @@ try:
     check("v60-comp-icon", "if(e.port==9527)return '\\uD83E\\uDDFE'" in bd
           and "if(e.port==9530)return '\\uD83D\\uDCF2'" in bd
           and "if(e.port==5050)return '\\uD83D\\uDD11'" in bd
-          and "if(e.port==5051)return '\\uD83D\\uDD79'" in bd
+          and "if(e.port==5051)return '\\uD83D\\uDD79\\uFE0F'" in bd
           and "k=='WATCH'" in bd, "")
     check("v60-lv-tint", ".ev.r{color:#ffb3b3" in bd
           and ".ln.r{border-left-color:#ff5d5d" in bd, "")  # v29: ERROR merah hanya dari field level

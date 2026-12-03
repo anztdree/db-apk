@@ -8930,3 +8930,91 @@ sendiri, dungeon/chat dirutekan. BATAS JUJUR: isi userState = KERANGKA
 minimum (9 kunci wajib; dunia kosong — 494 action lain seed `{}` = DIAM).
 Isi dunia per action = milik owner lewat FILE di android/data (edit live,
 TANPA rebuild) — NOL logika gameplay dikode.
+
+## Bagian 91 — v33→v36 RILIS: CAPTURE v5 ANTI-SENYAP + WATCHER 🎯 + BANNER STREAM (pelajaran device v35: diagnostik yang gagal HARUS meninggalkan baris)
+
+### 91.0 — FAKTA DEVICE (log owner 3 Des 2026, v35)
+
+ACK enterGame ret 0 (687 B) sampai ke game — LALU LOG SENYAP TOTAL: nol
+baris console (`[TEST]`/`[Logger]`/`[ERR]`), nol baris jembatan
+("jembatan game terpasang" tidak pernah muncul), nol 💥 — game mati di
+saveUserData TANPA satu baris penjelas. Akar: (1) wrap console lama
+menimpa `console[m]` — BISA gagal senyap di shell EgretNative (console
+host terkunci); (2) jembatan v4 menuntut `window.TSSocketClient &&
+TSUIController && UserDataParser` sekaligus — satu tidak ada = senyap
+selamanya; (3) exception di dalam handler ACK/Notify socket.io TIDAK
+pernah sampai window.onerror (ditelan transport).
+
+### 91.1 — CAPTURE v5 (ClientCapture — ANTI-SENYAP)
+
+1. CONSOLE v5: `window.console` DIGANTI objek baru (fungsi asli disimpan &
+   dipanggil) — tidak lagi menimpa properti console host; status per
+   metode dilaporkan (`📲 console wrap: log ok · info ok · … — window.console
+   diganti objek baru`) + SELF-TEST 1 dtk (`[TEST] console capture
+   self-test`) → `📲 console wrap lolos self-test` ATAU baris ERROR
+   `console wrap GAGAL self-test — console.log TIDAK lewat pembungkus`.
+2. IO TRAP: `window.io` dijaga `defineProperty` setter — begitu
+   socket.io.min men-set io, `Manager.onpacket` + `Socket.onevent` dibungkus
+   try/catch → exception handler ACK/Notify = 💥 jserror DENGAN STACK PENUH
+   (yang menamai properti yang gugur) → RETHROW (perilaku game 1:1).
+   TIDAK tergantung global game, TIDAK tergantung console. Retry 250 ms +
+   laporan `io trap BELUM lengkap 10 dtk` bila tidak lengkap.
+3. JEMBATAN v4 + STATUS: tidak lagi menuntut 3 global sekaligus — bungkus
+   yang ada, laporan `jembatan game terpasang — <daftar>` ATAU
+   `SEBAGIAN (target lain tidak global — lapisan 💥 io trap tetap hidup)`
+   ATAU setelah 10 dtk `jembatan game BELUM terpasang 10 dtk —
+   TSSocketClient=undefined …` (WARN).
+
+### 91.2 — WATCHER 🎯 pasca-ACK enterGame (SocketIoHandler + LoggerCore)
+
+6 s setelah ACK enterGame ret 0 — bila SaveUserEnterInfo belum terlihat
+(`LoggerCore.saveUserEnterInfoAt`) — TIGA baris fakta 🎯 di MAIN-SERVER:
+`🎯 跳转 — tidak terjadi (6 s setelah ACK enterGame ret 0)` ·
+`🎯 reportToLoginEnterInfo — tidak pernah terkirim` ·
+`🎯 console game: +N event sejak ACK — 0 = console game TIDAK mengalir
+(cek baris 📲 console wrap / io trap di atas)`
+(`LoggerCore.clientGameEvents` diisi ClientLogHandler untuk
+console.*/jserror/unhandledrejection/trace). SaveUserEnterInfo masuk =
+rantai selesai = watcher diam.
+
+### 91.3 — BANNER KECIL PER SERVER di STREAM (ServerCore.logBinds)
+
+Baris BIND kini ber-msg banner format owner: `🚀 #CONFIG-SERVER 9527 :
+AKTIF` · `🚀 #LOGIN-SERVER 9528 : AKTIF` · `🚀 #LOGIN-SERVER 5050 : AKTIF`
+· `🚀 #MAIN-SERVER 5051 : AKTIF` · `🚀 #SDK-SERVER 9530 : AKTIF` ·
+`🚀 #LOGGER 4000 : AKTIF` — detail mirror tetap utuh di path NDJSON.
+Banner dashboard `#<SERVER> : AKTIF` (v35) tetap.
+
+### 91.4 — BUILD + UJI (bukti verify-artifacts/build_v36_20261203.txt)
+
+- compile 37 file (javac 21.0.13) nol error; D8 8.3.37 → classes2.dex
+  247.276 B; patch_marker_v36: kontrak warisan v20..v35 + 30 kontrak baru
+  v36 + AKTIF == 12 (6 dashboard + 6 stream); rotasi 4× v19→v36; map 17
+  entri EOF; sha256 classes2.dex `81e832f4…57bb52`;
+- rebuild_v36_raw: base v35 signed sha `30a14bc6…` (LFS fetch_lfs.py)
+  COCOK; 6.428 entri; beda HANYA classes2.dex; QHinfo proven; classes.dex
+  airplane v19 byte-identik `62803bb1…`; TANPA entri assets baru;
+- sign: zipalign verified + signature verified [v1, v2, v3] — keystore
+  `dblocalmod` SAMA exp 2056 → install-over v35 AMAN;
+- APK: `db-local(MOD-LOCALSERVER-v36).apk` 202.728.414 B, sha256
+  `de97e3dd056c5f53c1f60e52ffcb3805b54d557ff06aa0fe80b647b55bdfa7b5`;
+- SMOKE DESKTOP: 301 PASS 0 FAIL (kasus baru: v36-banner-stream — 6 banner
+  via API /logs; v36-watcher-tiaochuan — 3 baris 🎯 pasca enterGame ACK
+  desktop; 4 ekspektasi banner/emoji diperbarui ke realitas v35/v36);
+- E2E BROWSER (Chromium nyata): capture v5 16/16 PASS (console diganti +
+  self-test + io trap menangkap `TypeError … boom` DENGAN stack + rethrow
+  1:1 + jembatan penuh/SEBAGIAN/BELUM semuanya MENINGGALKAN baris);
+  regresi capture v4 (v33) 20/20 PASS di atas capture v5.
+
+### 91.5 — STATUS + BATAS JUJUR
+
+Release-mod = v36. Yang BERUBAH dari v35: titik mati game TIDAK mungkin
+lagi senyap — console game (bila bisa dibungkus) mengalir; exception
+handler ACK/Notify tertangkap io trap DENGAN stack; watcher 🎯 menandai
+跳转/SaveUserEnterInfo yang tidak terjadi; diagnostik yang gagal
+(console terkunci / target tidak global) menulis baris statusnya sendiri.
+BATAS JUJUR: v36 TIDAK mengubah perilaku game — jika saveUserData tetap
+gugur (dugaan: ACK data `_arenaTeam`/`_arenaSuper`/`dragonEquiped` tidak
+ada di seed enterGame + `totalProps._items` kosong), 💥 stack v36 akan
+MENAMAI propertinya — perbaikan isi seed = langkah owner BERIKUTNYA lewat
+file android/data (TANPA rebuild).

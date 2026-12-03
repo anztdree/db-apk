@@ -283,17 +283,48 @@ public final class ClientCapture {
         " return String(s);}catch(e){return '[?]'}}\n" +
         "function stk(){try{var e=new Error();var l=String(e.stack||'').split('\\n');\n" +
         " return l.slice(2,6).join(' <- ');}catch(e){return ''}}\n" +
-        "/* ---- console LENGKAP (eruda-level) ---- */\n" +
+        "/* ---- console LENGKAP v5 (eruda-level, ANTI-SENYAP) — pelajaran device\n" +
+        "   terdahulu: wrap lama menimpa console[m] dan BISA GAGAL SENYAP di shell\n" +
+        "   EgretNative (console host terkunci) — hasil: nol baris console di log\n" +
+        "   tanpa SATU baris penjelas. Sekarang: window.console DIGANTI objek\n" +
+        "   baru (fungsi asli disimpan & dipanggil), kalau gagal menempel di\n" +
+        "   objek lama; status per metode dilaporkan + self-test 1 dtk.\n" +
+        "   GAGAL = terlihat di log, bukan senyap. ---- */\n" +
         "var CON=['log','info','warn','error','debug'];\n" +
-        "for(var ci=0;ci<CON.length;ci++)(function(m){\n" +
-        " try{var o=console[m];if(!o)return;\n" +
-        "  console[m]=function(){\n" +
-        "   try{var a=[];\n" +
-        "    for(var i=0;i<arguments.length;i++)a.push(txt(arguments[i]));\n" +
-        "    cap('console.'+m,m==='error'?'ERROR':null,a.join(' '));\n" +
-        "   }catch(e){}\n" +
-        "   try{return o.apply(console,arguments);}catch(e2){}};\n" +
-        " }catch(e){}})(CON[ci]);\n" +
+        "var __dbConSelf=false;\n" +
+        "function capCon(m,a){try{\n" +
+        " var s=[];for(var i=0;i<a.length;i++)s.push(txt(a[i]));\n" +
+        " var t=s.join(' ');\n" +
+        " if(t.indexOf('self-test')>=0)__dbConSelf=true;\n" +
+        " cap('console.'+m,m==='error'?'ERROR':(m==='warn'?'WARN':null),t);}catch(e){}}\n" +
+        "function wrapM(orig,m){var w=function(){\n" +
+        " try{capCon(m,arguments)}catch(e){}\n" +
+        " try{if(orig)return orig.apply(this,arguments)}catch(e2){}};\n" +
+        " try{w.__dbCap=true}catch(e){}return w;}\n" +
+        "(function(){var oc=null;try{oc=window.console}catch(e){}\n" +
+        " var nc={};var st=[];\n" +
+        " for(var ci=0;ci<CON.length;ci++){var m=CON[ci];\n" +
+        "  var om=null;try{om=oc&&oc[m]}catch(e){}\n" +
+        "  nc[m]=wrapM(om,m);}\n" +
+        " try{if(oc){for(var k in oc){try{if(!(k in nc))nc[k]=oc[k]}catch(e1){}}}}catch(e0){}\n" +
+        " var okSet=false;\n" +
+        " try{Object.defineProperty(window,'console',{value:nc,configurable:true,writable:true});okSet=(window.console===nc)}catch(e0b){}\n" +
+        " if(!okSet){try{window.console=nc;okSet=(window.console===nc)}catch(e1){}}\n" +
+        " for(var ci2=0;ci2<CON.length;ci2++){var m2=CON[ci2];\n" +
+        "  var w2=null;try{w2=window.console&&window.console[m2]}catch(e2){}\n" +
+        "  st.push(m2+((w2&&w2.__dbCap)?' ok':' ASLI'));}\n" +
+        " cap('ei',null,'console wrap: '+st.join(' \\u00b7 ')\n" +
+        "  +(okSet?' — window.console diganti objek baru (fungsi asli disimpan)':' — menempel di console lama'));\n" +
+        " setTimeout(function(){try{\n" +
+        "  window.console.log('[TEST] console capture self-test');\n" +
+        "  setTimeout(function(){try{\n" +
+        "   cap('ei',__dbConSelf?null:'ERROR',__dbConSelf?\n" +
+        "    'console wrap lolos self-test — console.log game kini terbaca ([TEST]/[Logger]/[ERR] akan mengalir)':\n" +
+        "    'console wrap GAGAL self-test — console.log TIDAK lewat pembungkus (console host terkunci — merujuk \\uD83D\\uDCA5 io trap / window.onerror)');\n" +
+        "  }catch(e3){}},300);\n" +
+        " }catch(e4){}}\n" +
+        " ,700);\n" +
+        "})();\n" +
         "function wrap1(name,fn){try{var o=console[name];\n" +
         " console[name]=function(){try{fn(arguments)}catch(e){}\n" +
         "  try{if(o)return o.apply(console,arguments)}catch(e2){}};}catch(e){}}\n" +
@@ -425,6 +456,63 @@ public final class ClientCapture {
         "  return oa.apply(this,arguments);};}\n" +
         " cap('ei',null,'ExternalInterface hook terpasang (egret ada)');\n" +
         "}catch(e){}},300);\n" +
+        "/* ---- v5 IO TRAP — jaring pengaman exception ACK/Notify pada LEVEL\n" +
+        "   socket.io. TIDAK tergantung global game (TSSocketClient dsb) dan\n" +
+        "   TIDAK tergantung console: exception di DALAM handler ACK/Notify\n" +
+        "   (saveUserData → setArenaTeamInfo dsb) tertangkap di sini → 💥 teks\n" +
+        "   + STACK PENUH (yang menamai properti yang gugur) → di-rethrow apa\n" +
+        "   adanya (perilaku game TIDAK diubah — loop reconnect tetap alami).\n" +
+        "   io didefinisikan socket.io.min belakangan → dipasang lewat\n" +
+        "   defineProperty setter + re-wrap bila io ditimpa ulang. ---- */\n" +
+        "var savedIo=null,ioTrapped=false;\n" +
+        "function repErrIo(where,err){try{\n" +
+        " var m=(err&&(err.message!==undefined))?String(err.message):String(err);\n" +
+        " var st=(err&&err.stack)?String(err.stack):'';\n" +
+        " cap('jserror','ERROR',where+' \\u2014 '+m,null,(st.length>0)?st:null);}catch(e){}}\n" +
+        "function wrapIo(IO){try{\n" +
+        " if(!IO)return 0;\n" +
+        " var st=[];var n=0;\n" +
+        " var M=IO.Manager&&IO.Manager.prototype;\n" +
+        " if(M&&typeof M.onpacket==='function'&&!M.onpacket.__dbIo){\n" +
+        "  var o1=M.onpacket;\n" +
+        "  M.onpacket=function(){try{return o1.apply(this,arguments)}\n" +
+        "   catch(err){repErrIo('socket.io Manager.onpacket',err);throw err}};\n" +
+        "  try{M.onpacket.__dbIo=true}catch(e){}\n" +
+        "  st.push('Manager.onpacket ok');n++;}\n" +
+        " var S=IO.Socket&&IO.Socket.prototype;\n" +
+        " if(S&&typeof S.onevent==='function'&&!S.onevent.__dbIo){\n" +
+        "  var o2=S.onevent;\n" +
+        "  S.onevent=function(){try{return o2.apply(this,arguments)}\n" +
+        "   catch(err){repErrIo('socket.io Socket.onevent',err);throw err}};\n" +
+        "  try{S.onevent.__dbIo=true}catch(e){}\n" +
+        "  st.push('Socket.onevent ok');n++;}\n" +
+        " return n;}catch(e){return 0}}\n" +
+        "var ioTrapped=false,ioTryN=0;\n" +
+        "function ioReport(st){try{\n" +
+        " cap('ei',null,'io trap terpasang \\u2014 '+st.join(' \\u00b7 ')\n" +
+        "  +' (exception handler ACK/Notify kini \\uD83D\\uDCA5 + stack)');}catch(e){}}\n" +
+        "try{\n" +
+        " var curIo=null;try{curIo=window.io}catch(e){}\n" +
+        " var hook=function(v){savedIo=v;\n" +
+        "  try{var n=wrapIo(v);if(n===2&&!ioTrapped){ioTrapped=true;\n" +
+        "   ioReport(['Manager.onpacket ok','Socket.onevent ok']);}}catch(e){}};\n" +
+        " if(curIo){hook(curIo);\n" +
+        "  try{Object.defineProperty(window,'io',{configurable:true,\n" +
+        "   get:function(){return savedIo},set:hook})}catch(e2){}}\n" +
+        " else{Object.defineProperty(window,'io',{configurable:true,\n" +
+        "  get:function(){return savedIo},set:hook});}\n" +
+        " setInterval(function(){try{\n" +
+        "  ioTryN++;\n" +
+        "  if(ioTrapped||!savedIo)return;\n" +
+        "  var st=[];var n=wrapIo(savedIo);\n" +
+        "  var M=savedIo&&savedIo.Manager&&savedIo.Manager.prototype;\n" +
+        "  var S=savedIo&&savedIo.Socket&&savedIo.Socket.prototype;\n" +
+        "  if(M&&M.onpacket&&M.onpacket.__dbIo)st.push('Manager.onpacket ok');else st.push('Manager.onpacket tidak ada');\n" +
+        "  if(S&&S.onevent&&S.onevent.__dbIo)st.push('Socket.onevent ok');else st.push('Socket.onevent tidak ada');\n" +
+        "  if(n===2){ioTrapped=true;ioReport(st);}\n" +
+        "  else if(ioTryN===40)cap('ei','WARN','io trap BELUM lengkap 10 dtk \\u2014 '+st.join(' \\u00b7 ')+' (dibiarkan mencoba — bukan senyap)');\n" +
+        " }catch(e){}},250);\n" +
+        "}catch(e){try{cap('ei','ERROR','io trap gagal dipasang \\u2014 '+txt(e))}catch(e2){}}\n" +
         "/* ---- v4 JEMBATAN GAME — dua luka ditutup di sini:\n" +
         "   1) runtime native TIDAK menembakkan window.onerror untuk exception\n" +
         "      di dalam callback socket.io — error ACK mati senyap, socket\n" +
@@ -489,21 +577,28 @@ public final class ClientCapture {
         "   try{return h.apply(self,a);}catch(err){repErr('Notify handler',err);throw err;}}:h;\n" +
         "  return orig.call(this,w);};\n" +
         " P.listenNotify.__dbBr=true;}catch(e){}}\n" +
-        "var bridgeDone=false;\n" +
+        "var bridgeDone=false,bridgeTry=0;\n" +
         "setInterval(function(){try{\n" +
         " if(bridgeDone)return;\n" +
+        " bridgeTry++;\n" +
         " var TP=window.TSUIController&&window.TSUIController.prototype;\n" +
         " var UDP=window.UserDataParser;\n" +
         " var P=window.TSSocketClient&&window.TSSocketClient.prototype;\n" +
-        " if(!P||!TP||!UDP)return;\n" +
-        " var n=0;\n" +
-        " if(wrapSend())n++;\n" +
+        " if(!P){\n" +
+        "  if(bridgeTry===40)cap('ei','WARN','jembatan game BELUM terpasang 10 dtk — TSSocketClient='+(typeof window.TSSocketClient)+' TSUIController='+(typeof window.TSUIController)+' UserDataParser='+(typeof window.UserDataParser)+' — main.min belum jalan / konteks berbeda (lapisan lain tetap jalan)');\n" +
+        "  return;}\n" +
+        " var n=[];\n" +
+        " if(wrapSend())n.push('TSSocketClient.sendToServer');\n" +
         " wrapConnect();wrapNotify();\n" +
-        " br(TP,'loginSuccessCallBack',null,'loginSuccessCallBack selesai \\u2014 menyusul SaveUserEnterInfo + chatJoinRecord + registChat');\n" +
-        " br(TP,'clientEnterGame','clientEnterGame \\u2014 kirim enterGame (loginToken,userId,serverId,gameVersion)',null);\n" +
-        " br(TP,'registChat','registChat tick (interval 3 s)',null);\n" +
-        " br(TP,'runScene',function(a){return 'runScene: '+a[0];},null);\n" +
-        " br(UDP,'saveUserData','saveUserData masuk (wajib: user,hangup,summon,totalProps,currency,superSkill,heros,scheduleInfo,curMainTask)','saveUserData selesai');\n" +
+        " if(TP){\n" +
+        "  br(TP,'loginSuccessCallBack',null,'loginSuccessCallBack selesai \\u2014 menyusul SaveUserEnterInfo + chatJoinRecord + registChat');\n" +
+        "  br(TP,'clientEnterGame','clientEnterGame \\u2014 kirim enterGame (loginToken,userId,serverId,gameVersion)',null);\n" +
+        "  br(TP,'registChat','registChat tick (interval 3 s)',null);\n" +
+        "  br(TP,'runScene',function(a){return 'runScene: '+a[0];},null);\n" +
+        "  n.push('TSUIController');}\n" +
+        " if(UDP){\n" +
+        "  br(UDP,'saveUserData','saveUserData masuk (wajib: user,hangup,summon,totalProps,currency,superSkill,heros,scheduleInfo,curMainTask)','saveUserData selesai');\n" +
+        "  n.push('UserDataParser');}\n" +
         " try{var SM=window.SoundManager&&window.SoundManager.getInstance&&window.SoundManager.getInstance();\n" +
         "  if(SM&&typeof SM.initSoundManager==='function')\n" +
         "   br(SM,'initSoundManager',null,'initSoundManager selesai');}catch(e3){}\n" +
@@ -513,12 +608,13 @@ public final class ClientCapture {
         "  br(OV,'loadEffect','OverScene.loadEffect (dragonbones loading)',null);\n" +
         "  br(OV,'loadResource','OverScene.loadResource (runType dipilih)',null);\n" +
         "  br(OV,'goHome','OverScene.goHome \\u2014 RES.loadGroup firstEnter','OverScene.goHome \\u2014 grup firstEnter selesai');\n" +
-        " }\n" +
+        "  n.push('OverScene');}\n" +
         " var OVD=window.OverSceneViewData&&window.OverSceneViewData.prototype;\n" +
         " if(OVD&&typeof OVD.getLoadingImage==='function')\n" +
         "  br(OVD,'getLoadingImage',null,null);\n" +
         " bridgeDone=true;\n" +
-        " cap('ei',null,'jembatan game terpasang \\u2014 TSSocketClient/TSUIController/UserDataParser/OverScene (exception ACK/Notify kini terlihat)');\n" +
+        " cap('ei',null,'jembatan game terpasang \\u2014 '+n.join(' \\u00b7 ')\n" +
+        "  +(n.length<2?' \\u2014 SEBAGIAN (target lain tidak global — lapisan \\uD83D\\uDCA5 io trap tetap hidup)':' (exception ACK/Notify kini terlihat)'));\n" +
         "}catch(e){}},250);\n" +
         "/* ---- RESOURCE TIMING SWEEP — file yang dilayani shell EgretNative\n" +
         "   dari lokal tidak pernah lewat server, tapi timeline performance\n" +

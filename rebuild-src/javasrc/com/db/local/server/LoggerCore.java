@@ -185,6 +185,14 @@ public final class LoggerCore {
     public static volatile long droppedGlobal = 0;
     public static final long[] droppedPort = new long[6];
 
+    /** v36 — WATCHER 🎯 pasca-ACK enterGame: penghitung event game console
+     *  (console.*, jserror, unhandledrejection, trace dari halaman) —
+     *  0 sejak ACK = console game TIDAK mengalir; diisi ClientLogHandler. */
+    public static volatile long clientGameEvents = 0;
+    /** v36 — timestamp SaveUserEnterInfo terakhir terlihat di pintu game
+     *  (tanda rantai enterGame SELESAI — watcher 🎯 diam bila terisi). */
+    public static volatile long saveUserEnterInfoAt = 0;
+
     static {
         for (int i = 0; i < PER_PORT.length; i++) PER_PORT[i] = new ArrayDeque<>();
         for (int p : new int[]{PORT_CONFIG, PORT_CDN, PORT_LOGIN, PORT_GAME, PORT_SDK, PORT_LOGGER})

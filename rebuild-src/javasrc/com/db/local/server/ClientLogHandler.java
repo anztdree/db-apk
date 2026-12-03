@@ -138,6 +138,11 @@ public final class ClientLogHandler implements HttpWorker.Handler {
             if (ev.stack != null) le.stack = cap(ev.stack, MAX_STACK);
             if (batch.sid != null) le.extra = "sid=" + batch.sid;
             if ("ERROR".equals(ev.level)) le.error = causeOf(ev.type);
+            // v36 — watcher 🎯: hitung event GAME console (bukan denyut/wait/
+            // script/resource) — 0 sejak ACK enterGame = console game tidak mengalir
+            if (ev.type != null && (ev.type.startsWith("console.")
+                    || "jserror".equals(ev.type) || "unhandledrejection".equals(ev.type)
+                    || "trace".equals(ev.type))) LoggerCore.clientGameEvents++;
             if ("beat".equals(ev.type)) noteBeat(batch.sid);   // v29: denyut → batas bisu 3 dtk
             // ===== v29 — tag/ikon/teks baris (kontrol owner CONTOH LOG):
             // teks = kata halaman game apa adanya; baris denyut/wait mewarisi
