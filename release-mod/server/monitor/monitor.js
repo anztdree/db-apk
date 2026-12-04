@@ -21,7 +21,18 @@
  * teks yang sudah ada — NOL tafsiran, NOL baris sintetis. Bahasa isi baris
  * tetap asli (main.min.js verbatim, Mandarin tetap Mandarin). Baris sehat
  * tanpa label — termasuk "— 0 KB" (fakta dex: sizeOf membulatkan <100000 B
- * ke floor KB, jadi "0 KB" = file < 1 KB BERISI konten, bukan kosong). */
+ * ke floor KB, jadi "0 KB" = file < 1 KB BERISI konten, bukan kosong).
+ *
+ * v4 — dari paste owner 17:48 ("ini error server yg config salah" +
+ * CrashHook "lebih dari sampah di pajang paling atas gak ada fungsi"):
+ *   CONFIG-SALAH  — balasan enterGame adalah TEMPLATE KOSONG (fakta field
+ *                   di payload itu sendiri: user._id "" · _nickName
+ *                   "Player" · serverId 0 · heros._heros {} · backpack [])
+ *                   — data server salah, bukan akun sungguhan
+ *   ERROR         — WS close sesudah balasan template kosong (klien
+ *                   menutup socket setelah menerima data kosong)
+ *   HIDE          — 2 baris boot CrashHook disembunyikan dari stream
+ *                   (perintah owner: sampah; NDJSON di disk tetap utuh) */
 var S={since:0,q:'',auto:true,err:false};
 var ENT={},MAXC=6000,pollN=0,LASTSUM='',CRASHLATEST='',lastDrop=-1;
 var COPYL={};
@@ -131,7 +142,28 @@ function retNonZero(t){
  var m=t.match(/\bret (\d+)/);if(m&&+m[1]!==0)return true;
  m=t.match(/"ret":(\d+)/);if(m&&+m[1]!==0)return true;
  return false}
+/* ---- v4: enterGame template kosong = CONFIG-SALAH · WS close sesudahnya = ERROR · boot CrashHook = hidden (perintah owner) ---- */
+var CLSO={},TG=false;
+var CLSW=/WS[ \u00B7]*(close|closed|ended)/;
+var HIDE=/CrashHook installed|default uncaught handler replaced/;
+function hidden(e){
+ return HIDE.test(''+(e.msg||''))||HIDE.test(''+(e.path||''))||HIDE.test(''+(e.extra||''))}
+function hasRet0(s){return s.indexOf('"ret":0')>=0||s.indexOf('ret 0')>=0}
+function isTemplateAck(t){
+ if((''+t).indexOf('enterGame')<0)return false;
+ var s=(''+t).replace(/\\/g,'');
+ if(!hasRet0(s))return false;
+ return s.indexOf('_id":""')>=0
+  &&s.indexOf('_nickName":"Player"')>=0
+  &&s.indexOf('"serverId":0')>=0
+  &&s.indexOf('"heros":{"_heros":{}}')>=0
+  &&s.indexOf('"backpack":[]')>=0}
+function preTrack(e){
+ var t=factText(e);
+ if(isTemplateAck(t)){TG=true;CLSO[e.seq]='CONFIG';return}
+ if(TG&&CLSW.test(t)){TG=false;CLSO[e.seq]='ERROR'}}
 function classify(e){
+ var pre=CLSO[e.seq];if(pre)return pre;
  if(e.kind=='CRASH')return 'ERROR';
  if((e.level||'')=='ERROR')return 'ERROR';
  if((e.level||'')=='WARN')return 'WARN';
@@ -208,6 +240,7 @@ function entryLines(e){
 function normPath(p){return (''+p).replace(/[?&](rnd|v)=[^&]*/g,'')}
 function isDup(e){return false}
 function copyLines(e){
+ if(hidden(e))return [];
  if(COPYL[e.seq])return COPYL[e.seq];
  return entryLines(e)}
 function emitItem(it){
@@ -228,7 +261,10 @@ function append(list){var tb=$('tb'),sc=$('p-stream')||$('stream');
  var pin=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-60;
  function emitA(it){emitItem(it);LASTSUM=lineText(it)}
  for(var i=0;i<list.length;i++){
-  var e=list[i];ENT[e.seq]=e;
+  var e=list[i];
+  if(hidden(e))continue;
+  ENT[e.seq]=e;
+  preTrack(e);
   pushEntry(e,emitA);
  }
  var rs=tb.children;var over=rs.length-MAXC;
@@ -240,6 +276,7 @@ function plainText(e){var it=itemOf(e);return lineText(it)}
 /* ---- filter & copy (text = EXACT rendered text) ---- */
 function isBad(e){return classify(e)!=null}
 function pass(e){
+ if(hidden(e))return false;
  if(S.err&&!isBad(e))return false;
  if(S.q){var t=((e.msg||'')+' '+(e.bagian||'')+' '+(e.method||'')+' '+(e.path||'')+' '+(e.reqPreview||'')+' '+(e.respPreview||'')+' '+(e.extra||'')+' '+(e.error||'')+' '+(e.stack||'')).toLowerCase();if(t.indexOf(S.q)<0)return false}
  return true}
