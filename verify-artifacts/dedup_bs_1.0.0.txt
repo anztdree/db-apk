@@ -1,0 +1,21 @@
+DEDUP server_root/bs — sumber: APK 1.0.0 (oid 7542869ff5fd3f8d…) via LFS Range (tanpa unduh penuh)
+entri bs: 2759 · manifest.json: OK · default.res.json: OK
+varian-hash grup : 16
+HAPUS (superseded, saudara dirujuk): 9 file — 4 MB
+  - js/blockmessage.min_2765670c.js (301 KB)
+  - js/egret.min_c0995c8d.js (197 KB)
+  - js/egret.web.min_8b24518b.js (130 KB)
+  - js/eui.min_6ad06931.js (206 KB)
+  - js/game.min_37dfd018.js (39 KB)
+  - js/lz-string.min_29cb8e16.js (4 KB)
+  - js/main.min_243021c9.js (3536 KB)
+  - js/md5.min_e712757.js (6 KB)
+  - js/socket.io.min_2e0501e.js (60 KB)
+KEEP varian yang dirujuk        : 15 file
+TIDAK DIRUJUK tapi TIDAK dihapus (konservatif — konsumen dinamis mungkin): 1117 file
+rincian per folder (terbesar dulu):
+  resource/json                              249 file      17.6 MB
+  resource/assets                            859 file      13.1 MB
+  resource/language                            8 file       1.4 MB
+  js/promise.min_83a6a5d.js                    1 file       0.0 MB
+output: paket-perbaikan/bs-dedup/{DELETE-LIST.txt,dedup.sh,LAPORAN-UNREFERENCED.txt}

@@ -534,7 +534,24 @@ public final class MainServerSeeds {
         {"weapon/takeOff", "{}"},
         {"weapon/upgrade", "{}"},
         {"weapon/wear", "{}"},
-        {"data/userState", "{\"user\":{\"_id\":\"\",\"_pwd\":\"\",\"_nickName\":\"Player\",\"_headImage\":\"\",\"_lastLoginTime\":0,\"_createTime\":0,\"_bulletinVersions\":\"\",\"_oriServerId\":0},\"hangup\":{\"_curLess\":0,\"_maxPassLesson\":0,\"_haveGotChapterReward\":[],\"_maxPassChapter\":0,\"_clickGlobalWarBuffTag\":0,\"_buyFund\":0,\"_haveGotFundReward\":[]},\"summon\":{\"_energy\":0,\"_wishList\":[],\"_wishVersion\":0,\"_canCommonFreeTime\":0,\"_canSuperFreeTime\":0,\"_summonTimes\":{}},\"totalProps\":{\"_items\":{}},\"backpackLevel\":0,\"currency\":0,\"superSkill\":[],\"heros\":{\"_heros\":{}},\"scheduleInfo\":{},\"curMainTask\":{}}"},
+        {"data/userState",
+        "{\"user\":{\"_id\":\"\",\"_pwd\":\"\",\"_nickName\":\"Player\",\"_headImage\":\"\",\"_lastLoginTime\":0,\"_cr"
+        +"eateTime\":0,\"_bulletinVersions\":\"\",\"_oriServerId\":0},\"hangup\":{\"_curLess\":0,\"_maxPassLes"
+        +"son\":0,\"_haveGotChapterReward\":[],\"_maxPassChapter\":0,\"_clickGlobalWarBuffTag\":0,\"_buyFu"
+        +"nd\":0,\"_haveGotFundReward\":[]},\"summon\":{\"_energy\":0,\"_wishList\":[],\"_wishVersion\":0,\"_c"
+        +"anCommonFreeTime\":0,\"_canSuperFreeTime\":0,\"_summonTimes\":{}},\"totalProps\":{\"_items\":{}},"
+        +"\"backpackLevel\":0,\"currency\":0,\"superSkill\":[],\"heros\":{\"_heros\":{}},\"scheduleInfo\":{},\""
+        +"curMainTask\":{},\"backpack\":[],\"sign\":[],\"signIn\":[],\"equip\":[],\"counterpart\":[],\"teamTec"
+        +"hnology\":[],\"teamTraining\":[],\"team\":[],\"mainTask\":[],\"giftInfo\":{\"_fristRecharge\":0,\"_h"
+        +"aveGotVipRewrd\":[],\"_buyVipGiftCount\":0,\"_onlineGift\":[],\"_gotBSAddToHomeReward\":[],\"_cl"
+        +"ickHonghuUrlTime\":0},\"clickSystem\":{\"_clickSys\":[]},\"channelSpecial\":{},\"userDownloadRew"
+        +"ard\":{\"_isClick\":0,\"_haveGotDlReward\":[],\"_isBind\":0,\"_haveGotBindReward\":[]},\"YouTuberR"
+        +"ecruit\":{\"_hidden\":0},\"lastTeam\":{\"_lastTeamInfo\":{}},\"ballWarInfo\":{\"topMsg\":\"\",\"point\""
+        +":0,\"signed\":0,\"fieldId\":0},\"serverId\":0,\"myTeamServerSocketUrl\":\"\",\"guildName\":\"\",\"serve"
+        +"rVersion\":\"\",\"serverOpenDate\":\"\",\"enableShowQQ\":0,\"showQQ\":\"\",\"showQQVip\":\"\",\"showQQImg1"
+        +"\":\"\",\"showQQImg2\":\"\",\"showQQUrl\":\"\",\"globalWarBuffTag\":0,\"globalWarLastRank\":0,\"globalWa"
+        +"rBuffEndTime\":0,\"karinStartTime\":0,\"karinEndTime\":0,\"heroImageVersion\":0,\"superImageVers"
+        +"ion\":0,\"teamDungeonOpenTime\":0,\"timeTrialNextOpenTime\":0,\"guildActivePoints\":0}"},
     };
 
     /** dungeon-server — 7 action (socket dungeonClient) */
