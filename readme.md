@@ -9018,3 +9018,39 @@ gugur (dugaan: ACK data `_arenaTeam`/`_arenaSuper`/`dragonEquiped` tidak
 ada di seed enterGame + `totalProps._items` kosong), 💥 stack v36 akan
 MENAMAI propertinya — perbaikan isi seed = langkah owner BERIKUTNYA lewat
 file android/data (TANPA rebuild).
+
+## 92 — VERSI FINAL 1.0.0 (BUILD TERAKHIR)
+
+Keputusan owner: ini build terakhir, tidak ada rebuild lagi — versi
+berhenti di 1.0.0. Artefak rilis = build v37 (blob LFS sama, hanya
+diganti nama): `release-mod/db-local(MOD-LOCALSERVER-1.0.0).apk`,
+202.740.952 B, sha256 `7542869ff5fd3f8d7f63dc648864cc694303b9c3d203b3cf9eefe85ff8426714`,
+sign v1/v2/v3 keystore sama (install-over v36 aman).
+
+### 92.1 — Makna versi
+
+- Penamaan rilis = 1.0.0; marker internal dex tetap `v37` (4 titik)
+sengaja tidak diubah karena TIDAK ada rebuild — `v37` = `1.0.0`,
+tidak ada dua arti.
+- Pointer `db-local(MOD-LOCALSERVER-v36).apk` dihapus (pola
+`Hapus via GitPush` yang berlaku tiap rilis baru); blob base v36 tetap
+tercatat di bukti build sebagai asal rebuild.
+- Catatan rilis lengkap: `release-mod/RELEASE-1.0.0.md`.
+
+### 92.2 — Yang sudah terkunci di 1.0.0
+
+- Peta port kamus main.min.js (Bagian 37, oke owner): LOGGER 4000
+(fallback 4001), CONFIG-BIN 9527, CONFIG-SERVER 5050 (config bin
+url+update), LOGIN-SERVER 5051 (loginPort = loginWebPort = 5051 —
+kebingungan dua nama selesai), MAIN-SERVER 5052, CHAT-SERVER 5053,
+DUNGEON-SERVER 5054, SDK 9530.
+- Monitor site 3 file disk-first `Android/data/com.db.local/server/monitor/`
+(dari `assets/server_root/monitor/` di APK) + fallback embedded.
+- Capture v5 + jembatan game + watcher pasca-ACK enterGame (Bagian 91).
+
+### 92.3 — Sisa langkah (owner)
+
+Uji DEVICE: install `db-local(MOD-LOCALSERVER-1.0.0).apk`, login,
+masuk game. Smoke desktop 35/35 PASS + E2E browser 0 error sudah di
+`verify-artifacts/build_v37_20261203.txt`. Setelah uji device lulus,
+RE selesai di 1.0.0.
