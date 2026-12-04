@@ -9599,3 +9599,107 @@ CONFIG-SALAH + ERROR lagi · console.error/warn game → ERROR / WARN.
    template" = v4 aktif.
 4. Restart aplikasi = extract menimpa lagi → ulangi 1-3 (batasan dex
    ## 98.5; permanen = ikut build berikutnya).
+
+## 100 — REBUILD APK: SELURUH LOG JAVA = KELAS ERROR SAJA — MONITORING WEBSITE = OTAK UTAMA + MONITOR v4 PERMANEN DI APK
+
+### 100.0 — ARAHAN OWNER (kata-kata persis, paste 17:48 lanjutan)
+
+1) "artinya apk masih perlu rebuild lagi . hilangkan seluruh log yg dari
+   Java ! Karena semua log wajib pakai monitoring website!!"
+2) contoh sampah yang ditempel: "🐞 CrashHook installed — java crashes
+   captured to logs/crash-*.txt" · "📱 overlay permission OFF — game does
+   not use overlay" · "🚀 Overlay permission OFF (normal — info, not an
+   error) + SDK session stored — ... MANUAL LOGIN."
+3) "juga teks sampah!! ngapain ada di log yg padahal error log / bug /
+   salah config itulah yg sangat penting"
+4) "mohon hapus seluruh kaitan log yg di tanam dalam apk !! log harus
+   lewat monitoring website sebagai otak utama !"
+
+### 100.1 — HUKUM BARU LOG (dari kata-kata owner)
+
+- LOG = ERROR / BUG / CONFIG-SALAH + kawat game (RE) — lewat monitoring
+  website :4000. Narasi self server Java = DIHAPUS SELURUHNYA.
+- Gerbang SENTRAL baru: LoggerCore.javaChatter(Entry) — kind BOOT/EXTRACT/
+  SYS HANYA lolos bila membawa kegagalan nyata (failed · FAILED · internal
+  error · abnormal exit · corrupted · MISSING · in use); kind EXIT hanya
+  abnormal (CRASH/ANR/LOW_MEMORY/SIGNALED — error); kind CRASH/CLIENT/HTTP/
+  WS UTUH (crash + capture client + kawat game = otak monitoring website).
+
+### 100.2 — CALL-SITE PENGUMUMAN YANG DIHAPUS DARI SOURCE (13 titik)
+
+LocalServerStarter.logBoot (start/DB ready/seed ready/extract done/mini-
+server up — kegagalan tetap) · CrashHook "CrashHook installed" + "default
+uncaught handler replaced" (pasang + watchdog tetap jalan) · OverlayFixer
+"overlay permission OFF" + "overlay settings page opened" (status tetap ke
+/stats) · SessionReset nasihat "Overlay permission OFF (normal...) MANUAL
+LOGIN" + detail SESSION-RESET · ExitInfo exit NORMAL (EXIT_SELF/
+USER_REQUESTED = diam — abnormal CRASH/ANR tetap) + bootLine "previous
+session ended (...)" · Db "DB-BACKEND ..." + "LOCATION-MIGRATION .../done"
+(FAILED tetap) · ServerCore logBinds banner OK "#X : UP" (bannerOf
+DIHAPUS — bind FAILED tetap) · StaticHandler serve sukses "— 0 KB"/"—
+N KB"/base.version/index-native.html (404 MISSING tetap; SATU pengecualian:
+config bin tanpa kunci wajib "❓ loginPort/loginServer" = CONFIG-SALAH
+tetap tercatat) + kedua emit NORMALIZE (bin/serversetting — tulis disk
+tetap jalan) · SdkHandler jawaban SDK sukses (system/init — result true ·
+registerVisitor — uid · authToken · getNotice — data "") · SocketIoHandler
+"loginchecknative — code 0 · userid".
+
+YANG TETAP MUNCUL DARI JAVA (kelas error + RE): internalError/scanError ·
+bind FAILED · seed/DB/extract/start failed · SDK-CONFIG corrupted/write
+failed · MAIN-SERVER write failed · LOCATION-MIGRATION FAILED · stale
+sweep failed · 404 MISSING ( StaticHandler) · handler exception 500 + stack ·
+BAD request · ❓ loginPort (config salah) · abnormal exit CRASH/ANR · crash
+report (kind CRASH + logs/crash-*.txt + banner 💥) · kawat game penuh
+(socket.io send/recv · WS frame · polling · EVENT (no ack) · upgrade
+complete · long-poll timeout ber-alasan) · capture client penuh (console
+wrap · jserror · XHR/fetch · resource · lifecycle · sid · meta).
+
+### 100.3 — MONITOR v4 KINI PERMANEN DI APK (akar stomp extract DITUTUP)
+
+assets/server_root/monitor/ 3 file di APK = monitor v4 (label ERROR/
+CONFIG-SALAH/WARN · enterGame template kosong = CONFIG-SALAH · WS close
+sesudahnya = ERROR · CrashHook boot lines hidden · banner menyebut aturan
+baru sebagai penanda aktif). Boot extract kini MENIMPA dengan v4 — timpaan
+manual tidak diperlukan lagi; batasan ## 98.5/## 99.5 HABIS.
+
+### 100.4 — BUILD (toolchain reproduksi penuh di sandbox)
+
+javac 21.0.13.1 (Adoptium, -source/-target 8) + D8 8.3.37 (--release
+--min-api 21) + uber-apk-signer 1.3.0 — classes2.dex v99 = 252.316 B sha
+a82ba02c1bc1a0156775e59303cdf2ca5b8824a1c0b5243be543424f7967ce2b · gate
+kontrak patch_marker_nover.py PASS (TERLARANG baru: ' : UP' + 10 string
+narasi self server; WAJIB: kawat game + capture + dashboard + error-class
+utuh) · rebuild_v99_clean.py: base ## 97 (sha 50104adc…, 6422 entri) beda
+HANYA classes2.dex + 3 monitor v4 (index.html 1907 B · monitor.css 5991 B
+· monitor.js 18111 B) · classes.dex airplane v19 byte-identik (sha
+62803bb1…, patch @0x5e8180/@0x5d2438 dicek ulang) · QHinfo 9530 proven ·
+dexcheck APK signed: checksum sah · signature sah · map 17 entri EOF ·
+chatter=0 · kontrak utuh → release-mod/db-local(MOD-LOCALSERVER).apk
+201.757.073 B sha256 a8e8979bd54159cb303abe57cbc6588e6b417ad1f1faa17d93d09
+23eacadd610 — sign v1/v2/v3 keystore SAMA CN=DB Local Mod exp 2056
+(install-over aman) — LFS PUT 200 + verify 200, pointer dirotasi.
+rebuild-src DIPULIHKAN dari history (c2816e2) + diedit v99 — sumber
+kebenaran dex kembali hidup di repo (dulu dibersihkan ## 97).
+
+### 100.5 — UJI
+
+node --check monitor.js (v4, ## 99) · harness klasifikasi 17/17 (## 99) ·
+SMOKE DESKTOP v99: 288 PASS / 0 FAIL (282 lama disesuaikan kontrak v99 +
+E2E Chromium nyata 24 PASS / 0 FAIL — halaman game + capture + dashboard +
+watchdog beku + sintaks dashboard JS sah) — jarum uji yang menuntut baris
+chatter kini MENUNTUT KEHILANGANNYA: bind banner #X : UP = TIDAK ADA ·
+exit normal EXIT_SELF = TIDAK ADA (abnormal CRASH = tepat 1 + level ERROR)
+· serve sukses clientversion.json/index-native = TIDAK ADA (injeksi capture
+tetap jalan — dibuktikan cek file) · stale files removed = TIDAK ADA
+(penghapusan file tetap dicek di disk) · seed ready/LOGIN-HISTORY not
+available = TIDAK ADA.
+
+### 100.6 — TAMPILAN LOG DEVICE SETELAH APK INI (prediksi dari kode)
+
+Stream :4000 mulai: TANPA 🚀 boot narrative — langsung baris pertama =
+🔗 sid (capture client) / 📲 console wrap / 📜 script load / kawat game
+(📡 socket.io polling → GetServerList → verify → enterGame) — bila enterGame
+membalas template kosong: 🕹️ CONFIG-SALAH (payload terlihat) lalu 🕹️ ERROR
+WS · close — 404 resource = 🧾/📥 ERROR — server gagal beneran (bind/seed/
+write) tetap ⚠/🚀 gagal dengan alasan. Bila stream SUNYIP = server sehat
+dan klien diam — bukan log rusak.
