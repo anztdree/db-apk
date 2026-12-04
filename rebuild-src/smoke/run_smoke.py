@@ -181,7 +181,9 @@ open(ROOT + "/sdk/index.txt", "w").write("SAMPAH v15 — harus dihapus v16")
 
 proc = subprocess.Popen(
     ["java", "-cp", BUILD, "SmokeMain", ROOT, DOCROOT, "synthcrash"],
-    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=os.setpgrp)
+    stdout=subprocess.DEVNULL,
+    stderr=open("/tmp/smoke_server_err.txt", "wb"),
+    preexec_fn=os.setpgrp)
 # tunggu server bangun (maks 30 dtk) — /health ada di logger :4000;
 # HTTPError dianggap "bangun" (rute merespons)
 _dl = 30.0
@@ -414,7 +416,7 @@ try:
     st, hd, bd = get400("/")
     # Bagian 44 — console SERVER PREMIUM (dipercantik, teks verbose ala server asli)
     check("v43-console-200", st == 200 and "DB LOCAL SERVER" in bd
-          and "MOD-LOCALSERVER v19" in bd, bd[:120])  # console v19
+          and "MOD-LOCALSERVER v37" in bd, bd[:120])  # console v37 (javasrc = peta port baru)
     check("v43-stream-markup", "id=stream" in bd and "id=tb" in bd
           and "id=tail" in bd, bd[:80])
     check("v17-salin-tabel", "function doCopy" in bd and "function copyLines(e)" in bd)  # v16: salin teks mentah (v28: entryLines = teks 81.3)
@@ -424,7 +426,7 @@ try:
     check("v17-banner-overlay-js", "renderOverlay" not in bd
           and "BUKA SETTINGS OVERLAY" not in bd
           and "overlay OFF (normal)" not in bd)  # v16: baris status stbadge dihapus
-    check("v19-ver-dashboard", ">v19</span>" in bd and "log satu garis waktu" in bd)  # v29: format control owner
+    check("v19-ver-dashboard", ">v37</span>" in bd and "kamus main.min.js" in bd)  # v37: banner kamus + monitor android/data
 
     # /crash: awalnya bisa sudah ada (crash sintetis 1,5 dtk setelah start —
     # smoke sudah jalan >2 dtk) -> latest harus ada dan berisi uji
@@ -461,7 +463,7 @@ try:
     # Bagian 43: rute sdkconfig sudah dihapus — sesi reset kini HANYA terlihat
     # sebagai entri log SYS (SESI-RESET). Panel web di port 4000 tidak ada.
     st, hd, bd = get400("/")
-    check("v1-ver-dashboard", "v19" in bd and ">v19</span>" in bd, bd[:80])
+    check("v1-ver-dashboard", "v37" in bd and ">v37</span>" in bd, bd[:80])
     check("v41-banner-sesi-dihapus", "renderSession" not in bd and "sesbn" not in bd
           and "SESI SDK DIRESET OTOMATIS" not in bd)  # sesi reset kini hanya entri log SYS (SESI-RESET)
     check("v41-sysline-dihapus", "sysline" not in bd

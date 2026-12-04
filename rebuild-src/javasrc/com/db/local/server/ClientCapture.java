@@ -41,6 +41,23 @@ package com.db.local.server;
  *  9. SESI: sid per halaman (sessionStorage — reload sama device = sid
  *     sama), meta device (UA/layar/memori/koneksi/egret) dikirim SEKALI
  *     pada batch sukses pertama → server menulis SATU baris CLIENT meta.
+ *  10. CAPTURE v6 — LUBANG DISPATCH ACK DITUTUP (Bagian 93). Fakta device
+ *     v33..v37: ACK enterGame ret 0 (687 B) sampai ke game, lalu rantai
+ *     client gugur SENYAP — 0 event, 0 penjelas. Akar lubangnya: dispatch
+ *     ACK `43<id>` di socket.io-client 2.1.2 lewat Socket.onack — bila
+ *     callback tidak terdaftar di socket.acks (id tidak cocok / socket
+ *     ganti instans), socket.io DIAM TOTAL: tidak throw, tidak log, tidak
+ *     ada satu baris pun. Dulu io trap hanya membungkus Manager.onpacket +
+ *     Socket.onevent (exception saja) — lubang itu tidak tertutup. Kini 3
+ *     trap baru (semua rethrow apa adanya — perilaku game tidak berubah):
+ *     Socket.onack        → "← onack 43<id> — callback terdaftar · dijalankan"
+ *                           / "— CALLBACK TIDAK TERDAFTAR (ids aktif: …)
+ *                           — server jawab, callback client tidak pernah jalan"
+ *     Socket.onconnect    → "← socket connect <uri> · transport <nama>"
+ *     Socket.ondisconnect → "← socket disconnect <uri> — <reason>
+ *                           (auto-reconnect ≤10 — kontrak connectWithSocket)"
+ *     Rantai ACK kini TERLIHAT per mata rantai: server 42<id> → ACK 43<id>
+ *     → onack 43<id> → callback TSSocketClient → 💥 bila throw.
  *
  * TETAP (semua arahan lama): ES5 murni, NOL console sendiri, NOL throw
  * keluar, semua hook try/catch + wrap lewatkan apa adanya; file bs/ di
@@ -456,15 +473,20 @@ public final class ClientCapture {
         "  return oa.apply(this,arguments);};}\n" +
         " cap('ei',null,'ExternalInterface hook terpasang (egret ada)');\n" +
         "}catch(e){}},300);\n" +
-        "/* ---- v5 IO TRAP — jaring pengaman exception ACK/Notify pada LEVEL\n" +
+        "/* ---- v6 IO TRAP — jaring pengaman DISPATCH + exception pada LEVEL\n" +
         "   socket.io. TIDAK tergantung global game (TSSocketClient dsb) dan\n" +
-        "   TIDAK tergantung console: exception di DALAM handler ACK/Notify\n" +
+        "   TIDAK tergantung console: (a) exception di DALAM handler ACK/Notify\n" +
         "   (saveUserData → setArenaTeamInfo dsb) tertangkap di sini → 💥 teks\n" +
         "   + STACK PENUH (yang menamai properti yang gugur) → di-rethrow apa\n" +
-        "   adanya (perilaku game TIDAK diubah — loop reconnect tetap alami).\n" +
-        "   io didefinisikan socket.io.min belakangan → dipasang lewat\n" +
-        "   defineProperty setter + re-wrap bila io ditimpa ulang. ---- */\n" +
-        "var savedIo=null,ioTrapped=false;\n" +
+        "   adanya (perilaku game TIDAK diubah — loop reconnect tetap alami);\n" +
+        "   (b) DISPATCH ACK 43<id> kini TERLIHAT — Socket.onack dilaporkan\n" +
+        "   SEBELUM dijalankan: callback terdaftar atau TIDAK (dulu: callback\n" +
+        "   tidak terdaftar = DIAM TOTAL tanpa satu baris — akar '0 event');\n" +
+        "   (c) siklus hidup socket (connect/disconnect) tercatat — reconnect\n" +
+        "   loop tidak lagi tak terlihat. io didefinisikan socket.io.min\n" +
+        "   belakangan → dipasang lewat defineProperty setter + re-wrap bila\n" +
+        "   io ditimpa ulang. ---- */\n" +
+        "var savedIo=null,ioTrapped=false,ioStatus=[];\n" +
         "function repErrIo(where,err){try{\n" +
         " var m=(err&&(err.message!==undefined))?String(err.message):String(err);\n" +
         " var st=(err&&err.stack)?String(err.stack):'';\n" +
@@ -486,16 +508,46 @@ public final class ClientCapture {
         "   catch(err){repErrIo('socket.io Socket.onevent',err);throw err}};\n" +
         "  try{S.onevent.__dbIo=true}catch(e){}\n" +
         "  st.push('Socket.onevent ok');n++;}\n" +
+        " if(S&&typeof S.onack==='function'&&!S.onack.__dbIo){\n" +
+        "  var o3=S.onack;\n" +
+        "  S.onack=function(pkt){try{\n" +
+        "   var ada=false;var ids=[];\n" +
+        "   if(pkt&&this.acks){ada=(typeof this.acks[pkt.id]==='function');\n" +
+        "    for(var k in this.acks){if(typeof this.acks[k]==='function')ids.push(k)}}\n" +
+        "   cap('trace',null,'\\u2190 onack 43'+((pkt&&pkt.id!==undefined)?pkt.id:'?')+(ada?\n" +
+        "    ' — callback terdaftar · dijalankan':' — CALLBACK TIDAK TERDAFTAR (ids aktif: '+(ids.join(',')||'kosong')+') — server jawab, callback client tidak pernah jalan'));\n" +
+        "  }catch(e0){}\n" +
+        "   try{return o3.apply(this,arguments)}\n" +
+        "   catch(err){repErrIo('socket.io Socket.onack',err);throw err}};\n" +
+        "  try{S.onack.__dbIo=true}catch(e){}\n" +
+        "  st.push('Socket.onack ok');n++;}\n" +
+        " if(S&&typeof S.onconnect==='function'&&!S.onconnect.__dbIo){\n" +
+        "  var o4=S.onconnect;\n" +
+        "  S.onconnect=function(){try{\n" +
+        "   var uri=(this.io&&this.io.uri)?String(this.io.uri).replace(/^https?:\\/\\//,''):'?';\n" +
+        "   cap('trace',null,'\\u2190 socket connect '+uri+((this.io&&this.io.engine&&this.io.engine.transport)?' · transport '+this.io.engine.transport.name:''));\n" +
+        "  }catch(e0){}return o4.apply(this,arguments)};\n" +
+        "  try{S.onconnect.__dbIo=true}catch(e){}\n" +
+        "  st.push('Socket.onconnect ok');n++;}\n" +
+        " if(S&&typeof S.ondisconnect==='function'&&!S.ondisconnect.__dbIo){\n" +
+        "  var o5=S.ondisconnect;\n" +
+        "  S.ondisconnect=function(reason){try{\n" +
+        "   var uri=(this.io&&this.io.uri)?String(this.io.uri).replace(/^https?:\\/\\//,''):'?';\n" +
+        "   cap('trace','WARN','\\u2190 socket disconnect '+uri+' — '+(reason||'?')+' (auto-reconnect ≤10 — kontrak connectWithSocket)');\n" +
+        "  }catch(e0){}return o5.apply(this,arguments)};\n" +
+        "  try{S.ondisconnect.__dbIo=true}catch(e){}\n" +
+        "  st.push('Socket.ondisconnect ok');n++;}\n" +
+        " ioStatus=st;\n" +
         " return n;}catch(e){return 0}}\n" +
         "var ioTrapped=false,ioTryN=0;\n" +
         "function ioReport(st){try{\n" +
         " cap('ei',null,'io trap terpasang \\u2014 '+st.join(' \\u00b7 ')\n" +
-        "  +' (exception handler ACK/Notify kini \\uD83D\\uDCA5 + stack)');}catch(e){}}\n" +
+        "  +' (exception handler ACK/Notify kini \\uD83D\\uDCA5 + stack · dispatch ACK 43<id> terlihat — callback terdaftar atau tidak)');}catch(e){}}\n" +
         "try{\n" +
         " var curIo=null;try{curIo=window.io}catch(e){}\n" +
         " var hook=function(v){savedIo=v;\n" +
-        "  try{var n=wrapIo(v);if(n===2&&!ioTrapped){ioTrapped=true;\n" +
-        "   ioReport(['Manager.onpacket ok','Socket.onevent ok']);}}catch(e){}};\n" +
+        "  try{var n=wrapIo(v);if(n===5&&!ioTrapped){ioTrapped=true;\n" +
+        "   ioReport(ioStatus);}}catch(e){}};\n" +
         " if(curIo){hook(curIo);\n" +
         "  try{Object.defineProperty(window,'io',{configurable:true,\n" +
         "   get:function(){return savedIo},set:hook})}catch(e2){}}\n" +
@@ -504,13 +556,9 @@ public final class ClientCapture {
         " setInterval(function(){try{\n" +
         "  ioTryN++;\n" +
         "  if(ioTrapped||!savedIo)return;\n" +
-        "  var st=[];var n=wrapIo(savedIo);\n" +
-        "  var M=savedIo&&savedIo.Manager&&savedIo.Manager.prototype;\n" +
-        "  var S=savedIo&&savedIo.Socket&&savedIo.Socket.prototype;\n" +
-        "  if(M&&M.onpacket&&M.onpacket.__dbIo)st.push('Manager.onpacket ok');else st.push('Manager.onpacket tidak ada');\n" +
-        "  if(S&&S.onevent&&S.onevent.__dbIo)st.push('Socket.onevent ok');else st.push('Socket.onevent tidak ada');\n" +
-        "  if(n===2){ioTrapped=true;ioReport(st);}\n" +
-        "  else if(ioTryN===40)cap('ei','WARN','io trap BELUM lengkap 10 dtk \\u2014 '+st.join(' \\u00b7 ')+' (dibiarkan mencoba — bukan senyap)');\n" +
+        "  var n=wrapIo(savedIo);\n" +
+        "  if(n===5){ioTrapped=true;ioReport(ioStatus);}\n" +
+        "  else if(ioTryN===40)cap('ei','WARN','io trap BELUM lengkap 10 dtk \\u2014 '+ioStatus.join(' \\u00b7 ')+' (dibiarkan mencoba — bukan senyap)');\n" +
         " }catch(e){}},250);\n" +
         "}catch(e){try{cap('ei','ERROR','io trap gagal dipasang \\u2014 '+txt(e))}catch(e2){}}\n" +
         "/* ---- v4 JEMBATAN GAME — dua luka ditutup di sini:\n" +

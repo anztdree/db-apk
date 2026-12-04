@@ -2,8 +2,8 @@
 // client 2.1.2 (sumber dibaca dari unpkg; alur probe/pause/'5'/parser-error
 // diikuti baris per baris). Jalankan: bun client.mjs
 import { writeFileSync, rmSync } from "fs";
-const BASE = "http://127.0.0.1:9528";
-const WS_BASE = "ws://127.0.0.1:9528";
+const BASE = "http://127.0.0.1:5052";
+const WS_BASE = "ws://127.0.0.1:5052";
 const ROOT = process.argv[2] || "/tmp/v32/root";   // serverRoot HarnessMain (arg 1)
 const t0 = Date.now();
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(2)}s]`, ...a);
@@ -253,7 +253,7 @@ async function main() {
   check("login1: upgrade '5' SELESAI (dulu macet/mati)", upgrade1At > 0,
     upgrade1At ? ("t+" + ((upgrade1At - t0) / 1000).toFixed(2) + " s") : "TIDAK PERNAH");
 
-  // ===== SESI 2 — GAME (serverItem.url→9528): verify handshake XXTEA =====
+  // ===== SESI 2 — GAME (serverItem.url→5052): verify handshake XXTEA =====
   const e2 = new Eio3("game2");
   const s2 = new Sio(e2, "game");
   let challenge = null, verifyAck = null, upgrade2At = 0;
@@ -306,8 +306,12 @@ async function main() {
   let registChatAck = null;
   s2.emit("handler.process", { type: "user", action: "registChat", userId: "1796107722884", version: "1.0" }, (r) => { registChatAck = r; });
   await new Promise((r) => setTimeout(r, 1200));
-  check("game2: registChat ACK ret 0 + data {\"_success\":false} (berhenti sendiri TANPA toast §5)",
-    !!registChatAck && registChatAck.ret === 0 && registChatAck.data === '{"_success":false}',
+  // kamus §5 (Bagian 37): ACK _success:true → chaturl di-set → clearInterval
+  // + clientStartChat — seed registChat.json kini _success:true + chaturl 5053
+  check("game2: registChat ACK ret 0 + data {\"_success\":true,\"_chatServerUrl\":\"http://127.0.0.1:5053\"} (kamus §5 — pemicu clientStartChat)",
+    !!registChatAck && registChatAck.ret === 0
+      && registChatAck.data.indexOf('"_success":true') >= 0
+      && registChatAck.data.indexOf('127.0.0.1:5053') >= 0,
     registChatAck ? JSON.stringify(registChatAck).slice(0, 90) : "tidak ada");
 
   // ===== SESI 2 — rute DUNGEON (type teamDungeonTeam → folder dungeon-server) =====

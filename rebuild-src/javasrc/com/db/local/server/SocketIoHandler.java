@@ -1077,44 +1077,79 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         return ack;
     }
 
-    /* ================= v36 — WATCHER 🎯 pasca-ACK enterGame =================
-     * Fakta device v33..v35: ACK enterGame ret 0 SAMPAI ke game (687 B),
-     * lalu rantai game gugur SENYAP — `跳转` (Logger.serverDebugLog sebelum
-     * runScene("OverScene"), main.min @797424) tidak pernah tercetak dan
-     * SaveUserEnterInfo tidak pernah dikirim; client menutup WS sendiri
-     * → reconnect loop. Dulu kejadian ini tidak meninggalkan SATU baris pun.
-     * Watcher: 6 s setelah ACK enterGame — bila SaveUserEnterInfo belum
-     * terlihat sejak ACK, cetak TIGA baris fakta 🎯 (bukan karangan):
-     *   🎯 跳转 — tidak terjadi
-     *   🎯 reportToLoginEnterInfo — tidak pernah terkirim
-     *   🎯 console game: +N event sejak ACK — 0 = console game TIDAK mengalir
-     *     (cek baris 📲 console wrap / io trap di atas) */
+    /* ================= v37 — WATCHER 🎯 pasca-ACK enterGame (capture v6) =================
+     * Fakta device v33..v37: ACK enterGame ret 0 SAMPAI ke game (687 B),
+     * lalu rantai client gugur SENYAP — baris natural main.min.js `跳转`
+     * (Logger.serverDebugLog sebelum runScene("OverScene"), main.min
+     * @797424) tidak pernah tercetak dan SaveUserEnterInfo tidak pernah
+     * dikirim; client menutup WS sendiri → reconnect loop. Dulu kejadian
+     * ini tidak meninggalkan SATU baris pun; v36 menambah 3 baris, tapi
+     * akar "0 event" (dispatch ACK yang tidak terlihat) baru ditutup
+     * capture v6 — Socket.onack/onconnect/ondisconnect (ClientCapture,
+     * Bagian 93). Watcher: 6 s setelah ACK enterGame — bila
+     * SaveUserEnterInfo belum terlihat sejak ACK, cetak LIMA baris fakta
+     * 🎯 — fakta server sendiri + KUTIPAN baris natural main.min.js yang
+     * HILANG (sumbernya ditulis, bukan karangan):
+     *   🎯 baris main.min.js "跳转" (serverDebugLog sebelum runScene
+     *      OverScene) — tidak tercetak
+     *   🎯 SaveUserEnterInfo ke login — tidak pernah terkirim (kontrak
+     *      main.min §3.2: wajib setelah ACK ret 0)
+     *   🎯 request client sejak ACK: N (registChat tiap 3 dtk → 0 = rantai
+     *      client mati SEBELUM chatInterval)
+     *   🎯 console game: +N event sejak ACK — 0 = console game tidak mengalir
+     *   🎯 WS sesi game: masih terbuka / ditutup client · frame terakhir
+     *      N s lalu · total frame masuk/keluar N/N */
     static final long ENTER_GAME_WATCH_MS = 6000;
 
     static void scheduleEnterGameWatcher(Session s) {
         try {
             final long base = LoggerCore.clientGameEvents;
-            scheduler().schedule(() -> enterGameWatchFire(s, base),
+            final int baseFrames = s.framesIn;
+            final int baseSeen = s.eventsSeen.size();
+            scheduler().schedule(
+                    () -> enterGameWatchFire(s, base, baseFrames, baseSeen),
                     ENTER_GAME_WATCH_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
         } catch (Throwable ignore) {}
     }
 
-    static void enterGameWatchFire(Session s, long baseEvents) {
+    static void enterGameWatchFire(Session s, long baseEvents, int baseFrames,
+            int baseSeen) {
         try {
             long now = System.currentTimeMillis();
             if (LoggerCore.saveUserEnterInfoAt > 0
                     && now - LoggerCore.saveUserEnterInfoAt < ENTER_GAME_WATCH_MS * 4)
                 return;   // rantai enterGame SELESAI (SaveUserEnterInfo masuk) — diam
             long delta = LoggerCore.clientGameEvents - baseEvents;
-            watchLine(s, "\u8df3\u8f6c \u2014 tidak terjadi ("
-                    + (ENTER_GAME_WATCH_MS / 1000) + " s setelah ACK enterGame ret 0)");
-            watchLine(s, "reportToLoginEnterInfo \u2014 tidak pernah terkirim");
-            watchLine(s, "console game: +" + delta + " event sejak ACK"
-                    + (delta == 0
-                        ? " \u2014 0 = console game TIDAK mengalir"
-                          + " (cek baris \uD83D\uDCF2 console wrap / io trap di atas)"
+            int reqDelta = s.framesIn - baseFrames;
+            int seenDelta = s.eventsSeen.size() - baseSeen;
+            watchLine(s, "baris main.min.js \"\u8df3\u8f6c\" (Logger.serverDebugLog"
+                    + " sebelum runScene OverScene) \u2014 tidak tercetak");
+            watchLine(s, "SaveUserEnterInfo ke login \u2014 tidak pernah terkirim"
+                    + " (kontrak main.min \u00a73.2: wajib setelah ACK ret 0)");
+            watchLine(s, "request client sejak ACK: " + reqDelta
+                    + (seenDelta > 0 ? " \u00b7 action baru: " + tailOf(s) : "")
+                    + (reqDelta == 0
+                        ? " \u2014 0 = registChat tiap 3 dtk tidak pernah muncul:"
+                          + " rantai client mati SEBELUM chatInterval"
                         : ""));
+            watchLine(s, "console game: +" + delta + " event sejak ACK"
+                    + (delta == 0 ? " \u2014 0 = console game tidak mengalir" : ""));
+            boolean wsOpen = s.wsOut != null && !s.closed;
+            watchLine(s, "WS sesi game: " + (wsOpen ? "masih terbuka" : "ditutup")
+                    + " \u00b7 frame terakhir client " + ((now - s.lastFrameMs) / 1000)
+                    + " s lalu \u00b7 total frame masuk/keluar " + s.framesIn
+                    + "/" + s.packetsOut);
         } catch (Throwable ignore) {}
+    }
+
+    /** tiga action terakhir yang terlihat pada sesi (eventsSeen max 20). */
+    private static String tailOf(Session s) {
+        try {
+            synchronized (s.eventsSeen) {
+                int n = s.eventsSeen.size();
+                return String.join(", ", s.eventsSeen.subList(Math.max(0, n - 3), n));
+            }
+        } catch (Throwable t) { return ""; }
     }
 
     private static void watchLine(Session s, String msg) {

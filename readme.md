@@ -9054,3 +9054,100 @@ Uji DEVICE: install `db-local(MOD-LOCALSERVER-1.0.0).apk`, login,
 masuk game. Smoke desktop 35/35 PASS + E2E browser 0 error sudah di
 `verify-artifacts/build_v37_20261203.txt`. Setelah uji device lulus,
 RE selesai di 1.0.0.
+
+## 93 — CAPTURE v6: LUBANG DISPATCH ACK DITUTUP (log aktif & menangkap jelas) — KODE SIAP, MENUNGGU OKE BUILD
+
+### 93.0 — ARAHAN OWNER (kata-kata persis)
+
+1) "situ goblok apa bego apa tolol ? fungsi ada debug logger monitoring
+Website apa malah suruh adb . log natural dari main.min.js sudah jelas
+cukuplah ini reverse engineering!! buka urusan adb !"
+2) "log gak gak catat jelas artinya kesalahan dalam penulisan kode .
+seharusnya log tidak seperti itu!! log itu aktif dan menangka jelass"
+
+### 93.1 — DOKTRIN DIKUNCI (tidak dinegosiasikan lagi)
+
+1. NO ADB — tidak ada instruksi adb dalam alur kerja/dokumen/paket apa
+   pun. Paket-perbaikan era adb (monitor-site + userState.json push)
+   DIBATALKAN; tidak pernah masuk git (verifikasi: tidak ada folder
+   paket-perbaikan di repo).
+2. Monitor website (server/monitor/ — index.html + monitor.css +
+   monitor.js) fungsinya SUDAH ADA di device (bawaan APK 1.0.0, ekstraksi
+   disk-first) = debug logger-nya. Dipakai, bukan di-push, bukan diganti.
+3. Log natural main.min.js = satu-satunya sumber RE. Tidak ada alat
+   logging tambahan.
+4. main-server/data/userState.json = file RUNTIME (seed boot, server yang
+   tulis — disk-first, file ada tidak pernah ditimpa). Bukan benda untuk
+   dipindah ke device.
+5. APK 1.0.0 (blob LFS 7542869f…) tetap rilis final — Bagian 93 = KODE di
+   repo, build HANYA setelah oke owner (pola Bagian 86: buat sebelum oke
+   = kesalahan).
+
+### 93.2 — AKAR "0 EVENT" DIBACA DARI SOURCE socket.io-client 2.1.2
+
+Fakta device v33..v37: ACK enterGame ret 0 (687 B) sampai ke game, lalu
+rantai client gugur SENYAP — baris natural `跳转` tidak tercetak,
+SaveUserEnterInfo tidak pernah dikirim, console game 0 event, tanpa satu
+baris penjelas. Dispatch ACK di socket.io-client 2.1.2 lewat
+Socket.prototype.onack → this.acks[packet.id].apply(...) — bila callback
+TIDAK terdaftar (id tidak cocok / socket ganti instans), socket.io DIAM
+TOTAL (tidak throw, tidak log). io trap lama (v36: Manager.onpacket +
+Socket.onevent) hanya menangkap exception — lubang ini tidak tertutup.
+Satu-satunya skenario "packet sampai, nol jejak" yang cocok dengan semua
+fakta device. Rincian penuh + rantai 5 mata rantai:
+docs/MAIN-SERVER-STUDY.md §10.
+
+### 93.3 — CAPTURE v6 + WATCHER 5 FAKTA (ClientCapture.java + SocketIoHandler.java)
+
+- Socket.onack → `← onack 43<id> — callback terdaftar · dijalankan` /
+  `— CALLBACK TIDAK TERDAFTAR (ids aktif: …) — server jawab, callback
+  client tidak pernah jalan` (akar "0 event" kini meninggalkan baris).
+- Socket.onconnect / Socket.ondisconnect → `← socket connect <uri> ·
+  transport <nama>` / `← socket disconnect <uri> — <reason> (auto-reconnect
+  ≤10 — kontrak connectWithSocket)` — reconnect loop tidak lagi tak
+  terlihat. Semua trap rethrow apa adanya — perilaku game nol perubahan.
+- Watcher 🎯 pasca-ACK enterGame 3 → 5 fakta (request client sejak ACK +
+  WS sesi + kutipan baris natural yang hilang dengan SUMBERNYA ditulis —
+  jawaban komplain "bahasa log tidak sesuai": string Mandarin itu
+  Logger.showInfoLog/serverDebugLog main.min.js PERSIS, mengalir sejak
+  Log_Clean=false; meta server kini menyebut sumber kutipannya).
+
+### 93.4 — SATU ISTILAH CONFIG + STATUS server/bs (jawaban komplain konsep)
+
+- main.min.js HANYA tahu SATU endpoint config: 5050. 9527 (CONFIG-BIN) =
+  jalur NATIVE (LaunchActivity/config_BS.properties) mengambil
+  setting_BS_Android.bin — isinya yang menunjuk url+update → 5050. Untuk
+  RE main.min.js: cukup satu istilah — CONFIG 5050. 9527 disebut hanya
+  bila membahas lapisan native.
+- server/bs: `main.min_777039fc.js` = file AKTIF (diload index-native,
+  hash sama dengan CDN live — Bagian 93 lama); `main.min_243021c9.js` =
+  versi lama BAWAAN assets APK asli (2759 file server_root) — TIDAK
+  diload, bukan duplikat tambahan mod. Status didokumentasikan — tidak
+  ada file yang dihapus dari assets.
+
+### 93.5 — UJI DESKTOP (kelas hasil kompilasi fresh)
+
+- javac 21.0.13 — 45 kelas, nol error;
+- harness client.mjs 16/16 (BASE 9528→5052 peta port baru + ekspektasi
+  registChat kamus §5 era Bagian 37: `_success:true` + chaturl 5053);
+- verify_capture_v38.js BARU 12/12 di Chromium nyata (status io trap 5
+  hook; onack terdaftar + callback TETAP dijalankan; onack tanpa callback
+  = fakta yang dulu senyap; onconnect/ondisconnect; exception rethrow +
+  stack; rantai send→ACK→onack urut seq; regresi console + jembatan);
+- run_smoke.py 78 cek pertama 0 FAIL (3 ekspektasi dashboard stale
+  v19→v37 diperbarui; stderr server kini tertangkap; bagian 9528 era v33
+  tidak dijalankan lagi — digantikan verify_peta37.py);
+- verify_peta37.py bagian 1-5 PASS (bind 8 port, chain 5050, login ACK,
+  registChat→5053, chat/dungeon open); bagian 6+ butuh bin assets APK
+  (jalur sesi build) — normalisasi bin tidak disentuh;
+- bukti watcher live di desktop: 5 baris 🎯 tercatat utuh di
+  logs/server.ndjson harness (termasuk `request client sejak ACK: 4 ·
+  action baru: …` saat sesi ramai, dan bentuk "0" saat sesi senyap).
+
+### 93.6 — STATUS: MENUNGGU OKE BUILD
+
+Kode + uji desktop selesai di repo (monitor-v2-prep). TIDAK ada dex/APK
+dibangun — menunggu oke owner. Begitu oke: pola REBUILD-PATTERN penuh
+(marker v37→v38, kontrak patch_marker, dex gate, raw-copy base 1.0.0
+signed, sign keystore sama) + smoke device. Versi rilis tetap 1.0.0
+sampai owner memutuskan (marker internal v38 = build berikutnya).

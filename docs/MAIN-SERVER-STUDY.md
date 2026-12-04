@@ -207,3 +207,80 @@ getServerLocalDate = new Date(_ts+_offTime)
    `eventRaw(dir,type,action)` → `resolveAck` (dataFile / ret PERSIS / wrap
    satu bentuk + serverTime segar). Logika gameplay TIDAK dikode — dunia
    hidup dari isi file.
+
+## 10. LUBANG CAPTURE "0 EVENT" — DISPATCH ACK `43<id>` (Bagian 93, capture v6)
+
+Fakta device v33..v37 (1.0.0): ACK enterGame ret 0 (687 B) SAMPAI ke game —
+lalu rantai client gugur SENYAP: baris natural `跳转` tidak tercetak,
+SaveUserEnterInfo tidak pernah dikirim, console game 0 event, TANPA SATU
+baris penjelas. Arahan owner (persis): "log gak catat jelas artinya
+kesalahan dalam penulisan kode. seharusnya log tidak seperti itu!! log itu
+aktif dan menangkap jelas".
+
+### 10.1 Akar lubang (socket.io-client 2.1.2, lib/socket.js)
+
+Dispatch ACK lewat `Socket.prototype.onack(packet)` →
+`this.acks[packet.id].apply(...)`. Bila callback TIDAK terdaftar di
+`socket.acks` (id tidak cocok / socket ganti instans — misal sesi
+reconnect), fungsi tidak ada → socket.io DIAM TOTAL: tidak throw, tidak
+log, tidak ada satu baris pun. io trap lama (Manager.onpacket +
+Socket.onevent — v36) hanya menangkap EXCEPTION — lubang ini tidak
+tertutup. Inilah satu-satunya skenario "packet sampai, nol jejak" yang
+cocok dengan semua fakta device.
+
+### 10.2 CAPTURE v6 (ClientCapture.java) — 3 trap baru, semua rethrow apa adanya
+
+| Trap | Baris log | Fakta yang ditutup |
+|---|---|---|
+| `Socket.onack` | `← onack 43<id> — callback terdaftar · dijalankan` ATAU `— CALLBACK TIDAK TERDAFTAR (ids aktif: …) — server jawab, callback client tidak pernah jalan` | dispatch ACK `43<id>` — dulu senyap total (akar "0 event") |
+| `Socket.onconnect` | `← socket connect <uri> · transport <nama>` | siklus (re)connect kini terlihat |
+| `Socket.ondisconnect` | `← socket disconnect <uri> — <reason> (auto-reconnect ≤10 — kontrak connectWithSocket)` | alasan putus + loop reconnect |
+
+Rantai ACK kini lengkap per mata rantai (id terlihat dua sisi):
+1. client `→ user/enterGame · N B` (jembatan sendToServer — v4)
+2. server `42<id> terima` / `ACK 43<id> — <type>/<action> → dikirim: WS` (SocketIoHandler — sudah ada)
+3. client `← onack 43<id> — callback terdaftar · dijalankan` (BARU v6) atau `— CALLBACK TIDAK TERDAFTAR (ids aktif: …)` (BARU v6)
+4. client `← ACK user/enterGame ret=0 · data N char` (jembatan sendToServer — v4)
+5. `💥 ACK callback user/enterGame — <pesan> + stack` bila callback throw (v4)
+
+### 10.3 WATCHER 🎯 pasca-ACK (SocketIoHandler.java) — 3 → 5 fakta
+
+Ditembakkan 6 s setelah ACK enterGame bila SaveUserEnterInfo belum
+terlihat (kondisi selesai = diam, perilaku v36 dipertahankan). Lima baris
+— fakta server sendiri + KUTIPAN baris natural main.min.js yang HILANG
+(sumbernya ditulis, bukan karangan):
+1. `baris main.min.js "跳转" (Logger.serverDebugLog sebelum runScene OverScene) — tidak tercetak`
+2. `SaveUserEnterInfo ke login — tidak pernah terkirim (kontrak main.min §3.2: wajib setelah ACK ret 0)`
+3. `request client sejak ACK: N` — 0 = registChat tiap 3 dtk tidak pernah muncul → rantai client mati SEBELUM chatInterval (+ action baru bila ada)
+4. `console game: +N event sejak ACK` — 0 = console game tidak mengalir
+5. `WS sesi game: masih terbuka / ditutup · frame terakhir client N s lalu · total frame masuk/keluar N/N`
+
+### 10.4 Kebenaran log bahasa (per komplain owner)
+
+String Mandarin di stream (`网络已连接，等待验证`, `跳转`, `重连`) =
+Logger.showInfoLog/serverDebugLog main.min_777039fc.js PERSIS — mengalir
+sejak Log_Clean=false (inject serve-time; file APK tidak diubah). Bukan
+log tambahan. Baris meta server yang mengutip baris game kini MENYEBUT
+sumbernya ("baris main.min.js …") supaya tidak terbaca sebagai log karangan.
+
+### 10.5 Uji desktop (sandbox, kelas hasil kompilasi fresh)
+
+- javac 21.0.13: 45 kelas, nol error.
+- harness client.mjs: 16/16 PASS (BASE/WS 9528→5052 peta port baru;
+  ekspektasi registChat diperbarui ke kamus §5 era Bagian 37:
+  `_success:true` + `_chatServerUrl` 127.0.0.1:5053 — pemicu
+  clientStartChat).
+- verify_capture_v38.js (BARU, Chromium nyata): 12/12 PASS — status io
+  trap 5 hook; onack terdaftar (baris + callback TETAP dijalankan =
+  perilaku tidak berubah); onack tanpa callback (fakta yang dulu senyap);
+  onconnect/ondisconnect; exception di dalam callback ACK = 💥 + stack +
+  RETHROW 1:1; rantai send→ACK→onack berurutan seq; regresi console
+  self-test + jembatan game.
+- run_smoke.py: 78 cek pertama 0 FAIL (3 ekspektasi dashboard stale
+  v19→v37 diperbarui; stderr server kini tertangkap /tmp). Bagian
+  setelahnya = kontrak 9528 (CDN lama) era v33 — digantikan
+  verify_peta37.py; tidak dijalankan lagi.
+- verify_peta37.py bagian 1-5 PASS di harness (bind 8 port, chain 5050,
+  login ACK 5051, registChat 5052→5053, chat/dungeon open). Bagian 6+
+  membutuhkan setting_BS_Android.bin dari assets APK (jalur sesi build
+  /tmp/v37/merged) — normalisasi bin TIDAK disentuh di Bagian 93.
