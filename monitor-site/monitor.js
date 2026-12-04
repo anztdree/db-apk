@@ -1,5 +1,12 @@
+/* MONITOR v2 (1.0.0) — dashboard 4000 instrumen RE
+ * STREAM = kontrak owner utuh: HH:MM [ BAGIAN ] icon pesan · verbatim NDJSON ·
+ * tanpa klik-detail · tanpa ×N · salin = persis render · font kecil + garis batas.
+ * PANEL baru berjalan SEPENUHNYA di browser dari data /logs + /wire + /crash —
+ * dex tidak berubah: KAWAT (rantai port live), KAMUS (main.min.js),
+ * ACTION (peta handler.process ↔ ACK), DUNIA (kontrak saveUserData dari ACK
+ * enterGame), SEHAT (pipa capture + 404), ARSIP (semua baris sesi). */
 var S={since:0,q:'',auto:true,err:false};
-var ENT={},MAXC=3000,pollN=0,LASTSUM='',CRASHLATEST='',lastDrop=-1;
+var ENT={},MAXC=6000,pollN=0,LASTSUM='',CRASHLATEST='',lastDrop=-1;
 var SEEN={},COPYL={};
 function $(id){return document.getElementById(id)}
 function esc(x){return (x==null?'':''+x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
@@ -17,16 +24,18 @@ function paintIcons(){var all=document.querySelectorAll('[data-ic]');
  $('pause').innerHTML=ic(S.auto?'pause':'play');
  $('errf').innerHTML=ic('octagon');
  $('copy').innerHTML=ic('copy')}
-var BG={'SISTEM':'#8fa3b8','SDK-SERVER':'#e0b34d','LOGIN-SERVER':'#59d98c','MAIN-SERVER':'#4fc3dd','CHAT-SERVER':'#c792ea','DUNGEON-SERVER':'#f2994a'};
+var BG={'SISTEM':'#8fa3b8','SDK-SERVER':'#e0b34d','LOGIN-SERVER':'#59d98c','MAIN-SERVER':'#4fc3dd','CHAT-SERVER':'#c792ea','DUNGEON-SERVER':'#f2994a','CONFIG-BIN':'#e0c98a','CONFIG-SERVER':'#d9c26b','LOGGER':'#3ddc84'};
 function bagOf(e){
  if(e.bagian)return e.bagian;
  return bagianOf(e)}
 function bagianOf(e){
+ if(e.port==9527)return 'CONFIG-BIN';
  if(e.port==9530)return 'SDK-SERVER';
  if(e.port==5051)return 'LOGIN-SERVER';
  if(e.port==5052)return 'MAIN-SERVER';
  if(e.port==5053)return 'CHAT-SERVER';
  if(e.port==5054)return 'DUNGEON-SERVER';
+ if(e.port==4000)return 'LOGGER';
  return 'SISTEM'}
 function iconOf(e){return e.icon?e.icon:emojiOf(e)}
 function mainOf(e){return (e.msg!=null&&e.msg!=='')?e.msg:mainText(e)}
@@ -114,14 +123,6 @@ function mainText(e){
  var t=(m||'GET')+' '+file+' → '+(e.status||0)+' · '+(e.durMs||0)+' ms';
  if(k!='WS'||(e.respLen||0)>0)t+=' · '+fmtB(e.respLen||0);
  return t}
-function factSep(s){var out=[],d=0,cur='';
- for(var i=0;i<s.length;i++){var c=s.charAt(i);
-  if(c=='(')d++;
-  if(c==')')d=d>0?d-1:0;
-  if((c==','||c==';')&&d==0){var t=cur.trim();if(t)out.push(t);cur=''}
-  else cur+=c}
- var t2=cur.trim();if(t2)out.push(t2);
- return out.join(' · ')}
 function detailsOf(e){
  var out=[];
  if(e.msg!=null&&e.msg!==''){
@@ -154,33 +155,17 @@ function itemLines(it){
  return out}
 function itemHtml(it){
  var ls=(''+it.main).split('\n');
- var h='<div class="ev'+(it.err?' r':'')+'"><span class=tm>'+esc(it.time)+'</span> <span class=bg style="color:'+(BG[it.bagian]||'#8fa3b8')+'">['+esc(it.bagian)+']</span> <span class=em>'+it.icon+'</span> <span class=em>'+esc(ls[0])+'</span>';
+ var h='<div class="ev'+(it.err?' r':'')+'"><span class=tm>'+esc(it.time)+'</span> <span class=bg style="color:'+(BG[it.bagian]||'#8fa3b8')+'">['+esc(it.bagian)+'</span> <span class=em>'+it.icon+'</span> <span class=em>'+esc(ls[0])+'</span>';
  for(var i=1;i<ls.length;i++)h+='<div class=sub>'+esc(ls[i])+'</div>';
  return h}
 function pushEntry(e,emit){
  var it=itemOf(e);COPYL[e.seq]=itemLines(it);emit(it)}
-function entryLines(e,dup){
+function entryLines(e){
  var it=itemOf(e);
- var out=[lineHead(it)+it.main];
- return out}
-function normPath(p){return (''+p).replace(/[?&](rnd|v)=[^&]*/g,'')}
-function dupKey(e){
- var k=e.kind||'';
- if(k!='HTTP'&&k!='WS')return null;
- if((e.status||0)>=400)return null;
- var pv=e.respPreview;if(!pv)return null;
- return e.port+' '+normPath(e.path)+' '+(e.respLen||0)+' '+pv}
-function isDup(e){var k=dupKey(e);if(k==null)return false;
- if(SEEN[k])return true;SEEN[k]=1;return false}
+ return [lineHead(it)+it.main]}
 function copyLines(e){
  if(COPYL[e.seq])return COPYL[e.seq];
- return entryLines(e,isDup(e))}
-function textLines(list){
- var out=[];
- for(var i=0;i<list.length;i++){
-  var ls=itemLines(itemOf(list[i]));
-  for(var j=0;j<ls.length;j++)out.push(ls[j])}
- return out}
+ return entryLines(e)}
 function emitItem(it){
  var tb=$('tb');
  var div=document.createElement('div');
@@ -194,18 +179,20 @@ function detailHtml(seq){
  var w='<div class=dtl>';
  for(var i=0;i<ds.length;i++){w+='<div class=dl>'+esc(ds[i])+'</div>'}
  return w+'</div>'}
-function append(list){var tb=$('tb'),sc=$('stream');
+function append(list){var tb=$('tb'),sc=$('p-stream');
  var pin=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-60;
  function emitA(it){emitItem(it);LASTSUM=lineHead(it)+it.main}
  for(var i=0;i<list.length;i++){
   var e=list[i];ENT[e.seq]=e;
   pushEntry(e,emitA);
- }
+  analyzeEntry(e)}
  var rs=tb.children;var over=rs.length-MAXC;
  for(var j2=0;j2<over;j2++)tb.removeChild(rs[0]);
  applyFilter();
  if(LASTSUM)$('sum').innerHTML='<b>terakhir:</b> '+esc(LASTSUM);
- if(pin)sc.scrollTop=sc.scrollHeight}
+ if(pin)sc.scrollTop=sc.scrollHeight;
+ $('bdg-arsip').textContent=arsipCount();
+ refreshPanels()}
 function plainText(e){var it=itemOf(e);return lineHead(it)+it.main}
 function isBad(e){
  if((e.level||'')=='ERROR')return true;
@@ -259,19 +246,255 @@ $('pause').onclick=function(){S.auto=!S.auto;
  $('cursor').style.display=S.auto?'inline-block':'none';
  $('pausemark').textContent=S.auto?'':'jeda — pembaruan otomatis berhenti'};
 function note(c2,icon,txt){var d=document.createElement('div');d.className='nt '+c2;d.innerHTML=ic(icon)+'<span> '+txt+'</span>';$('notices').appendChild(d)}
+
+/* ================= TABS ================= */
+var TABS=['stream','chain','kamus','action','dunia','sehat','arsip'];
+function openTab(name){
+ for(var i=0;i<TABS.length;i++){
+  var t=TABS[i];
+  var tab=document.querySelector('.tab[data-p="'+t+'"]');
+  var pnl=$('p-'+t);
+  var on=(t==name);
+  if(tab)tab.classList.toggle('on',on);
+  if(pnl)pnl.classList.toggle('on',on)}
+ if(name=='chain')renderWire();
+ if(name=='arsip')renderArsip()}
+(function(){
+ var tabs=document.querySelectorAll('.tab');
+ for(var i=0;i<tabs.length;i++){
+  (function(el){el.onclick=function(){openTab(el.getAttribute('data-p'))}})(tabs[i])}})();
+
+/* ================= KAWAT (rantai port + nilai live /wire) ================= */
+var WIRE=null;
+function shortU(v){var s=(''+v).split('http://').join('').split('https://').join('');return s.length>34?s.slice(0,32)+'…':s}
+function wireRow(k,desc,live,cls){
+ var h='<div class="wrow'+(cls?' on':'')+'"><span class=wk>#'+k+'</span> <span class=wna>'+live.port+'</span>';
+ if(desc)h+=' <span class=warrow>—</span> '+desc;
+ if(live.n)h+=' <span class=warrow>·</span> '+live.n;
+ return h+'</div>'}
 function renderWire(){fetch('/wire').then(function(r){return r.json()}).then(function(j){
- var w=$('wire');if(!j||!j.kamus){w.innerHTML='';return}
- var h='',K=j.kamus,order=['CONFIG-BIN','CONFIG-SERVER','LOGIN-SERVER','MAIN-SERVER','CHAT-SERVER','DUNGEON-SERVER','SDK-SERVER','LOGGER'];
- for(var i=0;i<order.length;i++){var k=order[i],st=K[k];if(!st)continue;
-  h+='<div class=wl><span class=wk>#'+k+'</span> <span class=wna>'+st.port+'</span> — ';
-  var nv=[],vals=st.nilai||{};
+ WIRE=j;var w=$('wire');if(!j||!j.kamus){w.innerHTML='— /wire tidak tersedia —';return}
+ var K=j.kamus;
+ function nv(k){var st=K[k];if(!st)return {port:'?',n:''};
+  var vals=st.nilai||{},ps=[];
   for(var vk in vals){var vv=(''+vals[vk]).split('http://').join('');
-   nv.push(vk+'='+((vv.length>28)?vv.slice(0,26)+'…':vv))}
-  h+=(nv.length?nv.join(' · '):'—')+'</div>'}
+   ps.push(vk+'='+((vv.length>34)?vv.slice(0,32)+'…':vv))}
+  return {port:st.port,n:ps.length?ps.join(' · '):''}}
+ var h='';
+ h+=wireRow('CONFIG-BIN','loker bin di APK: config_BS.properties → <span class=whl>setting_BS_Android.bin</span> (native ambil sekali di boot) <span class=wlock>TERKUNCI APK</span>',nv('CONFIG-BIN'));
+ h+=wireRow('CONFIG-SERVER','isi bin kunci <span class=whl>url+update</span>: index-native.html + upgrade/all.zip <span class=wedit>EDIT LIVE (bin)</span>',nv('CONFIG-SERVER'),1);
+ h+=wireRow('LOGIN-SERVER','isi bin <span class=whl>loginPort+loginWebPort</span>: loginchecknative + loginClient (TSSocketClient) <span class=wedit>EDIT LIVE</span>',nv('LOGIN-SERVER'),1);
+ h+=wireRow('MAIN-SERVER','serverItem.url ACK GetServerList — verify XXTEA "verification" + handler.process <span class=wedit>EDIT LIVE</span>',nv('MAIN-SERVER'),1);
+ h+=wireRow('CHAT-SERVER','serverItem.chaturl = ACK registChat _chatServerUrl <span class=wedit>EDIT LIVE</span>',nv('CHAT-SERVER'),1);
+ h+=wireRow('DUNGEON-SERVER','serverItem.dungeonurl / myTeamServerSocketUrl ACK enterGame <span class=wedit>EDIT LIVE</span>',nv('DUNGEON-SERVER'),1);
+ h+=wireRow('SDK-SERVER','QHinfo (APK) — 33 path SDK <span class=wlock>TERKUNCI APK</span>',nv('SDK-SERVER'));
+ h+=wireRow('LOGGER','dashboard debug — fallback 4001 · monitor = android/data/server/monitor/ <span class=wedit>EDIT LIVE</span>',nv('LOGGER'));
+ w.innerHTML=h;
  var up=[],bs=j.binds||{};
  for(var bk in bs)if(String(bs[bk]).indexOf('OK')>=0)up.push(bk);
- h+='<div class=wl><span class=wok>PORT HIDUP:</span> '+(up.join(' · ')||'-')+'</div>';
- w.innerHTML=h}).catch(function(){})}
+ $('ports').innerHTML='<span class=wok>PORT HIDUP:</span> '+(up.join(' · ')||'-')}).catch(function(){})}
+
+/* ================= KAMUS ================= */
+var KAMUS=[
+ ['TSSocketClient','4 klien socket game: <b>loginClient</b> · <b>mainClient</b> · <b>chatClient</b> · <b>dungeonClient</b>'],
+ ['handler.process','semua request game: emit 42<id>["handler.process",{type,action,…}] → ACK 43<id>[{ret,data,serverTime,server0Time}]'],
+ ['data (ACK)','JSON STRING (opsional LZString UTF-16) — client JSON.parse(data) — bukan objek langsung'],
+ ['verify','challenge server → client (new TEA).encrypt(n,"verification") → ACK {ret:0} — kunci literal "verification"'],
+ ['serverItem','{serverId,url,chaturl,dungeonurl,worldRoomId,guildRoomId,teamChatRoomId,teamDungeonChatRoom} — dipilih dari ACK GetServerList'],
+ ['registChat','tiap 3 dtk ke login: ACK _success:true → serverItem.chaturl=_chatServerUrl + 4 roomId → clientStartChat'],
+ ['myTeamServerSocketUrl','kunci ACK enterGame — MENIMPA serverItem.dungeonurl untuk dungeonClient'],
+ ['loginchecknative','HTTP native (bukan socket) → loginServer+loginWebPort dari isi bin'],
+ ['SaveUserEnterInfo','reportToLoginEnterInfo() ke socket LOGIN pasca enterGame → destroy login — TIDAK terkirim = loginSuccessCallBack gugur sebelum baris ini'],
+ ['跳转','ts.runScene("OverScene",FIRSTENTER) — dijalankan SETELAH UserDataParser.saveUserData(e) selesai tanpa exception'],
+ ['UserDataParser.saveUserData','parser kontrak dunia (panel DUNIA) — absen kunci wajib = exception = 跳转 tidak pernah terjadi'],
+ ['ErrorHandler.ShowErrorTips','ret≠0 → tips error (ret "38" = reload, "22" = battle log)'],
+ ['egret.Logger.showInfoLog / serverDebugLog','console game ([Logger]/[TEST]) — Log_Clean=false mengaktifkan → console → capture'],
+ ['Log_Clean','kunci index-native.html — mod membalik true→false saat penyajian (logger game hidup)'],
+ ['socket.io EIO=3','frame: 0 open · 2/3 ping/pong · 42 emit · 43 ack · 5 upgrade — polling → websocket upgrade'],
+ ['Notify','satu-satunya jalur server→client (Kickout → runScene("Login") + toast id8)'],
+ ['GetServerList','ACK {serverList[],history[]} — 1 server lokal + history[]'],
+ ['enterGame','{type:"user",action:"enterGame",loginToken,userId,serverId,version:"1.0",language,gameVersion}']];
+function renderKamus(){var b=$('kamusBody'),h='';
+ for(var i=0;i<KAMUS.length;i++){var k=KAMUS[i];
+  h+='<tr><td class=k>'+k[0]+'</td><td>'+k[1]+'</td></tr>'}
+ b.innerHTML=h}
+
+/* ================= ACTION — peta handler.process ↔ ACK ================= */
+var ROWS={},ORDER=[],lastSeqA=0;
+function framesOf(x){
+ var out=[],re=/(kirim|terima)(?: \((\d+) B\)| (\d+):)4([23])(\d+)\[/g,m;
+ while((m=re.exec(x))){
+  var br=x.indexOf('[',m.index+m[0].length-1);
+  if(br<0)continue;
+  var end=x.indexOf(' · ',br);if(end<0)end=x.length;
+  var frame=x.slice(br,end);
+  out.push({dir:m[1],len:+(m[2]||m[3]||0),cmd:'4'+m[4],id:m[5],frame:frame,at:m.index})}
+ return out}
+function analyzeEntry(e){
+ var fs=framesOf(e.extra||'');
+ for(var i=0;i<fs.length;i++){var f=fs[i];
+  var bag=bagOf(e),key=bag+'#'+f.id;
+  if(f.cmd=='42'){
+   if(!ROWS[key]){ROWS[key]={bag:bag,id:f.id,seq:e.seq,time:hhmm(e)};ORDER.push(key)}
+   var row=ROWS[key];
+   row.emit={len:f.len,frame:f.frame};
+   try{var a=JSON.parse(f.frame);
+    if(a[0]=='handler.process'){row.type=a[1]&&a[1].type;row.action=a[1]&&a[1].action}
+    else row.action=a[0]}catch(t){}}
+  else if(f.cmd=='43'){
+   if(!ROWS[key]){ROWS[key]={bag:bag,id:f.id,seq:e.seq,time:hhmm(e),emit:null};ORDER.push(key)}
+   var row2=ROWS[key];
+   row2.ack={len:f.len,frame:f.frame,seq:e.seq,time:hhmm(e)};
+   try{var env=JSON.parse(f.frame);var ev=env&&env[0];
+    row2.ret=(ev&&ev.ret!==undefined)?ev.ret:'';
+    row2.compress=!!(ev&&ev.compress);
+    ingestDunia(row2,ev)}catch(t2){}}
+ }
+ if(e.kind=='CLIENT')CLIENTN++;
+ var mm=(e.msg||'')+' '+(e.path||'');
+ var m404=mm.match(/404 ([A-Za-z0-9_+.]+)/);
+ if(m404)L404[m404[1]]=(L404[m404[1]]||0)+1;
+ for(var p=0;p<PIPES.length;p++){var pi=PIPES[p];
+  if(pi.re.test(e.msg||'')||pi.re.test(e.extra||'')){pi.line=lineHead(itemOf(e))+mainOf(e);pi.seq=e.seq;pi.ok=!/GAGAL|BELUM|tidak mengalir|tidak terjadi/.test(pi.line)}}
+}
+function statusOf(r){
+ if(!r.emit)return r.ack?'ACK':'—';
+ if(!r.ack)return 'DIAM';
+ return 'ACK'}
+
+function renderAction(){var b=$('actionBody'),h='',start=Math.max(0,ORDER.length-400);
+ var nAck=0,nDiam=0,nBad=0;
+ for(var i=start;i<ORDER.length;i++){var r=ROWS[ORDER[i]];
+  var st=statusOf(r);
+  if(st=='ACK'){nAck++;if(r.ret!==0&&r.ret!=='0'&&r.ret!=='')nBad++}
+  else if(st=='DIAM')nDiam++;
+  var chip=st=='ACK'?(r.ret===0||r.ret==='0'?'<span class="chip c-ok">ret 0</span>':'<span class="chip c-no">ret '+esc(r.ret)+'</span>')
+   :st=='DIAM'?'<span class="chip c-empty">DIAM</span>':'<span class="chip c-run">menunggu</span>';
+  h+='<tr><td>'+(r.ack?r.ack.time:r.time)+'</td><td class=k style="color:'+(BG[r.bag]||'#8fa3b8')+'">'+r.bag+'</td><td>'+esc((r.type||'?')+' / '+(r.action||'?'))+'</td><td>#'+r.id+'</td><td>'+((r.ack&&r.ack.len)||'')+'</td><td>'+chip+'</td></tr>'}
+ b.innerHTML=h||'<tr><td colspan=6 style="color:#55677a">belum ada handler.process di stream</td></tr>';
+ $('bdg-action').textContent=ORDER.length;
+ $('actionSum').innerHTML='<b>'+ORDER.length+'</b> action · ACK <b>'+nAck+'</b> · DIAM <b>'+nDiam+'</b> · ret≠0 <b>'+nBad+'</b> — pasangan 42↔43 dibaca dari stream. <span class=bad>DIAM</span> = file ACK kosong/hilang: <b>main-server/&lt;type&gt;/&lt;action&gt;.json</b> (login: <b>login-server/&lt;nama&gt;.json</b>) — isi file = jawaban; edit live.'}
+
+/* ================= DUNIA — kontrak saveUserData ================= */
+var WORLD=null,lastSeqA=0,KONTRAK=[
+ ['user',1,'userId dari n._id (812402)'],
+ ['hangup',1,'setOnHook — lastSection=n._curLess'],
+ ['summon',1,'setSummon — _summonTimes:{} for..in aman'],
+ ['totalProps',1,'n=e.totalProps._items'],
+ ['currency',1,'ts.currency=e.currency — number'],
+ ['superSkill',1,'ARRAY — initSuperSkill n<e.length'],
+ ['heros',1,'HerosManager.readByData — n=e._heros'],
+ ['scheduleInfo',1,'AllRefreshCount.initData — {} aman'],
+ ['curMainTask',1,'setMianTask — Object.keys(e).length'],
+ ['backpackLevel',0,'setBackpack'],
+ ['backpack',0,'setBackpack — dipanggil tanpa guard di rantai parser'],
+ ['sign',0,'setSign — dipanggil tanpa guard'],
+ ['signIn',0,'setSignIn'],
+ ['equip',0,'setEquip → EquipInfoManager.readByData (guarded)'],
+ ['weapon',0,'setEquip (guarded)'],
+ ['genki',0,'setEquip (guarded)'],
+ ['counterpart',0,'setCounterpart — dipanggil tanpa guard'],
+ ['teamTechnology',0,'setTeamTechnology — dipanggil tanpa guard'],
+ ['teamTraining',0,'setTeamTraining — dipanggil tanpa guard'],
+ ['team',0,'setTeam'],
+ ['mainTask',0,'setMainTask'],
+ ['heroSkin',0,'e.heroSkin&&setSkinData(e.heroSkin)'],
+ ['cellgameHaveSetHero',0,''],
+ ['dragonEquiped',0,''],
+ ['vipLog',0,''],['cardLog',0,''],['guide',0,''],['guildName',0,''],
+ ['clickSystem',0,'{,_clickSys}'],['giftInfo',0,'{_fristRecharge,_haveGotVipRewrd,_buyVipGiftCount,_onlineGift,…}'],
+ ['monthCard',0,''],['recharge',0,''],['timesInfo',0,''],
+ ['userDownloadReward',0,'{_isClick,_haveGotDlReward,_isBind,_haveGotBindReward}'],
+ ['YouTuberRecruit',0,'{_hidden}'],['userYouTuberRecruit',0,''],['timeMachine',0,''],
+ ['_arenaTeam',0,''],['_arenaSuper',0,''],['timeBonusInfo',0,''],['onlineBulletin',0,''],
+ ['karinStartTime',0,''],['karinEndTime',0,''],['serverVersion',0,''],['serverOpenDate',0,''],
+ ['lastTeam',0,'{_lastTeamInfo}'],['heroImageVersion',0,''],['superImageVersion',0,''],
+ ['training',0,'padipata'],['warInfo',0,''],['userWar',0,''],['serverId',0,'number'],
+ ['headEffect',0,''],['userBallWar',0,''],['ballWarState',0,''],['ballBroadcast',0,''],
+ ['ballWarInfo',0,'{topMsg,point,signed,fieldId}'],['guildActivePoints',0,''],
+ ['enableShowQQ',0,''],['showQQ',0,''],['showQQVip',0,''],['showQQImg1',0,''],['showQQImg2',0,''],['showQQUrl',0,''],
+ ['hideHeroes',0,''],['expedition',0,''],['timeTrial',0,''],['timeTrialNextOpenTime',0,''],['retrieve',0,''],
+ ['battleMedal',0,''],['shopNewHeroes',0,''],['teamDungeon',0,''],['teamDungeonTask',0,''],
+ ['teamDungeonSplBcst',0,''],['teamDungeonNormBcst',0,''],['teamDungeonHideInfo',0,''],
+ ['teamDungeonInvitedFriends',0,''],['myTeamServerSocketUrl',0,'MENIMPA serverItem.dungeonurl → dungeonClient'],
+ ['gemstone',0,''],['questionnaires',0,''],['resonance',0,''],['fastTeam',0,''],
+ ['forbiddenChat',0,''],['gravity',0,''],['littleGame',0,''],
+ ['globalWarBuffTag',0,''],['globalWarLastRank',0,''],['globalWarBuff',0,''],['globalWarBuffEndTime',0,''],
+ ['imprint',0,''],['checkin',0,''],['userGuild',0,''],['userGuildPub',0,''],['guildLevel',0,''],
+ ['guildTreasureMatchRet',0,''],['dungeon',0,''],['templeLess',0,''],
+ ['broadcastRecord',0,'chatJoinRecord _record (opsional)'],['summonLog',0,'setSummomLogList'],['newUser',0,'opsional — analytics']];
+function ingestDunia(row,ev){
+ if(!ev)return;
+ if(row.action!='enterGame')return;
+ if(!(ev.ret===0||ev.ret==='0'))return;
+ var d=ev.data;
+ if(typeof d!='string')return;
+ if(ev.compress){WORLD={at:row.ack?row.ack.time:'',compressed:true};return}
+ var w=null;try{w=JSON.parse(d)}catch(t){return}
+ WORLD={at:row.ack?row.ack.time:'',obj:w,keys:Object.keys(w)}}
+function statOf(w,k){
+ if(!w||!w.obj)return [null,''];
+ if(!(k in w.obj))return ['no','TIDAK ADA'];
+ var v=w.obj[k];
+ if(v===null||v===''||((typeof v==='object')&&!Array.isArray(v)&&!Object.keys(v).length)||(Array.isArray(v)&&!v.length))return ['empty','KOSONG'];
+ if(v===0)return ['empty','0'];
+ return ['ok','']}
+function shortJson(v){try{var s=JSON.stringify(v);return s.length>70?s.slice(0,68)+'…':s}catch(t){return ''}}
+function renderDunia(){var b=$('duniaBody');
+ if(!WORLD||!WORLD.obj){
+  $('duniaSum').innerHTML=WORLD&&WORLD.compressed?'ACK enterGame terakhir TERKOMPRESI (LZString) — panel browser tidak membongkar; unduh /download':'belum ada ACK enterGame terbaca — masuk game sampai handler.process user/enterGame; panel membaca data dari ACK 43[id]';
+  b.innerHTML='';$('bdg-dunia').textContent='0/'+KONTRAK.length;return}
+ var w=WORLD.obj,nOk=0,nEm=0,nNo=0,nW=0,nWok=0,h='';
+ for(var i=0;i<KONTRAK.length;i++){var k=KONTRAK[i],name=k[0],st=statOf(w,name);
+  if(k[1])nW++;
+  if(st[0]=='ok'){nOk++;if(k[1])nWok++}else if(st[0]=='empty')nEm++;else if(st[0]=='no')nNo++;
+  var chip=st[0]=='ok'?'<span class="chip c-ok">ADA</span>':st[0]=='empty'?'<span class="chip c-empty">KOSONG</span>':'<span class="chip c-no">TIDAK ADA</span>';
+  var isi=shortJson(w[name]);
+  h+='<tr><td class=k>'+esc(name)+(k[1]?' <span class="chip c-wajib">WAJIB</span>':'')+'</td><td>'+chip+'</td><td>'+esc(isi)+'</td><td style="color:#55677a">'+k[2]+'</td></tr>'}
+ b.innerHTML=h;
+ $('bdg-dunia').textContent=nOk+'/'+KONTRAK.length;
+ $('duniaSum').innerHTML='ACK enterGame @'+esc(WORLD.at||'?')+' · <b>WAJIB '+nWok+'/9</b> (absen = exception → 跳转 tidak pernah terjadi) · kontrak <b>'+KONTRAK.length+'</b> kunci: <b>'+nOk+'</b> ADA · '+nEm+' KOSONG · <span class=bad>'+nNo+'</span> TIDAK ADA<br>跳转 = ts.runScene("OverScene") dijalankan SETELAH parser selesai. Kunci TIDAK ADA = bagian dunia kosong — isi lewat <b>main-server/data/userState.json</b> (edit live, tanpa rebuild).'}
+
+/* ================= SEHAT — pipa capture + 404 ================= */
+var PIPES=[
+ {name:'console wrap (window.console diganti)',re:/console wrap:/,ok:null,line:''},
+ {name:'ExternalInterface hook (egret)',re:/ExternalInterface hook/,ok:null,line:''},
+ {name:'io trap (Manager.onpacket/Socket.onevent)',re:/io trap/,ok:null,line:''},
+ {name:'jembatan game (global TSSocketClient…)',re:/jembatan game/,ok:null,line:''},
+ {name:'Log_Clean (logger game on/off)',re:/Log_Clean=/,ok:null,line:''},
+ {name:'CrashHook (crash Java)',re:/CrashHook/,ok:null,line:''},
+ {name:'capture client terinjeksi (5050)',re:/capture client terinjeksi/,ok:null,line:''},
+ {name:'watcher 🎯 pasca-ACK enterGame',re:/🎯/,ok:null,line:''},
+ {name:'extract server_root (bs/monitor)',re:/extract server_root/,ok:null,line:''}];
+var CLIENTN=0,L404={};
+function renderSehat(){var b=$('sehatBody'),h='',nOk=0,nBad=0,nNone=0;
+ for(var i=0;i<PIPES.length;i++){var p=PIPES[i];
+  var chip,dst;
+  if(!p.line){chip='<span class="chip c-no">TIDAK TERLIHAT</span>';dst='<span style="color:#55677a">belum ada barisnya di stream</span>';nNone++}
+  else if(p.ok){chip='<span class="chip c-ok">OK</span>';dst=p.line;nOk++}
+  else{chip='<span class="chip c-no">MASALAH</span>';dst=p.line;nBad++}
+  h+='<tr><td class=k>'+p.name+'</td><td>'+chip+'</td><td style="color:#93a7b9">'+esc(dst)+'</td></tr>'}
+ b.innerHTML=h;
+ $('sehatSum').innerHTML='pipa <b>'+nOk+'</b> OK · <span class=bad>'+nBad+'</span> MASALAH · '+nNone+' belum terlihat · aliran console game sesi ini: <b>'+CLIENTN+'</b> event (CLIENT).<br>'+(CLIENTN==0?'<span class=bad>console game TIDAK mengalir</span> — baris dalam game (error JS saat 跳转) tidak terlihat. Capture v5 hidup di dex → perbaikan pipa tangkap butuh REBUILD. Yang terlihat: sisi server (ACTION/DUNIA) + crash Java (CrashHook).':'console game mengalir — 💥 jserror dengan stack akan tampak di STREAM.')+'<br>跳转 = runScene("OverScene") setelah saveUserData — jika DUNIA WAJIB lengkap tapi 🎯 tetap "tidak terjadi", penyebab di luar kontrak kunci (butuh 💥 stack untuk menamai barisnya).';
+ var ks=[],l4=$('lost404');for(var k in L404)ks.push(k+(L404[k]>1?' ×'+L404[k]:''));
+ l4.textContent=ks.length?ks.join(' · '):'— belum ada 404 —'}
+
+/* ================= ARSIP ================= */
+function arsipCount(){var n=0;for(var k in ENT)n++;return n}
+function renderArsip(){var b=$('arsipBody'),h=[],seqs=[];
+ for(var k in ENT)seqs.push(+k);
+ seqs.sort(function(a,b2){return a-b2});
+ var cap=Math.min(seqs.length,20000);
+ for(var i=0;i<cap;i++){var e=ENT[seqs[i]];var it=itemOf(e);
+  h.push(esc(lineHead(it)+it.main))}
+ b.innerHTML=h.join('<br>')||'— kosong —';
+ $('bdg-arsip').textContent=arsipCount()}
+
+/* ================= refresh terpadu ================= */
+function refreshPanels(){
+ renderAction();renderDunia();renderSehat()}
+
+/* ================= POLL ================= */
 function url(){return '/logs?mode=all&limit=1000&since='+S.since}
 function poll(){
  if(!S.auto){setTimeout(poll,500);return}
@@ -283,5 +506,6 @@ function poll(){
   pollN++;if(pollN%3==0)renderCrash();if(pollN%8==1)renderWire();
   setTimeout(poll,1200);
  }).catch(function(){setTimeout(poll,3000)})}
+$('arsipBtn').onclick=renderArsip;
 document.title='DB LOCAL SERVER :'+location.port;
-paintIcons();renderCrash();renderWire();poll();
+paintIcons();renderKamus();renderCrash();renderWire();poll();

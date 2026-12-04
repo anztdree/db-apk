@@ -9151,3 +9151,62 @@ dibangun — menunggu oke owner. Begitu oke: pola REBUILD-PATTERN penuh
 (marker v37→v38, kontrak patch_marker, dex gate, raw-copy base 1.0.0
 signed, sign keystore sama) + smoke device. Versi rilis tetap 1.0.0
 sampai owner memutuskan (marker internal v38 = build berikutnya).
+Catatan urutan: pekerjaan Bagian 94 (round sebelumnya — monitor v2 7
+panel + userState 10→47 kunci + dedup bs, commit fcd9d8d di main) terjadi
+SEBELUM Bagian 93 ini; keduanya saling melengkapi — 94 = isi dunia +
+monitor browser-side (TANPA rebuild); 93 = capture dex
+(onack/onconnect/ondisconnect) + doktrin NO-ADB. Pembacaan dianjurkan
+94 → 93 untuk konteks penuh.
+
+## 94 — RESPONS KOMPLAIN UJI DEVICE 1.0.0 (semua TANPA rebuild)
+
+Komplain owner (log device 08:28): log tidak membantu untuk RE · bahasa log
+tidak sesuai main.min.js · konsep 9527 vs 5050 membingungkan · duplikat
+server/bs (main.min_243021c9 vs main.min_777039fc dst). Empat perbaikan:
+
+### 94.1 — AKAR KEMATIAN TERVERIFIKASI (studi biner §3.2 + log device)
+
+ACK enterGame ret 0 → loginSuccessCallBack(e) = saveUserData(e) → exception
+→ runScene("OverScene") (= 跳转) tidak jalan → reportToLoginEnterInfo tidak
+terkirim — COCOK PERSIS dengan log device. Pembuktian tambahan:
+registChat tiap 3 dtk (setInterval registChat,3000) di-set SETELAH onOk —
+log device TANPA registChat = onOk gugur sebelum baris itu.
+
+### 94.2 — MONITOR v2 (monitor-site/ → android/data/server/monitor/)
+
+7 panel, semuanya browser-side dari /logs+/wire+/crash (dex utuh): STREAM
+(kontrak owner utuh) · KAWAT (rantai port + nilai live: 9527 = loker bin
+APK terkunci, 5050 = alamat dalam isi bin edit-live — dua lapisan bukan
+duplikat) · KAMUS (kosakata main.min.js ↔ log) · ACTION (peta handler.process
+↔ ACK ret, DIAM = file ACK + path) · DUNIA (94 kunci saveUserData ×
+ADA/KOSONG/TIDAK ADA dari ACK enterGame + WAJIB 9) · SEHAT (pipa capture +
+aliran console + 404) · ARSIP (semua baris sesi). Salin 3 file = terpasang.
+
+### 94.3 — KONTRAK DUNIA userState.json 10 → 47 KUNCI
+
+paket-perbaikan/main-server/data/userState.json: rantai parser tanpa-guard
+(backpack/sign/signIn/equip/counterpart/teamTechnology/teamTraining/team/
+mainTask) diisi []; bentuk terdokumentasi studi (giftInfo{}, clickSystem{},
+channelSpecial{}, userDownloadReward{}, YouTuberRecruit{_hidden},
+lastTeam{_lastTeamInfo}, ballWarInfo{}) diisi persis; skalar falsy (0/"")
+aman; kunci guarded tak-diketahui-bentuk sengaja kosong (absen = aman,
+terlihat TIDAK ADA di DUNIA utk iterasi live). Seed dex disinkronkan
+(MainServerSeeds.java — valid JSON 47 kunci, wajib 9 utuh) utk install fresh.
+
+### 94.4 — DEDUP server/bs (tools/dedup_bs.py, LFS Range tanpa unduh penuh)
+
+2759 entri bs dianalisis vs manifest.json (15 js jalan) + default.res.json
+(7844 resource, sufiks ?v= di-strip, url relatif resource/): 9 file
+superseded (4.0 MB — main.min_243021c9.js 3.5 MB, 8 js varian mati lain)
+= DELETE-LIST.txt + dedup.sh (mv ke .trash-bs, bukan rm); 1117 file tak
+dirujuk dilaporkan TANPA dihapus (resource/json 249/17.6 MB, resource/assets
+859/13.1 MB, language 8) — konsumen dinamis mungkin. Bukti:
+verify-artifacts/dedup_bs_1.0.0.txt. Ekstraksi boot masih menyalin semua
+varian (dex) — dedup.sh diulang pasca install fresh.
+
+### 94.5 — BATAS JUJUR
+
+Teks baris STREAM, pipa capture v5 (ClientCapture.inject = string dex),
+9527/9530 (config_BS.properties/QHinfo), dan perilaku ekstraksi = dex/APK
+→ butuh rebuild bila owner mau (keputusan owner; 1.0.0 final tetap).
+Semua uji panel = sandbox browser; uji device = owner.
