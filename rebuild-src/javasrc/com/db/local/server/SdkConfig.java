@@ -131,8 +131,8 @@ public final class SdkConfig {
             + " \"products\": [\"" + PRODUCT_CLIENT_ASLI + "\", \"會員帳戶註冊\"],\n"
             + " \"note\": \"profil kawat server asli qsdk.t4game.com. products = daftar"
             + " productCode yang dianggap ada. " + PRODUCT_CLIENT_ASLI
-            + " = kode ASLI yang dikirim client game (rekam device 23 Nov) — inilah"
-            + " penyebab 30001 'silent error' v15 saat daftar products belum"
+            + " = the ORIGINAL code sent by the game client (device log 23 Nov) — this"
+            + " caused the 30001 'silent error' v15 saat daftar products belum"
             + " memuatnya. verifySign=false = matikan cek sign.\"\n"
             + "}";
 
@@ -234,10 +234,10 @@ public final class SdkConfig {
     public static String writeContractFile(String name, String content) {
         String rel = editableRelPath(name);
         if (rel == null) return "nama file tidak dikenal (whitelist)";
-        if (content == null) return "isi kosong";
+        if (content == null) return "empty body";
         content = content.trim();
         if ("QHinfo".equals(name)) {
-            if (content.isEmpty()) return "QHinfo kosong";
+            if (content.isEmpty()) return "empty QHinfo";
             if (!content.startsWith("http://") && !content.startsWith("https://"))
                 return "QHinfo harus diawali http:// atau https:// (mirror asli)";
             if (content.endsWith("/"))
@@ -249,7 +249,7 @@ public final class SdkConfig {
                 return "JSON wajib diawali { dan diakhiri }";
             if ("init.json".equals(name)
                     && (content.indexOf("\"payTypes\"") < 0 || content.indexOf("\"loginTypes\"") < 0))
-                return "init.json wajib berisi payTypes + loginTypes (parser model/e)";
+                return "init.json must contain payTypes + loginTypes (parser model/e)";
         }
         synchronized (LOCK) {
             try {
@@ -371,15 +371,15 @@ public final class SdkConfig {
      * "TERIMA PRODUCT" di panel SDK CONFIG). Return null bila OK.
      */
     public static String productAdd(String code) {
-        if (code == null) return "kode kosong";
+        if (code == null) return "empty code";
         code = code.trim();
-        if (code.isEmpty()) return "kode kosong";
+        if (code.isEmpty()) return "empty code";
         if (code.length() > 64) return "kode terlalu panjang (maks 64)";
         if (code.indexOf('"') >= 0 || code.indexOf('\\') >= 0 || code.indexOf(',') >= 0
                 || code.indexOf('{') >= 0 || code.indexOf('}') >= 0
                 || code.indexOf('[') >= 0 || code.indexOf(']') >= 0
                 || code.indexOf('&') >= 0 || code.indexOf(' ') >= 0)
-            return "kode mengandung karakter tidak sah";
+            return "code contains invalid characters";
         synchronized (LOCK) {
             if (productKnown(code)) return null;   // sudah ada — idempotent
             String s = profileJson();

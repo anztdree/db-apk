@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -12,128 +12,28 @@
     <span id="logo"><span data-ic="flame"></span></span>
     <span id="dot"></span>
     <span id="title">DB LOCAL SERVER</span>
-    <span id="versub">· com.db.local · kamus main.min.js · monitor = android/data/server/monitor/ · dashboard :4000</span>
+    <span id="versub">com.db.local · monitor = android/data/server/monitor/ · :4000</span>
     <span id="sp"></span>
     <span id="qwrap">
-      <input id="q" type="text" placeholder="filter stream… (kata)" aria-label="filter stream">
-      <button id="errf" class="ib" title="filter ERROR saja" aria-label="filter ERROR"><span data-ic="octagon"></span></button>
-      <button id="copy" class="ib" title="salin baris tampil (persis render)" aria-label="salin"><span data-ic="copy"></span></button>
-      <button id="pause" class="ib" title="jeda / lanjut pembaruan" aria-label="jeda"><span data-ic="pause"></span></button>
+      <input id="q" type="text" placeholder="filter stream… (word)" aria-label="filter stream">
+      <button id="errf" class="ib" title="show errors only" aria-label="filter ERROR"><span data-ic="octagon"></span></button>
+      <button id="copy" class="ib" title="copy visible lines (exact render)" aria-label="copy"><span data-ic="copy"></span></button>
+      <button id="pause" class="ib" title="pause / resume updates" aria-label="pause"><span data-ic="pause"></span></button>
     </span>
   </div>
-  <nav id="tabs" aria-label="panel dashboard">
-    <span class="tab on" data-p="stream">STREAM</span>
-    <span class="tab" data-p="chain">KAWAT</span>
-    <span class="tab" data-p="kamus">KAMUS</span>
-    <span class="tab" data-p="action">ACTION<span class="bdg" id="bdg-action">0</span></span>
-    <span class="tab" data-p="dunia">DUNIA<span class="bdg" id="bdg-dunia">0/N</span></span>
-    <span class="tab" data-p="sehat">SEHAT</span>
-    <span class="tab" data-p="arsip">ARSIP<span class="bdg" id="bdg-arsip">0</span></span>
-  </nav>
 </header>
 
 <div id="stage">
-
-  <!-- STREAM — kontrak owner: HH:MM [ BAGIAN ] icon pesan · verbatim · tanpa klik · tanpa ×N -->
   <main class="pnl on" id="p-stream">
     <div id="crashbn" style="display:none"></div>
     <div id="banner">
-      <div class="b1">#LOGGER 4000 : AKTIF</div>
-      <div class="b2">stream = NDJSON verbatim · HH:MM tanpa detik · salin = persis render · arsip penuh di logs/ server.ndjson</div>
+      <div class="b1">#LOGGER 4000 : UP</div>
+      <div class="b2">stream = NDJSON verbatim · HH:MM · copy = exact render · full archive logs/server.ndjson</div>
     </div>
     <div id="notices"></div>
     <div id="tb"></div>
     <div style="color:#3a4a5c;font-size:10.5px;padding:6px 2px 14px" id="cursorWrap"><span id="cursor"></span> <span id="pausemark"></span></div>
   </main>
-
-  <!-- KAWAT — konsep port SATU rantai: 9527 loker bin (APK) → 5050 isi bin (live) → 5051-5054 → 9530/4000 -->
-  <section class="pnl" id="p-chain">
-    <div class="card">
-      <h3>JAWABAN "9527 vs 5050 ITU SAMA?" — TIDAK. DUA LAPISAN, SATU RANTAI</h3>
-      <div class="ans">
-        <b>9527 CONFIG-BIN</b> = loker bin di APK (<span class="wedit">config_BS.properties</span>, terkunci di build) —
-        tempat <i>native Java</i> mengambil <b>setting_BS_Android.bin</b> sekali di boot.<br>
-        <b>5050 CONFIG-SERVER</b> = alamat <i>di dalam isi bin</i> (kunci <b>url</b> + <b>update</b>, XOR DragonBall — edit live) —
-        sumber halaman index-native.html + upgrade resource.<br>
-        Bin = kotak sekring: siapa pegang bin, pegang semua port di bawahnya. Karena 9527 terkunci di APK,
-        dia tampil sendiri; semuanya lain diatur lewat file android/data.
-      </div>
-    </div>
-    <div class="card">
-      <h3>RANTAI KAWAT (nilai live dari /wire)</h3>
-      <div id="wire" class="wrow"></div>
-    </div>
-    <div class="card">
-      <h3>PORT HIDUP</h3>
-      <div id="ports" class="wrow"></div>
-    </div>
-    <div class="card">
-      <h3>MANA YANG EDIT LIVE (android/data) — TANPA REBUILD</h3>
-      <div class="wrow">
-<span class="wedit">EDIT LIVE</span>
-  bs/db/android/setting_BS_Android.bin  → url · update · loginPort · loginWebPort
-  bs/resource/properties/serversetting.json → loginserver
-  login-server/*.json   → loginchecknative · GetServerList → serverItem{url,chaturl,dungeonUrl}
-  main-server/data/userState.json → ACK enterGame (kontrak dunia saveUserData)
-  main-server/user/registChat.json → _chatServerUrl + roomId
-  monitor/              → dashboard ini (3 file)
-<span class="wlock">TERKUNCI APK (butuh rebuild)</span>
-  9527 CONFIG-BIN (config_BS.properties) · 9530 SDK-SERVER (QHinfo) · teks baris stream (dex)</div>
-    </div>
-  </section>
-
-  <!-- KAMUS — kosakata main.min.js → baris log -->
-  <section class="pnl" id="p-kamus">
-    <div class="card">
-      <h3>KAMUS main.min.js — istilah log ↔ kode game (verifikasi biner, Bagian 37/93)</h3>
-      <table class="t" id="kamusT">
-        <thead><tr><th>istilah</th><th>arti di main.min.js / kawat</th><th>log</th></tr></thead>
-        <tbody id="kamusBody"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- ACTION — peta maju-mundur handler.process -->
-  <section class="pnl" id="p-action">
-    <div class="ph"><b>ACTION</b> — setiap <b>handler.process</b> {type,action} dan ACK-nya (ret) — dipasangkan dari stream. DIAM = tidak dijawab.</div>
-    <div class="verdict" id="actionSum"></div>
-    <table class="t">
-      <thead><tr><th>HH:MM</th><th>server</th><th>type / action</th><th>ack</th><th>ret</th><th>data</th><th>status</th></tr></thead>
-      <tbody id="actionBody"></tbody>
-    </table>
-  </section>
-
-  <!-- DUNIA — kontrak saveUserData dari ACK enterGame terakhir -->
-  <section class="pnl" id="p-dunia">
-    <div class="ph"><b>DUNIA</b> — kunci yang dibaca <b>UserDataParser.saveUserData</b> dari data ACK <b>enterGame</b> terakhir. 跳转 = <b>ts.runScene("OverScene")</b> dijalankan SETELAH parser selesai — parser lempar exception = 跳转 tidak pernah terjadi.</div>
-    <div class="verdict" id="duniaSum"></div>
-    <table class="t">
-      <thead><tr><th>kunci</th><th>status</th><th>isi (ringkas)</th><th>catatan</th></tr></thead>
-      <tbody id="duniaBody"></tbody>
-    </table>
-  </section>
-
-  <!-- SEHAT — pipa tangkapan + rantai hidup -->
-  <section class="pnl" id="p-sehat">
-    <div class="ph"><b>SEHAT</b> — pipa capture v5 + tanda rantai. Baris = verbatim dari stream.</div>
-    <div class="verdict" id="sehatSum"></div>
-    <table class="t">
-      <thead><tr><th>pipa</th><th>status</th><th>baris bukti (terakhir)</th></tr></thead>
-      <tbody id="sehatBody"></tbody>
-    </table>
-    <div class="card" style="margin-top:12px">
-      <h3>404 — ASET HILANG DARI MIRROR (diminta game, tidak ada di server_root/bs)</h3>
-      <div class="wrow" id="lost404">— belum ada data —</div>
-    </div>
-  </section>
-
-  <!-- ARSIP — semua baris yang pernah masuk (dari memori; disk tetap utuh di logs/) -->
-  <section class="pnl" id="p-arsip">
-    <div class="ph"><b>ARSIP</b> — semua baris sesi ini dari memori (tanpa terpotong cap DOM). Arsip disk penuh: <b>logs/server.ndjson</b> — unduh lewat <b>/download</b>.
-      <button id="arsipBtn" class="ib" style="width:auto;padding:4px 12px;font-size:11px;margin-left:8px" title="render ulang arsip">render ulang</button></div>
-    <div id="arsipBody" class="wrow" style="max-height:none"></div>
-  </section>
-
 </div>
 
 <footer id="ftr">

@@ -9279,3 +9279,91 @@ emoji per port baru); watcher check = teks capture v6. verify_peta_natural.py
 _chatServerUrl 5053) · verify_capture_v38.js 12/12 Chromium · verify_natural_dash.js
 BARU 12/12 (7 panel dari disk, tanpa versi, KAWAT/KAMUS, 390px, nol pageerror).
 Bukti penuh: verify-artifacts/build_natural_20261204.txt.
+
+## 96 — LOG SATU ALUR NATURAL: TANPA PEMISAHAN, TANPA PEMBURU, TANPA PORT INTERNAL (komplain owner uji device build ## 95)
+
+Owner uji build ## 95 di device dan komplain (kata-kata persis):
+1. "ngapain log itu di pisah jadi beberapa bagian??? LOG GAK ADA PEMISAHAN
+   TAB !!!" — monitor site 7 tab (STREAM KAWAT KAMUS ACTION DUNIA SEHAT
+   ARSIP) + tag `[ SISTEM ]`/`[ LOGIN-SERVER ]`… di SETIAP baris = pemisahan
+   buatan yang justru bikin TIDAK jelas. Log natural TIDAK punya pemisahan.
+2. "ngapain log nya malah nyari hal yg gak seharusnya di cari !! log itu
+   muncul apa yang sedang terjadi !! bukan malah memaksakan sesuatu!!" —
+   watcher 🎯 5 fakta pasca-ACK + ⏳ tunggu verify + 🧠 catatan/brain +
+   watchdog N1/N2 = baris sintetis yang MEMBURU yang tidak terjadi. DIHAPUS.
+3. "ITU NGAPAIN JUGAAAA PORT 9527 · 9530 MSIH ADA !!! ITUU PORT APAAA !!" —
+   banner `#CONFIG-BIN 9527 : AKTIF` + `#SDK-SERVER 9530 : AKTIF` = port
+   internal yang tidak ada di kawat client (kamus main.min.js). DIHAPUS dari
+   log — listener tetap jalan (SDK/CONFIG-BIN hidup), cuma TIDAK diumumkan.
+
+### 96.1 — SATU ALUR, TANPA TAG, TANPA TAB
+
+- Baris = `HH:MM icon pesan` — field `bagian` tetap ada di NDJSON (metadata
+  arsip + kompat baris lama) tapi render TIDAK menampilkannya.
+- Monitor site DITULIS ULANG jadi satu stream (index.html 1703 B ·
+  monitor.css 5736 B · monitor.js 12428 B): nav #tabs + 6 panel dihapus;
+  yang tersisa STREAM + banner kecil + filter ERROR + salin-persis-render +
+  jeda. Fallback embedded dashboard ikut satu stream.
+- Sub-baris detail tetap langsung tampil (frame send/recv verbatim, stack);
+  baris ber-msg kini menampilkan `sid=…` (identitas sesi — fakta RE).
+
+### 96.2 — TANPA BARIS PEMBURU (apa yang TERJADI saja)
+
+- Watcher 🎯 pasca-ACK enterGame (5 fakta) DIHAPUS SELURUHNYA
+  (scheduleEnterGameWatcher/enterGameWatchFire/watchLine).
+- Watchdog N1/N2 + WAIT0/WAIT/TARGET/NOTE DIHAPUS (LoggerCore.startWatchdog
+  dihapus; diam terlihat dari aliran yang berhenti — bukan dari pemantau).
+- Dekori 🧠 (brain) DIHAPUS dari semua jalur: challenge verify, ACK file
+  (LoginAck 430/431 ret 0 — serverList[N] dsb), poll GET, migrasi antre.
+- Lapis ⏳ tunggu eskalasi capture (5 s → tiap 10 s) DIHAPUS; denyut 💤
+  1 dtk dipertahankan (fakta halaman hidup, teks = kosakata main.min.js).
+- Yang TETAP dicetak = kejadian nyata: request/HTTP, frame send/recv,
+  ACK verbatim, EVENT (no ack), verify challenge + jawaban, seed, extract,
+  console game (capture), 404, crash, dan ERROR internal (internalError +
+  stack — error tidak senyap, kini HttpWorker mencetak stack penuh).
+
+### 96.3 — TANPA PORT 9527/9530 DI LOG
+
+- logBinds: dua listener internal TIDAK diumumkan saat bind OK; bind gagal
+  tetap dicetak (error tidak senyap) tanpa nomor port internal.
+- /wire + LIVE PORTS melewatkannya (whitelist port kawat client);
+  QHinfo (kawat client) tetap utuh. Dex TANPA literal "9527"/"9530".
+
+### 96.4 — BAHASA LOG = INGGRIS (kosakata Mandarin = main.min.js saja)
+
+Semua teks log native diterjemahkan: kirim/terima → send/recv, AKTIF → UP,
+dtk → s, sesi → session, WS berakhir → WS ended, berisi → (dihapus),
+EVENT (no ack): … kosong {} = DIAM → … empty {} — no reply, dsb (termasuk
+teks capture JS: script start/media start, callback registered · executed,
+CALLBACK NOT REGISTERED (active ids: …), io trap installed, game bridge
+installed, watchdog main thread not responding ~). String Mandarin yang
+tersisa HANYA kosakata main.min.js (网络已连接，等待验证 pada denyut/capture
+console) — tidak ada baris Mandarin buatan sendiri.
+
+### 96.5 — FIX FUNGSIAL DITEMUKAN SAAT ROMBAKAN (bug nyata, bukan kosmetik)
+
+- Session.offer NPE: ArrayDeque melarang null → brain/extra null (sejak
+  jalur ACK tanpa dekori 🧠) membuat completeUpgrade('5') melempar NPE —
+  challenge verify + enterGame ACK MATI di harness. offer kini null-safe
+  ("" = kosong); harness 16/16 kembali HIJAU. HttpWorker kini mencetak
+  STACK penuh untuk setiap handler error (sebelumnya hanya t.getMessage()).
+
+### 96.6 — REBUILD TANPA LABEL VERSI (nama artefak TANPA versi)
+
+Base = blob natural ## 95 (sha 7b2f2964…). Beda HANYA 4 entri: classes2.dex
+252.840 B (gate patch_marker_nover.py: TERLARANG v18..v37 + 🎯/🧠 + AKTIF +
+kirim/terima + banner internal + watcher; kontrak UP banner 6+6) +
+assets/server_root/monitor/ 3 file DIGANTI. classes.dex airplane byte-identik;
+QHinfo utuh; 6431 entri. Sign keystore SAMA [v1,v2,v3] CN=DB Local Mod
+exp 2056 → **release-mod/db-local(MOD-LOCALSERVER).apk** — 202.736.856 B,
+sha 1e1282f3… (blob LFS baru — pointer TANPA versi; pointer rilis 1.0.0 lama
+TIDAK disentuh).
+
+### 96.7 — SUITE HIJAU PENUH (final source)
+
+harness client.mjs 16/16 · run_smoke.py 302/302 · verify_peta_natural.py
+35/35 · verify_natural_dash.js 14/14 (satu stream, tanpa tab, tanpa 9527/
+9530, 390px, nol pageerror) · verify_capture_v38.js 12/12 Chromium
+(io trap 5 hook, onack callback registered · executed / CALLBACK NOT
+REGISTERED, exception rethrow + stack). Bukti:
+verify-artifacts/build_natural_log_20261204.txt.

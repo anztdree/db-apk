@@ -40,19 +40,19 @@ function getJSON(url) {
   const find = (m, sub) => cl.filter((e) => e.method === m && String(e.path || '').indexOf(sub) >= 0);
 
   check('e2e-console-error-tersampai', find('console.error', 'uji-console-error-v72').length > 0
-    && find('console.error', 'uji-console-error-v72')[0].error === 'console.error dari halaman game',
+    && find('console.error', 'uji-console-error-v72')[0].error === 'console.error from the game page',
     JSON.stringify(find('console.error', 'uji-console-error-v72')[0] || {}).slice(0, 200));
   check('e2e-console-log-tersampai', find('console.log', 'uji-console-log-v72').length > 0, '');
   check('e2e-console-warn-tersampai', find('console.warn', 'uji-console-warn-v72').length > 0, '');
   const jserr = find('jserror', 'uji-jserror-v72');
   check('e2e-jserror-tersampai', jserr.length > 0
-    && jserr[0].error === 'window.onerror dari halaman game'
+    && jserr[0].error === 'window.onerror from the game page'
     && jserr[0].level === 'ERROR', JSON.stringify(jserr[0] || {}).slice(0, 200));
   const sg = find('script', 'uji-gagal.js');
-  check('e2e-script-gagal-tersampai', sg.length > 0 && sg[0].path.indexOf('GAGAL') >= 0
-    && sg[0].error === 'script halaman game gagal dimuat di client', JSON.stringify(sg[0] || {}).slice(0, 200));
+  check('e2e-script-gagal-tersampai', sg.length > 0 && sg[0].path.indexOf('FAILED') >= 0
+    && sg[0].error === 'game page script failed to load on the client', JSON.stringify(sg[0] || {}).slice(0, 200));
   const so = find('script', 'uji-ada.js');
-  check('e2e-script-sukses-tersampai', so.length > 0 && so[0].path.indexOf('selesai') >= 0
+  check('e2e-script-sukses-tersampai', so.length > 0 && so[0].path.indexOf('done') >= 0
     && !('level' in so[0]), JSON.stringify(so[0] || {}).slice(0, 200));
   const xo = find('xhr', 'uji-xhr-ok.json');
   check('e2e-xhr-ok-tersampai', xo.length > 0 && xo[0].path.indexOf('→ 200') >= 0,

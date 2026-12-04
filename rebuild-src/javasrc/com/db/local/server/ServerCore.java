@@ -133,69 +133,54 @@ public final class ServerCore {
             LoggerCore.BINDS.put("4000", "bind FAILED (4000 and 4001 both busy)");
         }
         logBinds();
-        LoggerCore.startWatchdog();   // v28: N1 sesi diam + N2 batch client bisu
         return new StartResult(loggerPort, fallback);
     }
 
     /** v3: hasil bind ikut masuk log (kind SYS) — kelihatan di dashboard & disk.
-     *  v36 — BANNER KECIL PER SERVER di stream (arahan owner):
-     *  `#SDK-SERVER 9530 : AKTIF` · `#LOGIN-SERVER 5051 : AKTIF` · dst —
-     *  satu baris kecil per server, 🚀 satu emoji; detail mirror tetap utuh
-     *  di path NDJSON (arsip disk), stream hanya banner. */
+     *  Banner kecil per server yang KAWAT client kenal (kamus main.min.js):
+     *  `#CONFIG-SERVER 5050 : UP` · `#LOGIN-SERVER 5051 : UP` · dst.
+     *  Listener internal (9527/9530) TIDAK diumumkan — port itu tidak ada di
+     *  kawat client, tidak boleh muncul di log. Bind gagal = tetap dicetak
+     *  (error tidak senyap), TANPA nomor port internal. */
     private static void logBinds() {
         synchronized (LoggerCore.BINDS) {
             for (Map.Entry<String, String> en : LoggerCore.BINDS.entrySet()) {
+                String port = en.getKey();
+                int pv;
+                try { pv = Integer.parseInt(port); } catch (Throwable t) { pv = -1; }
+                boolean internal = pv == LoggerCore.PORT_CONFIG_BIN || pv == LoggerCore.PORT_SDK;
+                if (internal && en.getValue().contains("OK")) continue;   // tidak diumumkan
                 LoggerCore.Entry e = new LoggerCore.Entry();
                 e.port = LoggerCore.PORT_LOGGER;
                 e.kind = "SYS";
                 e.method = "BIND";
-                e.path = "port " + en.getKey() + " — " + en.getValue();
+                e.path = "bind " + (internal ? "internal listener" : "port " + port)
+                        + (en.getValue().contains("OK") ? " — OK" : " — FAILED");
                 e.status = en.getValue().contains("OK") ? 0 : 500;
-                // v29/v36 — bind OK = 🚀 banner kecil `#<SERVER> <PORT> : AKTIF`;
-                // bind GAGAL = 🚫 <port> — tidak di-bind · port hidup: …
-                e.bagian = LoggerCore.B_SISTEM;
                 if (e.status == 0) {
                     e.icon = "\uD83D\uDE80";   // 🚀
-                    e.msg = bannerOf(en.getKey());
+                    e.msg = bannerOf(port);
                 } else {
-                    e.icon = "\uD83D\uDEAB";   // 🚫
-                    e.msg = en.getKey() + " \u2014 tidak di-bind \u00b7 port hidup: " + aliveList();
+                    e.icon = "\u26A0";        // ⚠
+                    e.msg = (internal ? "internal listener" : port)
+                            + " bind FAILED (port in use?)";
                 }
                 LoggerCore.log(e);
             }
         }
     }
 
-    /** v37 — teks banner kecil per server (kamus main.min.js, arahan owner:
-     *  "#SDK-SERVER <PORT> : AKTIF / #LOGIN-SERVER <PORT> : AKTIF / DAN
-     *  SETERUSNYA SETIAP SERVER DI KASIH BANNER KECIL"). Port tidak dikenal →
-     *  ikut format yang sama. */
+    /** teks banner kecil per server — HANYA port yang kawat client kenal
+     *  (kamus main.min.js). 9527/9530 internal — tidak pernah masuk log. */
     private static String bannerOf(String port) {
         if ("4000".equals(port) || "4001".equals(port))
-            return "#LOGGER " + port + " : AKTIF";
-        if ("9527".equals(port)) return "#CONFIG-BIN 9527 : AKTIF";
-        if ("5050".equals(port)) return "#CONFIG-SERVER 5050 : AKTIF";
-        if ("5051".equals(port)) return "#LOGIN-SERVER 5051 : AKTIF";
-        if ("5052".equals(port)) return "#MAIN-SERVER 5052 : AKTIF";
-        if ("5053".equals(port)) return "#CHAT-SERVER 5053 : AKTIF";
-        if ("5054".equals(port)) return "#DUNGEON-SERVER 5054 : AKTIF";
-        if ("9530".equals(port)) return "#SDK-SERVER 9530 : AKTIF";
-        return "#" + port + " : AKTIF";
-    }
-
-    /** daftar port yang benar-benar hidup — untuk baris 🚫 (contoh B). */
-    private static String aliveList() {
-        StringBuilder b = new StringBuilder(64);
-        for (int p : new int[]{LoggerCore.PORT_LOGGER, LoggerCore.PORT_CONFIG_BIN,
-                LoggerCore.PORT_CONFIG, LoggerCore.PORT_LOGIN, LoggerCore.PORT_MAIN,
-                LoggerCore.PORT_CHAT, LoggerCore.PORT_DUNGEON, LoggerCore.PORT_SDK}) {
-            String k = String.valueOf(p);
-            String v = LoggerCore.BINDS.get(k);
-            if (v == null || !v.contains("OK")) continue;
-            if (b.length() > 0) b.append(" \u00b7 ");
-            b.append(k);
-        }
-        return b.length() > 0 ? b.toString() : "-";
+            return "#LOGGER " + port + " : UP";
+        if ("5050".equals(port)) return "#CONFIG-SERVER 5050 : UP";
+        if ("5051".equals(port)) return "#LOGIN-SERVER 5051 : UP";
+        if ("5052".equals(port)) return "#MAIN-SERVER 5052 : UP";
+        if ("5053".equals(port)) return "#CHAT-SERVER 5053 : UP";
+        if ("5054".equals(port)) return "#DUNGEON-SERVER 5054 : UP";
+        return "#" + port + " : UP";
     }
 
     private static void bindAndServe(int port, HttpWorker.Handler handler, String label) {
@@ -236,7 +221,7 @@ public final class ServerCore {
             } catch (Throwable t) {
                 // error YA ERROR — listener TETAP hidup, tapi penyebabnya dicetak
                 // (latch 10 dtk — anti-banjir,LoggerCore.scanError)
-                LoggerCore.scanError("serveLoop port " + port + " — koneksi gagal (listener tetap hidup)", t);
+                LoggerCore.scanError("serveLoop port " + port + " — connection failed (listener stays up)", t);
             }
         }
     }

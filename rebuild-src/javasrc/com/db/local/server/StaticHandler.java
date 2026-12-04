@@ -154,8 +154,8 @@ public final class StaticHandler implements HttpWorker.Handler {
             HttpWorker.writeResponse(out, 404, "Not Found", h, b);
             e.status = 404;
             e.respLen = b.length;
-            e.error = "404 MISSING: " + req.path + " — tidak ada di server/"
-                    + (assets != null ? " dan tidak ada di APK (assets)" : "");
+            e.error = "404 MISSING: " + req.path + " — not under server/"
+                    + (assets != null ? " and not in the APK (assets)" : "");
             e.respPreview = "404 not found: " + req.path;
             // v29 — contoh A: `📥 404 denglujiemianxuanzhejiemiannew21_png`
             e.bagian = LoggerCore.B_SISTEM;
@@ -191,7 +191,7 @@ public final class StaticHandler implements HttpWorker.Handler {
         StringBuilder extra = new StringBuilder(64);
         if (fromAssets != null) extra.append("src=assets | ");   // v14 — tanpa label karangan
         extra.append("respCT=").append(ct);
-        if (injected) extra.append(" | capture client terinjeksi (script ").append(respData.length - data.length).append(" B)");
+        if (injected) extra.append(" | client capture injected (script ").append(respData.length - data.length).append(" B)");
         if (head) extra.append(" (HEAD, no body)");
 
         if (e.port == LoggerCore.PORT_CONFIG && req.path.endsWith(".bin")) {
@@ -404,7 +404,7 @@ public final class StaticHandler implements HttpWorker.Handler {
             e.status = 0;
             e.bagian = LoggerCore.B_SISTEM;
             e.icon = "\uD83E\uDDFE";   // 🧾
-            e.msg = "serversetting.json — normalisasi loginserver\u2192"
+            e.msg = "serversetting.json — normalize loginserver\u2192"
                     + LoggerCore.PORT_LOGIN;
             e.durMs = 0;
             LoggerCore.log(e);
@@ -455,7 +455,7 @@ public final class StaticHandler implements HttpWorker.Handler {
             e.status = 0;
             e.bagian = LoggerCore.B_SISTEM;
             e.icon = "\uD83E\uDDFE";   // 🧾
-            e.msg = "setting_BS_Android.bin — normalisasi port: url+update\u2192"
+            e.msg = "setting_BS_Android.bin — normalize ports: url+update\u2192"
                     + LoggerCore.PORT_CONFIG + " \u00b7 loginPort " + LoggerCore.PORT_LOGIN
                     + " \u00b7 loginWebPort " + LoggerCore.PORT_LOGIN;
             e.durMs = 0;

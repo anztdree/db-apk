@@ -97,15 +97,15 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
     JSON.stringify(cnt[0] || {}).slice(0, 160));
   const te = find('console.timeEnd', 'uji-v26-time');
   check('e2e26-timeend-durasi', te.length > 0 && typeof te[0].durMs === 'number' && te[0].durMs >= 0
-    && String(te[0].path).indexOf('selesai') >= 0, JSON.stringify(te[0] || {}).slice(0, 160));
+    && String(te[0].path).indexOf('done') >= 0, JSON.stringify(te[0] || {}).slice(0, 160));
   check('e2e26-group', find('console.group', 'uji-v26-group').length > 0
-    && find('console.groupEnd', 'kedalaman 0').length > 0, '');
+    && find('console.groupEnd', 'depth 0').length > 0, '');
 
   // jserror dengan stack penuh
   const js = find('jserror', 'uji-v26-jserror-stack-tes');
   check('e2e26-jserror-stack', js.length > 0
     && String(js[0].stack || '').indexOf('innerB') >= 0
-    && js[0].error === 'window.onerror dari halaman game',
+    && js[0].error === 'window.onerror from the game page',
     JSON.stringify({ stack: js[0] && js[0].stack, err: js[0] && js[0].error }).slice(0, 220));
 
   // XHR + body + resp (POST ke path statis = 405 method-not-allowed — sama
@@ -145,7 +145,7 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
     && (e.extra || '') === 'sid=' + sid);
   const fps = cl2.filter((e) => e.method === 'perf' && String(e.path || '').indexOf('fps ') >= 0);
   check('e2e26-fps-heartbeat', fps.length > 0
-    && (String(fps[0].path).indexOf('halaman hidup') >= 0 || String(fps[0].path).indexOf('LAMBAT') >= 0),
+    && (String(fps[0].path).indexOf('page alive') >= 0 || String(fps[0].path).indexOf('SLOW') >= 0),
     JSON.stringify(fps[0] || {}).slice(0, 160));
 
   // ================= DASHBOARD 4000 — JARING PENGAMAN FATAL =================
@@ -186,14 +186,18 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
   check('e2e26-dash-versi-marker', !live.ver, 'ver=' + live.ver);
   check('e2e26-dash-nol-pageerror', dashErrors.length === 0, dashErrors.join(' | ').slice(0, 200));
 
-  // 3. v29 — baris = HH:MM [ BAGIAN ] icon msg; detail fakta via detailsOf
+  // 3. (## 96) baris = HH:MM icon msg — TANPA tag [ BAGIAN ]; detail via detailsOf
   const clientDom = await dash.evaluate(() => {
     const rows = document.querySelectorAll('#tb .ln');
-    let tagged = 0, boom = 0, stackOk = false;
+    let tagged = 0, boom = 0, stackOk = false, sidOk = false;
     for (let i = 0; i < rows.length; i++) {
       const t = rows[i].textContent || '';
-      if (/\[(SISTEM|SDK-SERVER|LOGIN-SERVER|MAIN-SERVER|CHAT-SERVER|DUNGEON-SERVER)\]/.test(t)) tagged++;
+      if (t.indexOf('uji-v26') >= 0) tagged++;
       if (t.indexOf('\uD83D\uDCA5') >= 0) boom++;
+    }
+    const dls = document.querySelectorAll('#tb .dl');
+    for (let i = 0; i < dls.length; i++) {
+      if ((dls[i].textContent || '').indexOf('sid=') >= 0) sidOk = true;
     }
     try {
       for (const k in ENT) {
@@ -201,11 +205,11 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
         if (e && e.stack) { stackOk = detailsOf(e).join(' ').indexOf('stack:') >= 0; break; }
       }
     } catch (e2) {}
-    return { tagged, boom, stackOk };
+    return { tagged, boom, stackOk, sidOk };
   });
-  check('e2e26-dash-baris-client', clientDom.tagged > 0, 'tidak ada baris bertag [ BAGIAN ] di DOM');
+  check('e2e26-dash-baris-client', clientDom.tagged > 0, 'tidak ada baris client uji-v26 di DOM');
   check('e2e26-dash-subrow-stack', clientDom.stackOk, 'detailsOf stack tidak ditemukan');
-  check('e2e26-dash-subrow-sid', clientDom.tagged > 0, 'baris bertag tidak ada');
+  check('e2e26-dash-subrow-sid', clientDom.sidOk, 'sub-baris sid tidak ada');
   check('e2e26-dash-badge-debug-resource', clientDom.boom > 0, 'baris 💥 error tidak tampil');
 
   await browser.close();

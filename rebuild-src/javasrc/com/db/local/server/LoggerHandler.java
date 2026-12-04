@@ -96,7 +96,7 @@ public final class LoggerHandler implements HttpWorker.Handler {
             if (mf == null) {
                 status = 404;
                 h = HttpWorker.baseHeaders("application/json");
-                body = HttpWorker.text("{\"error\":\"monitor/monitor.css tidak ada di android/data — embedded fallback tidak butuh file ini\"}");
+                body = HttpWorker.text("{\"error\":\"monitor/monitor.css missing in android/data — the embedded fallback does not need this file\"}");
             } else {
                 status = 200;
                 h = HttpWorker.baseHeaders("text/css; charset=utf-8");
@@ -107,7 +107,7 @@ public final class LoggerHandler implements HttpWorker.Handler {
             if (mf == null) {
                 status = 404;
                 h = HttpWorker.baseHeaders("application/json");
-                body = HttpWorker.text("{\"error\":\"monitor/monitor.js tidak ada di android/data — embedded fallback tidak butuh file ini\"}");
+                body = HttpWorker.text("{\"error\":\"monitor/monitor.js missing in android/data — the embedded fallback does not need this file\"}");
             } else {
                 status = 200;
                 h = HttpWorker.baseHeaders("text/javascript; charset=utf-8");
@@ -259,7 +259,7 @@ public final class LoggerHandler implements HttpWorker.Handler {
         // config bin (file live di disk) — sumber url/update/loginPort/loginWebPort
         LinkedHashMap<String, String> cfg = configBinLive();
         b.append("\"CONFIG-SERVER\":{\"port\":").append(LoggerCore.PORT_CONFIG)
-         .append(",\"kawat\":\"config bin url+update (dibaca native Java)\",\"nilai\":{\"url\":\"")
+         .append(",\"kawat\":\"config bin url+update (read by native Java)\",\"nilai\":{\"url\":\"")
          .append(JsonUtil.esc(strOf(cfg, "url")))
          .append("\",\"update\":\"").append(JsonUtil.esc(strOf(cfg, "update")))
          .append("\"}}");
@@ -280,19 +280,18 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append(JsonUtil.esc(strOf(si, "chaturl")))
          .append("\"}}");
         b.append(",\"DUNGEON-SERVER\":{\"port\":").append(LoggerCore.PORT_DUNGEON)
-         .append(",\"kawat\":\"dungeonClient (TSSocketClient dungeon-server) — serverItem.dungeonurl; ditimpa ACK enterGame myTeamServerSocketUrl\",\"nilai\":{\"dungeonurl\":\"")
+         .append(",\"kawat\":\"dungeonClient (TSSocketClient dungeon-server) — serverItem.dungeonurl; overwritten by ACK enterGame myTeamServerSocketUrl\",\"nilai\":{\"dungeonurl\":\"")
          .append(JsonUtil.esc(strOf(si, "dungeonurl")))
          .append("\"}}");
-        b.append(",\"CONFIG-BIN\":{\"port\":").append(LoggerCore.PORT_CONFIG_BIN)
-         .append(",\"kawat\":\"assets config_BS.properties (APK) → setting_BS_Android.bin\",\"nilai\":{}}");
-        b.append(",\"SDK-SERVER\":{\"port\":").append(LoggerCore.PORT_SDK)
-         .append(",\"kawat\":\"assets QHinfo (APK)\",\"nilai\":{}}");
         b.append(",\"LOGGER\":{\"port\":").append(LoggerCore.PORT_LOGGER)
          .append(",\"kawat\":\"dashboard debug (fallback 4001) — monitor site = android/data/server/monitor/\",\"nilai\":{}}");
         b.append("},\"binds\":{");
         boolean first = true;
         synchronized (LoggerCore.BINDS) {
             for (Map.Entry<String, String> en : LoggerCore.BINDS.entrySet()) {
+                int pv;
+                try { pv = Integer.parseInt(en.getKey()); } catch (Throwable t) { pv = -1; }
+                if (pv == LoggerCore.PORT_CONFIG_BIN || pv == LoggerCore.PORT_SDK) continue;
                 if (!first) b.append(',');
                 first = false;
                 b.append('"').append(JsonUtil.esc(en.getKey())).append("\":\"")
@@ -411,7 +410,7 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append(",\"seqOldest\":").append(seqOldest)
          .append(",\"seqNewest\":").append(seqNewest)
          .append(",\"disk\":").append(DiskWriter.statsJson())
-         .append(",\"order\":\"kronologis naik (lama → baru)\",\"entries\":[");
+         .append(",\"order\":\"chronological ascending (old → new)\",\"entries\":[");
         for (int i = 0; i < list.size(); i++) {
             if (i > 0) b.append(',');
             b.append(list.get(i).toJson());
@@ -584,30 +583,26 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("<label id=qwrap><span data-ic=search></span><input id=q placeholder='cari…'></label>")
          .append("<button id=errf class=ib title='Filter: tampil warn/error saja'></button>")
          .append("<button id=copy class=ib title='Salin log — tempel ke chat dev'></button>")
-         .append("<button id=pause class=ib title='Jeda / lanjut pembaruan otomatis'></button>")
+         .append("<button id=pause class=ib title='Pause / resume auto updates'></button>")
          .append("</div></div>\n")
 
          .append("<div id=crashbn></div>\n")
          .append("<div id=notices></div>\n")
          .append("<div id=stream>")
-         // BANNER v37 — KAMUS MAIN.MIN.JS (peta port baru arahan owner):
-        //   #CONFIG-BIN 9527 : AKTIF       (setting_BS_Android.bin)
-        //   #CONFIG-SERVER 5050 : AKTIF    (config bin url+update: halaman + upgrade)
-        //   #LOGIN-SERVER 5051 : AKTIF     (loginClient — loginPort + loginWebPort)
-        //   #MAIN-SERVER 5052 : AKTIF      (mainClient — serverItem.url)
-        //   #CHAT-SERVER 5053 : AKTIF      (chatClient — serverItem.chaturl)
-        //   #DUNGEON-SERVER 5054 : AKTIF   (dungeonClient — serverItem.dungeonurl)
-        //   #SDK-SERVER 9530 : AKTIF       (QHinfo)
-        //   #LOGGER 4000 : AKTIF           (monitor site = android/data/server/monitor/)
+         // BANNER — KAMUS MAIN.MIN.JS (peta port yang kawat client kenal):
+        //   #CONFIG-SERVER 5050 : UP    (config bin url+update: page + upgrade)
+        //   #LOGIN-SERVER 5051 : UP     (loginClient — loginPort + loginWebPort)
+        //   #MAIN-SERVER 5052 : UP      (mainClient — serverItem.url)
+        //   #CHAT-SERVER 5053 : UP      (chatClient — serverItem.chaturl)
+        //   #DUNGEON-SERVER 5054 : UP   (dungeonClient — serverItem.dungeonurl)
+        //   #LOGGER 4000 : UP           (monitor site = android/data/server/monitor/)
         .append("<div id=banner><div class=b1>🚀 com.db.local · natural · MOD-LOCALSERVER</div><div class=b2>"
-            + "#<span class=bt>CONFIG-BIN</span> <span class=bp>9527</span> : <span class=bp>AKTIF</span> <span class=bi>setting_BS_Android.bin</span>\n"
-            + "#<span class=bt>CONFIG-SERVER</span> <span class=bp>5050</span> : <span class=bp>AKTIF</span> <span class=bi>config bin url+update · halaman + upgrade</span>\n"
-            + "#<span class=bt>LOGIN-SERVER</span> <span class=bp>5051</span> : <span class=bp>AKTIF</span> <span class=bi>loginClient · loginPort + loginWebPort = 5051</span>\n"
-            + "#<span class=bt>MAIN-SERVER</span> <span class=bp>5052</span> : <span class=bp>AKTIF</span> <span class=bi>mainClient · serverItem.url</span>\n"
-            + "#<span class=bt>CHAT-SERVER</span> <span class=bp>5053</span> : <span class=bp>AKTIF</span> <span class=bi>chatClient · serverItem.chaturl</span>\n"
-            + "#<span class=bt>DUNGEON-SERVER</span> <span class=bp>5054</span> : <span class=bp>AKTIF</span> <span class=bi>dungeonClient · serverItem.dungeonurl</span>\n"
-            + "#<span class=bt>SDK-SERVER</span> <span class=bp>9530</span> : <span class=bp>AKTIF</span> <span class=bi>QHinfo</span>\n"
-            + "#<span class=bt>LOGGER</span> <span class=bp>4000</span> : <span class=bp>AKTIF</span> <span class=bi>monitor site = android/data/server/monitor/</span>"
+            + "#<span class=bt>CONFIG-SERVER</span> <span class=bp>5050</span> : <span class=bp>UP</span> <span class=bi>config bin url+update · page + upgrade</span>\n"
+            + "#<span class=bt>LOGIN-SERVER</span> <span class=bp>5051</span> : <span class=bp>UP</span> <span class=bi>loginClient · loginPort + loginWebPort = 5051</span>\n"
+            + "#<span class=bt>MAIN-SERVER</span> <span class=bp>5052</span> : <span class=bp>UP</span> <span class=bi>mainClient · serverItem.url</span>\n"
+            + "#<span class=bt>CHAT-SERVER</span> <span class=bp>5053</span> : <span class=bp>UP</span> <span class=bi>chatClient · serverItem.chaturl</span>\n"
+            + "#<span class=bt>DUNGEON-SERVER</span> <span class=bp>5054</span> : <span class=bp>UP</span> <span class=bi>dungeonClient · serverItem.dungeonurl</span>\n"
+            + "#<span class=bt>LOGGER</span> <span class=bp>4000</span> : <span class=bp>UP</span> <span class=bi>monitor site = android/data/server/monitor/</span>"
             + "</div><div id=wire class=b2></div></div>\n")
         .append("<div id=tb></div><div id=tail><span id=pausemark></span><span id=cursor> </span></div></div>\n")
 
@@ -655,7 +650,6 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append(" if(e.bagian)return e.bagian;\n")
          .append(" return bagianOf(e)}\n")
          .append("function bagianOf(e){\n")
-         .append(" if(e.port==9530)return 'SDK-SERVER';\n")
          .append(" if(e.port==5051)return 'LOGIN-SERVER';\n")
          .append(" if(e.port==5052)return 'MAIN-SERVER';\n")
          .append(" if(e.port==5053)return 'CHAT-SERVER';\n")
@@ -710,8 +704,6 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append(" if(k=='WATCH')return m=='N2'?'\\uD83D\\uDED1':'\\u23F3';\n")
          .append(" if(k=='CLIENT')return '\\uD83D\\uDC1E';\n")
          .append(" if(k=='CRASH')return '\\uD83D\\uDC1E';\n")
-         .append(" if(e.port==9527)return '\\uD83E\\uDDFE';\n")
-         .append(" if(e.port==9530)return '\\uD83D\\uDCF2';\n")
          .append(" if(e.port==5051)return '\\uD83D\\uDD11';\n")
          .append(" if(e.port==5052)return '\\uD83D\\uDD79\\uFE0F';\n")
          .append(" if(e.port==5053)return '\\uD83D\\uDCAC';\n")
@@ -764,6 +756,8 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("function detailsOf(e){\n")
          .append(" var out=[];\n")
          .append(" if(e.msg!=null&&e.msg!==''){\n")
+         .append("  var x2=maskTok(e.extra||'');\n")
+         .append("  if(x2&&x2.indexOf('sid=')>=0)out.push(x2);\n")
          .append("  if(e.stack)out.push('stack: '+e.stack);\n")
          .append("  return out}\n")
          .append(" var extra=maskTok(e.extra||'');\n")
@@ -778,15 +772,15 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("  for(var j=0;j<ls.length;j++)out.push('DECODED-XOR: '+ls[j])}\n")
          .append(" else if(extra)out.push(extra);\n")
          .append(" return out}\n")
-         /* ---- BARIS = HH:MM [ BAGIAN ] icon pesan (control owner) ----
-            msg multi-baris (frame kirim/terima + 🧠) = sub-baris beraksen. */
+         /* ---- BARIS = HH:MM icon pesan (nuansa natural — TANPA tag bagian) ----
+            msg multi-baris (frame send/recv) = sub-baris. */
          .append("function hhmm(e){return (''+(e.time||'')).substring(11,16)}\n")
          .append("function lineHead(it){\n")
-         .append(" return it.time+' [ '+it.bagian+' ] '+it.icon+' '}\n")
+         .append(" return it.time+' '+it.icon+' '}\n")
          .append("function itemOf(e){\n")
          .append(" var err=(e.level||'')=='ERROR';\n")
          .append(" var icon=iconOf(e),bag=bagOf(e);\n")
-         .append(" var dim=(icon=='\\uD83D\\uDCA4'||icon=='\\uD83E\\uDDE0');\n")
+         .append(" var dim=(icon=='\\uD83D\\uDCA4');\n")
          .append(" var warn=(icon=='\\u23F3');\n")
          .append(" return {seq:e.seq,time:hhmm(e),bagian:bag,icon:icon,err:err,dim:dim,warn:warn,\n")
          .append("  main:mainOf(e)}}\n")
@@ -795,7 +789,7 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append(" return out}\n")
          .append("function itemHtml(it){\n")
          .append(" var ls=(''+it.main).split('\\n');\n")
-         .append(" var h='<div class=\"ev'+(it.err?' r':'')+'\"><span class=tm>'+esc(it.time)+'</span> <span class=bg style=\"color:'+(BG[it.bagian]||'#8fa3b8')+'\">['+esc(it.bagian)+']</span> <span class=em>'+it.icon+'</span> <span class=em>'+esc(ls[0])+'</span>';\n")
+         .append(" var h='<div class=\"ev'+(it.err?' r':'')+'\"><span class=tm>'+esc(it.time)+'</span> <span class=em>'+it.icon+'</span> <span class=em>'+esc(ls[0])+'</span>';\n")
          .append(" for(var i=1;i<ls.length;i++)h+='<div class=sub>'+esc(ls[i])+'</div>';\n")
          .append(" return h}\n")
          .append("function pushEntry(e,emit){\n")
@@ -847,7 +841,7 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append(" var rs=tb.children;var over=rs.length-MAXC;\n")
          .append(" for(var j2=0;j2<over;j2++)tb.removeChild(rs[0]);\n")
          .append(" applyFilter();\n")
-         .append(" if(LASTSUM)$('sum').innerHTML='<b>terakhir:</b> '+esc(LASTSUM);\n")
+         .append(" if(LASTSUM)$('sum').innerHTML='<b>last:</b> '+esc(LASTSUM);\n")
          .append(" if(pin)sc.scrollTop=sc.scrollHeight}\n")
          .append("function plainText(e){var it=itemOf(e);return lineHead(it)+it.main}\n")
          /* ---- filter & salin (teks = PERSIS teks render) ---- */
@@ -859,7 +853,7 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append("  if((e.error||'').length)return true;\n")
          .append("  var m=e.method||'',p=''+(e.path||'');\n")
          .append("  if(m=='longtask'||m.indexOf('warn')>=0)return true;\n")
-         .append("  if(m=='watchdog'&&p.indexOf('tidak merespons')>=0)return true;\n")
+         .append("  if(m=='watchdog'&&p.indexOf('not responding')>=0)return true;\n")
          .append(" }\n")
          .append(" return false}\n")
          .append("function pass(e){\n")
@@ -873,57 +867,57 @@ public final class LoggerHandler implements HttpWorker.Handler {
          .append(" var w=$('crashbn');if(!j||!j.latest){w.style.display='none';w.innerHTML='';return}\n")
          .append(" if(j.latest.name==CRASHLATEST&&w.style.display=='block')return;\n")
          .append(" CRASHLATEST=j.latest.name;var t=j.latest.text||'';\n")
-         .append(" w.innerHTML='<div class=ch>'+ic('octagon')+' 💥 CRASH — '+esc(j.latest.name)+' ('+Math.round(j.latest.bytes/1024)+' KB)</div><div class=cd>crash Java di proses game — laporan mentah:</div><pre>'+esc(t)+'</pre>';\n")
+         .append(" w.innerHTML='<div class=ch>'+ic('octagon')+' 💥 CRASH — '+esc(j.latest.name)+' ('+Math.round(j.latest.bytes/1024)+' KB)</div><div class=cd>java crash in the game process — raw report:</div><pre>'+esc(t)+'</pre>';\n")
          .append(" w.style.display='block'}).catch(function(){})}\n")
          .append("function flashSum(msg){$('sum').innerHTML='<b>'+esc(msg)+'</b>';\n")
-         .append(" setTimeout(function(){if(LASTSUM)$('sum').innerHTML='<b>terakhir:</b> '+esc(LASTSUM)},4000)}\n")
+         .append(" setTimeout(function(){if(LASTSUM)$('sum').innerHTML='<b>last:</b> '+esc(LASTSUM)},4000)}\n")
          .append("function fallbackCopy(txt,done){\n")
          .append(" var ta=document.createElement('textarea');ta.value=txt;\n")
          .append(" ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);\n")
          .append(" ta.focus();ta.select();\n")
-         .append(" try{if(document.execCommand('copy'))done();else flashSum('gagal salin — pakai /download arsip')}\n")
-         .append(" catch(e){flashSum('gagal salin — pakai /download arsip')}\n")
+         .append(" try{if(document.execCommand('copy'))done();else flashSum('copy failed — use the /download archive')}\n")
+         .append(" catch(e){flashSum('copy failed — use the /download archive')}\n")
          .append(" document.body.removeChild(ta)}\n")
          .append("function doCopy(){var rows=$('tb').children,out=[],n=0;\n")
          .append(" for(var i=0;i<rows.length;i++){var e=ENT[rows[i].getAttribute('data-seq')];\n")
          .append("  if(e&&pass(e)){var ls=copyLines(e);for(var j=0;j<ls.length;j++)out.push(ls[j]);n++}}\n")
-         .append(" if(!out.length){flashSum('kosong — tidak ada baris yang lolos filter');return}\n")
+         .append(" if(!out.length){flashSum('empty — no lines pass the filter');return}\n")
          .append(" var txt=out.join('\\n');\n")
-         .append(" var done=function(){flashSum('tersalin '+n+' baris — tempel ke chat dev')};\n")
+         .append(" var done=function(){flashSum('copied '+n+' lines — paste into the dev chat')};\n")
          .append(" if(navigator.clipboard&&navigator.clipboard.writeText){\n")
          .append("  navigator.clipboard.writeText(txt).then(done,function(){fallbackCopy(txt,done)})}\n")
          .append(" else fallbackCopy(txt,done)}\n")
          .append("$('q').oninput=function(){S.q=$('q').value.toLowerCase();applyFilter()};\n")
          .append("$('errf').onclick=function(){S.err=!S.err;\n")
          .append(" $('errf').classList.toggle('erron',S.err);applyFilter();\n")
-         .append(" flashSum(S.err?'filter ERROR aktif — tampil error saja':'filter ERROR mati — tampil semua')};\n")
+         .append(" flashSum(S.err?'ERROR filter on — showing errors only':'ERROR filter off — showing all')};\n")
          .append("$('copy').onclick=doCopy;\n")
          .append("$('pause').onclick=function(){S.auto=!S.auto;\n")
          .append(" $('pause').innerHTML=ic(S.auto?'pause':'play');\n")
          .append(" $('cursor').style.display=S.auto?'inline-block':'none';\n")
-         .append(" $('pausemark').textContent=S.auto?'':'jeda — pembaruan otomatis berhenti'};\n")
+         .append(" $('pausemark').textContent=S.auto?'':'paused — auto update stopped'};\n")
          .append("function note(c2,icon,txt){var d=document.createElement('div');d.className='nt '+c2;d.innerHTML=ic(icon)+'<span> '+txt+'</span>';$('notices').appendChild(d)}\n")
          .append("function renderWire(){fetch('/wire').then(function(r){return r.json()}).then(function(j){\n")
          .append(" var w=$('wire');if(!j||!j.kamus){w.innerHTML='';return}\n")
-         .append(" var h='',K=j.kamus,order=['CONFIG-BIN','CONFIG-SERVER','LOGIN-SERVER','MAIN-SERVER','CHAT-SERVER','DUNGEON-SERVER','SDK-SERVER','LOGGER'];\n")
+         .append(" var h='',K=j.kamus,order=['CONFIG-SERVER','LOGIN-SERVER','MAIN-SERVER','CHAT-SERVER','DUNGEON-SERVER','LOGGER'];\n")
          .append(" for(var i=0;i<order.length;i++){var k=order[i],st=K[k];if(!st)continue;\n")
          .append("  h+='<div class=wl><span class=wk>#'+k+'</span> <span class=wna>'+st.port+'</span> — ';\n")
          .append("  var nv=[],vals=st.nilai||{};\n")
          .append("  for(var vk in vals){var vv=(''+vals[vk]).split('http://').join('');\n")
          .append("   nv.push(vk+'='+((vv.length>28)?vv.slice(0,26)+'…':vv))}\n")
          .append("  h+=(nv.length?nv.join(' · '):'—')+'</div>'}\n")
-         .append(" var up=[],bs=j.binds||{};\n")
-         .append(" for(var bk in bs)if(String(bs[bk]).indexOf('OK')>=0)up.push(bk);\n")
-         .append(" h+='<div class=wl><span class=wok>PORT HIDUP:</span> '+(up.join(' · ')||'-')+'</div>';\n")
+         .append(" var up=[],bs=j.binds||{},known={'5050':1,'5051':1,'5052':1,'5053':1,'5054':1,'4000':1,'4001':1};\n")
+         .append(" for(var bk in bs)if(String(bs[bk]).indexOf('OK')>=0&&known[bk])up.push(bk);\n")
+         .append(" h+='<div class=wl><span class=wok>LIVE PORTS:</span> '+(up.join(' · ')||'-')+'</div>';\n")
          .append(" w.innerHTML=h}).catch(function(){})}\n")
          .append("function url(){return '/logs?mode=all&limit=1000&since='+S.since}\n")
          .append("function poll(){\n")
          .append(" if(!S.auto){setTimeout(poll,500);return}\n")
          .append(" fetch(url()).then(function(r){return r.json()}).then(function(j){\n")
-         .append("  if(j.gap&&j.entries.length)note('nt-w','octagon','GAP: sebagian entri tidak muat di memori — arsip disk tetap utuh');\n")
+         .append("  if(j.gap&&j.entries.length)note('nt-w','octagon','GAP: some entries did not fit in memory — the disk archive stays complete');\n")
          .append("  if(j.entries.length){append(j.entries);S.since=j.seqNewest}\n")
          .append("  var tot=(j.droppedGlobal||0)+(j.droppedPort||0);\n")
-         .append("  if(tot>0&&tot!==lastDrop){lastDrop=tot;note('nt-e','octagon','buffer penuh: '+tot+' entri terbuang — arsip disk tetap utuh')}\n")
+         .append("  if(tot>0&&tot!==lastDrop){lastDrop=tot;note('nt-e','octagon','buffer full: '+tot+' entries dropped — the disk archive stays complete')}\n")
          .append("  pollN++;if(pollN%3==0)renderCrash();if(pollN%8==1)renderWire();\n")
          .append("  setTimeout(poll,1200);\n")
          .append(" }).catch(function(){setTimeout(poll,3000)})}\n")

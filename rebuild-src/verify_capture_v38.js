@@ -72,14 +72,14 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
   // ---- 1) io trap 5 hook ----
   const ioRow = await waitRow((e) => e.method === 'ei'
-    && txtOf(e).indexOf('io trap terpasang') >= 0, 20000, 'baris io trap');
+    && txtOf(e).indexOf('io trap installed') >= 0, 20000, 'baris io trap');
   check('e2e38-io-trap-5-hook', ioRow.length > 0
     && txtOf(ioRow[0]).indexOf('Manager.onpacket ok') >= 0
     && txtOf(ioRow[0]).indexOf('Socket.onevent ok') >= 0
     && txtOf(ioRow[0]).indexOf('Socket.onack ok') >= 0
     && txtOf(ioRow[0]).indexOf('Socket.onconnect ok') >= 0
     && txtOf(ioRow[0]).indexOf('Socket.ondisconnect ok') >= 0
-    && txtOf(ioRow[0]).indexOf('dispatch ACK 43') >= 0,
+    && txtOf(ioRow[0]).indexOf('ACK 43<id> dispatch visible') >= 0,
     ioRow[0] ? txtOf(ioRow[0]) : 'tidak ada');
 
   // ---- 2/3) onack callback TERDAFTAR → baris + perilaku tetap jalan ----
@@ -90,10 +90,10 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
   });
   const ackOk = await waitRow((e) => e.method === 'trace'
     && txtOf(e).indexOf('\u2190 onack 437') >= 0
-    && txtOf(e).indexOf('callback terdaftar') >= 0, 15000, 'onack terdaftar');
+    && txtOf(e).indexOf('callback registered') >= 0, 15000, 'onack terdaftar');
   check('e2e38-onack-terdaftar-baris', ackOk.length > 0
     && txtOf(ackOk[0]).indexOf('\u2190 onack 437') >= 0
-    && txtOf(ackOk[0]).indexOf('callback terdaftar \u00b7 dijalankan') >= 0,
+    && txtOf(ackOk[0]).indexOf('callback registered \u00b7 executed') >= 0,
     ackOk[0] ? txtOf(ackOk[0]) : 'tidak ada');
   const called = await page.evaluate(() => window.__dbUjiCalled);
   check('e2e38-perilaku-tidak-berubah-callback-tetap-jalan', called === 1,
@@ -105,11 +105,10 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
     window.io.Socket.prototype.onack.call(s2, { type: 'ack', id: 9 });
   });
   const ackMiss = await waitRow((e) => e.method === 'trace'
-    && txtOf(e).indexOf('CALLBACK TIDAK TERDAFTAR') >= 0, 15000, 'onack tanpa callback');
+    && txtOf(e).indexOf('CALLBACK NOT REGISTERED') >= 0, 15000, 'onack tanpa callback');
   check('e2e38-onack-tanpa-callback-terlihat', ackMiss.length > 0
     && txtOf(ackMiss[0]).indexOf('\u2190 onack 439') >= 0
-    && txtOf(ackMiss[0]).indexOf('CALLBACK TIDAK TERDAFTAR (ids aktif: kosong)') >= 0
-    && txtOf(ackMiss[0]).indexOf('server jawab, callback client tidak pernah jalan') >= 0,
+    && txtOf(ackMiss[0]).indexOf('CALLBACK NOT REGISTERED (active ids: none)') >= 0,
     ackMiss[0] ? txtOf(ackMiss[0]) : 'tidak ada');
 
   // ---- 5) onconnect ----
@@ -169,11 +168,11 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
   // ---- 9) regresi v36: console wrap + jembatan ----
   const selfRow = await waitRow((e) => e.method === 'ei'
-    && txtOf(e).indexOf('console wrap lolos self-test') >= 0, 15000, 'self-test console');
+    && txtOf(e).indexOf('console wrap passed self-test') >= 0, 15000, 'self-test console');
   check('e2e38-regresi-console-self-test', selfRow.length > 0,
     selfRow[0] ? txtOf(selfRow[0]) : 'tidak ada');
   const bridgeRow = await waitRow((e) => e.method === 'ei'
-    && txtOf(e).indexOf('jembatan game terpasang') >= 0, 15000, 'jembatan');
+    && txtOf(e).indexOf('game bridge installed') >= 0, 15000, 'jembatan');
   check('e2e38-regresi-jembatan-terpasang', bridgeRow.length > 0
     && txtOf(bridgeRow[0]).indexOf('TSSocketClient.sendToServer') >= 0
     && txtOf(bridgeRow[0]).indexOf('UserDataParser') >= 0,

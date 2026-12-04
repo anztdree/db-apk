@@ -84,7 +84,7 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
   const ss = await waitRow((e) => e.method === 'script-start'
     && String(e.path || '').indexOf('uji-v27-resource.js') >= 0, 15000, 'script-start');
   check('e2e27-script-start-row', ss.length > 0
-    && String(ss[0].path).indexOf('script mulai: ') >= 0,
+    && String(ss[0].path).indexOf('script start: ') >= 0,
     JSON.stringify(ss[0] || {}).slice(0, 200));
 
   // xhr via worker — resp preview clientversion (isi fakta game)
@@ -104,7 +104,7 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
   // meta device — via worker batch pertama
   const mt = await waitRow((e) => e.method === 'meta'
-    && String(e.path || '').indexOf('device halaman game:') >= 0, 15000, 'meta');
+    && String(e.path || '').indexOf('game page device:') >= 0, 15000, 'meta');
   check('e2e27-meta-via-worker', mt.length > 0
     && String(mt[0].path).indexOf('egret=') >= 0,
     JSON.stringify(mt[0] || {}).slice(0, 200));
@@ -127,7 +127,7 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
     egret.ExternalInterface.call('startGame', 'get Sdk Channel');
   });
   const eiHook = await waitRow((e) => e.method === 'ei'
-    && String(e.path || '').indexOf('ExternalInterface hook terpasang') >= 0, 15000, 'ei-hook');
+    && String(e.path || '').indexOf('ExternalInterface hook installed') >= 0, 15000, 'ei-hook');
   check('e2e27-ei-hook-terpasang', eiHook.length > 0, 'hook ei tidak terpasang (egret tidak terdeteksi)');
   const eiCb = await waitRow((e) => e.method === 'ei'
     && String(e.path || '').indexOf('addCallback startGame') >= 0, 15000, 'ei-addCallback');
@@ -157,15 +157,15 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
   const frozeMs = Date.now() - t0freeze;
   console.log('  (main thread beku ' + frozeMs + ' ms — sekarang cek baris watchdog)');
   const wdWarn = await waitRow((e) => e.method === 'watchdog'
-    && String(e.path || '').indexOf('tidak merespons') >= 0
+    && String(e.path || '').indexOf('not responding') >= 0
     && String(e.path || '').indexOf('belum pernah') < 0, 20000, 'watchdog-warn');
   check('e2e27-watchdog-warn-saat-beku', wdWarn.length > 0
-    && String(wdWarn[0].path).indexOf('kejadian terakhir:') >= 0,
+    && String(wdWarn[0].path).indexOf('last event:') >= 0,
     JSON.stringify(wdWarn[0] || {}).slice(0, 240));
   const wdRecover = await waitRow((e) => e.method === 'watchdog'
-    && String(e.path || '').indexOf('pulih setelah beku') >= 0, 20000, 'watchdog-pulih');
+    && String(e.path || '').indexOf('recovered after freeze') >= 0, 20000, 'watchdog-pulih');
   check('e2e27-watchdog-pulih', wdRecover.length > 0
-    && /beku ~\d+ dtk/.test(String(wdRecover[0].path)),
+    && /freeze ~\d+s/.test(String(wdRecover[0].path)),
     JSON.stringify(wdRecover[0] || {}).slice(0, 240));
   // urutan fakta: WARN terjadi SELAGI beku (ts warn < ts pulih, keduanya ada)
   if (wdWarn.length && wdRecover.length) {
@@ -202,7 +202,7 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
     let wd = 0, ssr = 0, ei = 0;
     for (let i = 0; i < rows.length; i++) {
       const t = rows[i].textContent || '';
-      if (t.indexOf('watchdog') >= 0 && t.indexOf('tidak merespons') >= 0) wd++;
+      if (t.indexOf('watchdog') >= 0 && t.indexOf('not responding') >= 0) wd++;
       if (t.indexOf('loadSingleScript') >= 0) ssr++;
       if (t.indexOf('ExternalInterface') >= 0) ei++;
     }

@@ -227,13 +227,14 @@ public final class SocketIoHandler implements HttpWorker.Handler {
 
         void offer(String pkt) { offer(pkt, null, null); }
 
-        /** v30: offer dgn desc 🧠 + desc extra — ikut paket sampai terkirim. */
+        /** offer dgn desc opsional — ikut paket sampai terkirim.
+         *  ArrayDeque melarang null → desc kosong disimpan "" (dibaca = null). */
         void offer(String pkt, String brain, String extraDesc) {
             lock.lock();
             try {
                 queue.addLast(pkt);
-                brainQueue.addLast(brain);
-                extraQueue.addLast(extraDesc);
+                brainQueue.addLast(brain == null ? "" : brain);
+                extraQueue.addLast(extraDesc == null ? "" : extraDesc);
                 if (queue.size() > 64) { queue.pollFirst(); brainQueue.pollFirst(); extraQueue.pollFirst(); }
             } finally {
                 lock.unlock();
@@ -251,13 +252,13 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             if (upgraded && ws != null) {
                 try {
                     synchronized (wsWriteLock) { wsSendText(ws, pkt); }
-                    return "WS langsung";
+                    return "ws direct";
                 } catch (Throwable t) {
                     // WS putus → jatuh ke antre polling
                 }
             }
             offer(pkt, brain, extraDesc);
-            return "antre polling";
+            return "polling queue";
         }
 
         /** v21: ACK utk emit yang datang via POST-polling — SELALU antre
@@ -268,7 +269,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
 
         String deliverPolling(String pkt, String brain, String extraDesc) {
             offer(pkt, brain, extraDesc);
-            return "antre polling";
+            return "polling queue";
         }
 
         /** v21: client selesai upgrade (kirim '5' via WS) — pindahkan semua
@@ -299,12 +300,10 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             } finally {
                 lock.unlock();
             }
-            // v30: noop '6' membawa desc-nya sendiri — baris GET yang membawanya
-            // keterangan PERSIS paket ini (warisan v23, kini per paket)
-            offer("6", "noop 6 (upgrade selesai — transport pindah WS)",
-                  "noop 6 (upgrade selesai — transport pindah WS)");
+            // v30: noop '6' — baris GET yang membawanya menampilkan paket persis
+            offer("6", null, "noop 6 (upgrade complete — transport moved to WS)");
             packetsOut += moved + 1;
-            return "upgrade selesai — " + moved + " antre pindah ke WS + noop 6";
+            return "upgrade complete — " + moved + " queued moved to WS + noop 6";
         }
 
         /** v30: drain mengumpulkan desc 🧠 + desc extra paket yang BENAR-BENAR
@@ -373,24 +372,22 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         static final long RELEASE_THROTTLE_MS = 300;
         volatile long lastReleaseMs = 0;
 
-        /** v31 — frame paket yang migrasi polling→WS saat '5' DILOG PENUH
-         *  (frame + 🧠 desc) — arahan owner "RINCI DETAIL LANGSUNG TANPA
-         *  KLIK" tetap berlaku di jalur migrasi. */
+        /** v31 — frame paket yang migrasi polling→WS saat '5' DILOG PENUH. */
         void logMigratedFrame(String pkt, String brain) {
             LoggerCore.Entry me = new LoggerCore.Entry();
             me.port = SocketIoHandler.sessionPort(this);
             me.kind = "WS";
             me.method = "WS";
-            me.path = "sesi " + SocketIoHandler.eio(this) + " migrasi upgrade";
+            me.path = "session " + SocketIoHandler.eio(this) + " upgrade migration";
             me.status = 200;
             me.respLen = pkt.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
             me.respPreview = pkt;
             me.bagian = role;
             me.icon = SocketIoHandler.iconOfRole(role);
             me.msg = "WS \u00b7 " + SocketIoHandler.wsFrame(pkt,
-                    pkt.replace(sid, SocketIoHandler.eio(this)), "terima");
-            if (brain != null) me.msg += "\n\uD83E\uDDE0 " + brain;
-            me.extra = "migrasi antre polling \u2192 WS saat '5'";
+                    pkt.replace(sid, SocketIoHandler.eio(this)), "recv");
+            if (brain != null && !brain.isEmpty()) me.msg += "\n" + brain;
+            me.extra = "polling queue migrated to WS on '5'";
             me.durMs = 0;
             LoggerCore.log(me);
         }
@@ -478,9 +475,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         } catch (Throwable t) {
             // error YA ERROR — tapi jelas: header siapa + isinya apa (potong 40 char)
             String lpShown = req.header("__listenerport");
-            LoggerCore.internalError("header __listenerport tidak sah: '"
+            LoggerCore.internalError("invalid __listenerport header: '"
                     + (lpShown == null ? "" : lpShown.substring(0, Math.min(40, lpShown.length())))
-                    + "' — port jatuh ke fallback", t);
+                    + "' — falling back to the default port", t);
         }
         e.port = realPort > 0 ? realPort : fallbackPort();
         e.method = req.method;
@@ -590,21 +587,16 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                 e.status = 200; e.respLen = bb.length;
                 e.respPreview = body;
                 e.extra = "open sid=" + s.sid;
-                // v29 — contoh A: baris open = tag peran + ikon 📡/🕹️ + <eio-N>
-                // (sid mentah TIDAK pernah masuk msg — kontrol owner)
+                // baris open = ikon peran + <eio-N> (sid mentah TIDAK pernah di msg)
                 e.bagian = s.role;
                 e.icon = iconOfRole(s.role);
                 e.durMs = System.currentTimeMillis() - t0;
-                // v30 — contoh: `📡 GET /socket.io/?EIO=3&transport=polling&t=…
-                // · 200 · 103 B · 1 ms` + frame open verbatim langsung tampil
+                // `📡 GET /socket.io/?EIO=3&transport=polling&t=… · 200 · 103 B · 1 ms`
+                // + frame open verbatim langsung tampil
                 e.msg = "GET " + pollUrl(req) + pollTail(200, bb.length, e.durMs)
-                        + "\n" + wireFrames(body, "terima", s);
+                        + "\n" + wireFrames(body, "recv", s);
                 if (nOthers > 0) {
-                    // v29 (R29 Bagian 85): FAKTA saja — sesi lain yang masih hidup.
-                    // Ekor narasi "pola socket GAME — fase gameserver ... loading
-                    // tidak lanjut" DIHAPUS (dikte — arahan owner: log natural,
-                    // bukan di dikte; eruda tidak pernah menulis kalimat analisis).
-                    e.extra += " — sesi aktif lain: " + nOthers + " → " + others;
+                    e.extra += " — other live sessions: " + nOthers + " → " + others;
                 }
                 LoggerCore.log(e);
                 return true;
@@ -644,60 +636,47 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             byte[] bb = payload.getBytes(StandardCharsets.UTF_8);
             HttpWorker.writeResponse(out, 200, "OK", h, bb);
             e.status = 200; e.respLen = bb.length;
-            e.bagian = s.role;             // v29: tag peran sesi
+            e.bagian = s.role;             // tag peran sesi (metadata NDJSON)
             if (payload.isEmpty()) {
-                // v31 — keadaan mati (seharusnya tak pernah: drain kini selalu
-                // bawa noop/te; dicatat jujur bila terjadi) — keterangan penuh
-                // sesi (umur, diterima, dikirim, upgrade).
-                e.extra = "poll tanpa payload — sesi " + s.sid + ": "
+                // keadaan mati (seharusnya tak pernah: drain selalu bawa noop)
+                // — keterangan penuh sesi (age/received/sent/upgrade).
+                e.extra = "poll without payload — session " + s.sid + ": "
                         + sessionFacts(s);
                 if (!s.probeDone) {
-                    e.extra += "; client belum memulai probe WS";
+                    e.extra += "; client has not started the WS probe";
                 } else if (!s.upgraded) {
-                    e.extra += "; client tidak pernah mengirim '5' — upgrade WS tidak selesai";
+                    e.extra += "; client never sent '5' — WS upgrade not completed";
                 }
-                // v30 — ikon ikut socket (📡/🕹️); durasi = fakta tunggu
                 e.icon = iconOfRole(s.role);
                 e.durMs = System.currentTimeMillis() - t0;
                 e.msg = "GET " + pollUrl(req) + pollTail(200, 0, e.durMs);
-                // v29 (R29 Bagian 85): ekor narasi "pola socket GAME — ... —
-                // loading macet di sini" DIHAPUS — dikte. Yang tersisa = fakta
-                // ukuran server sendiri (umur/diterima/dikirim/upgrade WS).
             } else {
                 e.respPreview = payload;
-                // v30: desc per paket — gabung fakta ACK/noop yang BENAR-BENAR
-                // terkirim di payload ini (urutan paket, bukan warisan sesi)
                 StringBuilder dj = new StringBuilder();
                 StringBuilder xj = new StringBuilder();
                 for (String[] dd : dsc) {
-                    if (dd[0] != null) { if (dj.length() > 0) dj.append(" | "); dj.append(dd[0]); }
-                    if (dd[1] != null) { if (xj.length() > 0) xj.append(" | "); xj.append(dd[1]); }
+                    if (dd[0] != null && !dd[0].isEmpty()) { if (dj.length() > 0) dj.append(" | "); dj.append(dd[0]); }
+                    if (dd[1] != null && !dd[1].isEmpty()) { if (xj.length() > 0) xj.append(" | "); xj.append(dd[1]); }
                 }
                 String d = dj.length() > 0 ? dj.toString() : null;
                 String dx = xj.length() > 0 ? xj.toString() : null;
-                // v31 — poll noop (hold habis tanpa data): keterangan fakta
-                // tunggu + noop — BUKAN payload kosong (0 B = parser error di
-                // client: decodePayload('') → onError → onClose — bukti device
-                // v22/v30 '5' tidak pernah terkirim).
+                // poll noop (hold habis tanpa data): fakta tunggu + noop —
+                // BUKAN payload kosong (0 B = parser error di client).
                 if ("1:6".equals(payload) && dsc.isEmpty()) {
                     e.extra = "hold " + (System.currentTimeMillis() - t0)
-                            + " ms tanpa data \u2192 noop 6 (client lanjut poll / selesai upgrade)"
-                            + " \u2014 sesi " + eio(s) + ": " + sessionFacts(s);   // v31: fakta sesi ikut
-                } else {
-                e.extra = "berisi: " + (dx != null ? dx
-                        : (d != null ? d : "paket engine.io/socket.io"));
-                if (dx != null && dx.contains("GetServerList")) {
-                    e.extra += " — serverlist SAMPAI ke client (client lanjut: "
-                            + "LoginAnnounce/SaveHistory/clientStartGame)";
+                            + " ms without data \u2192 noop 6"
+                            + " \u2014 session " + eio(s) + ": " + sessionFacts(s);
+                } else if (dx != null) {
+                    e.extra = dx;
+                } else if (d != null) {
+                    e.extra = d;
                 }
-                }
-                // v30 — `📡 GET /socket.io/?…&t=… · 200 · 445 B · 2 ms` +
-                // frame terima verbatim + 🧠 hasil baca ACK — tanpa klik
+                // `📡 GET /socket.io/?…&t=… · 200 · 445 B · 2 ms` + frame recv verbatim
                 e.icon = iconOfRole(s.role);
                 e.durMs = System.currentTimeMillis() - t0;
                 e.msg = "GET " + pollUrl(req) + pollTail(200, (int) e.respLen, e.durMs)
-                        + "\n" + wireFrames(payload, "terima", s);
-                if (d != null) e.msg += "\n\uD83E\uDDE0 " + d;
+                        + "\n" + wireFrames(payload, "recv", s);
+                if (d != null) e.msg += "\n" + d;
             }
             LoggerCore.log(e);
             return true;
@@ -743,11 +722,11 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     } else if (gameMode) {
                         noteEvent(s, actionOf(pkt));   // v23: fakta event client
                         if (e.extra == null) e.extra = "EVENT (no ack): " + pkt
-                                + " | gameServer transport-only (fase gameServer)";
+                                + " | game transport-only";
                     } else {
                         noteEvent(s, actionOf(pkt));   // v23: fakta event client
                         if (e.extra == null) e.extra = "EVENT (no ack): " + pkt
-                                + " | event di luar inventaris (bukan verify/handler.process)";
+                                + " | event outside inventory (not verify/handler.process)";
                     }
                 } else if (pkt.startsWith("2")) {
                     s.offer("3");
@@ -760,15 +739,15 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             HttpWorker.writeResponse(out, 200, "OK", h, ok);
             e.status = 200; e.respLen = 2;
             e.respPreview = "ok";
-            e.bagian = s.role;             // v29: tag peran sesi
-            e.icon = iconOfRole(s.role);   // v35: 📡 LOGIN · 🕹️ MAIN · 💬 CHAT · ⚔️ DUNGEON
+            e.bagian = s.role;             // tag peran sesi (metadata NDJSON)
+            e.icon = iconOfRole(s.role);
             if (e.extra == null && seen.length() > 0) e.extra = "PACKET: " + seen;
             e.durMs = System.currentTimeMillis() - t0;
-            // v30 — `📡 POST /socket.io/?EIO=3&transport=polling&t=… · 200 ·
-            // 2 B · 1 ms` + frame kirim verbatim (paket penuh, sid → <eio-N>)
+            // `📡 POST /socket.io/?EIO=3&transport=polling&t=… · 200 · 2 B · 1 ms`
+            // + frame send verbatim (paket penuh, sid → <eio-N>)
             e.msg = "POST " + pollUrl(req) + pollTail(200, (int) e.respLen, e.durMs);
             String postBody = new String(req.body, StandardCharsets.UTF_8);
-            if (postBody.length() > 0) e.msg += "\n" + wireFrames(postBody, "kirim", s);
+            if (postBody.length() > 0) e.msg += "\n" + wireFrames(postBody, "send", s);
             if (dead) e.extra = (e.extra == null ? "" : e.extra + " ") + "[client disconnect 41]";
             LoggerCore.log(e);
             return true;
@@ -823,25 +802,18 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         }
     }
 
-    /** v29: pengganti sid mentah di teks baris — <eio-1>, <eio-2>, … */
+    /** v29 — sesi baru: peran + verifyEnable = milik LISTENER ini (bukan lagi
+     *  tebak urutan sesi di satu listener — listener kini terpisah per peran). */
     static String eio(Session s) { return "<eio-" + s.ord + ">"; }
 
-    /* ---------- v30 — FORMAT POLLING/WS CONTROL OWNER ----------
-     * Arahan owner (kata-kata persis):
-     *   "untuk log polling yg bener laaaah berlaku semua line"
-     *   "yaa karena sudah ada perwakilan server di sub judul
-     *    [ main - server ] dan lainnya"  (URL relatif — tanpa host)
-     *   "JANGAN PERNAH KLIK UNTUK DETAIL WAJIB RINCI DETAIL LANGSUNG
-     *    TANPA KLIK !!!"
+    /* ---------- v30 — FORMAT POLLING/WS (fakta wire apa adanya) ----------
      * Baris polling = `📡 GET /socket.io/?EIO=3&transport=polling&t=…
      * · 200 · 103 B · 1 ms` — frame wire verbatim LANGSUNG jadi baris
-     * berikutnya: `kirim <len>:<pkt>` (client→server, POST) /
-     * `terima <len>:<pkt>` (server→client, GET); hasil baca ACK = 🧠.
-     * WS = digabung SATU baris: `WS · kirim (6 B) 2probe · terima (6 B)
-     * 3probe`. sid mentah → <eio-N>. */
+     * berikutnya: `send <len>:<pkt>` (client→server, POST) /
+     * `recv <len>:<pkt>` (server→client, GET). WS = `WS · send (6 B)
+     * 2probe · recv (6 B) 3probe`. sid mentah → <eio-N>. */
 
-    /** v30 — URL polling RELATIF tanpa host (perwakilan server = tag
-     *  [ LOGIN-SERVER ]/[ MAIN-SERVER ] di baris) — t= apa adanya. */
+    /** v30 — URL polling RELATIF tanpa host — t= apa adanya. */
     static String pollUrl(HttpWorker.Request req) {
         StringBuilder b = new StringBuilder("/socket.io/?EIO=3&transport=polling");
         String t = req.q("t");
@@ -883,7 +855,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         return b.toString();
     }
 
-    /** v30 — satu frame WS: `kirim (6 B) 2probe` / `terima (6 B) 3probe`.
+    /** v30 — satu frame WS: `send (6 B) 2probe` / `recv (6 B) 3probe`.
      *  shown = teks tampil (sid boleh sudah diganti <eio-N>). */
     static String wsFrame(String pkt, String shown, String label) {
         return label + " (" + pkt.getBytes(StandardCharsets.UTF_8).length + " B) " + shown;
@@ -891,22 +863,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
 
     static String wsFrame(String pkt, String label) { return wsFrame(pkt, pkt, label); }
 
-    /** v29: tunggu verify dimulai — sesi MAIN selesai upgrade WS. */
-    static void verifyWaitStart(Session s) {
-        if (!LoggerCore.B_MAIN.equals(s.role)) return;
-        if (s.verifyWaitStartMs != 0) return;
-        s.verifyWaitStartMs = System.currentTimeMillis();
-        LoggerCore.Entry we = new LoggerCore.Entry();
-        we.port = SocketIoHandler.sessionPort(s);
-        we.kind = "WATCH";
-        we.method = "WAIT0";
-        we.bagian = s.role;
-        we.icon = "\u23F3";   // ⏳
-        we.msg = ClientLogHandler.VERIFIKASI_WAIT + " \u00b7 0 s";
-        we.path = "sesi " + eio(s) + " upgrade websocket selesai — menunggu event verify";
-        we.status = 200;
-        LoggerCore.log(we);
-    }
+    /** v29: tunggu verify — TIDAK ADA baris sintetis lagi (nuansa natural:
+     *  log hanya menampilkan apa yang benar-benar terjadi). */
+    static void verifyWaitStart(Session s) { s.verifyWaitStartMs = System.currentTimeMillis(); }
 
     /* ================= v31 — FASE GAMESERVER (verify + ACK game) =================
      * Kontrak LIVE (docs/LOGIN-SERVER-PLAN.md §2.5 + transkrip
@@ -958,11 +917,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                 String action = actionOf(pkt);
                 if (action != null && (LoginServerConfig.isEventFile(action)
                         || "SaveUserEnterInfo".equals(action))) {
-                    // event login-atlas — GERBANG LOGIN (5 event atlas §4 +
-                    // SaveUserEnterInfo konstanta §4.6 — loginClient
-                    // verifyEnable=false hanya mengirim keenam event ini)
-                    if ("SaveUserEnterInfo".equals(action))
-                        LoggerCore.saveUserEnterInfoAt = System.currentTimeMillis();   // v36 watcher 🎯
+                    // event login-atlas — GERBANG LOGIN (5 event atlas +
+                    // SaveUserEnterInfo — loginClient verifyEnable=false
+                    // hanya mengirim keenam event ini)
                     return loginAckRoute(s, pkt, e);
                 }
                 return gameProcessAck(s, pkt, ep, e);
@@ -970,21 +927,19 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             return null;   // event lain — bukan tanggung jawab pintu ini
         } catch (Throwable t) {
             if (e != null) e.extra = (e.extra == null ? "" : e.extra + " ")
-                    + "pintu event error: " + t;
+                    + "event gate error: " + t;
             return null;
         }
     }
 
     /** jalur LoginAck (gerbang login-server/) — deliverWs (antre polling
-     *  bila belum upgrade, WS langsung sesudahnya — v31). */
+     *  bila belum upgrade, WS langsung sesudahnya). */
     static String loginAckRoute(Session s, String pkt, LoggerCore.Entry e) {
         String ack = LoginAck.build(pkt, e);
         if (ack == null) return null;
-        String via = s.deliverWs(ack,
-                e.msg,                    // v30: 🧠 = desc ACK (LoginAck)
-                shortAckDesc(e.extra));   // extra = "ACK 43x — <action>"
+        String via = s.deliverWs(ack, null, null);
         s.packetsOut++;
-        String line = "→ dikirim: " + via;
+        String line = "ACK sent: " + via;
         e.extra = (e.extra == null ? "" : e.extra + " ") + line;
         return ack;
     }
@@ -993,34 +948,31 @@ public final class SocketIoHandler implements HttpWorker.Handler {
     static String verifyAnswerAck(Session s, EventParse ep, LoggerCore.Entry e) {
         if (ep.ackId == null || ep.ackId.isEmpty()
                 || ep.arg0 == null || ep.arg0.isEmpty()) {
-            reChallenge(s, e, "jawaban tanpa ackId/argumen");
+            reChallenge(s, e, "answer without ackId/argument");
             return null;
         }
         String dec = TeaCrypt.decrypt(ep.arg0, "verification");
         if (dec == null || s.verifyChallenge == null || !dec.equals(s.verifyChallenge)) {
             reChallenge(s, e, dec == null
-                    ? "jawaban bukan base64 XXTEA sah"
+                    ? "answer is not valid base64 XXTEA"
                     : "decrypt \u2260 challenge");
             return null;
         }
-        s.verifySeen = true;   // tunggu verify selesai — watchdog ⏳/🎯 berhenti
+        s.verifySeen = true;   // tunggu verify selesai
         String ack = "43" + ep.ackId + "[{\"ret\":0}]";
-        String brain = "verify ret 0 \u2014 onOk client (main.min: 0==n.ret)"
-                + " \u2192 clientStartGame \u2192 enterGame";
-        String via = s.deliverWs(ack, brain, "verify ret 0");
+        String via = s.deliverWs(ack, null, null);
         s.packetsOut++;
-        String line = "jawaban verify cocok \u2192 ACK 43" + ep.ackId
-                + " [{\"ret\":0}] \u2192 dikirim: " + via;
+        String line = "verify answer ok \u2192 ACK 43" + ep.ackId
+                + " [{\"ret\":0}] sent: " + via;
         if (e != null) e.extra = e.extra == null ? line : e.extra + " | " + line;
         return ack;
     }
 
-    /** challenge ulang — sesi tetap hidup, client menjawab event berikutnya
-     *  (kontrak §2.5: "gagal → challenge ulang / destroy" — kita pilih ulang). */
+    /** challenge ulang — sesi tetap hidup, client menjawab event berikutnya. */
     static void reChallenge(Session s, LoggerCore.Entry e, String why) {
         s.verifyChallenge = null;
         s.verifyChallengeSent = false;
-        String line = "verify \u2014 " + why + " \u2014 challenge ulang";
+        String line = "verify \u2014 " + why + " \u2014 challenge again";
         if (e != null) e.extra = e.extra == null ? line : e.extra + " | " + line;
         scheduleVerifyChallenge(s, 0);
     }
@@ -1037,9 +989,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         String action = actionOf(pkt);
         String type = typeOf(pkt);
         if (action == null || type == null) {
-            String line = "EVENT (no ack): handler.process tanpa "
+            String line = "EVENT (no ack): handler.process without "
                     + (action == null ? "action" : "type")
-                    + " — tidak ada file yang bisa dijawab";
+                    + " — no file to answer with";
             if (e != null) e.extra = e.extra == null ? "" + line : e.extra + " | " + line;
             return null;
         }
@@ -1047,135 +999,41 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         String raw = MainServerConfig.eventRaw(dir, type, action);
         if (raw == null) {
             String line = "EVENT (no ack): " + dir + " — " + type + "/" + action
-                    + " di luar inventaris (file tidak ada — owner buat "
-                    + type + "/" + action + ".json baru, TANPA rebuild)";
+                    + " outside inventory (file missing — create "
+                    + type + "/" + action + ".json, no rebuild)";
             if (e != null) e.extra = e.extra == null ? "" + line : e.extra + " | " + line;
             return null;
         }
         if (raw.isEmpty()) {
             String line = "EVENT (no ack): " + dir + " — " + type + "/" + action
-                    + ".json kosong {} = DIAM";
+                    + ".json empty {} — no reply";
             if (e != null) e.extra = e.extra == null ? "" + line : e.extra + " | " + line;
             return null;
         }
         if (ep.ackId == null || ep.ackId.isEmpty()) {
             String line = "EVENT (no ack): " + dir + " — " + type + "/" + action
-                    + " tanpa ackId";
+                    + " without ackId";
             if (e != null) e.extra = e.extra == null ? "" + line : e.extra + " | " + line;
             return null;
         }
         String envelope = MainServerConfig.resolveAck(dir, raw);
         if (envelope == null) {
             String line = "EVENT (no ack): " + dir + " — " + type + "/" + action
-                    + " dataFile hilang/rusak = DIAM";
+                    + " dataFile missing/corrupt — no reply";
             if (e != null) e.extra = e.extra == null ? "" + line : e.extra + " | " + line;
             return null;
         }
         String ack = "43" + ep.ackId + "[" + envelope + "]";
-        String brain = "ACK 43" + ep.ackId + " — " + type + "/" + action
-                + " (file " + dir + "/" + type + "/" + action
-                + ".json dibaca ulang, serverTime segar)";
-        String via = s.deliverWs(ack, brain, "ACK 43" + ep.ackId + " — " + action);
+        String via = s.deliverWs(ack, null, null);
         s.packetsOut++;
-        String line = brain + " → dikirim: " + via;
+        String line = "ACK 43" + ep.ackId + " sent: " + via;
         if (e != null) e.extra = e.extra == null ? line : e.extra + " " + line;
-        if ("enterGame".equals(action)) scheduleEnterGameWatcher(s);   // v36 🎯
         return ack;
     }
 
-    /* ================= v37 — WATCHER 🎯 pasca-ACK enterGame (capture v6) =================
-     * Fakta device v33..v37: ACK enterGame ret 0 SAMPAI ke game (687 B),
-     * lalu rantai client gugur SENYAP — baris natural main.min.js `跳转`
-     * (Logger.serverDebugLog sebelum runScene("OverScene"), main.min
-     * @797424) tidak pernah tercetak dan SaveUserEnterInfo tidak pernah
-     * dikirim; client menutup WS sendiri → reconnect loop. Dulu kejadian
-     * ini tidak meninggalkan SATU baris pun; v36 menambah 3 baris, tapi
-     * akar "0 event" (dispatch ACK yang tidak terlihat) baru ditutup
-     * capture v6 — Socket.onack/onconnect/ondisconnect (ClientCapture,
-     * Bagian 93). Watcher: 6 s setelah ACK enterGame — bila
-     * SaveUserEnterInfo belum terlihat sejak ACK, cetak LIMA baris fakta
-     * 🎯 — fakta server sendiri + KUTIPAN baris natural main.min.js yang
-     * HILANG (sumbernya ditulis, bukan karangan):
-     *   🎯 baris main.min.js "跳转" (serverDebugLog sebelum runScene
-     *      OverScene) — tidak tercetak
-     *   🎯 SaveUserEnterInfo ke login — tidak pernah terkirim (kontrak
-     *      main.min §3.2: wajib setelah ACK ret 0)
-     *   🎯 request client sejak ACK: N (registChat tiap 3 dtk → 0 = rantai
-     *      client mati SEBELUM chatInterval)
-     *   🎯 console game: +N event sejak ACK — 0 = console game tidak mengalir
-     *   🎯 WS sesi game: masih terbuka / ditutup client · frame terakhir
-     *      N s lalu · total frame masuk/keluar N/N */
-    static final long ENTER_GAME_WATCH_MS = 6000;
+    /* ================= challenge verify — push ================= */
 
-    static void scheduleEnterGameWatcher(Session s) {
-        try {
-            final long base = LoggerCore.clientGameEvents;
-            final int baseFrames = s.framesIn;
-            final int baseSeen = s.eventsSeen.size();
-            scheduler().schedule(
-                    () -> enterGameWatchFire(s, base, baseFrames, baseSeen),
-                    ENTER_GAME_WATCH_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
-        } catch (Throwable t) {
-            LoggerCore.internalError("watcher enterGame — penjadwalan 6 s setelah ACK gagal", t);
-        }
-    }
-
-    static void enterGameWatchFire(Session s, long baseEvents, int baseFrames,
-            int baseSeen) {
-        try {
-            long now = System.currentTimeMillis();
-            if (LoggerCore.saveUserEnterInfoAt > 0
-                    && now - LoggerCore.saveUserEnterInfoAt < ENTER_GAME_WATCH_MS * 4)
-                return;   // rantai enterGame SELESAI (SaveUserEnterInfo masuk) — diam
-            long delta = LoggerCore.clientGameEvents - baseEvents;
-            int reqDelta = s.framesIn - baseFrames;
-            int seenDelta = s.eventsSeen.size() - baseSeen;
-            watchLine(s, "baris main.min.js \"\u8df3\u8f6c\" (Logger.serverDebugLog"
-                    + " sebelum runScene OverScene) \u2014 tidak tercetak");
-            watchLine(s, "SaveUserEnterInfo ke login \u2014 tidak pernah terkirim"
-                    + " (kontrak main.min \u00a73.2: wajib setelah ACK ret 0)");
-            watchLine(s, "request client sejak ACK: " + reqDelta
-                    + (seenDelta > 0 ? " \u00b7 action baru: " + tailOf(s) : "")
-                    + (reqDelta == 0
-                        ? " \u2014 0 = registChat tiap 3 dtk tidak pernah muncul:"
-                          + " rantai client mati SEBELUM chatInterval"
-                        : ""));
-            watchLine(s, "console game: +" + delta + " event sejak ACK"
-                    + (delta == 0 ? " \u2014 0 = console game tidak mengalir" : ""));
-            boolean wsOpen = s.wsOut != null && !s.closed;
-            watchLine(s, "WS sesi game: " + (wsOpen ? "masih terbuka" : "ditutup")
-                    + " \u00b7 frame terakhir client " + ((now - s.lastFrameMs) / 1000)
-                    + " s lalu \u00b7 total frame masuk/keluar " + s.framesIn
-                    + "/" + s.packetsOut);
-        } catch (Throwable t) {
-            LoggerCore.internalError("watcher enterGame — pelaporan 5 fakta gagal", t);
-        }
-    }
-
-    /** tiga action terakhir yang terlihat pada sesi (eventsSeen max 20). */
-    private static String tailOf(Session s) {
-        try {
-            synchronized (s.eventsSeen) {
-                int n = s.eventsSeen.size();
-                return String.join(", ", s.eventsSeen.subList(Math.max(0, n - 3), n));
-            }
-        } catch (Throwable t) { return ""; }
-    }
-
-    private static void watchLine(Session s, String msg) {
-        LoggerCore.Entry we = new LoggerCore.Entry();
-        we.port = SocketIoHandler.sessionPort(s);
-        we.kind = "SYS";
-        we.method = "WATCH";
-        we.path = "watcher \uD83C\uDFAF enterGame \u2014 " + msg;
-        we.status = 0;
-        we.bagian = LoggerCore.B_MAIN;
-        we.icon = "\uD83C\uDFAF";   // 🎯
-        we.msg = msg;
-        LoggerCore.log(we);
-    }
-
-    /** jadwalkan challenge verify (+200 ms, kontrak §2.5) — idempoten. */
+    /** jadwalkan challenge verify (+200 ms) — idempoten. */
     static void scheduleVerifyChallenge(Session s) {
         scheduleVerifyChallenge(s, VERIFY_CHALLENGE_DELAY_MS);
     }
@@ -1186,8 +1044,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                 java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
-    /** push challenge `42["verify","<uuid>"]` — over WS (client sudah di WS
-     *  setelah upgrade / ws-first). Frame dilog PENUH + 🧠 (tanpa klik). */
+    /** push challenge `42["verify","<uuid>"]` — over WS. Frame dilog PENUH. */
     static void pushVerifyChallenge(Session s) {
         try {
             if (s.closed || !s.gameVerify || s.verifyChallengeSent) return;
@@ -1195,26 +1052,23 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             s.verifyChallenge = uuid;
             s.verifyChallengeSent = true;
             String pkt = "42[\"verify\",\"" + uuid + "\"]";
-            String brain = "challenge verify \u2014 jawaban client"
-                    + " 42<id>[\"verify\", b64(XXTEA(uuid, \"verification\"))]"
-                    + " \u2192 ACK ret 0";
-            String via = s.deliverWs(pkt, brain, "challenge verify (TEA key verification)");
+            String via = s.deliverWs(pkt, null, null);
             LoggerCore.Entry ce = new LoggerCore.Entry();
             ce.port = SocketIoHandler.sessionPort(s);
             ce.kind = "WS";
             ce.method = "WS";
-            ce.path = "sesi " + eio(s) + " challenge verify";
+            ce.path = "session " + eio(s) + " verify challenge";
             ce.status = 200;
             ce.respLen = pkt.getBytes(StandardCharsets.UTF_8).length;
             ce.respPreview = pkt;
             ce.bagian = s.role;
             ce.icon = iconOfRole(s.role);
-            ce.msg = "WS \u00b7 " + wsFrame(pkt, pkt, "terima") + "\n\uD83E\uDDE0 " + brain;
-            ce.extra = "challenge verify sid=" + s.sid + " \u2192 dikirim: " + via;
+            ce.msg = "WS \u00b7 " + wsFrame(pkt, pkt, "recv");
+            ce.extra = "verify challenge sid=" + s.sid + " sent: " + via;
             ce.durMs = 0;
             LoggerCore.log(ce);
         } catch (Throwable t) {
-            LoggerCore.internalError("challenge verify — push 42[\"verify\"] gagal", t);
+            LoggerCore.internalError("challenge verify — push 42[\"verify\"] failed", t);
         }
     }
 
@@ -1299,125 +1153,31 @@ public final class SocketIoHandler implements HttpWorker.Handler {
     static String sessionFacts(Session s) {
         long ageS = Math.max(0, (System.currentTimeMillis() - s.createdAt) / 1000);
         StringBuilder b = new StringBuilder(160);
-        b.append("umur ").append(ageS).append(" dtk, diterima ").append(s.framesIn)
-         .append(" paket");
+        b.append("age ").append(ageS).append("s, received ").append(s.framesIn)
+         .append(" packets");
         synchronized (s.eventsSeen) {
             if (!s.eventsSeen.isEmpty()) {
-                b.append(" (event: ");
+                b.append(" (events: ");
                 for (int i = 0; i < s.eventsSeen.size(); i++) {
                     if (i > 0) b.append(',');
                     b.append(s.eventsSeen.get(i));
                 }
                 b.append(')');
             } else if (s.probeDone) {
-                b.append(" (hanya probe WS — nol event dari client)");
+                b.append(" (probe only — zero events from client)");
             } else {
-                b.append(" (nol event dari client)");
+                b.append(" (zero events from client)");
             }
         }
-        b.append(", dikirim ").append(s.packetsOut)
-         .append(", upgrade WS ").append(s.upgraded ? "selesai" : "belum ('5' tak diterima)");
+        b.append(", sent ").append(s.packetsOut)
+         .append(", ws upgrade ").append(s.upgraded ? "done" : "not ('5' never received)");
         return b.toString();
     }
 
-    /* ================= v28 N1 — watchdog sesi diam =================
-     * Fakta server sendiri (bukan karangan analis): thread daemon 1 dtk
-     * memindai sesi; probe WS sudah jalan TAPI client tidak pernah mengirim
-     * '5' dan diam mencapai 10 dtk → SATU baris pendek gaya server, lalu
-     * tiap 10 dtk (angka diam ikut bertambah — apa adanya). */
-
-    static void watchdogScan() {
-        long now = System.currentTimeMillis();
-        for (Session s : SESSIONS.values()) {
-            if (s.closed) continue;
-            // ===== N1 — upgrade WS tidak selesai (fakta server sendiri) =====
-            if (!s.upgraded && s.probeDone) {
-                long silentMs = now - s.lastFrameMs;
-                if (silentMs >= 10000
-                        && (s.n1ReportMs == 0 || now - s.n1ReportMs >= 10000)) {
-                    s.n1ReportMs = now;
-                    LoggerCore.Entry we = new LoggerCore.Entry();
-                    we.port = SocketIoHandler.sessionPort(s);
-                    we.kind = "WATCH";
-                    we.method = "N1";
-                    we.bagian = s.role;              // v29: tag peran sesi
-                    we.icon = "\u23F3";              // ⏳
-                    we.msg = "sesi " + eio(s) + " diam " + (silentMs / 1000)
-                            + " dtk \u2014 client tidak mengirim '5' \u2014 upgrade websocket tidak selesai";
-                    we.path = "sesi " + s.sid + " diam " + (silentMs / 1000)
-                            + " dtk — client tidak mengirim '5' — upgrade websocket tidak selesai";
-                    we.status = 200;
-                    we.durMs = 0;
-                    LoggerCore.log(we);
-                }
-                continue;
-            }
-            // ===== v29 — TUNGGU VERIFY (kontrol owner CONTOH A) =====
-            // Sesi MAIN selesai upgrade, event 'verify' belum pernah diterima:
-            // ⏳ '网络已连接，等待验证 · N s' (5 s, lalu tiap 10 s) + 🎯
-            // 'verify — tidak terjadi' + 🧠 catatan 4000 — semua FAKTA server
-            // sendiri (tidak ada event verify yang diterima), tanpa dikte.
-            if (s.upgraded && LoggerCore.B_MAIN.equals(s.role) && s.verifyWaitStartMs != 0
-                    && !s.verifySeen) {
-                long waitMs = now - s.verifyWaitStartMs;
-                long waitS = waitMs / 1000;
-                // ⏳ — di 5 s sekali, lalu tiap 10 s dengan angka berjalan
-                if (waitS >= 5
-                        && (s.lastWaitN < 0 ? waitS >= 5 : now - s.lastWaitReportMs >= 10000)) {
-                    s.lastWaitN = waitS >= 5 ? 5 : s.lastWaitN;
-                    s.lastWaitReportMs = now;
-                    LoggerCore.Entry we = new LoggerCore.Entry();
-                    we.port = SocketIoHandler.sessionPort(s);
-                    we.kind = "WATCH";
-                    we.method = "WAIT";
-                    we.bagian = s.role;
-                    we.icon = "\u23F3";              // ⏳
-                    we.msg = ClientLogHandler.VERIFIKASI_WAIT + " \u00b7 " + waitS + " s";
-                    we.path = "sesi " + eio(s) + " menunggu event verify " + waitS + " dtk";
-                    we.status = 200;
-                    LoggerCore.log(we);
-                }
-                    // 🎯 — di 10 s, lalu tiap 10 s: fakta sesuai titik tunggu —
-                    // v31: challenge SUDAH dikirim server → yang tidak ada =
-                    // JAWABAN client; belum ada challenge → event verify
-                    // belum pernah diterima.
-                    if (waitS >= 10
-                            && (s.lastTargetReportMs == 0 || now - s.lastTargetReportMs >= 10000)) {
-                        s.lastTargetReportMs = now;
-                        LoggerCore.Entry te = new LoggerCore.Entry();
-                        te.port = SocketIoHandler.sessionPort(s);
-                        te.kind = "WATCH";
-                        te.method = "TARGET";
-                        te.bagian = s.role;
-                        te.icon = "\uD83C\uDFAF";        // 🎯
-                        te.msg = s.verifyChallengeSent
-                                ? "jawaban verify \u2014 tidak ada"
-                                : "verify \u2014 tidak terjadi";
-                    te.path = "sesi " + eio(s) + ": event verify belum pernah diterima ("
-                            + waitS + " dtk setelah upgrade websocket)";
-                    te.status = 200;
-                    LoggerCore.log(te);
-                    // 🧠 — catatan logger di SISTEM (contoh A baris terakhir)
-                    if (s.lastNoteReportMs == 0 || now - s.lastNoteReportMs >= 10000) {
-                        s.lastNoteReportMs = now;
-                        LoggerCore.Entry ne = new LoggerCore.Entry();
-                        ne.port = LoggerCore.PORT_LOGGER;
-                        ne.kind = "WATCH";
-                        ne.method = "NOTE";
-                        ne.bagian = LoggerCore.B_SISTEM;
-                        ne.icon = "\uD83E\uDDE0";    // 🧠
-                        ne.msg = "4000 \u00b7 " + waitS + " s tanpa verify \u00b7 clientStartGame tidak berjalan"
-                                + (s.verifyChallengeSent
-                                    ? " \u00b7 challenge " + s.verifyChallenge + " sudah dikirim — tunggu jawaban client"
-                                    : " \u00b7 challenge belum dikirim");
-                        ne.path = "sesi " + eio(s) + " — clientStartGame hanya jalan setelah verify (main.min.js)";
-                        ne.status = 200;
-                        LoggerCore.log(ne);
-                    }
-                }
-            }
-        }
-    }
+    /* ================= v28 — watchdog sesi diam DIHAPUS =================
+     * Nuansa natural (arahan owner): log hanya menampilkan apa yang
+     * benar-benar terjadi — TIDAK ada baris sintetis periodik (N1/WAIT/
+     * TARGET/NOTE). Diam terlihat dari aliran yang berhenti. */
 
     /** v23 — potong deskripsi ACK dari extra (bagian sebelum " | frame:") */
     static String shortAckDesc(String extra) {
@@ -1537,13 +1297,13 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             oe.respPreview = openPkt;
             oe.respLen = openPkt.getBytes(StandardCharsets.UTF_8).length;
             oe.extra = "open (ws-first) sid=" + s.sid;
-            // v29: tag peran + <eio-N> (contoh A: sid mentah tidak pernah di msg)
+            // v29: tag peran + <eio-N> (sid mentah tidak pernah di msg)
             oe.bagian = s.role;
             oe.icon = iconOfRole(s.role);
-            // v30 — `WS · terima (N B) 0{"sid":"<eio-N>",…}` — frame open verbatim
+            // v30 — `WS · recv (N B) 0{"sid":"<eio-N>",…}` — frame open verbatim
             String openShown = "0" + openJson(s.sid);
             oe.msg = "WS \u00b7 " + wsFrame(openPkt,
-                    openShown.replace(s.sid, eio(s)), "terima");
+                    openShown.replace(s.sid, eio(s)), "recv");
             oe.durMs = 0;
             LoggerCore.log(oe);
             verifyWaitStart(s);   // v29: ws-first MAIN — tunggu verify dimulai
@@ -1606,7 +1366,7 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     ce.status = 1000; ce.reqLen = payload.length;
                     // v23 LOG NATURAL — keterangan akhir sesi: apa yang sempat
                     // diterima/dikirim (dulu baris close tanpa keterangan)
-                    ce.extra = "WS close dari client — sesi " + s.sid + ": "
+                    ce.extra = "WS close from client — session " + s.sid + ": "
                             + sessionFacts(s);
                     ce.bagian = s.role;          // v29
                     ce.icon = iconOfRole(s.role);
@@ -1645,15 +1405,15 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                         if (s.probeAtMs == 0) s.probeAtMs = System.currentTimeMillis();   // v31
                         synchronized (s.wsWriteLock) { wsSendText(out, "3probe"); }
                         le.respPreview = "3probe"; le.respLen = 6; le.status = 200;
-                        // v30 — contoh owner: `WS · kirim (6 B) 2probe · terima (6 B) 3probe`
-                        le.msg = "WS \u00b7 " + wsFrame(text, "kirim")
-                                + " \u00b7 " + wsFrame("3probe", "terima");
+                        // v30 — `WS · send (6 B) 2probe · recv (6 B) 3probe`
+                        le.msg = "WS \u00b7 " + wsFrame(text, "send")
+                                + " \u00b7 " + wsFrame("3probe", "recv");
                     }
                     else if ("2".equals(text)) {
                         synchronized (s.wsWriteLock) { wsSendText(out, "3"); }
                         le.respPreview = "3"; le.respLen = 1; le.status = 200;
-                        le.msg = "WS \u00b7 " + wsFrame(text, "kirim")
-                                + " \u00b7 " + wsFrame("3", "terima");
+                        le.msg = "WS \u00b7 " + wsFrame(text, "send")
+                                + " \u00b7 " + wsFrame("3", "recv");
                     }
                     else if ("5".equals(text) && qs != null && !s.upgraded) {
                         // v21 — packet upgrade engine.io: BARU SEKARANG client
@@ -1664,9 +1424,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                         le.status = 200;
                         le.reqPreview = text;
                         le.extra = s.completeUpgrade(out) + " sid=" + s.sid;
-                        // v30 — `WS · kirim (1 B) 5 — websocket upgrade selesai`
-                        le.msg = "WS \u00b7 " + wsFrame(text, "kirim")
-                                + " \u2014 websocket upgrade selesai";
+                        // v30 — `WS · send (1 B) 5 — websocket upgrade complete`
+                        le.msg = "WS \u00b7 " + wsFrame(text, "send")
+                                + " \u2014 websocket upgrade complete";
                         verifyWaitStart(s);   // v29: tunggu verify dimulai (MAIN)
                         // v31 — FASE GAMESERVER: challenge verify dikirim ~200 ms
                         // setelah '5' (kontrak live §2.5 — "1x, ~0.2s setelah
@@ -1675,27 +1435,26 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     }
                     else if (text.startsWith("42")) {
                         le.status = 200;
-                        le.msg = "WS \u00b7 " + wsFrame(text, "kirim");
+                        le.msg = "WS \u00b7 " + wsFrame(text, "send");
                         if (isGameEvent(text)) {
                             // v31 — SATU pintu event 42 (routing by event)
                             String gack = gameEventAck(s, text, le);
                             if (gack != null) {
                                 le.respPreview = gack;
                                 le.respLen = gack.getBytes(StandardCharsets.UTF_8).length;
-                                le.msg += " \u00b7 " + wsFrame(gack, "terima");
+                                le.msg += " \u00b7 " + wsFrame(gack, "recv");
                             } else if (le.extra != null) {
-                                // v31 — fakta no-ack / challenge ulang LANGSUNG
-                                // tampil (arahan owner: RINCI DETAIL TANPA KLIK)
-                                le.msg += "\n\uD83E\uDDE0 " + le.extra;
+                                // fakta no-ack / challenge ulang LANGSUNG tampil
+                                le.msg += "\n" + le.extra;
                             }
                         } else {
                             noteEvent(s, actionOf(text));   // v23: fakta event client
-                            le.extra = "EVENT (no ack) — event di luar inventaris";
+                            le.extra = "EVENT (no ack) — event outside inventory";
                         }
                     }
                     else if ("41".equals(text)) {
                         le.status = 200; le.extra = "client disconnect (41)";
-                        le.msg = "WS \u00b7 " + wsFrame(text, "kirim");   // v30: `WS · kirim (2 B) 41`
+                        le.msg = "WS \u00b7 " + wsFrame(text, "send");   // v30: `WS · send (2 B) 41`
                         s.closed = true;
                         SESSIONS.remove(s.sid);
                         try { sock.close(); } catch (IOException ignored) {}
@@ -1723,14 +1482,13 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         de.port = e.port;
         de.kind = "WS";
         de.method = "WS";
-        de.path = wsUrl + " berakhir";
+        de.path = wsUrl + " ended";
         de.status = 200; de.reqLen = 0;
-        de.extra = "WS berakhir (EOF/koneksi putus tanpa close frame) — sesi "
-                + s.sid + ": " + sessionFacts(s)
-                + " — normal saat aplikasi ditutup / koneksi hilang";
+        de.extra = "WS ended (EOF / connection lost without close frame) — session "
+                + s.sid + ": " + sessionFacts(s);
         de.bagian = s.role;              // v29
         de.icon = iconOfRole(s.role);
-        de.msg = "berakhir";
+        de.msg = "ended";
         LoggerCore.log(de);
         return false;
     }

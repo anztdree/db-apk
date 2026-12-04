@@ -330,7 +330,7 @@ public final class SessionReset {
         String j1 = "{\"qg_Users\":{\"a\":\"{x}\",\"b\":[1,2]},\"Lain\":true}";
         String r1 = removeRootKey(j1, "qg_Users");
         check(r1 != null && r1.contains("\"Lain\":true") && !r1.contains("qg_Users"),
-                "removeRootKey dasar (object, string berisi brace)");
+                "removeRootKey base (object, string containing brace)");
         String j2 = "{\"Lain\":{\"qg_Users\":1},\"qg_Users\":{\"u\":\"tes@mail.com\"}}";
         String r2 = removeRootKey(j2, "qg_Users");
         check(r2 != null && r2.contains("\"Lain\":{\"qg_Users\":1}")
@@ -338,7 +338,7 @@ public final class SessionReset {
         String j3 = "{\"qg_Users\":{\"p\":\"a\\\"b}c\",\"q\":1},\"Z\":2}";
         String r3 = removeRootKey(j3, "qg_Users");
         check(r3 != null && r3.contains("\"Z\":2") && r3.indexOf("a\\\"b") < 0,
-                "escape-aware (value berisi \\\" dan })");
+                "escape-aware (value containing \\\" and })");
         String r4 = removeRootKey("{\"qg_Users\":{\"x\":1}}", "qg_Users");
         check(r4 != null && r4.trim().equals("{}"), "root jadi {} tetap valid");
         String r5 = removeRootKey("{\"A\":1,\"qg_Users\":\"abc\",\"Z\":2}", "qg_Users");
@@ -355,17 +355,17 @@ public final class SessionReset {
             String back = readFile(f);
             check(r != null && r.startsWith("REMOVED") && back.contains("\"Lainnya\"")
                     && back.contains("\"n\":5") && !back.contains("tes@mail.com"),
-                    "scrubInfoQg file nyata (key lain selamat)");
-            check("no session".equals(scrubInfoQg(f)), "scrub ulang -> tidak ada sesi");
+                    "scrubInfoQg real file (other keys survive)");
+            check("no session".equals(scrubInfoQg(f)), "re-scrub -> no session");
             f.delete();
         } catch (Throwable t) {
-            throw new RuntimeException("SELFTEST GAGAL (file): " + t);
+            throw new RuntimeException("SELFTEST FAILED (file): " + t);
         }
         System.out.println("SELFTEST SessionReset OK (8 kasus)");
     }
 
     private static void check(boolean b, String what) {
-        if (!b) throw new RuntimeException("SELFTEST GAGAL: " + what);
+        if (!b) throw new RuntimeException("SELFTEST FAILED: " + what);
     }
 
     /* ==================== IO kecil ==================== */

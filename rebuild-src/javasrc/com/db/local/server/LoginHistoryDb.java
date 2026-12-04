@@ -95,6 +95,6 @@ public final class LoginHistoryDb {
     public static void warnOnce(Throwable t) {
         if (warned) return;
         warned = true;
-        Db.log("LOGIN-HISTORY tidak tersedia — persist no-op (" + t + ")");
+        Db.log("LOGIN-HISTORY not available — persist no-op (" + t + ")");
     }
 }

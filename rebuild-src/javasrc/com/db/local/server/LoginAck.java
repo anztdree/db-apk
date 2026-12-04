@@ -62,46 +62,41 @@ final class LoginAck {
             Parsed p = parse(pkt);
             if (p == null) {
                 note(e, "EVENT (no ack): " + pkt
-                        + " | login-server: bukan ack-request handler.process"
-                        + " (6 event)");
+                        + " | login-server: not an ack-request handler.process"
+                        + " (6 events)");
                 return null;
             }
             // event 6 — SaveUserEnterInfo: TANPA FILE, SELALU dijawab {}
             if ("SaveUserEnterInfo".equals(p.action)) {
                 String frame = frameOf(p.ackId, "{}");
-                note(e, "ACK 43" + p.ackId + " — SaveUserEnterInfo (konstanta"
-                        + " kode — isi tak dibaca client;"
+                note(e, "ACK 43" + p.ackId + " — SaveUserEnterInfo (code"
+                        + " constant — body not read by client;"
                         + " callback -> destroy login socket) | frame: " + frame);
-                if (e != null) e.msg = "43" + p.ackId + " SaveUserEnterInfo \u2014 ret 0";
                 return frame;
             }
             if (!LoginServerConfig.isEventFile(p.action)) {
                 note(e, "EVENT (no ack): " + pkt
-                        + " | login-server: action di luar inventaris"
-                        + " (6 event total — tidak ada ke-7)");
-                if (e != null) e.msg = p.action + " \u2014 no ack";
+                        + " | login-server: action outside inventory"
+                        + " (6 events total — there is no 7th)");
                 return null;
             }
             String raw = LoginServerConfig.eventRaw(p.action);
             if (raw == null || raw.isEmpty()) {
                 note(e, "EVENT (no ack): " + pkt + " | login-server: "
-                        + p.action + ".json kosong {} = DIAM");
-                if (e != null) e.msg = p.ackId + " " + p.action + " \u2014 "
-                        + p.action + ".json {} \u00b7 no ack";
+                        + p.action + ".json empty {} — no reply");
                 return null;
             }
             String data = buildData(p.action, raw, p.map, e);
             if (data == null) {
                 note(e, "EVENT (no ack): " + pkt
-                        + " | login-server: isi " + p.action
-                        + ".json tidak bisa dibangun (lihat WARN)");
+                        + " | login-server: " + p.action
+                        + ".json body could not be built (see WARN)");
                 return null;
             }
             String frame = frameOf(p.ackId, data);
             note(e, "ACK 43" + p.ackId + " — " + p.action
-                    + " (file " + p.action + ".json dibaca ulang) | frame: "
+                    + " (file " + p.action + ".json re-read) | frame: "
                     + frame);
-            if (e != null && e.msg == null) e.msg = "43" + p.ackId + " " + p.action + " \u2014 ret 0";
             return frame;
         } catch (Throwable t) {
             note(e, "EVENT (no ack): " + pkt + " | login-server error: " + t);
@@ -115,7 +110,7 @@ final class LoginAck {
                                     LinkedHashMap<String, String> req,
                                     LoggerCore.Entry e) {
         LinkedHashMap<String, String> file = LoginServerConfig.mapTop(raw);
-        if (file == null) { warn("mapTop null utk " + action); return null; }
+        if (file == null) { warn("mapTop null for " + action); return null; }
 
         if (LoginServerConfig.A_GETSERVERLIST.equals(action)) {
             // kunci yang DIBACA parser: serverList[] (§11.3), history[] (§11.4),
@@ -123,7 +118,7 @@ final class LoginAck {
             // dikirim (§4.1/§12.5); historyMode = kunci server, TIDAK dikirim.
             String serverList = LoginServerConfig.raw(file, "serverList");
             if (serverList == null) {
-                warn("GetServerList.json tanpa serverList[] — kirim []");
+                warn("GetServerList.json without serverList[] — sending []");
                 serverList = "[]";
             }
             String history;
@@ -135,7 +130,7 @@ final class LoginAck {
             } else {
                 history = LoginServerConfig.raw(file, "history");
                 if (history == null) {
-                    warn("GetServerList.json tanpa history[] — kirim []");
+                    warn("GetServerList.json without history[] — sending []");
                     history = "[]";
                 }
             }
@@ -185,7 +180,7 @@ final class LoginAck {
             // (§11.8 analytics); onErr=onOk → ACK gagal pun game mulai (§11.10).
             String cnt = LoginServerConfig.str(file, "todayLoginCount").trim();
             if (!isNumeric(cnt)) {
-                warn("SaveHistory.json todayLoginCount bukan angka — pakai 1");
+                warn("SaveHistory.json todayLoginCount is not a number — using 1");
                 cnt = "1";
             }
             String token = LoginServerConfig.str(file, "loginToken");
@@ -273,7 +268,7 @@ final class LoginAck {
     private static void warnHist(Throwable t) {
         if (histWarned) return;
         histWarned = true;
-        warn("LOGIN-HISTORY tidak tersedia — persist no-op (" + t + ")");
+        warn("LOGIN-HISTORY not available — persist no-op (" + t + ")");
     }
 
     private static void warn(String msg) { Db.log("LOGIN-SERVER WARN: " + msg); }

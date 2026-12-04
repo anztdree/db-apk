@@ -63,26 +63,26 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         long t0 = System.currentTimeMillis();
 
         if (!"POST".equals(req.method)) {
-            byte[] b = HttpWorker.text("405 method not allowed — endpoint ini untuk POST JSON dari capture client (ClientCapture)");
+            byte[] b = HttpWorker.text("405 method not allowed — this endpoint takes POST JSON from the client capture (ClientCapture)");
             Map<String, String> h = HttpWorker.baseHeaders("text/plain; charset=utf-8");
             HttpWorker.writeResponse(out, 405, "Method Not Allowed", h, b);
             LoggerCore.Entry e = base(req, t0);
             e.status = 405;
             e.respLen = b.length;
-            e.error = "endpoint /log/client hanya POST";
+            e.error = "endpoint /log/client is POST only";
             LoggerCore.log(e);
             return true;
         }
 
         if (req.body.length > MAX_BATCH) {
-            byte[] b = HttpWorker.text("413 batch terlalu besar (maks 262144 B)");
+            byte[] b = HttpWorker.text("413 batch too large (max 262144 B)");
             Map<String, String> h = HttpWorker.baseHeaders("text/plain; charset=utf-8");
             HttpWorker.writeResponse(out, 413, "Payload Too Large", h, b);
             LoggerCore.Entry e = base(req, t0);
             e.status = 413;
             e.reqLen = req.body.length;
             e.respLen = b.length;
-            e.error = "batch capture client " + req.body.length + " B melewati batas 262144 B";
+            e.error = "client capture batch " + req.body.length + " B exceeds the 262144 B limit";
             LoggerCore.log(e);
             return true;
         }
@@ -95,14 +95,14 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         try {
             batch = parseBatch(new String(req.body, java.nio.charset.StandardCharsets.UTF_8));
         } catch (Throwable t) {
-            byte[] b = HttpWorker.text("400 body bukan JSON batch yang valid: " + t.getMessage());
+            byte[] b = HttpWorker.text("400 body is not a valid JSON batch: " + t.getMessage());
             Map<String, String> h = HttpWorker.baseHeaders("text/plain; charset=utf-8");
             HttpWorker.writeResponse(out, 400, "Bad Request", h, b);
             LoggerCore.Entry e = base(req, t0);
             e.status = 400;
             e.reqLen = req.body.length;
             e.respLen = b.length;
-            e.error = "batch log client tidak valid — " + t.getMessage();
+            e.error = "invalid client log batch — " + t.getMessage();
             e.reqPreview = StaticHandler.preview(req.body);
             LoggerCore.log(e);
             return true;
@@ -138,24 +138,15 @@ public final class ClientLogHandler implements HttpWorker.Handler {
             if (ev.stack != null) le.stack = cap(ev.stack, MAX_STACK);
             if (batch.sid != null) le.extra = "sid=" + batch.sid;
             if ("ERROR".equals(ev.level)) le.error = causeOf(ev.type);
-            // v36 — watcher 🎯: hitung event GAME console (bukan denyut/wait/
-            // script/resource) — 0 sejak ACK enterGame = console game tidak mengalir
-            if (ev.type != null && (ev.type.startsWith("console.")
-                    || "jserror".equals(ev.type) || "unhandledrejection".equals(ev.type)
-                    || "trace".equals(ev.type))) LoggerCore.clientGameEvents++;
-            if ("beat".equals(ev.type)) noteBeat(batch.sid);   // v29: denyut → batas bisu 3 dtk
-            // ===== v29 — tag/ikon/teks baris (kontrol owner CONTOH LOG):
-            // teks = kata halaman game apa adanya; baris denyut/wait mewarisi
-            // fase terakhir (LAST_BAGIAN); sid TIDAK pernah masuk msg.
+            // teks baris = kata halaman game apa adanya; sid TIDAK pernah masuk msg.
             tagClientRow(le, ev, batch.sid);
             LoggerCore.log(le);
         }
-        batchOk = true;   // v28 N2: batch valid tercatat — mulai hitung diamnya
+        batchOk = true;
 
         byte[] b = HttpWorker.text("ok\n");
         Map<String, String> h = HttpWorker.baseHeaders("text/plain; charset=utf-8");
         HttpWorker.writeResponse(out, 200, "OK", h, b);
-        if (batchOk) noteBatch(batch.sid);   // v28 N2: batch terakhir per sid
         return true;
     }
 
@@ -222,7 +213,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
             return;
         }
         if ("media".equals(type) || "media-start".equals(type)) {
-            boolean gagal = text.indexOf("GAGAL") >= 0;
+            boolean gagal = text.indexOf("FAIL") >= 0 || text.indexOf("GAGAL") >= 0;
             le.bagian = LoggerCore.B_SISTEM;
             le.icon = "\uD83D\uDCE5"; // 📥
             le.msg = (gagal ? "404? " : "") + baseFile(text)
@@ -250,11 +241,11 @@ public final class ClientLogHandler implements HttpWorker.Handler {
             // yang tidak terlihat dari server: GAGAL total (status 0 —
             // kandidat port tidak di-bind → 🚫) + HTTP error (>= 400).
             if (text.indexOf("/socket.io") >= 0) {
-                if (!"ERROR".equals(ev.level)) return;   // 200 = duplikat server
+                if (!"ERROR".equals(ev.level)) return;   // 200 = server already logged it
                 int dp = deadPortMsg(le, text);
                 le.icon = "\uD83D\uDEAB"; // 🚫
                 le.msg = dp > 0
-                        ? dp + " \u2014 tidak di-bind \u00b7 port hidup: " + alivePorts()
+                        ? dp + " \u2014 not bound \u00b7 live ports: " + alivePorts()
                         : shortNet(text);
                 return;
             }
@@ -286,20 +277,12 @@ public final class ClientLogHandler implements HttpWorker.Handler {
             le.msg = text;
             return;
         }
-        if ("watchdog".equals(type)) {
-            // worker melapor main thread beku — catatan logger
+        if ("trace".equals(type) || "watchdog".equals(type)) {
+            // jejak rantai client (jembatan capture: → user/enterGame,
+            // ← ACK user/enterGame ret 0 · data N char, saveUserData enter/done,
+            // runScene: X, connectToServer …) + laporan worker — redup, apa adanya.
             le.bagian = fase;
-            le.icon = "\uD83E\uDDE0"; // 🧠
-            le.msg = text;
-            return;
-        }
-        if ("trace".equals(type)) {
-            // v4 — jejak rantai client (jembatan capture: → user/enterGame,
-            // ← ACK user/enterGame ret 0 · data N char, saveUserData masuk/
-            // selesai, runScene: X, connectToServer …) — catatan logger,
-            // langkah terakhir sebelum 💥 adalah titik matinya rantai.
-            le.bagian = fase;
-            le.icon = "\uD83E\uDDE0"; // 🧠
+            le.icon = "\uD83D\uDC1E"; // 🐞
             le.msg = text;
             return;
         }
@@ -411,84 +394,10 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         return meta.substring(s, e);
     }
 
-    /* ================= v28 N2 — pelacak batch per sid =================
-     * Batch capture client dipantau per sid (cap 8 — sesi terbaru saja).
-     * Sid yang pernah hidup (>= 3 batch) lalu bisu dilaporkan watchdog SATU
-     * baris pendek gaya server, lalu tiap 10 dtk — fakta server sendiri.
-     * v29 (kontrol owner CONTOH D): sid yang PERNAH KIRIM DENYUT 💤 lalu
-     * bisu >= 3 dtk = PIPA LOG MATI — 🛑 dari 4000:
-     *   `pipa log mati — 3 s · 4000`
-     * sid tanpa denyut (capture tua) = teks N2 lawas, sid → <sid>. */
-    static final int N2_TRACK_CAP = 8;
-    static final int N2_MIN_BATCH = 3;
-    static final long N2_SILENT_MS = 10000;
-    /** v29: batas bisu sid berdenyut — denyut normal 1 dtk, 3 dtk hening =
-     *  pipa mati (denyut tidak mungkin tertahan 3 dtk: flush 500 ms). */
-    static final long N2_BEAT_SILENT_MS = 3000;
-    /** sid → {lastBatchMs, count, lastReportMs, beatSeen(0/1)} */
-    static final java.util.LinkedHashMap<String, long[]> N2_TRACK =
-            new java.util.LinkedHashMap<String, long[]>();
-
-    static synchronized void noteBatch(String sid) {
-        if (sid == null || sid.isEmpty()) return;
-        long now = System.currentTimeMillis();
-        long[] t = N2_TRACK.get(sid);
-        if (t == null) {
-            N2_TRACK.put(sid, new long[]{now, 1, 0, 0});
-            while (N2_TRACK.size() > N2_TRACK_CAP) {
-                String oldest = N2_TRACK.keySet().iterator().next();
-                N2_TRACK.remove(oldest);
-            }
-        } else {
-            t[0] = now;
-            t[1]++;
-        }
-    }
-
-    /** v29: tandai sid pernah mengirim denyut 💤 (batas bisu 3 dtk aktif). */
-    static synchronized void noteBeat(String sid) {
-        if (sid == null || sid.isEmpty()) return;
-        long[] t = N2_TRACK.get(sid);
-        if (t == null) {
-            noteBatch(sid);
-            t = N2_TRACK.get(sid);
-            if (t == null) return;
-        }
-        t[3] = 1;
-    }
-
-    static synchronized void watchdogScan() {
-        long now = System.currentTimeMillis();
-        for (Map.Entry<String, long[]> en : N2_TRACK.entrySet()) {
-            long[] t = en.getValue();
-            if (t[1] < N2_MIN_BATCH) continue;
-            boolean beat = t[3] == 1;
-            long silentMs = now - t[0];
-            long threshold = beat ? N2_BEAT_SILENT_MS : N2_SILENT_MS;
-            if (silentMs < threshold) continue;
-            if (t[2] != 0 && now - t[2] < N2_SILENT_MS) continue;
-            t[2] = now;
-            LoggerCore.Entry we = new LoggerCore.Entry();
-            we.port = LoggerCore.PORT_CONFIG;   // v37: pipa capture = origin halaman 5050
-            we.kind = "WATCH";
-            we.method = beat ? "N2" : "N2";
-            if (beat) {
-                // v29 CONTOH D — 🛑 pipa log mati (ditandai dari 4000)
-                we.method = "N2";
-                we.bagian = LoggerCore.LAST_BAGIAN;
-                we.icon = "\uD83D\uDED1";   // 🛑
-                we.msg = "pipa log mati \u2014 " + (silentMs / 1000) + " s \u00b7 4000";
-                we.path = "batch terakhir sid <sid> bisu " + (silentMs / 1000)
-                        + " dtk — denyut 1 dtk berhenti";
-            } else {
-                we.path = "client bisu " + (silentMs / 1000) + " dtk — batch terakhir sid <sid>"
-                        + " — worker beat mati";
-            }
-            we.status = 200;
-            we.durMs = 0;
-            LoggerCore.log(we);
-        }
-    }
+    /* ================= N2 pelacak batch bisu — DIHAPUS =================
+     * Nuansa natural: log hanya menampilkan apa yang benar-benar terjadi —
+     * tidak ada baris sintetis periodik. Diam terlihat dari aliran yang
+     * berhenti. */
 
     private static LoggerCore.Entry base(HttpWorker.Request req, long t0) {
         LoggerCore.Entry e = new LoggerCore.Entry();
@@ -500,20 +409,20 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         return e;
     }
 
-    /** field error = penjelasan JUJUR asal kejadian (teks lengkap tetap di path) */
+    /** field error = asal kejadian apa adanya (teks lengkap tetap di path) */
     private static String causeOf(String type) {
-        if (type == null) return "kejadian error dari halaman game";
-        if (type.startsWith("console.error")) return "console.error dari halaman game";
-        if (type.startsWith("console.assert")) return "console.assert dari halaman game";
-        if ("jserror".equals(type)) return "window.onerror dari halaman game";
-        if ("unhandledrejection".equals(type)) return "unhandledrejection dari halaman game";
-        if ("script".equals(type)) return "script halaman game gagal dimuat di client";
-        if ("media".equals(type)) return "media (img/audio/video) halaman game gagal dimuat di client";
-        if ("xhr".equals(type)) return "XHR halaman game gagal/4xx di client — mungkin tidak pernah sampai ke server";
-        if ("fetch".equals(type)) return "fetch halaman game gagal di client";
-        if ("resource".equals(type)) return "resource halaman game gagal dimuat di client";
-        if ("perf".equals(type)) return "perf halaman game — indikasi masalah loading";
-        return "kejadian error dari halaman game";
+        if (type == null) return "error event from the game page";
+        if (type.startsWith("console.error")) return "console.error from the game page";
+        if (type.startsWith("console.assert")) return "console.assert from the game page";
+        if ("jserror".equals(type)) return "window.onerror from the game page";
+        if ("unhandledrejection".equals(type)) return "unhandledrejection from the game page";
+        if ("script".equals(type)) return "game page script failed to load on the client";
+        if ("media".equals(type)) return "game page media (img/audio/video) failed to load on the client";
+        if ("xhr".equals(type)) return "game page XHR failed/4xx on the client — may never have reached the server";
+        if ("fetch".equals(type)) return "game page fetch failed on the client";
+        if ("resource".equals(type)) return "game page resource failed to load on the client";
+        if ("perf".equals(type)) return "game page perf — loading problem indicator";
+        return "error event from the game page";
     }
 
     /* ---------- format batch v2: {"v":2,"sid":"..","meta":{..},"events":[..]} ----------
@@ -523,7 +432,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
     static final class Event {
         String type = "unknown";
         String level = "INFO";
-        String text = "(kosong)";
+        String text = "(empty)";
         long dur = -1;        // -1 = tidak ada
         String stack;
         String body;
@@ -562,7 +471,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
                         int sep = p.next();
                         if (sep == ',') continue;
                         if (sep == ']') break;
-                        throw new IllegalArgumentException("events: pemisah tak terduga '" + (char) sep + "'");
+                        throw new IllegalArgumentException("events: unexpected separator '" + (char) sep + "'");
                     }
                 }
             } else if ("sid".equals(key)) {
@@ -576,7 +485,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
             int sep = p.next();
             if (sep == ',') continue;
             if (sep == '}') break;
-            throw new IllegalArgumentException("objek batch: pemisah tak terduga '" + (char) sep + "'");
+            throw new IllegalArgumentException("batch object: unexpected separator '" + (char) sep + "'");
         }
         return out;
     }
@@ -590,7 +499,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         long sw = -1, sh = -1, dpr = -1, mem = -1;
         boolean egret = false;
         int c = p.peek();
-        if (c == '}') { p.next(); return "(meta kosong)"; }
+        if (c == '}') { p.next(); return "(empty meta)"; }
         while (true) {
             p.ws();
             String key = p.string();
@@ -610,10 +519,10 @@ public final class ClientLogHandler implements HttpWorker.Handler {
             int sep = p.next();
             if (sep == ',') continue;
             if (sep == '}') break;
-            throw new IllegalArgumentException("meta: pemisah tak terduga '" + (char) sep + "'");
+            throw new IllegalArgumentException("meta: unexpected separator '" + (char) sep + "'");
         }
         StringBuilder b = new StringBuilder(160);
-        b.append("device halaman game: ua=").append(ua == null ? "?" : ua)
+        b.append("game page device: ua=").append(ua == null ? "?" : ua)
          .append(" | screen=").append(sw >= 0 ? sw : '?').append('x').append(sh >= 0 ? sh : '?')
          .append('@').append(dpr >= 0 ? dpr : '?')
          .append(" | mem=").append(mem >= 0 ? String.valueOf(mem) + "MB" : "?")
@@ -647,7 +556,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
             int sep = p.next();
             if (sep == ',') continue;
             if (sep == '}') break;
-            throw new IllegalArgumentException("event: pemisah tak terduga '" + (char) sep + "'");
+            throw new IllegalArgumentException("event: unexpected separator '" + (char) sep + "'");
         }
         return ev;
     }
@@ -668,7 +577,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         int peek() { return i < s.length() ? s.charAt(i) : -1; }
 
         int next() {
-            if (i >= s.length()) throw new IllegalArgumentException("JSON berakhir tak terduga");
+            if (i >= s.length()) throw new IllegalArgumentException("JSON ended unexpectedly");
             return s.charAt(i++);
         }
 
@@ -682,11 +591,11 @@ public final class ClientLogHandler implements HttpWorker.Handler {
 
         void expect(char c) {
             int g = next();
-            if (g != c) throw new IllegalArgumentException("diharapkan '" + c + "' dapet '" + (char) g + "'");
+            if (g != c) throw new IllegalArgumentException("expected '" + c + "' got '" + (char) g + "'");
         }
 
         String string() {
-            if (next() != '"') throw new IllegalArgumentException("diharapkan '\"' (string JSON)");
+            if (next() != '"') throw new IllegalArgumentException("expected '\"' (JSON string)");
             StringBuilder b = new StringBuilder();
             while (true) {
                 int c = next();
@@ -703,7 +612,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
                         for (int k = 0; k < 4; k++) {
                             int h = next();
                             int d = Character.digit((char) h, 16);
-                            if (d < 0) throw new IllegalArgumentException("\\u tidak valid");
+                            if (d < 0) throw new IllegalArgumentException("invalid \\u escape");
                             v = (v << 4) | d;
                         }
                         b.append((char) v);
@@ -736,7 +645,7 @@ public final class ClientLogHandler implements HttpWorker.Handler {
         boolean bool() {
             if (s.startsWith("true", i)) { i += 4; return true; }
             if (s.startsWith("false", i)) { i += 5; return false; }
-            throw new IllegalArgumentException("diharapkan boolean");
+            throw new IllegalArgumentException("expected boolean");
         }
 
         void skipValue() {

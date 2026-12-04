@@ -64,7 +64,7 @@ public final class ExitInfo {
             e.port = LoggerCore.PORT_LOGGER;
             e.kind = "EXIT";
             e.method = "EXITINFO";
-            e.path = "sesi sebelumnya berakhir: reason=" + reason + " time=" + timeStr;
+            e.path = "previous session ended: reason=" + reason + " time=" + timeStr;
             e.extra = "desc=" + (desc == null ? "" : desc) + " abnormal=" + bad;
             if (bad) e.error = "abnormal exit: " + reason;   // LOG NATURAL — ERROR ya ERROR
             if (trace != null && trace.length() > 0) {
@@ -180,14 +180,14 @@ public final class ExitInfo {
                 String err = appendExitEntry(rn, desc == null ? "" : desc, ts, trace);
                 if (err.length() == 0) logged++;
                 else if (!"dup".equals(err)) {
-                    bootLine("entri EXIT gagal ditulis: " + err);
+                    bootLine("EXIT entry failed to write: " + err);
                 }
             }
             // v22: SATU baris BOOT ringkas sebagai batas sesi — tanpa pointer
             // file riwayat (tidak ada lagi file terpisah; semuanya di log ini)
-            bootLine("sesi sebelumnya berakhir: reason=" + newestReason
+            bootLine("previous session ended: reason=" + newestReason
                     + " time=" + newestTime
-                    + " (" + logged + " exit baru tercatat, total " + n + ")");
+                    + " (" + logged + " exit recorded, total " + n + ")");
         } catch (Throwable t) {
             bootLine("unavailable on this device: " + t);
         }

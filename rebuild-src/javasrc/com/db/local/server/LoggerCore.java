@@ -263,14 +263,6 @@ public final class LoggerCore {
     public static volatile long droppedGlobal = 0;
     public static final long[] droppedPort = new long[8];   // v37: 8 listener
 
-    /** v36 — WATCHER 🎯 pasca-ACK enterGame: penghitung event game console
-     *  (console.*, jserror, unhandledrejection, trace dari halaman) —
-     *  0 sejak ACK = console game TIDAK mengalir; diisi ClientLogHandler. */
-    public static volatile long clientGameEvents = 0;
-    /** v36 — timestamp SaveUserEnterInfo terakhir terlihat di pintu game
-     *  (tanda rantai enterGame SELESAI — watcher 🎯 diam bila terisi). */
-    public static volatile long saveUserEnterInfoAt = 0;
-
     static {
         for (int i = 0; i < PER_PORT.length; i++) PER_PORT[i] = new ArrayDeque<>();
         for (int p : new int[]{PORT_CONFIG_BIN, PORT_CONFIG, PORT_LOGIN, PORT_MAIN,
@@ -337,35 +329,6 @@ public final class LoggerCore {
             c.bytesOut += respLen;
             if (error) c.errors++;
         }
-    }
-
-    /* ================= v28 — watchdog N1/N2 (SATU thread daemon) =================
-     * N1: sesi socket.io diam (probe jalan, client tidak pernah mengirim '5')
-     *     — pindai SocketIoHandler tiap 1 dtk, lapor 10 dtk lalu tiap 10 dtk.
-     * N2: batch capture client per sid bisu — pindai ClientLogHandler
-     *     (batch terakhir per sid, cap 8 — sesi terbaru saja).
-     * Keduanya FAKTA server sendiri yang ditulis satu baris pendek gaya
-     * server — bukan baris karangan analis di log. */
-    private static volatile Thread watchdog;
-
-    public static void startWatchdog() {
-        if (watchdog != null) return;
-        Thread t = new Thread(() -> {
-            while (true) {
-                try {
-                    Thread.sleep(1000);
-                } catch (InterruptedException ie) {
-                    return;
-                }
-                try { SocketIoHandler.watchdogScan(); }
-                catch (Throwable err) { scanError("watchdog N1 — pemindaian sesi socket.io gagal", err); }
-                try { ClientLogHandler.watchdogScan(); }
-                catch (Throwable err) { scanError("watchdog N2 — pemindaian batch capture gagal", err); }
-            }
-        }, "watchdog-n1-n2");
-        t.setDaemon(true);
-        watchdog = t;
-        t.start();
     }
 
     private static ArrayList<Entry> tail(ArrayDeque<Entry> src, int limit, long since) {

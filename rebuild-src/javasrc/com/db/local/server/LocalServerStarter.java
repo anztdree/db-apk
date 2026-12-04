@@ -93,7 +93,7 @@ public final class LocalServerStarter {
             // sudah ada).
             try {
                 LoginServerConfig.ensure();
-                logBoot("BOOT", "LOGIN-SERVER seed ready (5 file event): "
+                logBoot("BOOT", "LOGIN-SERVER seed ready (5 event files): "
                         + LoginServerConfig.dir());
             } catch (Throwable t) {
                 logBoot("BOOT", "LOGIN-SERVER seed failed: " + t);
@@ -105,7 +105,7 @@ public final class LocalServerStarter {
             // ada di repo, tidak dikarang — owner isi file ini kelak).
             try {
                 MainServerConfig.ensure();
-                logBoot("BOOT", "MAIN-SERVER seed ready (1 file event): "
+                logBoot("BOOT", "MAIN-SERVER seed ready (1 event file): "
                         + MainServerConfig.dir());
             } catch (Throwable t) {
                 logBoot("BOOT", "MAIN-SERVER seed failed: " + t);

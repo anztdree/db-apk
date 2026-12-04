@@ -138,7 +138,7 @@ public final class ClientCapture {
                 le.status = 200;
                 le.bagian = LoggerCore.B_SISTEM;
                 le.icon = "\uD83D\uDC1E";   // 🐞
-                le.msg = "Log_Clean=false \u2014 logger game diaktifkan "
+                le.msg = "Log_Clean=false \u2014 game logger enabled "
                         + "(Logger.showInfoLog/serverDebugLog \u2192 console \u2192 capture)";
                 le.error = "Log_Clean\"] = false";
                 LoggerCore.log(le);
@@ -148,7 +148,7 @@ public final class ClientCapture {
             // error YA ERROR — injeksi gagal TIDAK BOLEH senyap (halaman tetap
             // disajikan, tapi log harus bilang capture tidak pasang + kenapa)
             LoggerCore.internalError(
-                    "ClientCapture.inject — halaman disajikan TANPA capture", t);
+                    "ClientCapture.inject — page served WITHOUT capture", t);
             return html;   // jangan pernah menggagalkan penyajian halaman
         }
     }
@@ -221,7 +221,7 @@ public final class ClientCapture {
         "   else if(d.m==='nometa'){metaSent=true;}\n" +
         "   else if(d.m==='beat'){beats++;var t=now();\n" +
         "    if(frozen){frozen=false;\n" +
-        "     push('watchdog',null,'watchdog main thread pulih setelah beku ~'+Math.round((t-frozeAt)/1000)+' dtk');}\n" +
+        "     push('watchdog',null,'watchdog main thread recovered after freeze ~'+Math.round((t-frozeAt)/1000)+'s');}\n" +
         "    lastBeat=t;}\n" +
         "   else if(d.m==='f'){flush();}\n" +
         "  }catch(e){}};\n" +
@@ -233,8 +233,8 @@ public final class ClientCapture {
         "   if(!frozen){frozen=true;frozeAt=(beats>0)?lastBeat:started;warnT0=0;}\n" +
         "   if(t-warnT0>=5000){warnT0=t;\n" +
         "    push('watchdog','WARN',(beats>0?\n" +
-        "     'watchdog main thread tidak merespons ~'+Math.round(gap/1000)+' dtk — beat 1 dtk berhenti — kejadian terakhir: ':\n" +
-        "     'watchdog main thread belum pernah merespons ~'+Math.round(gap/1000)+' dtk sejak halaman mulai — kejadian terakhir: ')\n" +
+        "     'watchdog main thread not responding ~'+Math.round(gap/1000)+'s — 1s beat stopped — last event: ':\n" +
+        "     'watchdog main thread never responded ~'+Math.round(gap/1000)+'s since page start — last event: ')\n" +
         "     +(lastType||'(belum ada)'));}}\n" +
         "  if(t>=nextFlush){flush();nextFlush=t+delay;}\n" +
         " }catch(e){}},500);\n" +
@@ -257,17 +257,14 @@ public final class ClientCapture {
         "}catch(e){WORKER=null;}}\n" +
         "initWorker();\n" +
         "setInterval(function(){try{if(WORKER&&WORKER_READY)WORKER.postMessage({m:'beat',n:buf.length});}catch(e){}},1000);\n" +
-        "/* ---- ANTI-SENYAP 3 LAPIS (kontrol owner: loading TIDAK BOLEH diam):\n" +
-        "   lapis 1: 💤 denyut tiap 1 dtk; lapis 2: ⏳ naik 5 s lalu tiap 10 s;\n" +
-        "   lapis 3: pipa mati = 🛑 dari server (ClientLogHandler N2). Teks =\n" +
+        "/* ---- ANTI-SILENT (page-alive pulse): 💤 tiap 1 dtk SAAT ada\n" +
+        "   aktivitas; halaman beku = watchdog worker melapor (fakta). Lapis\n" +
+        "   \u23F3 tunggu eskalasi DIHAPUS (nuansa natural: log muncul apa yang\n" +
+        "   sedang terjadi, bukan baris sintetis periodik). Teks denyut =\n" +
         "   PERSIS Logger.showInfoLog di main.min_777039fc.js. ---- */\n" +
         "setInterval(function(){try{\n" +
         " var now=(new Date).getTime();var gap=now-lastEvt;\n" +
-        " if(gap>=5000){\n" +
-        "  if(gap>=10000){if(now-lastBeatMs>=10000){cap('wait','WARN','\u7f51\u7edc\u5df2\u8fde\u63a5\uff0c\u7b49\u5f85\u9a8c\u8bc1 · '+Math.round(gap/1000)+' s');lastBeatMs=now;}}\n" +
-        "  else{if(waitN<5){cap('wait','WARN','\u7f51\u7edc\u5df2\u8fde\u63a5\uff0c\u7b49\u5f85\u9a8c\u8bc1 · 5 s');waitN=5;lastBeatMs=now;}}\n" +
-        " }\n" +
-        " else if(now-lastBeatMs>=1000){cap('beat',null,'\u7f51\u7edc\u5df2\u8fde\u63a5\uff0c\u7b49\u5f85\u9a8c\u8bc1');lastBeatMs=now;}\n" +
+        " if(gap<5000){if(now-lastBeatMs>=1000){cap('beat',null,'\u7f51\u7edc\u5df2\u8fde\u63a5\uff0c\u7b49\u5f85\u9a8c\u8bc1');lastBeatMs=now;}}\n" +
         "}catch(e){}},1000);\n" +
         "function cap(type,level,text,dur,stack,body,resp){try{\n" +
         " if(type!=='beat'&&type!=='wait'){lastEvt=(new Date).getTime();waitN=0;}\n" +
@@ -335,13 +332,13 @@ public final class ClientCapture {
         "  var w2=null;try{w2=window.console&&window.console[m2]}catch(e2){}\n" +
         "  st.push(m2+((w2&&w2.__dbCap)?' ok':' ASLI'));}\n" +
         " cap('ei',null,'console wrap: '+st.join(' \\u00b7 ')\n" +
-        "  +(okSet?' — window.console diganti objek baru (fungsi asli disimpan)':' — menempel di console lama'));\n" +
+        "  +(okSet?' — window.console replaced with a new object (original functions saved)':' — attached to the old console'));\n" +
         " setTimeout(function(){try{\n" +
         "  window.console.log('[TEST] console capture self-test');\n" +
         "  setTimeout(function(){try{\n" +
         "   cap('ei',__dbConSelf?null:'ERROR',__dbConSelf?\n" +
-        "    'console wrap lolos self-test — console.log game kini terbaca ([TEST]/[Logger]/[ERR] akan mengalir)':\n" +
-        "    'console wrap GAGAL self-test — console.log TIDAK lewat pembungkus (console host terkunci — merujuk \\uD83D\\uDCA5 io trap / window.onerror)');\n" +
+        "    'console wrap passed self-test — game console.log is now captured ([TEST]/[Logger]/[ERR] will flow)':\n" +
+        "    'console wrap FAILED self-test — console.log did not go through the wrapper (console host locked — check \\uD83D\\uDCA5 io trap / window.onerror)');\n" +
         "  }catch(e3){}},300);\n" +
         " }catch(e4){}}\n" +
         " ,700);\n" +
@@ -364,12 +361,12 @@ public final class ClientCapture {
         " TIMES[l]=(new Date).getTime()});\n" +
         "wrap1('timeEnd',function(a){var l=a.length?(''+a[0]):'default';\n" +
         " var t0=TIMES[l];if(t0){delete TIMES[l];\n" +
-        "  cap('console.timeEnd',null,'console.timeEnd '+l+' — selesai '+((new Date).getTime()-t0)+' ms',(new Date).getTime()-t0)}});\n" +
+        "    cap('console.timeEnd',null,'console.timeEnd '+l+' — done '+((new Date).getTime()-t0)+' ms',(new Date).getTime()-t0)}});\n" +
         "var GROUP=0;\n" +
         "wrap1('group',function(a){GROUP++;\n" +
-        " cap('console.group',null,'console.group '+txt(a[0])+' — kedalaman '+GROUP)});\n" +
+        " cap('console.group',null,'console.group '+txt(a[0])+' — depth '+GROUP)});\n" +
         "wrap1('groupEnd',function(){GROUP=Math.max(0,GROUP-1);\n" +
-        " cap('console.groupEnd',null,'console.groupEnd — kedalaman '+GROUP)});\n" +
+        " cap('console.groupEnd',null,'console.groupEnd — depth '+GROUP)});\n" +
         "/* ---- jserror: STACK PENUH (dulu message+filename saja) ---- */\n" +
         "window.addEventListener('error',function(ev){\n" +
         " try{var msg=(ev&&ev.message)?txt(ev.message):txt(ev);\n" +
@@ -390,9 +387,9 @@ public final class ClientCapture {
         "   var desc=function(){var s=(el.getAttribute&&el.getAttribute('src'))||el.src||'(no-src)';\n" +
         "    return t+' '+String(s).substring(0,300);};\n" +
         "   el.addEventListener('load',function(){\n" +
-        "    cap(kind,null,kind+' load: '+desc()+' — selesai '+((new Date).getTime()-t0)+' ms',(new Date).getTime()-t0);});\n" +
+        "    cap(kind,null,kind+' load: '+desc()+' — done '+((new Date).getTime()-t0)+' ms',(new Date).getTime()-t0);});\n" +
         "   el.addEventListener('error',function(){\n" +
-        "    cap(kind,'ERROR',kind+' load: '+desc()+' — GAGAL '+((new Date).getTime()-t0)+' ms',(new Date).getTime()-t0);});\n" +
+        "    cap(kind,'ERROR',kind+' load: '+desc()+' — FAILED '+((new Date).getTime()-t0)+' ms',(new Date).getTime()-t0);});\n" +
         "  }}catch(e){}\n" +
         " return el;};\n" +
         "/* ---- XHR + BODY (dulu hanya status+durasi) ---- */\n" +
@@ -407,7 +404,7 @@ public final class ClientCapture {
         "    try{var st=self.status||0;var dur=(new Date).getTime()-t0;\n" +
         "     var rp=null;try{if(!self.responseType||self.responseType==='text')\n" +
         "      rp=String(self.responseText).substring(0,300);}catch(e3){}\n" +
-        "     if(st===0)cap('xhr','ERROR','xhr '+m+' '+us+' — GAGAL (network error/timeout) '+dur+' ms',dur,null,self.__dbBody||null,rp);\n" +
+        "     if(st===0)cap('xhr','ERROR','xhr '+m+' '+us+' — FAILED (network error/timeout) '+dur+' ms',dur,null,self.__dbBody||null,rp);\n" +
         "     else if(st>=400)cap('xhr','ERROR','xhr '+m+' '+us+' → '+st+' ('+dur+' ms)',dur,null,self.__dbBody||null,rp);\n" +
         "     else cap('xhr',null,'xhr '+m+' '+us+' → '+st+' ('+dur+' ms)',dur,null,self.__dbBody||null,rp);\n" +
         "    }catch(e){}});\n" +
@@ -434,7 +431,7 @@ public final class ClientCapture {
         "    else done(null);}catch(e){}\n" +
         "   return res;\n" +
         "  },function(err){\n" +
-        "   try{cap('fetch','ERROR','fetch '+m+' '+us+' — GAGAL '+txt(err),(new Date).getTime()-t0);}catch(e){}\n" +
+        "   try{cap('fetch','ERROR','fetch '+m+' '+us+' — FAILED '+txt(err),(new Date).getTime()-t0);}catch(e){}\n" +
         "   throw err;});\n" +
         "  }catch(e){return origFetch.apply(window,arguments);}};\n" +
         "}\n" +
@@ -451,7 +448,7 @@ public final class ClientCapture {
         "    if(t==='SCRIPT'||t==='IMG'||t==='AUDIO'||t==='VIDEO'){\n" +
         "     var s='';try{s=(el.getAttribute&&el.getAttribute('src'))||el.src||'';}catch(e5){}\n" +
         "     if(s)cap((t==='SCRIPT')?'script-start':'media-start',null,\n" +
-        "      ((t==='SCRIPT')?'script mulai: ':'media mulai: ')+String(s).substring(0,300));}}}\n" +
+        "      ((t==='SCRIPT')?'script start: ':'media start: ')+String(s).substring(0,300));}}}\n" +
         " }catch(e4){}});\n" +
         " mo.observe(document.documentElement||document,{childList:true,subtree:true});\n" +
         "}}catch(e){}\n" +
@@ -473,23 +470,23 @@ public final class ClientCapture {
         " var oa=EI.addCallback;\n" +
         " if(typeof oa==='function'){EI.addCallback=function(name,fn){\n" +
         "  try{cap('ei',null,'ExternalInterface addCallback '+String(name).substring(0,60)\n" +
-        "   +' terdaftar — menunggu jawaban native');}catch(e){}\n" +
+        "   +' registered — waiting for native');}catch(e){}\n" +
         "  return oa.apply(this,arguments);};}\n" +
-        " cap('ei',null,'ExternalInterface hook terpasang (egret ada)');\n" +
+        " cap('ei',null,'ExternalInterface hook installed (egret present)');\n" +
         "}catch(e){}},300);\n" +
         "/* ---- v6 IO TRAP — jaring pengaman DISPATCH + exception pada LEVEL\n" +
-        "   socket.io. TIDAK tergantung global game (TSSocketClient dsb) dan\n" +
-        "   TIDAK tergantung console: (a) exception di DALAM handler ACK/Notify\n" +
-        "   (saveUserData → setArenaTeamInfo dsb) tertangkap di sini → 💥 teks\n" +
-        "   + STACK PENUH (yang menamai properti yang gugur) → di-rethrow apa\n" +
-        "   adanya (perilaku game TIDAK diubah — loop reconnect tetap alami);\n" +
-        "   (b) DISPATCH ACK 43<id> kini TERLIHAT — Socket.onack dilaporkan\n" +
-        "   SEBELUM dijalankan: callback terdaftar atau TIDAK (dulu: callback\n" +
-        "   tidak terdaftar = DIAM TOTAL tanpa satu baris — akar '0 event');\n" +
-        "   (c) siklus hidup socket (connect/disconnect) tercatat — reconnect\n" +
-        "   loop tidak lagi tak terlihat. io didefinisikan socket.io.min\n" +
-        "   belakangan → dipasang lewat defineProperty setter + re-wrap bila\n" +
-        "   io ditimpa ulang. ---- */\n" +
+        "   socket.io. Does not depend on game globals (TSSocketClient etc.) and\n" +
+        "   does not depend on console: (a) exceptions INSIDE ACK/Notify handlers\n" +
+        "   (saveUserData → setArenaTeamInfo etc.) are caught here → 💥 text\n" +
+        "   + FULL STACK (naming the broken property) → rethrown as-is\n" +
+        "   (game behavior unchanged — reconnect loop stays natural);\n" +
+        "   (b) ACK 43<id> dispatch is now VISIBLE — Socket.onack is reported\n" +
+        "   BEFORE it runs: callback registered or NOT (before: unregistered\n" +
+        "   callback = total silence without one line — root of '0 events');\n" +
+        "   (c) socket lifecycle (connect/disconnect) recorded — reconnect\n" +
+        "   loop no longer invisible. io is defined by socket.io.min\n" +
+        "   later → installed via defineProperty setter + re-wrapped when\n" +
+        "   io is overwritten. ---- */\n" +
         "var savedIo=null,ioTrapped=false,ioStatus=[];\n" +
         "function repErrIo(where,err){try{\n" +
         " var m=(err&&(err.message!==undefined))?String(err.message):String(err);\n" +
@@ -519,7 +516,7 @@ public final class ClientCapture {
         "   if(pkt&&this.acks){ada=(typeof this.acks[pkt.id]==='function');\n" +
         "    for(var k in this.acks){if(typeof this.acks[k]==='function')ids.push(k)}}\n" +
         "   cap('trace',null,'\\u2190 onack 43'+((pkt&&pkt.id!==undefined)?pkt.id:'?')+(ada?\n" +
-        "    ' — callback terdaftar · dijalankan':' — CALLBACK TIDAK TERDAFTAR (ids aktif: '+(ids.join(',')||'kosong')+') — server jawab, callback client tidak pernah jalan'));\n" +
+        "    ' — callback registered · executed':' — CALLBACK NOT REGISTERED (active ids: '+(ids.join(',')||'none')+')'));\n" +
         "  }catch(e0){}\n" +
         "   try{return o3.apply(this,arguments)}\n" +
         "   catch(err){repErrIo('socket.io Socket.onack',err);throw err}};\n" +
@@ -537,7 +534,7 @@ public final class ClientCapture {
         "  var o5=S.ondisconnect;\n" +
         "  S.ondisconnect=function(reason){try{\n" +
         "   var uri=(this.io&&this.io.uri)?String(this.io.uri).replace(/^https?:\\/\\//,''):'?';\n" +
-        "   cap('trace','WARN','\\u2190 socket disconnect '+uri+' — '+(reason||'?')+' (auto-reconnect ≤10 — kontrak connectWithSocket)');\n" +
+        "   cap('trace','WARN','\\u2190 socket disconnect '+uri+' — '+(reason||'?')+' (auto-reconnect ≤10 — connectWithSocket contract)');\n" +
         "  }catch(e0){}return o5.apply(this,arguments)};\n" +
         "  try{S.ondisconnect.__dbIo=true}catch(e){}\n" +
         "  st.push('Socket.ondisconnect ok');n++;}\n" +
@@ -545,8 +542,8 @@ public final class ClientCapture {
         " return n;}catch(e){return 0}}\n" +
         "var ioTrapped=false,ioTryN=0;\n" +
         "function ioReport(st){try{\n" +
-        " cap('ei',null,'io trap terpasang \\u2014 '+st.join(' \\u00b7 ')\n" +
-        "  +' (exception handler ACK/Notify kini \\uD83D\\uDCA5 + stack · dispatch ACK 43<id> terlihat — callback terdaftar atau tidak)');}catch(e){}}\n" +
+        " cap('ei',null,'io trap installed \\u2014 '+st.join(' \\u00b7 ')\n" +
+        "  +' (ACK/Notify handler exceptions now \\uD83D\\uDCA5 + stack · ACK 43<id> dispatch visible — callback registered or not)');}catch(e){}}\n" +
         "try{\n" +
         " var curIo=null;try{curIo=window.io}catch(e){}\n" +
         " var hook=function(v){savedIo=v;\n" +
@@ -562,9 +559,9 @@ public final class ClientCapture {
         "  if(ioTrapped||!savedIo)return;\n" +
         "  var n=wrapIo(savedIo);\n" +
         "  if(n===5){ioTrapped=true;ioReport(ioStatus);}\n" +
-        "  else if(ioTryN===40)cap('ei','WARN','io trap BELUM lengkap 10 dtk \\u2014 '+ioStatus.join(' \\u00b7 ')+' (dibiarkan mencoba — bukan senyap)');\n" +
+        "  else if(ioTryN===40)cap('ei','WARN','io trap incomplete after 10s \\u2014 '+ioStatus.join(' \\u00b7 ')+' (still trying — not silent)');\n" +
         " }catch(e){}},250);\n" +
-        "}catch(e){try{cap('ei','ERROR','io trap gagal dipasang \\u2014 '+txt(e))}catch(e2){}}\n" +
+        "}catch(e){try{cap('ei','ERROR','io trap install failed \\u2014 '+txt(e))}catch(e2){}}\n" +
         "/* ---- v4 JEMBATAN GAME — dua luka ditutup di sini:\n" +
         "   1) runtime native TIDAK menembakkan window.onerror untuk exception\n" +
         "      di dalam callback socket.io — error ACK mati senyap, socket\n" +
@@ -637,36 +634,36 @@ public final class ClientCapture {
         " var UDP=window.UserDataParser;\n" +
         " var P=window.TSSocketClient&&window.TSSocketClient.prototype;\n" +
         " if(!P){\n" +
-        "  if(bridgeTry===40)cap('ei','WARN','jembatan game BELUM terpasang 10 dtk — TSSocketClient='+(typeof window.TSSocketClient)+' TSUIController='+(typeof window.TSUIController)+' UserDataParser='+(typeof window.UserDataParser)+' — main.min belum jalan / konteks berbeda (lapisan lain tetap jalan)');\n" +
+        "  if(bridgeTry===40)cap('ei','WARN','game bridge NOT installed after 10s — TSSocketClient='+(typeof window.TSSocketClient)+' TSUIController='+(typeof window.TSUIController)+' UserDataParser='+(typeof window.UserDataParser)+' — main.min not running yet / different context (other layers still active)');\n" +
         "  return;}\n" +
         " var n=[];\n" +
         " if(wrapSend())n.push('TSSocketClient.sendToServer');\n" +
         " wrapConnect();wrapNotify();\n" +
         " if(TP){\n" +
-        "  br(TP,'loginSuccessCallBack',null,'loginSuccessCallBack selesai \\u2014 menyusul SaveUserEnterInfo + chatJoinRecord + registChat');\n" +
-        "  br(TP,'clientEnterGame','clientEnterGame \\u2014 kirim enterGame (loginToken,userId,serverId,gameVersion)',null);\n" +
+        "  br(TP,'loginSuccessCallBack',null,'loginSuccessCallBack done');\n" +
+        "  br(TP,'clientEnterGame','clientEnterGame \\u2014 send enterGame (loginToken,userId,serverId,gameVersion)',null);\n" +
         "  br(TP,'registChat','registChat tick (interval 3 s)',null);\n" +
         "  br(TP,'runScene',function(a){return 'runScene: '+a[0];},null);\n" +
         "  n.push('TSUIController');}\n" +
         " if(UDP){\n" +
-        "  br(UDP,'saveUserData','saveUserData masuk (wajib: user,hangup,summon,totalProps,currency,superSkill,heros,scheduleInfo,curMainTask)','saveUserData selesai');\n" +
+        "  br(UDP,'saveUserData','saveUserData enter (required: user,hangup,summon,totalProps,currency,superSkill,heros,scheduleInfo,curMainTask)','saveUserData done');\n" +
         "  n.push('UserDataParser');}\n" +
         " try{var SM=window.SoundManager&&window.SoundManager.getInstance&&window.SoundManager.getInstance();\n" +
         "  if(SM&&typeof SM.initSoundManager==='function')\n" +
-        "   br(SM,'initSoundManager',null,'initSoundManager selesai');}catch(e3){}\n" +
+        "   br(SM,'initSoundManager',null,'initSoundManager done');}catch(e3){}\n" +
         " var OV=window.OverScene&&window.OverScene.prototype;\n" +
         " if(OV){\n" +
-        "  br(OV,'initAll','OverScene.initAll','OverScene.initAll selesai \\u2014 loadEffect async jalan');\n" +
+        "  br(OV,'initAll','OverScene.initAll','OverScene.initAll done \u2014 loadEffect async running');\n" +
         "  br(OV,'loadEffect','OverScene.loadEffect (dragonbones loading)',null);\n" +
         "  br(OV,'loadResource','OverScene.loadResource (runType dipilih)',null);\n" +
-        "  br(OV,'goHome','OverScene.goHome \\u2014 RES.loadGroup firstEnter','OverScene.goHome \\u2014 grup firstEnter selesai');\n" +
+        "  br(OV,'goHome','OverScene.goHome \\u2014 RES.loadGroup firstEnter','OverScene.goHome \\u2014 firstEnter group done');\n" +
         "  n.push('OverScene');}\n" +
         " var OVD=window.OverSceneViewData&&window.OverSceneViewData.prototype;\n" +
         " if(OVD&&typeof OVD.getLoadingImage==='function')\n" +
         "  br(OVD,'getLoadingImage',null,null);\n" +
         " bridgeDone=true;\n" +
-        " cap('ei',null,'jembatan game terpasang \\u2014 '+n.join(' \\u00b7 ')\n" +
-        "  +(n.length<2?' \\u2014 SEBAGIAN (target lain tidak global — lapisan \\uD83D\\uDCA5 io trap tetap hidup)':' (exception ACK/Notify kini terlihat)'));\n" +
+        " cap('ei',null,'game bridge installed \\u2014 '+n.join(' \\u00b7 ')\n" +
+        "  +(n.length<2?' \\u2014 PARTIAL (other targets not global — \\uD83D\\uDCA5 io trap layer still active)':' (ACK/Notify exceptions now visible)'));\n" +
         "}catch(e){}},250);\n" +
         "/* ---- RESOURCE TIMING SWEEP — file yang dilayani shell EgretNative\n" +
         "   dari lokal tidak pernah lewat server, tapi timeline performance\n" +
@@ -679,7 +676,7 @@ public final class ClientCapture {
         "   if(seenRes[n])continue;\n" +
         "   if(n.indexOf(EP)>=0||n.indexOf('/socket.io')>=0){seenRes[n]=1;continue;}\n" +
         "   if(seenN>=3000){sweepStop=true;\n" +
-        "    cap('resource',null,'resource sweep dibatasi 3000 entri (arsip disk tetap jalan)');\n" +
+        "    cap('resource',null,'resource sweep capped at 3000 entries (disk archive keeps running)');\n" +
         "    return;}\n" +
         "   seenRes[n]=1;seenN++;\n" +
         "   var sz=(e.transferSize!=null&&e.transferSize>0)?(' ('+e.transferSize+' B)'):\n" +
@@ -706,18 +703,18 @@ public final class ClientCapture {
         "  }catch(e){cap('lifecycle',null,'lifecycle load');}},0);},false);\n" +
         "document.addEventListener('visibilitychange',function(){\n" +
         " cap('lifecycle',null,'lifecycle visibility '+(document.hidden?'hidden':'visible'));},false);\n" +
-        "/* ---- HEARTBEAT FPS — bukti halaman hidup/macet ---- */\n" +
+        "/* ---- HEARTBEAT FPS — page alive/frozen proof ---- */\n" +
         "var frames=0;var fpsT0=(new Date).getTime();\n" +
         "function raf(){frames++;try{requestAnimationFrame(raf)}catch(e){}}\n" +
         "try{requestAnimationFrame(raf)}catch(e){}\n" +
-        "/* ---- META DEVICE — dikirim SEKALI pada batch sukses pertama ---- */\n" +
+        "/* ---- META DEVICE — sent ONCE on the first successful batch ---- */\n" +
         "function buildMeta(){try{\n" +
         " var c=navigator.connection||navigator.webkitConnection;\n" +
         " return {ua:String(navigator.userAgent).substring(0,200),\n" +
         "  sw:screen.width,sh:screen.height,dpr:window.devicePixelRatio||1,\n" +
         "  mem:(performance&&performance.memory)?Math.round(performance.memory.usedJSHeapSize/1048576):-1,\n" +
         "  conn:(c&&c.effectiveType)||'',egret:(typeof egret!=='undefined'),\n" +
-        "  lang:navigator.language||''};}catch(e){return {ua:'(meta gagal)'}}}\n" +
+        "  lang:navigator.language||''};}catch(e){return {ua:'(meta failed)'}}}\n" +
         "/* ---- flush: backoff, TIDAK PERNAH berhenti (dulu mati setelah 8 gagal) ---- */\n" +
         "function flush(){\n" +
         " if(inflight||!buf.length)return;\n" +
@@ -746,7 +743,7 @@ public final class ClientCapture {
         " if(tickN<30||tickN%20===0)sweep();\n" +
         " if(now-fpsT0>=5000){var fps=Math.round(frames*1000/(now-fpsT0));\n" +
         "  frames=0;fpsT0=now;\n" +
-        "  if(fps>0)cap('perf',null,'fps '+fps+(fps<30?' — LAMBAT/macet':' — halaman hidup'));}\n" +
+        "  if(fps>0)cap('perf',null,'fps '+fps+(fps<30?' — SLOW/frozen':' — page alive'));}\n" +
         " setTimeout(tick,500);}\n" +
         "setTimeout(tick,400);\n" +
         "window.addEventListener('pagehide',function(){\n" +

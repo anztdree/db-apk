@@ -76,9 +76,9 @@ public final class MainServerConfig {
             int nDun = seedTree(DIR_DUNGEON, MainServerSeeds.DUNGEON);
             int nChat = seedTree(DIR_CHAT, MainServerSeeds.CHAT);
             int nType = countTypeDirs(dirOf(DIR_MAIN));
-            Db.log("MAIN-SERVER seed: " + nMain + " file · " + nType + " type");
-            Db.log("DUNGEON-SERVER seed: " + nDun + " file");
-            Db.log("CHAT-SERVER seed: " + nChat + " file");
+            Db.log("MAIN-SERVER seed: " + nMain + " files · " + nType + " types");
+            Db.log("DUNGEON-SERVER seed: " + nDun + " files");
+            Db.log("CHAT-SERVER seed: " + nChat + " files");
         }
     }
 

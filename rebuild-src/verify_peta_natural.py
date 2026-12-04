@@ -118,7 +118,7 @@ check("/wire DUNGEON dungeonurl=5054", "127.0.0.1:5054" in k["DUNGEON-SERVER"]["
 check("/wire serversetting.loginserver=5051",
       "127.0.0.1:5051" in k["LOGIN-SERVER"]["nilai"].get("serversetting.loginserver",""),
       k["LOGIN-SERVER"]["nilai"].get("serversetting.loginserver"))
-check("/wire binds >= 8", len(wj["binds"]) >= 8, wj["binds"])
+check("/wire binds >= 6 (tanpa port internal)", len(wj["binds"]) >= 6, wj["binds"])
 
 # 8. monitor site dari disk (android/data/server/monitor/)
 st, bd = get("http://127.0.0.1:4000/")
@@ -126,7 +126,7 @@ check("/ → monitor/index.html dari disk", st == 200 and b'src="/monitor.js"' i
 st, bd = get("http://127.0.0.1:4000/monitor.css")
 check("/monitor.css dari disk", st == 200 and b"box-sizing" in bd)
 st, bd = get("http://127.0.0.1:4000/monitor.js")
-check("/monitor.js dari disk", st == 200 and b"renderWire" in bd)
+check("/monitor.js dari disk", st == 200 and b"emitItem" in bd)
 
 # 9. fallback embedded: pindahkan monitor/ → pastikan embedded tetap hidup
 import shutil, os

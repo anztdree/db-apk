@@ -612,7 +612,7 @@ try:
     st, hd, bd = get400("/logs?limit=2000")
     lg = json.loads(bd)
     check("v3-bind-label-config-chain", any(
-        "CONFIG-SERVER url+update" in (e.get("path") or "")
+        (e.get("method") or "") == "BIND" and "5050" in (e.get("path") or "")
         for e in lg["entries"]), "")
 
     # v36 — BANNER KECIL PER SERVER di STREAM (logBinds → msg baris BIND) —
@@ -622,14 +622,14 @@ try:
     def _msg36(p):
         return any((e.get("msg") or "") == p for e in lg["entries"])
     check("v36-banner-stream",
-          _msg36("#CONFIG-BIN 9527 : AKTIF")
-          and _msg36("#CONFIG-SERVER 5050 : AKTIF")
-          and _msg36("#LOGIN-SERVER 5051 : AKTIF")
-          and _msg36("#MAIN-SERVER 5052 : AKTIF")
-          and _msg36("#CHAT-SERVER 5053 : AKTIF")
-          and _msg36("#DUNGEON-SERVER 5054 : AKTIF")
-          and _msg36("#SDK-SERVER 9530 : AKTIF")
-          and _msg36("#LOGGER 4000 : AKTIF"), "")
+          _msg36("#CONFIG-SERVER 5050 : UP")
+          and _msg36("#LOGIN-SERVER 5051 : UP")
+          and _msg36("#MAIN-SERVER 5052 : UP")
+          and _msg36("#CHAT-SERVER 5053 : UP")
+          and _msg36("#DUNGEON-SERVER 5054 : UP")
+          and _msg36("#LOGGER 4000 : UP")
+          and not any("9527" in (e.get("msg") or "")
+                      or "9530" in (e.get("msg") or "") for e in lg["entries"]), "")
 
     # ============ v17 — URL PENUH di log, NOL pangkas ============
     # Arahan owner (kata-kata persis):
@@ -937,12 +937,12 @@ try:
     # (readme ## 95) teks watcher capture v6 — kutipan baris main.min.js
     # DENGAN SUMBER ditulis (jawaban komplain bahasa owner: string Mandarin =
     # kosakata main.min.js sendiri — server hanya mengutip + menamai sumbernya)
-    check("v36-watcher-tiaochuan",
-          any((e.get("msg") or "").startswith('baris main.min.js "\u8df3\u8f6c" (Logger.serverDebugLog') for e in _w36)
-          and any("SaveUserEnterInfo ke login \u2014 tidak pernah terkirim" in (e.get("msg") or "") for e in _w36)
-          and any((e.get("msg") or "").startswith("console game: +0") for e in _w36)
-          and len(_w36) >= 5,
-          "watcher 🎯 rows: %d" % len(_w36))
+    check("v36-no-watcher-sintetis",
+          len(_w36) == 0
+          and not any("tidak pernah terkirim" in (e.get("msg") or "") for e in _lg36)
+          and not any("tidak tercetak" in (e.get("msg") or "") for e in _lg36)
+          and not any("sejak ACK" in (e.get("msg") or "") for e in _lg36),
+          "watcher rows: %d" % len(_w36))
 
     # 12b. peta seed v32 — 508 file di SATU tempat (serverRoot android/data,
     #      TIDAK di assets APK — disepakati owner): main 496 / dungeon 7 / chat 5
@@ -963,14 +963,14 @@ try:
     lg = json.loads(bd)
     _extras = [e.get("extra") or "" for e in lg["entries"]]
     check("v67-log-ack-userenterinfo", any(
-        "ACK 434 — SaveUserEnterInfo" in x and "konstanta" in x for x in _extras), "")
+        "ACK 43" in x and "SaveUserEnterInfo" in x for x in _extras), "")
     check("v67-log-diam-kosong", any(
-        "kosong {} = DIAM" in x for x in _extras), "")
+        ".json empty {} \u2014 no reply" in x for x in _extras), "")
     check("v67-log-corrupted-warn", any(
         "LOGIN-SERVER corrupted: SaveLanguage.json" in (e.get("path") or "")
         for e in lg["entries"]), "")
     check("v67-log-history-warn-desktop", any(
-        "LOGIN-HISTORY tidak tersedia" in (e.get("path") or "")
+        "LOGIN-HISTORY not available" in (e.get("path") or "")
         for e in lg["entries"]), "")
     check("v67-log-seed-boot", any(
         "LOGIN-SERVER seed: GetServerList.json" in (e.get("path") or "")
@@ -1156,7 +1156,7 @@ try:
         '"abnormal exit: CRASH"' in ln and '"level":"ERROR"' in ln for ln in exit70),
         "exit CRASH/ANR/LOW_MEMORY/SIGNALED = ERROR (LOG NATURAL)")
     check("v70-exit-normal-tanpa-error", any(
-        '"path":"sesi sebelumnya berakhir: reason=EXIT_SELF' in ln
+        '"path":"previous session ended: reason=EXIT_SELF' in ln
         and '"level"' not in ln for ln in exit70),
         "exit normal (EXIT_SELF) = tanpa level ERROR")
     check("v70-exit-trace-di-log", any(
@@ -1202,7 +1202,7 @@ try:
     check("v70-404-di-log-dengan-level-error", len(line404) >= 1
           and '"level":"ERROR"' in line404[-1]
           and "404 MISSING" in line404[-1]
-          and "tidak ada di server/" in line404[-1],
+          and "not under server/" in line404[-1],
           line404[-1][-260:] if line404 else "tidak ada baris 404 Instagram_png")
     # entri 200 normal TANPA level (access log alami — bukan semua entry diberi label)
     line200 = [ln for ln in sl_txt70.splitlines()
@@ -1250,10 +1250,11 @@ try:
         pl71a = r.read().decode()
     check("v71-ack-di-poll", "43" in pl71a[:8] or ":431[" in pl71a or pl71a.startswith("4:431["),
           repr(pl71a[:60]))
-    row71 = _waitrow71(lambda ln: '"berisi: ACK' in ln and "GetServerList" in ln)
-    check("v71-serverlist-sampai", "serverlist SAMPAI ke client" in row71
-          and "berisi: ACK" in row71,
-          row71[-240:] if row71 else "baris berisi ACK GetServerList tidak ada")
+    row71 = _waitrow71(lambda ln: 'GetServerList' in ln and '"extra"' in ln
+                       and "ACK 431" in ln)
+    check("v71-serverlist-sampai", "ACK 431 — GetServerList" in row71
+          and "ACK sent: polling queue" in row71,
+          row71[-240:] if row71 else "baris ACK GetServerList tidak ada")
 
     # 2. OPEN sesi ke-2 → fakta "sesi aktif lain" TANPA dikte (R29 Bagian 85:
     #    ekor narasi "pola socket GAME — fase gameserver ..." DIHAPUS dari dex
@@ -1263,7 +1264,7 @@ try:
     _ms71 = re.search(r'"sid":"([A-Za-z0-9]+)"', openbd71)
     s71 = _ms71.group(1) if _ms71 else ""
     row_open71 = _waitrow71(lambda ln: ('open sid=' + s71) in ln)
-    check("v71-open-sesi-2-fakta-lain", ("sesi aktif lain" in row_open71
+    check("v71-open-sesi-2-fakta-lain", ("other live sessions" in row_open71
           and ("sid=" + s71a) in row_open71 and "GetServerList" in row_open71),
           row_open71[-260:] if row_open71 else "baris open sesi ke-2 tidak ada")
     check("v71-open-sesi-2-dikte-hapus", (row_open71 != ""
@@ -1274,8 +1275,8 @@ try:
           row_open71[-260:] if row_open71 else "")
 
     # 3. noop '6' pasca-upgrade (dari sesi v69) kini diberi keterangan
-    row_noop71 = _waitrow71(lambda ln: '"berisi: noop 6' in ln)
-    check("v71-noop-berisi", "upgrade selesai — transport pindah WS" in row_noop71,
+    row_noop71 = _waitrow71(lambda ln: '"noop 6 (upgrade complete' in ln)
+    check("v71-noop-berisi", "upgrade complete — transport moved to WS" in row_noop71,
           row_noop71[-220:] if row_noop71 else "baris noop 6 tidak ada")
 
     # 4. WS close frame → baris close dengan fakta sesi
@@ -1298,8 +1299,8 @@ try:
     time.sleep(0.8)
     row_close71 = _waitrow71(lambda ln: '"status":1000' in ln
                              and ('sid=' + s71) in ln)
-    check("v71-ws-close-fakta", ("WS close dari client" in row_close71
-          and "diterima" in row_close71 and "upgrade WS belum" in row_close71),
+    check("v71-ws-close-fakta", ("WS close from client" in row_close71
+          and "received" in row_close71 and "ws upgrade not" in row_close71),
           row_close71[-240:] if row_close71 else "baris close tidak ada")
 
     # 5. EOF/putus TANPA close frame → baris "WS berakhir" (dulu: senyap total)
@@ -1315,10 +1316,10 @@ try:
     _wsread69(ws72, b"3probe")
     ws72.close()   # TCP close TANPA close frame → EOF di server
     time.sleep(0.8)
-    row_eof71 = _waitrow71(lambda ln: "WS berakhir (EOF/koneksi putus" in ln)
-    check("v71-ws-eof-tidak-senyap", ("WS berakhir" in row_eof71
-          and "hanya probe WS" in row_eof71),
-          row_eof71[-240:] if row_eof71 else "baris WS berakhir tidak ada")
+    row_eof71 = _waitrow71(lambda ln: "WS ended (EOF / connection lost" in ln)
+    check("v71-ws-eof-tidak-senyap", ("WS ended" in row_eof71
+          and "probe only" in row_eof71),
+          row_eof71[-240:] if row_eof71 else "baris WS ended tidak ada")
 
     # 6. long-poll timeout → fakta sesi: probe jalan tapi '5' tak pernah datang
     with urllib.request.urlopen("http://127.0.0.1:5050/socket.io/?EIO=3&transport=polling&t=v71c", timeout=10) as r:
@@ -1352,10 +1353,16 @@ try:
           "dt=%.1fs payload=%r" % (dt71, pl71b[:40]))
     # N1 tetap ada utk sesi yang BENAR-BENAR tak pernah kirim '5' (≥10 dtk diam
     # — fakta server sendiri, warisan v28/v30)
-    row_to71 = _waitrow71(lambda ln: "tidak mengirim '5'" in ln and s71b in ln, 300)
-    check("v71-n1-watchdog-5-tidak-pernah", row_to71 != ""
-          and "tidak mengirim '5'" in row_to71,
-          row_to71[-220:] if row_to71 else "baris N1 tidak ada")
+    # (## 96) baris sintetis N1 DIHAPUS — nuansa natural: diam terlihat dari
+    # aliran yang berhenti, BUKAN dari watchdog yang memantau.
+    time.sleep(12)
+    st, hd, bd = get400("/logs?limit=4000")
+    _lg96 = json.loads(bd)["entries"]
+    check("v71-no-watchdog-sintetis",
+          not any((e.get("method") or "") == "N1" for e in _lg96)
+          and not any("tidak mengirim '5'" in (e.get("msg") or "") for e in _lg96)
+          and not any((e.get("kind") or "") == "WATCH" for e in _lg96),
+          "baris sintetis: %d" % sum(1 for e in _lg96 if (e.get("kind") or "") == "WATCH"))
 
     # 7. seq = urutan tulis file (monotonik — dulu swap 59/60 di log device v22)
     #    Catatan: 2 baris pertama = simulasi sesi lama milik uji v70 (seq 1-2,
@@ -1378,16 +1385,16 @@ try:
     # log jujur — extra mencatat transport pengiriman ACK yang sebenarnya
     _v69acks = [e for e in lg["entries"]
                 if (e.get("extra") or "").find("ACK 431 — GetServerList") >= 0
-                and "dikirim" in (e.get("extra") or "")]
+                and "ACK sent" in (e.get("extra") or "")]
     check("v69-log-dikirim-polling", len(_v69acks) >= 1
-          and "→ dikirim: antre polling" in _v69acks[-1].get("extra"),
+          and "ACK sent: polling queue" in _v69acks[-1].get("extra"),
           (_v69acks[-1].get("extra") or "")[-110:] if _v69acks else "tidak ada")
     check("v69-log-dikirim-ws", any(
         (e.get("extra") or "").find("ACK 432 — loginGame") >= 0
-        and "→ dikirim: WS langsung" in (e.get("extra") or "")
+        and "ACK sent: ws direct" in (e.get("extra") or "")
         for e in lg["entries"]), "")
     check("v69-log-upgrade-5", any(
-        e.get("kind") == "WS" and "upgrade selesai" in (e.get("extra") or "")
+        e.get("kind") == "WS" and "upgrade complete" in (e.get("extra") or "")
         for e in lg["entries"]), "")
     # port di log = listener sebenarnya (dulu entri 5050 salah label 5050)
     # (readme ## 95) chain origin = 5050 — port di log = listener sebenarnya
@@ -1415,24 +1422,26 @@ try:
     check("v44-fmtB-detail", "function fmtB(n)" in bd and "function mainText(e)" in bd, "")
     # 3. identitas server berwarna di baris: emoji peta + nomor port (chip v28)
     check("v44-comp-of", "function emojiOf(e)" in bd and "function lineHead(it)" in bd, "")
-    check("v44-comp-tags", ".ev .bg{font-weight:800" in bd
-          and "\\uD83E\\uDDFE" in bd and "\\uD83C\\uDF10" in bd
-          and "\\uD83D\\uDE80" in bd and "\\uD83D\\uDCA4" in bd, "")  # v29: tag 6 bagian + ikon 25-set
+    check("v44-comp-tags", "['+esc(it.bagian)+']" not in bd
+          and " return it.time+' '+it.icon+' '}" in bd
+          and "\\uD83C\\uDF10" in bd and "\\uD83D\\uDE80" in bd
+          and "\\uD83D\\uDD11" in bd, "")  # ## 96: TANPA tag [ BAGIAN ] — baris = HH:MM icon pesan
     # 4. banner boot = teks RAW persis protokol
     check("v44-banner-boot", "id=banner" in bd and "class=b1" in bd
           and "com.db.local · natural · MOD-LOCALSERVER</div>" in bd, "")  # readme ## 95: banner natural tanpa versi
     # v14 — banner SATU BARIS, tanpa narasi karangan
     # (v37 — banner SATU BARIS PER SERVER format #<SERVER> <PORT> : AKTIF)
-    check("v14-banner-slim", "CONFIG-BIN</span> <span class=bp>9527</span> : <span class=bp>AKTIF</span>" in bd
+    check("v14-banner-slim", "CONFIG-SERVER</span> <span class=bp>5050</span> : <span class=bp>UP</span>" in bd
+          and "9527" not in bd and "9530" not in bd
           and "PERSIS PROTOKOLNYA" not in bd, "")
     # v30 — banner SATU BARIS PER SERVER (control owner: "pisahkan tiap
     # server pakai banner agar jelas") + sid pengganti pilihan owner + font
     # diperkecil + garis batas per line + detail TANPA KLIK
     # v37 — banner SATU BARIS PER SERVER format #<SERVER> <PORT> : AKTIF (peta port kamus main.min.js)
     check("v30-banner-per-server",
-          "SDK-SERVER</span> <span class=bp>9530</span> : <span class=bp>AKTIF</span>" in bd
-          and "LOGIN-SERVER</span> <span class=bp>5051</span> : <span class=bp>AKTIF</span>" in bd
-          and "MAIN-SERVER</span> <span class=bp>5052</span> : <span class=bp>AKTIF</span>" in bd
+          "CONFIG-SERVER</span> <span class=bp>5050</span> : <span class=bp>UP</span>" in bd
+          and "LOGIN-SERVER</span> <span class=bp>5051</span> : <span class=bp>UP</span>" in bd
+          and "MAIN-SERVER</span> <span class=bp>5052</span> : <span class=bp>UP</span>" in bd
           and "CHAT-SERVER</span> <span class=bp>5053</span>" in bd
           and "DUNGEON-SERVER</span> <span class=bp>5054</span>" in bd
           and "loginClient · loginPort + loginWebPort" in bd, "")
@@ -1485,7 +1494,7 @@ try:
           and ".sc{display:none" not in bd and "data-o=" not in bd
           and ".dtl{" in bd)  # v15/v16: kolaps dihapus — rincian langsung tampil
     check("v14-sub-sum", "id=sum>" in bd and "id=ftr" in bd
-          and "terakhir:" in bd, "")  # v29: footer ringkas
+          and "last:" in bd, "")  # footer ringkas (## 96 Inggris)
     # 5. salin log = teks mentah persis formatter v28 (= pola 81.3)
     check("v63-salin-raw", "function copyLines(e)" in bd
           and "entryLines(e,isDup(e))" in bd
@@ -1521,7 +1530,7 @@ try:
     # game nya dong", 25 ikon tutup dari field `icon` NDJSON — menyupersei
     # Bagian 50): cek ikon sistem ada + render msg-first.
     check("v63-no-emoji-all", "(e.msg!=null&&e.msg!=='')?e.msg:mainText(e)" in bd
-          and "'\\uD83D\\uDD79\\uFE0F'" in bd and "'\\uD83E\\uDDFE'" in bd, "ikon 25-set tidak lengkap!")
+          and "'\\uD83D\\uDD79\\uFE0F'" in bd and "'\\uD83D\\uDD11'" in bd, "ikon tidak lengkap!")
     # 3. tombol ikon digambar via paintIcons (bukan karakter emoji)
     check("v60-btn-paint", "$('pause').innerHTML=ic(S.auto?'pause':'play')" in bd
           and "$('errf').innerHTML=ic('octagon')" in bd
@@ -1556,8 +1565,7 @@ try:
           and "' ALIH'" not in bd, "")
     # 8. emoji peta per port (chip identitas server v28 — arahan emoji penuh Bagian 77-80)
     # (readme ## 95) peta emoji per port = peta port baru kamus main.min.js
-    check("v60-comp-icon", "if(e.port==9527)return '\\uD83E\\uDDFE'" in bd
-          and "if(e.port==9530)return '\\uD83D\\uDCF2'" in bd
+    check("v60-comp-icon", "if(e.port==9527" not in bd and "if(e.port==9530" not in bd
           and "if(e.port==5051)return '\\uD83D\\uDD11'" in bd
           and "if(e.port==5052)return '\\uD83D\\uDD79\\uFE0F'" in bd
           and "if(e.port==5053)return '\\uD83D\\uDCAC'" in bd
@@ -1581,8 +1589,8 @@ try:
           "IZIN Display over other apps OFF" not in bd
           and "BUKA SETTINGS OVERLAY" not in bd, "")
     # 12. baris status ala server: LISTEN + uptime + arsip + status badge
-    check("v43-stline-server", "id=sum" in bd and "terakhir:" in bd
-          and "id=stbadge" not in bd, "")  # v29: footer ringkas
+    check("v43-stline-server", "id=sum" in bd and "last:" in bd
+          and "id=stbadge" not in bd, "")  # footer ringkas (## 96 Inggris)
     # 13. live feel: kursor blok berkedip + penanda jeda
     check("v43-live-cursor", "id=cursor" in bd and "@keyframes bl" in bd
           and "id=pausemark" in bd, "")
@@ -1762,7 +1770,7 @@ try:
         DOCROOT + "/bs/index-native.html", encoding="utf-8").read(), "")
     # 4. baris 200 halaman ber-extra "capture client terinjeksi"
     row_inj72 = _waitrow71(lambda ln: "index-native" in ln and '"status":200' in ln
-                           and "capture client terinjeksi" in ln)
+                           and "client capture injected" in ln)
     check("v72-extra-injeksi-di-log", row_inj72 != "",
           row_inj72[-200:] if row_inj72 else "baris injeksi tidak ada")
 
@@ -1783,7 +1791,7 @@ try:
                             and "uji-console-error-v72" in (r.get("path") or ""))
     check("v72-client-console-error", row_ce72 is not None
           and row_ce72.get("level") == "ERROR"
-          and "console.error dari halaman game" in (row_ce72.get("error") or "")
+          and "console.error from the game page" in (row_ce72.get("error") or "")
           and row_ce72.get("port") == 5050,
           str(row_ce72)[:240] if row_ce72 else "tidak ada")
     row_ci72 = _wait_client(lambda r: r.get("method") == "console.info"
@@ -1798,9 +1806,9 @@ try:
         {"ts": _ts72, "type": "jserror", "level": "ERROR",
          "text": "uji-jserror-v72: error sengaja untuk uji capture"},
         {"ts": _ts72, "type": "script", "level": "ERROR",
-         "text": "script load: script http://127.0.0.1:5050/bs/js/uji-gagal.js — GAGAL 12 ms"},
+         "text": "script load: script http://127.0.0.1:5050/bs/js/uji-gagal.js — FAILED 12 ms"},
         {"ts": _ts72, "type": "script", "level": "INFO",
-         "text": "script load: script http://127.0.0.1:5050/bs/js/uji-ada.js — selesai 8 ms"},
+         "text": "script load: script http://127.0.0.1:5050/bs/js/uji-ada.js — done 8 ms"},
         {"ts": _ts72, "type": "xhr", "level": "ERROR",
          "text": "xhr GET http://127.0.0.1:5050/bs/uji-xhr-404.json → 404 (5 ms)"},
     ]}, ensure_ascii=False).encode()
@@ -1813,25 +1821,25 @@ try:
                             and "uji-jserror-v72" in (r.get("path") or ""))
     check("v72-client-jserror", row_js72 is not None
           and row_js72.get("level") == "ERROR"
-          and "window.onerror dari halaman game" in (row_js72.get("error") or ""),
+          and "window.onerror from the game page" in (row_js72.get("error") or ""),
           str(row_js72)[:240] if row_js72 else "tidak ada")
     row_sg72 = _wait_client(lambda r: r.get("method") == "script"
                             and "uji-gagal.js" in (r.get("path") or ""))
     check("v72-client-script-gagal", row_sg72 is not None
           and row_sg72.get("level") == "ERROR"
-          and "script halaman game gagal dimuat di client" in (row_sg72.get("error") or "")
-          and "GAGAL" in row_sg72.get("path", ""),
+          and "game page script failed to load on the client" in (row_sg72.get("error") or "")
+          and "FAILED" in row_sg72.get("path", ""),
           str(row_sg72)[:240] if row_sg72 else "tidak ada")
     row_so72 = _wait_client(lambda r: r.get("method") == "script"
                             and "uji-ada.js" in (r.get("path") or ""))
     check("v72-client-script-sukses-tanpa-level", row_so72 is not None
-          and "level" not in row_so72 and "selesai" in row_so72.get("path", ""),
+          and "level" not in row_so72 and "done" in row_so72.get("path", ""),
           str(row_so72)[:200] if row_so72 else "tidak ada")
     row_xg72 = _wait_client(lambda r: r.get("method") == "xhr"
                             and "uji-xhr-404.json" in (r.get("path") or ""))
     check("v72-client-xhr-404", row_xg72 is not None
           and row_xg72.get("level") == "ERROR"
-          and "XHR halaman game gagal/4xx di client" in (row_xg72.get("error") or "")
+          and "game page XHR failed/4xx on the client" in (row_xg72.get("error") or "")
           and "→ 404" in row_xg72.get("path", ""),
           str(row_xg72)[:240] if row_xg72 else "tidak ada")
 
@@ -1852,7 +1860,7 @@ try:
         st, hd, bd = get400("/logs?mode=port&port=5050&limit=900")
         cand72 = [e for e in json.loads(bd)["entries"]
                   if e.get("kind") == "HTTP" and (e.get("path") or "") == "/log/client"
-                  and "batch log client tidak valid" in (e.get("error") or "")]
+                  and "invalid client log batch" in (e.get("error") or "")]
         if cand72:
             row_bad72 = cand72[-1]
             break
@@ -1889,8 +1897,8 @@ try:
     rows_to72 = [ln for ln in open(sl70, encoding="utf-8", errors="replace").read().splitlines()
                  if '"hold ' in ln and "noop 6" in ln and s71b in ln]
     check("v72-noop-fakta-tanpa-dikte", len(rows_to72) >= 1
-          and "umur" in rows_to72[-1]
-          and "dikirim" in rows_to72[-1]
+          and "age " in rows_to72[-1]
+          and ", sent " in rows_to72[-1]
           and "pola socket GAME" not in rows_to72[-1]
           and "loading macet di sini" not in rows_to72[-1],
           rows_to72[-1][-260:] if rows_to72 else "baris noop sesi game tidak ada")
@@ -2076,17 +2084,17 @@ try:
           and "function togDetail" not in dash26, "")  # v30: baris bersih, detail langsung tanpa klik
     check("v75-capture-v3-di-halaman", "__dbWorkerReady" in bd_inj
           and "workerMain" in bd_inj
-          and "watchdog main thread tidak merespons ~" in bd_inj
-          and "watchdog main thread pulih setelah beku ~" in bd_inj
-          and "watchdog main thread belum pernah merespons ~" in bd_inj
-          and "beat 1 dtk berhenti" in bd_inj
-          and "kejadian terakhir: " in bd_inj
-          and "script mulai: " in bd_inj
-          and "media mulai: " in bd_inj
+          and "watchdog main thread not responding ~" in bd_inj
+          and "watchdog main thread recovered after freeze ~" in bd_inj
+          and "watchdog main thread never responded ~" in bd_inj
+          and "1s beat stopped" in bd_inj
+          and "last event: " in bd_inj
+          and "script start: " in bd_inj
+          and "media start: " in bd_inj
           and "MutationObserver" in bd_inj
           and "ExternalInterface call " in bd_inj
           and "ExternalInterface addCallback " in bd_inj
-          and "ExternalInterface hook terpasang" in bd_inj
+          and "ExternalInterface hook installed" in bd_inj
           and "'('+workerMain.toString()+')()'" in bd_inj,
           "permukaan hook v3 tidak lengkap di script terinjeksi")
     # fallback v2 tetap utuh di script yang sama (worker gagal = jalur lama jalan)
@@ -2099,13 +2107,13 @@ try:
     _sid75 = "s-v75desktop-abc123"
     batch75 = json.dumps({"v": 2, "sid": _sid75, "events": [
         {"ts": _ts75, "type": "watchdog", "level": "WARN",
-         "text": "watchdog main thread tidak merespons ~6 dtk — beat 1 dtk berhenti — kejadian terakhir: xhr"},
+         "text": "watchdog main thread not responding ~6s — 1s beat stopped — last event: xhr"},
         {"ts": _ts75, "type": "watchdog",
-         "text": "watchdog main thread pulih setelah beku ~6 dtk"},
+         "text": "watchdog main thread recovered after freeze ~6s"},
         {"ts": _ts75, "type": "script-start",
-         "text": "script mulai: /bs/js/default.thm_4d02a3c6.js"},
+         "text": "script start: /bs/js/default.thm_4d02a3c6.js"},
         {"ts": _ts75, "type": "media-start",
-         "text": "media mulai: /bs/resource/assets/uji-v27.png"},
+         "text": "media start: /bs/resource/assets/uji-v27.png"},
         {"ts": _ts75, "type": "ei",
          "text": "ExternalInterface call startGame — get Sdk Channel"},
     ]}, ensure_ascii=False).encode()
@@ -2116,25 +2124,25 @@ try:
         check("v75-logclient-v3-post-200", r.read().decode().strip() == "ok", "")
 
     row_wd75 = _wait_client(lambda r: r.get("method") == "watchdog"
-                            and "tidak merespons" in (r.get("path") or ""))
+                            and "not responding" in (r.get("path") or ""))
     check("v75-watchdog-warn-row", row_wd75 is not None
-          and "kejadian terakhir: xhr" in (row_wd75.get("path") or "")
+          and "last event: xhr" in (row_wd75.get("path") or "")
           and "error" not in row_wd75,   # WARN — bukan ERROR, log natural
           str(row_wd75)[:240] if row_wd75 else "baris watchdog tidak ada")
     row_wp75 = _wait_client(lambda r: r.get("method") == "watchdog"
-                            and "pulih setelah beku" in (r.get("path") or ""))
+                            and "recovered after freeze" in (r.get("path") or ""))
     check("v75-watchdog-pulih-row", row_wp75 is not None
-          and "~6 dtk" in (row_wp75.get("path") or "")
+          and "~6s" in (row_wp75.get("path") or "")
           and "error" not in row_wp75,
           str(row_wp75)[:200] if row_wp75 else "baris pulih tidak ada")
     row_ss75 = _wait_client(lambda r: r.get("method") == "script-start"
                             and "default.thm" in (r.get("path") or ""))
     check("v75-script-start-row", row_ss75 is not None
-          and "script mulai: " in (row_ss75.get("path") or ""), "")
+          and "script start: " in (row_ss75.get("path") or ""), "")
     row_ms75 = _wait_client(lambda r: r.get("method") == "media-start"
                             and "uji-v27.png" in (r.get("path") or ""))
     check("v75-media-start-row", row_ms75 is not None
-          and "media mulai: " in (row_ms75.get("path") or ""), "")
+          and "media start: " in (row_ms75.get("path") or ""), "")
     row_ei75 = _wait_client(lambda r: r.get("method") == "ei"
                             and "call startGame" in (r.get("path") or ""))
     check("v75-ei-call-startgame-row", row_ei75 is not None

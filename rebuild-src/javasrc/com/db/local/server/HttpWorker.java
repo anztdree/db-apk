@@ -89,7 +89,15 @@ public final class HttpWorker implements Runnable {
                     e.port = listenerPort;
                     e.kind = "SYS";
                     e.method = req.method; e.path = req.rawPath;
-                    e.status = 500; e.error = "handler: " + t;
+                    e.status = 500;
+                    java.io.StringWriter sw = new java.io.StringWriter();
+                    t.printStackTrace(new java.io.PrintWriter(sw));
+                    String st = sw.toString();
+                    e.error = "handler: " + t + " @ "
+                            + (t.getStackTrace() != null && t.getStackTrace().length > 0
+                                ? String.valueOf(t.getStackTrace()[0]) : "?");
+                    e.stack = st.length() > LoggerCore.BODY_PREVIEW_MAX
+                            ? st.substring(0, LoggerCore.BODY_PREVIEW_MAX) : st;
                     e.headers = req.headersStr;
                     e.reqLen = req.body.length;
                     LoggerCore.log(e);
