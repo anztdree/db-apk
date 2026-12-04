@@ -9435,3 +9435,94 @@ prep_docroot_v38, rebuild_nover_raw + suite natural. Cabang mati
 DIHAPUS: backup-local-main, monitor-v2-prep (merged), logger-v8-draft
 (draft era lama) — repo TINGGAL main. Bukti build round ini = pesan
 commit Bagian 97 (verify-artifacts tidak lagi disimpan).
+
+## 98 — MONITOR v3: BARIS MENYEBUT STATUSNYA SENDIRI — ERROR YA ERROR, CONFIG-SALAH YA CONFIG-SALAH (arahan owner: "kalau error ya katakan error !! kalau config salah ya katakan salah pada log !! saya mau semua tertangkap dan jelas sesuai bahasa main min.js" + "cukup revisi pada folder monitor") — NOL DEX, NOL REBUILD
+
+### 98.0 — ARAHAN OWNER (kata-kata persis)
+
+1) "bukankah tadi saya sudah sangat tegas bilang bahwa kalau error ya
+   katakan error !! kalau config salah ya katakan salah pada log !! saya
+   mau semua tertangkap dan jelas sesuai bahasa main min.js !!!"
+2) "kalau ini bukankah cukup revisi pada folder monitor ? kalau anda paham
+   ya buatkan kode folder monitor yg benar!! push ke GITHUB"
+
+### 98.1 — AKAR MASALAH (fakta dex classes2.dex, dibedah androguard — bukan tebakan)
+
+- Baris 404 (contoh paste device: "🧾 404 denglujiemianxuanzhejiemiannew21_png")
+  membawa FAKTA yang tidak pernah ditampilkan: entry-nya punya status=404,
+  field error = "404 MISSING: <path> — not under server/ and not in the APK
+  (assets)" dan respPreview = "404 not found: <path>" (StaticHandler.handle)
+  — monitor v2 lama hanya merender msg pendek, TANPA kata ERROR, dan
+  detailsOf bahkan tidak menampilkan field error. Fakta tersembunyi = log
+  terlihat "biasa saja" padahal gagal.
+- "EVENT (no ack)" + alasan "LoginAnnounce.json empty {} — no reply" hidup
+  di field extra — juga tanpa label apa pun.
+- level="ERROR" dari sisi Java/logger TIDAK PERNAH dicetak sebagai kata di
+  baris — hanya mewarnai border merah (dan owner harus menebak).
+
+### 98.2 — FAKTA PENTING: "— 0 KB" BUKAN ERROR (alarm palsu dihindari)
+
+- sizeOf() Java membulatkan semua ukuran < 100000 B ke floor-KB tanpa
+  desimal → file 1..1023 B tampil "0 KB". Bukti isi APK (assets/
+  server_root/bs): setting_BS_Android.bin = 687 B, com_db_local.bin = 2 B,
+  clientversion.json = 37 B, serversetting.json = 66 B, upgrade.json =
+  130 B, size.json = 105 B, manifest.json = 533 B — SEMUA berisi konten
+  dan dilayani sukses ("— 0 KB" = baris layanan sehat).
+- Karena itu baris "— 0 KB" TIDAK diberi label salah — melabelinya = alarm
+  palsu (aturan log: fakta saja).
+
+### 98.3 — MONITOR v3 (3 file: release-mod/server/monitor/)
+
+- monitor.js: klasifikasi deterministik dari fakta baris itu sendiri
+  (metadata logger + teks yang sudah ada) — NOL tafsiran, NOL baris
+  sintetis, NOL perubahan capture/dex:
+  · ERROR — status HTTP ≥ 400 (field) · level="ERROR" dari logger
+    (console.error game, jserror, unhandledrejection, xhr/fetch/media
+    gagal) · field error/stack terisi · ret N≠0 · "result":false di port
+    9530 (katalog errors.json yang memuat "note" dikecualikan) · teks
+    FAILED / corrupted / MISSING / not found / seed failed / bind FAILED /
+    open failed / start failed / write failed / connection failed /
+    login-server error / — FAIL / client never sent '5' / client has not
+    started the WS probe.
+  · CONFIG-SALAH — 404 pada .json/.bin · EVENT (no ack) karena seed file
+    kosong/absen (".json empty" / ".bin empty" / no file to answer / file
+    missing) · SDK-CONFIG corrupted / SDK-CONFIG write failed · dataFile
+    missing/corrupt (userState.json) · "❓ login" (bin tanpa loginPort,
+    template tagRow).
+  · WARN — console.warn game (level="WARN"), longtask,
+    EXCESSIVE_RESOURCE_USAGE.
+  · Label dicetak DI BARIS: "HH:MM 🧾 ERROR 404 denglujiemian…" / "HH:MM 🕹️
+    CONFIG-SALAH …" — hitam-putih keluar di copy juga (copy = exact
+    render). Baris sehat tanpa label — bahasa main.min.js tetap verbatim
+    (Mandarin tetap Mandarin), tanpa tab, satu alur (doktrin ## 96 utuh).
+- detailsOf kini menampilkan field yang dulu disembunyikan: error (fakta
+  "404 MISSING: <path> — not under server/ and not in the APK (assets)"),
+  request/response preview untuk semua baris ber-msg, stack tetap.
+- Tombol ⛔ filter = semua baris ERROR + CONFIG-SALAH + WARN.
+- monitor.css: kelas label (.lb-e merah / .lb-c oranye / .lb-w kuning) +
+  deretan oranye .ln.c untuk CONFIG-SALAH; monitor/index.html: banner b2
+  menjelaskan label + judul tombol filter.
+
+### 98.4 — UJI (27 kasus, baris PERSIS dari paste device owner)
+
+node --check monitor.js lolos; harness klasifikasi 27/27 PASS: 6 baris 404
+paste → ERROR · LoginAnnounce no-ack → CONFIG-SALAH · ret 0 / UP / seed /
+enterGame recv 1758 B / WS close / "— 0 KB" → tanpa label (sehat, tanpa
+tafsiran) · console.error/warn/log game → ERROR / WARN / natural ·
+userState missing/corrupt → CONFIG-SALAH · SDK result:false → ERROR ·
+katalog errors.json ("note") → tanpa label.
+
+### 98.5 — CARA PAKAI DI DEVICE (tanpa rebuild — batasannya JUJUR)
+
+- Pasang: timpa 3 file di /storage/emulated/0/Android/data/com.db.local/
+  server/monitor/ (index.html, monitor.css, monitor.js) → reload dashboard
+  :4000 → LANGSUNG AKTIF (logger menyajikan monitor dari disk,
+  LoggerHandler.monitorFile; fallback embedded hanya bila file hilang).
+- BATASAN FAKTA DEX: boot extract (LocalServerStarter lambda$start$0 →
+  extractRec → copyAsset: tulis .extracting.tmp lalu renameTo, TANPA cek
+  exists) MENIMPA ketiga file ini dari assets APK di SETIAP start aplikasi
+  → setelah restart app, 3 file kembali versi APK lama → pasang ulang.
+  Permanen = ikut build APK berikutnya (kontrak rebuild_nover_raw.py:
+  swap 3 entri monitor sudah jadi pola baku — nama file identik).
+- NOL perubahan dex/classes2.dex, NOL APK baru di babak ini (arahan owner:
+  "mulai dari sini sudah tidak perlu rebuild ulang aplikasi").
