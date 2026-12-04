@@ -9526,3 +9526,76 @@ katalog errors.json ("note") → tanpa label.
   swap 3 entri monitor sudah jadi pola baku — nama file identik).
 - NOL perubahan dex/classes2.dex, NOL APK baru di babak ini (arahan owner:
   "mulai dari sini sudah tidak perlu rebuild ulang aplikasi").
+
+## 99 — MONITOR v4: ENTERGAME TEMPLATE KOSONG = CONFIG-SALAH · WS CLOSE SESUDAHNYA = ERROR · BOOT CRASHHOOK DIHIDDEN — JAWABAN JUJUR "APANYA YG BERUBAH"
+
+### 99.1 — ARAHAN OWNER (paste device 17:48 + kata-kata persis)
+
+1) paste log 17:48 = persis 16:10, TANPA satu pun label.
+2) "apanya yg berubah kode sudah terbaru saya timpa !!! jika ini log eruda
+   jelas error apapaun itu akan tertangkap karena ini error server yg
+   config salah !!!"
+3) "sedangkan itu ada ctashHook yg malah lebih dari sampah di pajang paling
+   atas gak ada fungsi!!!!"
+
+### 99.2 — JAWABAN "APANYA YG BERUBAH" (dua fakta, bukan alasan)
+
+1. FAKTA DEVICE — v3 TIDAK PERNAH JALAN di device: boot extract (copyAsset
+   tmp+renameTo TANPA cek exists) menimpa 3 file monitor dari assets APK
+   di setiap start aplikasi. Paste 17:48 membuktikannya sendiri: baris
+   "🧩 extract server_root/monitor — 3 files" muncul di tengah stream —
+   timpaan owner kembali jadi versi APK lama → :4000 menyajikan monitor
+   lama → tampilan identik. URUTAN PASANG YANG BENAR: start app → tunggu
+   game page terbuka penuh (extract done) → BARU timpa 3 file → reload
+   :4000. Setiap restart app = ulangi. Permanen = build berikutnya
+   (kontrak rebuild_nover_raw swap 3 monitor sudah pola baku).
+2. FAKTA DESAIN v3 (kesalahan saya, diakui) — v3 memang SENGAJA tidak
+   melabeli balasan enterGame 1758 B + WS close (harness ## 98 mencatatnya
+   "tanpa label (sehat)"). KEPUTUSAN SALAH — owner benar: balasan itu
+   TEMPLATE KOSONG (bukan akun sungguhan) dan klien menutup socket tepat
+   sesudahnya = error server karena data/config salah. v4 melabelinya.
+
+### 99.3 — v4 (3 file sama: release-mod/server/monitor/ — NOL dex, NOL rebuild)
+
+- CONFIG-SALAH pada balasan enterGame yang berisi TEMPLATE KOSONG —
+  dideteksi dari fakta payload baris itu sendiri (field persis
+  main.min.js/blockmessage.min.js): user._id "" · _nickName "Player" ·
+  serverId 0 · heros._heros {} · backpack [] (+ ret 0) — NOL tafsiran,
+  field yang sama yang memang ada di payload.
+- ERROR pada WS close / WS ended yang muncul sesudah balasan template
+  kosong (klien menutup socket setelah menerima data kosong → relogin
+  loop terlihat di stream). Close berdiri sendiri (tanpa template di
+  depannya) tetap natural tanpa label.
+- HIDE — 2 baris boot CrashHook ("CrashHook installed …" + "default
+  uncaught handler replaced …") disembunyikan dari stream + copy
+  (perintah owner: "lebih dari sampah … gak ada fungsi"); NDJSON di disk
+  TETAP menyimpan keduanya (fakta tidak dibuang; kind=CRASH asli tetap
+  tampil). Jujur: baris ini dilahirkan dex — menghilangkannya permanen
+  dari arsip = 1 perubahan dex di build berikutnya.
+- Aturan v3 UTUH: 404 → ERROR · LoginAnnounce no-ack seed kosong →
+  CONFIG-SALAH · console.error game → ERROR · console.warn → WARN ·
+  "— 0 KB" tetap tanpa label (fakta ## 98.2 — file berisi konten).
+- Banner b2 index.html menyebut aturan baru → cara CEK v4 aktif atau
+  tidak: bila banner TIDAK menyebut "enterGame empty template" = masih
+  monitor lama (extract sudah menimpa) → timpa ulang sesuai urutan 99.5.
+
+### 99.4 — UJI
+
+node --check monitor.js lolos; harness 17/17 PASS di atas baris PERSIS
+paste owner 17:48: 404 png/mp3 → ERROR · LoginAnnounce no-ack →
+CONFIG-SALAH · enterGame template → CONFIG-SALAH · "WS · close" sesudahnya
+→ ERROR · CrashHook ×2 → hidden · UP / "— 0 KB" / GetServerList ret 0 /
+verify ret 0 / todayLoginCount ret 0 → tanpa label · close berdiri sendiri
+→ tanpa label · siklus relogin ke-2 (template lagi + "WS ended") →
+CONFIG-SALAH + ERROR lagi · console.error/warn game → ERROR / WARN.
+
+### 99.5 — PAKAI DEVICE (URUTAN WAJIB — tanpa rebuild)
+
+1. Start aplikasi, biarkan game page terbuka penuh (baris "🧩 extract
+   done" sudah lewat).
+2. Timpa 3 file di /storage/emulated/0/Android/data/com.db.local/server/
+   monitor/ (index.html, monitor.css, monitor.js).
+3. Reload dashboard :4000 → banner baru menyebut "enterGame empty
+   template" = v4 aktif.
+4. Restart aplikasi = extract menimpa lagi → ulangi 1-3 (batasan dex
+   ## 98.5; permanen = ikut build berikutnya).
