@@ -9367,3 +9367,71 @@ harness client.mjs 16/16 · run_smoke.py 302/302 · verify_peta_natural.py
 (io trap 5 hook, onack callback registered · executed / CALLBACK NOT
 REGISTERED, exception rethrow + stack). Bukti:
 verify-artifacts/build_natural_log_20261204.txt.
+
+## 97 — DEDUP server/bs + BERSIH REPO (komplain owner: "main.min.js jadi ada 2 !! dan lainnya itu kenapa masih di abaikan" + "Repository banyak sampah, paket perbaikan segala macam — apk belum 100% jadi")
+
+### 97.1 — AKAR MASALAH "main.min.js ADA 2"
+
+- Ekstraksi boot (`extractRec`) hanya MENAMBAH file ke android/data —
+  tidak pernah menghapus apa pun yang sudah ada di disk.
+- Assets APK asli memang membawa SEMBILAN varian js mati CDN (4.0 MB):
+  blockmessage.min_2765670c · egret.min_c0995c8d · egret.web.min_8b24518b
+  · eui.min_6ad06931 · game.min_37dfd018 · lz-string.min_29cb8e16 ·
+  main.min_243021c9 (3.6 MB) · md5.min_e712757 · socket.io.min_2e0501e —
+  saudara varian-hash yang TIDAK dirujuk manifest.json (yang jalan:
+  777039fc / 7dc7bcec / d9413192 / b66ab113 / 493403ce / 16249d0f /
+  896bee8b / 97e969ef / 57ea9db7). Instalan lama + instalan baru sama
+  saja dobel.
+
+### 97.2 — LAPIS 1: STALESWEEP (dex — bersihkan instalan LAMA saat boot)
+
+- Aturan hapus = reproduksi persis DELETE-LIST dedup 1.0.0 (9/9 identik
+  di base): kelompok (folder, base, ext) sama — `<base>_<hash>.js`,
+  hash Egret 6-10 hex (fakta js/: 83a6a5d · 2e0501e · 57ea9db7) — dan
+  TEPAT SATU anggota dirujuk manifest.json → saudara lain = versi mati,
+  DIHAPUS dari disk saat BOOT (setelah ekstraksi selesai).
+- Kelompok TANPA anggota dirujuk (konsumen dinamis — promise.min_83a6a5d
+  dll) + folder resource/upgrade TIDAK disentuh (keputusan hapus per
+  folder = milik owner, satu blok satu uji).
+- Sumber kebenaran = manifest.json DI DISK (edit live android/data tetap
+  dihormati). `*.extracting.tmp` sisa boot mati ikut dihapus.
+- Log = 1 baris SYS `stale files removed: N — daftar nama` HANYA bila ada
+  yang dihapus; nol = senyap (log hanya kejadian nyata).
+
+### 97.3 — LAPIS 2: ASSETS APK DIBERSIHKAN (instalan BARU langsung bersih)
+
+- rebuild_nover_raw.py: SEMBILAN entri assets/server_root/bs/js/ varian
+  mati DIBUANG (base = natural signed ## 96, sha 1e1282f3…). Sanity:
+  varian mati TIDAK dirujuk manifest + varian aktif dirujuk (9/9);
+  classes.dex airplane byte-identik; QHinfo proven.
+
+### 97.4 — APK BARU (TANPA label versi)
+
+6422 entri (6431 - 9) · 201.757.073 B · sha 50104adc… · classes2.dex
+254.696 B (sha b41b1fc2…; gate patch_marker_nover.py lolos — kontrak
+log-natural ## 96 utuh) · sign v1/v2/v3 keystore SAMA CN=DB Local Mod
+exp 2056 · LFS PUT+verify 200 · pointer release-mod/
+db-local(MOD-LOCALSERVER).apk dirotasi.
+
+### 97.5 — SUITE HIJAU PENUH
+
+run_smoke.py 307/307 (302 + 5 cek dedup baru: varian mati terhapus,
+anggota aktif selamat, grup tanpa-ref selamat, tmp terhapus, 1 baris
+log) · verify_peta_natural 35/35 · verify_natural_dash 14/14 ·
+verify_capture_v38 12/12 · harness client 16/16 (userState 47 kunci +
+registChat 5053).
+
+### 97.6 — BERSIH REPO (114 file sampah era belum-jadi DIHAPUS)
+
+paket-perbaikan/ · verify-artifacts/ (40+ bukti era v20-v33) · docs/ ·
+sdk/ (captur SDK lama) · live-capture-login-20261125 (619 KB) ·
+RELEASE-1.0.0.md + release-mod/server.ndjson · tools one-off
+(probe_live_battery/game_verify/login/ws, download_chunked2,
+zip_partial, dedup_bs, capture_live_full) · rebuild_v22..v37 +
+patch_marker_v22..v37 + prep_docroot_v36 + capture_login* · verify era
+lama (v33/v36/console v16/v19/formatter v28-v30/peta37). Alat hidup
+tersisa: fetch_lfs/upload_lfs, onepiece_decrypt, patch_marker_nover,
+prep_docroot_v38, rebuild_nover_raw + suite natural. Cabang mati
+DIHAPUS: backup-local-main, monitor-v2-prep (merged), logger-v8-draft
+(draft era lama) — repo TINGGAL main. Bukti build round ini = pesan
+commit Bagian 97 (verify-artifacts tidak lagi disimpan).
