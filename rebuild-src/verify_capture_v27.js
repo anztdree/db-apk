@@ -35,7 +35,7 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
     else { fail++; console.log('FAIL ' + name + (info ? '  | ' + String(info).slice(0, 220) : '')); }
   };
   const mineRows = async () => {
-    const rows = await getJSON('http://127.0.0.1:4000/logs?mode=port&port=9528&limit=1500');
+    const rows = await getJSON('http://127.0.0.1:4000/logs?mode=portmode=port&port=9528port=5050&limit=1500');
     const cl = (rows.entries || []).filter((e) => e.kind === 'CLIENT');
     return cl.filter((e) => (e.extra || '') === 'sid=' + sid);
   };
@@ -52,7 +52,7 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
   };
 
   console.log('step: buka halaman game uji (injeksi capture v3)...');
-  await page.goto('http://127.0.0.1:9528/bs/index-native.html?uji=e2e-v27', { waitUntil: 'load', timeout: 30000 });
+  await page.goto('http://127.0.0.1:5050/bs/index-native.html?uji=e2e-v27', { waitUntil: 'load', timeout: 30000 });
   const capOn = await page.evaluate(() => window.__dbClientCapture === true);
   check('e2e27-capture-v3-terpasang', capOn, 'window.__dbClientCapture');
   const wOn = await page.evaluate(() => window.__dbWorker === true);

@@ -579,7 +579,7 @@ public final class LoggerHandler implements HttpWorker.Handler {
 
          .append("<div id=hdr><div id=l1>")
          .append("<span id=logo><span data-ic=flame></span></span><span id=dot></span>")
-         .append("<span id=title>DB LOCAL SERVER</span><span id=ver>v37</span><span id=versub>· com.db.local · kamus main.min.js · monitor = android/data/server/monitor/</span>")
+         .append("<span id=title>DB LOCAL SERVER</span><span id=versub>· com.db.local · kamus main.min.js · monitor = android/data/server/monitor/</span>")
          .append("<span id=sp></span>")
          .append("<label id=qwrap><span data-ic=search></span><input id=q placeholder='cari…'></label>")
          .append("<button id=errf class=ib title='Filter: tampil warn/error saja'></button>")
@@ -599,7 +599,7 @@ public final class LoggerHandler implements HttpWorker.Handler {
         //   #DUNGEON-SERVER 5054 : AKTIF   (dungeonClient — serverItem.dungeonurl)
         //   #SDK-SERVER 9530 : AKTIF       (QHinfo)
         //   #LOGGER 4000 : AKTIF           (monitor site = android/data/server/monitor/)
-        .append("<div id=banner><div class=b1>🚀 com.db.local · natural · MOD-LOCALSERVER v37</div><div class=b2>"
+        .append("<div id=banner><div class=b1>🚀 com.db.local · natural · MOD-LOCALSERVER</div><div class=b2>"
             + "#<span class=bt>CONFIG-BIN</span> <span class=bp>9527</span> : <span class=bp>AKTIF</span> <span class=bi>setting_BS_Android.bin</span>\n"
             + "#<span class=bt>CONFIG-SERVER</span> <span class=bp>5050</span> : <span class=bp>AKTIF</span> <span class=bi>config bin url+update · halaman + upgrade</span>\n"
             + "#<span class=bt>LOGIN-SERVER</span> <span class=bp>5051</span> : <span class=bp>AKTIF</span> <span class=bi>loginClient · loginPort + loginWebPort = 5051</span>\n"

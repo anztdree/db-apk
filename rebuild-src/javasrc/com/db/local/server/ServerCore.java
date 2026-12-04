@@ -234,7 +234,9 @@ public final class ServerCore {
                         "serveLoop stopped: " + ioe.getMessage());
                 break;
             } catch (Throwable t) {
-                // jangan pernah matikan listener karena 1 koneksi error
+                // error YA ERROR — listener TETAP hidup, tapi penyebabnya dicetak
+                // (latch 10 dtk — anti-banjir,LoggerCore.scanError)
+                LoggerCore.scanError("serveLoop port " + port + " — koneksi gagal (listener tetap hidup)", t);
             }
         }
     }

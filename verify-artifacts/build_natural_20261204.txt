@@ -1,0 +1,85 @@
+# BUKTI BUILD NATURAL (TANPA LABEL VERSI) — 2026-12-04 (readme ## 95)
+
+Direktif owner (kata-kata persis):
+- "log gak catat jelas artinya kesalahan dalam penulisan kode. seharusnya log
+  tidak seperti itu!! log itu aktif dan menangka jelass"
+- "bahasa log asli asa bahasa inggris tidak semua murni bahasa Mandarin.. dan
+  saya tekankan jika error ya biarin error tapi errornya apa Bagian apa yg
+  salah harus jelas sesuai main.min.js"
+- "kalau sudah paham rebuild.. baik apk atau logger mohon jangan pakai versi .
+  kita butuh nuansa Natural"
+
+## classes2.dex NATURAL (login + game server)
+sha256 29bdf55a6c74eae87a4fb0c3a0ccbcbcd803f99e297f812d136c2c02a9304a0f (262.280 B)
+- javac 21.0.13 (-source/-target 8) + D8 8.3.37 (--release --min-api 21)
+- TANPA penanda versi: v18..v37 = 0, `id=ver>` = 0 (span ver DIHAPUS dari
+  dashboard), `MOD-LOCALSERVER v` = 0; `MOD-LOCALSERVER` = 3 (banner + BOOT +
+  crash header, semuanya tanpa nomor)
+- ERROR TIDAK SENYAP (baru): LoggerCore.internalError + scanError (latch 10 dtk)
+  — 6 titik catch yang dulu DIAM kini mencetak "ERROR <bagian> — <exception>":
+  watcher enterGame (penjadwalan + pelaporan 5 fakta), challenge verify push,
+  header __listenerport tidak sah, ClientCapture.inject (halaman disajikan
+  TANPA capture), watchdog N1/N2, serveLoop koneksi (listener tetap hidup)
+- gate kontrak: rebuild-src/scripts/patch_marker_nover.py — kontrak warisan +
+  kontrak capture v6 (callback terdaftar · dijalankan / CALLBACK TIDAK
+  TERDAFTAR / kutipan sumber `baris main.min.js "跳转"`) + kontrak error +
+  TERLARANG + struktur dex (adler32/SHA-1/map 17 entri EOF) — PASS
+
+## APK final (nama & versi TETAP 1.0.0 — versionName/versionCode tidak disentuh)
+release-mod/db-local(MOD-LOCALSERVER-1.0.0).apk — 202.749.144 B — sha256 7b2f29648ee725ca0c6cc63b41d3e581a3ff94010ebf75a0c65184fb38508f86
+zipalign verified · signature verified [v1, v2, v3] · CN=DB Local Mod exp 2056 (keystore SAMA)
+base = APK 1.0.0 signed (blob LFS sha 7542869f… di-fetch + verifikasi SHA cocok)
+beda HANYA 4 entri: classes2.dex (ganti) + assets/server_root/monitor/
+{index.html 7049 B, monitor.css 8954 B, monitor.js 30939 B} (DIGANTI monitor
+7 panel natural tanpa versi); 6431 entri (= base); classes.dex = airplane v19
+byte-identik (6.697.176 B, sha 62803bb1…); QHinfo = http://127.0.0.1:9530 utuh.
+
+## SMOKE PETA (verify_peta_natural.py) — 35 PASS · 0 FAIL
+bind 8 port · chain 5050 socket.io · GetServerList ACK 5051 (url→5052, chaturl→5053,
+dungeonurl→5054) · registChat ACK _chatServerUrl→5053 · config bin normalisasi
+(url/update/loginPort/loginWebPort) + file disk ikut · /wire kamus kawat ·
+monitor/index.html dari disk (7 panel, TANPA versi) · fallback embedded tanpa versi
+
+## SMOKE PENUH (run_smoke.py) — 302 PASS · 0 FAIL (exit=0)
+Suite penuh kini HIJAU END-TO-END — blok chain era 9528 ditulis ulang ke peta
+baru (clientversion+serversetting di 5050, socket.io login+GetServerList di
+5051, banner 8 server #<SERVER> <PORT> : AKTIF, URL penuh di log, 9528 = mati
+diverifikasi menolak koneksi), cek dashboard diperbarui realitas natural:
+- v95-ver-natural / v1-ver-dashboard / v44-banner-boot / v44-hdr-premium /
+  v49-ver / v73-dash-ver-marker-base: TANPA span ver + TANPA "vNN"
+- v95-port-9528-mati: 9528 menolak koneksi (CDN lama mati by design)
+- v36-watcher-tiaochuan: teks BARU watcher capture v6 (kutipan sumber
+  `baris main.min.js "跳转"` + `SaveUserEnterInfo ke login — tidak pernah
+  terkirim` + `console game: +0` + ≥5 baris fakta)
+- v60-comp-icon: peta emoji per port = peta port baru (5051🔑 5052🎳
+  5053💬 5054⚔)
+- v36-banner-stream: 8 banner #CONFIG-BIN 9527 … #LOGGER 4000 : AKTIF
+- v67/v69/v70/v71/v72 chain: port baru 5050/5051, URL PENUH, 404 tetap 404 +
+  level ERROR, WS upgrade + ACK urut, ACK loginGame/SaveHistory/SaveUserEnterInfo
+
+## HARNESS client.mjs — 16/16 PASS
+login ACK GetServerList+SaveHistory · upgrade '5' · challenge verify +
+XXTEA lintas bahasa · enterGame ACK envelope ret 0 PERSIS · userState 47 kunci
+(wajib9 utuh: user,hangup,summon,totalProps,currency,superSkill,heros,
+scheduleInfo,curMainTask + 38 lainnya) · serverTime segar · registChat ACK
+_success:true _chatServerUrl 5053 · dungeon teamDungeonTeam dibaca ulang ·
+action tanpa file = NO ACK · chat/login.json {} = DIAM · idle noop 1:6
+
+## E2E CHROMIUM — CAPTURE v6 (verify_capture_v38.js) — 12 PASS · 0 FAIL
+io trap 5 hook · onack terdaftar + callback TETAP dijalankan (perilaku nol
+berubah) · onack TANPA callback = TERLIhat "CALLBACK TIDAK TERDAFTAR (ids
+aktif: …)" (dulu senyap total) · onconnect/ondisconnect terlihat · exception
+di-rethrow + stack · rantai send→ACK→onack urut seq · regresi console
+self-test + jembatan game terpasang
+
+## E2E CHROMIUM — DASHBOARD NATURAL (verify_natural_dash.js — BARU) — 12 PASS · 0 FAIL
+monitor 7 panel dari disk · tanpa span #ver · tanpa teks vNN di mana pun ·
+STREAM mengalir + banner : AKTIF · KAWAT loginPort=5051/url=5052 · KAMUS
+kosakata main.min.js (serverDebugLog/handler.process) · 390px tanpa overflow ·
+NOL pageerror · screenshot: /tmp/nover/shot_dash_desktop.png + shot_dash_mobile.png
+
+## BATAS JUJUR
+- Semua uji = desktop JVM + Chromium headless sandbox. Uji DEVICE (install APK,
+  login, masuk game) = owner. APK sudah jadi blob LFS baru (rotasi pointer).
+- Nama artefak & versionName TETAP 1.0.0 — TIDAK ada versi baru di dalam APK
+  (dex natural tanpa label versi).

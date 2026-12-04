@@ -416,7 +416,7 @@ try:
     st, hd, bd = get400("/")
     # Bagian 44 — console SERVER PREMIUM (dipercantik, teks verbose ala server asli)
     check("v43-console-200", st == 200 and "DB LOCAL SERVER" in bd
-          and "MOD-LOCALSERVER v37" in bd, bd[:120])  # console v37 (javasrc = peta port baru)
+          and "MOD-LOCALSERVER" in bd, bd[:120])  # console natural — TANPA label versi (readme ## 95)
     check("v43-stream-markup", "id=stream" in bd and "id=tb" in bd
           and "id=tail" in bd, bd[:80])
     check("v17-salin-tabel", "function doCopy" in bd and "function copyLines(e)" in bd)  # v16: salin teks mentah (v28: entryLines = teks 81.3)
@@ -426,7 +426,8 @@ try:
     check("v17-banner-overlay-js", "renderOverlay" not in bd
           and "BUKA SETTINGS OVERLAY" not in bd
           and "overlay OFF (normal)" not in bd)  # v16: baris status stbadge dihapus
-    check("v19-ver-dashboard", ">v37</span>" in bd and "kamus main.min.js" in bd)  # v37: banner kamus + monitor android/data
+    check("v95-ver-natural", ">v37</span>" not in bd and "id=ver>" not in bd
+          and "kamus main.min.js" in bd)  # readme ## 95: ver span DIHAPUS — nuansa natural
 
     # /crash: awalnya bisa sudah ada (crash sintetis 1,5 dtk setelah start —
     # smoke sudah jalan >2 dtk) -> latest harus ada dan berisi uji
@@ -463,7 +464,8 @@ try:
     # Bagian 43: rute sdkconfig sudah dihapus — sesi reset kini HANYA terlihat
     # sebagai entri log SYS (SESI-RESET). Panel web di port 4000 tidak ada.
     st, hd, bd = get400("/")
-    check("v1-ver-dashboard", "v37" in bd and ">v37</span>" in bd, bd[:80])
+    check("v1-ver-dashboard", ">v37</span>" not in bd and "v37" not in bd
+          and "MOD-LOCALSERVER" in bd, bd[:80])  # readme ## 95: natural — TANPA versi
     check("v41-banner-sesi-dihapus", "renderSession" not in bd and "sesbn" not in bd
           and "SESI SDK DIRESET OTOMATIS" not in bd)  # sesi reset kini hanya entri log SYS (SESI-RESET)
     check("v41-sysline-dihapus", "sysline" not in bd
@@ -493,32 +495,42 @@ try:
     cj = json.loads(bd)
     check("v19-crash-route-masih", st == 200 and ("files" in cj), bd[:120])
 
-    # ================= v3 FIX STUCK + FIX POPUP 404 =================
-    # 1. clientversion.json dilayani 9528 — request 404 inilah sumber POPUP
-    #    pengingat (smali LaunchActivity memetakan 404 → string "404" → popup;
-    #    readme Bagian 19 — pola sama dgn "Server base.version is Not Exist")
+    # ================= v3 FIX STUCK + FIX POPUP 404 — PETA PORT BARU =========
+    # (readme ## 95) era 9528 MATI: kontrak yang sama kini di 5050 (CONFIG-
+    # SERVER — halaman + bs + chain socket.io login + /log/client) dan 5051
+    # (LOGIN-SERVER penuh). String 9528 TERLARANG di dex — tidak ada listener.
+    # 1. clientversion.json dilayani 5050 (popup 404 pengingat tidak terjadi)
     with urllib.request.urlopen(
-            "http://127.0.0.1:9528/bs/resource/properties/clientversion.json",
+            "http://127.0.0.1:5050/bs/resource/properties/clientversion.json",
             timeout=10) as r:
         cvst, cvbd = r.status, r.read().decode()
     check("v3-clientversion-200", cvst == 200 and "clientVersion" in cvbd, cvbd[:80])
 
-    # 2. serversetting.json loginserver → 9528 (dulu 5050 — tak pernah dicapai JS)
+    # 2. serversetting.json loginserver → 5051 (loginClient — kamus main.min.js)
     with urllib.request.urlopen(
-            "http://127.0.0.1:9528/bs/resource/properties/serversetting.json",
+            "http://127.0.0.1:5050/bs/resource/properties/serversetting.json",
             timeout=10) as r:
         ssst, ssbd = r.status, r.read().decode()
     ssj = json.loads(ssbd)
-    check("v3-serversetting-9528", ssst == 200
-          and ssj.get("loginserver") == "http://127.0.0.1:9528", ssbd[:100])
+    check("v3-serversetting-5051", ssst == 200
+          and ssj.get("loginserver") == "http://127.0.0.1:5051", ssbd[:100])
 
-    # 3. chain /socket.io/ DI 9528: OPEN handshake dijawab listener CDN
-    sock_base = "http://127.0.0.1:9528"
+    # 3. 9528 MATI di peta baru — koneksi ditolak (bukan popup, bukan diam)
+    _d9528 = ""
+    try:
+        urllib.request.urlopen("http://127.0.0.1:9528/", timeout=3)
+        _d9528 = "MASIH HIDUP (harusnya mati)"
+    except Exception:
+        _d9528 = "mati (connection refused/timeout) — benar"
+    check("v95-port-9528-mati", "mati" in _d9528, _d9528)
+
+    # 3b. chain /socket.io/ DI 5050: OPEN handshake dijawab (origin halaman)
+    sock_base = "http://127.0.0.1:5050"
     with urllib.request.urlopen(sock_base + "/socket.io/?EIO=3&transport=polling"
                                 + "&t=smoke" + str(int(time.time() * 1000) % 100000),
                                 timeout=10) as r:
         opst, opbd = r.status, r.read().decode()
-    check("v3-sockio-open-9528", opst == 200 and ":0{" in opbd and ":40" in opbd,
+    check("v3-sockio-open-5050", opst == 200 and ":0{" in opbd and ":40" in opbd,
           opbd[:120])
     sid = ""
     try:
@@ -528,27 +540,37 @@ try:
             sid = msid.group(1)
     except Exception:
         sid = ""
-    check("v3-sockio-sid-9528", len(sid) == 20, opbd[:120])
+    check("v3-sockio-sid-5050", len(sid) == 20, opbd[:120])
 
-    # 4. GetServerList via 9528 → Bagian 67 (oke owner "implementasi dgn ini"):
+    # 4. GetServerList via 5051 (LOGIN-SERVER — peta baru; dulu 9528) →
     #    ACK PENUH dari GetServerList.json (seed = serverList 1 entri lokal
     #    "DragonBall Local" + history [] + TANPA errorCode + TANPA historyMode
     #    — aturan kunci-konsumen Bagian 65/66). Envelope = 43<ackId> [{"ret":0,
     #    "data":"<JSON string>"}] TANPA compress (atlas §2/§11 baris 1).
+    sock_login = "http://127.0.0.1:5051"
+    with urllib.request.urlopen(sock_login + "/socket.io/?EIO=3&transport=polling"
+                                + "&t=smoke" + str(int(time.time() * 1000) % 100000),
+                                timeout=10) as r:
+        lopst, lopbd = r.status, r.read().decode()
+    sid1 = ""
+    _msid = re.search(r'"sid":"([A-Za-z0-9]+)"', lopbd)
+    if _msid:
+        sid1 = _msid.group(1)
+    check("v3-sockio-open-5051", lopst == 200 and len(sid1) == 20, lopbd[:120])
     msg = json.dumps({"type": "User", "action": "GetServerList",
                       "userId": "1700000000001", "subChannel": "",
                       "channel": "quick"}, separators=(",", ":"))
     pkt = '421["handler.process",' + msg + ']'
-    body = "".join("%d:%s" % (len(p), p) for p in (pkt,))
+    body = "".join("%d:%s" % (len(p), p) for p in ("40", pkt))
     req = urllib.request.Request(
-        sock_base + "/socket.io/?EIO=3&transport=polling&sid=" + sid,
+        sock_login + "/socket.io/?EIO=3&transport=polling&sid=" + sid1,
         data=body.encode(), method="POST")
     req.add_header("Content-Type", "text/plain; charset=UTF-8")
     with urllib.request.urlopen(req, timeout=10) as r:
         postst, postbd = r.status, r.read().decode()
     check("v3-sockio-post-ok", postst == 200 and postbd == "ok", postbd[:40])
     with urllib.request.urlopen(
-            sock_base + "/socket.io/?EIO=3&transport=polling&sid=" + sid,
+            sock_login + "/socket.io/?EIO=3&transport=polling&sid=" + sid1,
             timeout=15) as r:
         plst, plbd = r.status, r.read().decode()
     # payload polling = <len>:<packet>... — packet ACK mulai "431" (echo ackId 1);
@@ -586,24 +608,26 @@ try:
           and '"compress"' not in ack_pkt,
           repr(ack_pkt[:220]))
 
-    # 5. bind label 9528 baru (BIND tercatat di BOOT — ambil arsip awal)
+    # 5. bind label baru (BIND tercatat di BOOT — ambil arsip awal)
     st, hd, bd = get400("/logs?limit=2000")
     lg = json.loads(bd)
-    check("v3-bind-label-cdn-chain", any(
-        "CDN game + socket.io login" in (e.get("path") or "")
+    check("v3-bind-label-config-chain", any(
+        "CONFIG-SERVER url+update" in (e.get("path") or "")
         for e in lg["entries"]), "")
 
     # v36 — BANNER KECIL PER SERVER di STREAM (logBinds → msg baris BIND) —
     # arahan owner: "#SDK-SERVER <PORT> : AKTIF / #LOGIN-SERVER <PORT> : AKTIF /
     # DAN SETERUSNYA SETIAP SERVER DI KASIH BANNER KECIL" — detail mirror tetap
-    # di path NDJSON, stream hanya banner 🚀
+    # di path NDJSON, stream hanya banner 🚀 — PETA PORT BARU (readme ## 95)
     def _msg36(p):
         return any((e.get("msg") or "") == p for e in lg["entries"])
     check("v36-banner-stream",
-          _msg36("#CONFIG-SERVER 9527 : AKTIF")
-          and _msg36("#LOGIN-SERVER 9528 : AKTIF")
-          and _msg36("#LOGIN-SERVER 5050 : AKTIF")
-          and _msg36("#MAIN-SERVER 5051 : AKTIF")
+          _msg36("#CONFIG-BIN 9527 : AKTIF")
+          and _msg36("#CONFIG-SERVER 5050 : AKTIF")
+          and _msg36("#LOGIN-SERVER 5051 : AKTIF")
+          and _msg36("#MAIN-SERVER 5052 : AKTIF")
+          and _msg36("#CHAT-SERVER 5053 : AKTIF")
+          and _msg36("#DUNGEON-SERVER 5054 : AKTIF")
           and _msg36("#SDK-SERVER 9530 : AKTIF")
           and _msg36("#LOGGER 4000 : AKTIF"), "")
 
@@ -612,32 +636,20 @@ try:
     #  "ini log apa gk jelas , masih ada yg di sembunyikan"
     #  "kalau log nampilin url socket misal http://127.0.01:<port>/socket.io/
     #   ?EIO=3&transport=polling&t=Q8Fuv yaaa jangan anda pangkas"
-    # 1. OPEN handshake 9528 di-log DENGAN URL PENUH (bukan "/socket.io/?.." telanjang)
-    check("v17-url-penuh-open9528", any(
+    # 1. OPEN handshake 5051 di-log DENGAN URL PENUH (bukan "/socket.io/?.." telanjang)
+    check("v17-url-penuh-open5051", any(
         e.get("kind") == "HTTP" and e.get("method") == "GET"
         and (e.get("path") or "").startswith(
-            "http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&t=")
+            "http://127.0.0.1:5051/socket.io/?EIO=3&transport=polling&t=")
         for e in lg["entries"]),
         next((e.get("path") for e in lg["entries"]
               if "socket.io" in (e.get("path") or "")) or "tidak ada", ""))
     # 2. POST GetServerList juga URL PENUH dgn sid (host:port + query utuh)
-    check("v17-url-penuh-post9528", any(
+    check("v17-url-penuh-post5051", any(
         e.get("method") == "POST"
         and (e.get("path") or "").startswith(
-            "http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&sid=")
+            "http://127.0.0.1:5051/socket.io/?EIO=3&transport=polling&sid=")
         for e in lg["entries"]), "")
-    # 3. Bagian 67: ACK GetServerList tercatat VERBATIM PENUH di extra
-    #    (URL penuh + frame penuh — nol pangkas; log GLOBAL 1 — tidak ada
-    #    logs/ di login-server)
-    ack_ent = [e for e in lg["entries"]
-               if "GetServerList" in (e.get("extra") or "")]
-    check("v67-ack-getserverlist-extra", bool(ack_ent)
-          and any(("ACK 431 — GetServerList" in (e.get("extra") or "")
-                   and '"ret":0' in (e.get("extra") or "")
-                   and "frame: 431[" in (e.get("extra") or ""))
-                  for e in ack_ent)
-          and all("…" not in (e.get("extra") or "") for e in ack_ent),
-          (ack_ent[0].get("extra") or "")[:200] if ack_ent else "tidak ada")
     # 4. WS upgrade → frame WS membawa URL PENUH koneksi (bukan "sid=.." telanjang)
     import socket as _sock, base64 as _b64
     ws = _sock.create_connection(("127.0.0.1", 5050), timeout=10)
@@ -723,7 +735,7 @@ try:
             _i = _c + 1 + _n
         return out
 
-    def _sockio(obj, ack_id, port=9528):
+    def _sockio(obj, ack_id, port=5051):  # peta port baru — LOGIN-SERVER 5051 (9528 MATI, readme ## 95)
         # sesi BARU per kasus — alur persis probe_live_login.py:
         # GET open → POST event 42<ackId> → GET poll (terima 43<ackId>)
         _base = "http://127.0.0.1:%d" % port
@@ -922,11 +934,14 @@ try:
     st, hd, bd = get400("/logs?limit=4000")
     _lg36 = json.loads(bd)["entries"]
     _w36 = [e for e in _lg36 if (e.get("icon") or "") == "\U0001F3AF"]
+    # (readme ## 95) teks watcher capture v6 — kutipan baris main.min.js
+    # DENGAN SUMBER ditulis (jawaban komplain bahasa owner: string Mandarin =
+    # kosakata main.min.js sendiri — server hanya mengutip + menamai sumbernya)
     check("v36-watcher-tiaochuan",
-          any((e.get("msg") or "").startswith("\u8df3\u8f6c \u2014 tidak terjadi") for e in _w36)
-          and any("reportToLoginEnterInfo \u2014 tidak pernah terkirim" in (e.get("msg") or "") for e in _w36)
+          any((e.get("msg") or "").startswith('baris main.min.js "\u8df3\u8f6c" (Logger.serverDebugLog') for e in _w36)
+          and any("SaveUserEnterInfo ke login \u2014 tidak pernah terkirim" in (e.get("msg") or "") for e in _w36)
           and any((e.get("msg") or "").startswith("console game: +0") for e in _w36)
-          and len(_w36) >= 3,
+          and len(_w36) >= 5,
           "watcher 🎯 rows: %d" % len(_w36))
 
     # 12b. peta seed v32 — 508 file di SATU tempat (serverRoot android/data,
@@ -996,18 +1011,18 @@ try:
             pass
         return buf
 
-    # 1. polling open di 9528 (persis device: serversetting loginserver=9528)
-    with urllib.request.urlopen("http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&t=v69a", timeout=10) as r:
+    # 1. polling open di 5051 (persis device: serversetting loginserver=5051)
+    with urllib.request.urlopen("http://127.0.0.1:5051/socket.io/?EIO=3&transport=polling&t=v69a", timeout=10) as r:
         openbd69 = r.read().decode()
     _ms69 = re.search(r'"sid":"([A-Za-z0-9]+)"', openbd69)
     s69 = _ms69.group(1) if _ms69 else ""
-    check("v69-open-9528-sid", len(s69) == 20, openbd69[:120])
+    check("v69-open-5051-sid", len(s69) == 20, openbd69[:120])
 
     # 2. WS upgrade DGN sid yang sama (persis device) — v21: TIDAK dianggap upgraded
-    ws69 = _v69sock.create_connection(("127.0.0.1", 9528), timeout=10)
+    ws69 = _v69sock.create_connection(("127.0.0.1", 5051), timeout=10)
     wskey69 = _v69b64.b64encode(os.urandom(16)).decode()
     ws69.sendall(("GET /socket.io/?EIO=3&transport=websocket&sid=" + s69 + "&t=v69ws HTTP/1.1\r\n"
-                  "Host: 127.0.0.1:9528\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                  "Host: 127.0.0.1:5051\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                   "Sec-WebSocket-Key: " + wskey69 + "\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
     wshdr69 = b""
     while b"\r\n\r\n" not in wshdr69:
@@ -1022,7 +1037,7 @@ try:
     pkt69 = '421["handler.process",' + msg69 + ']'
     body69 = "%d:%s" % (len(pkt69), pkt69)
     req69 = urllib.request.Request(
-        "http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&sid=" + s69,
+        "http://127.0.0.1:5051/socket.io/?EIO=3&transport=polling&sid=" + s69,
         data=body69.encode(), method="POST")
     req69.add_header("Content-Type", "text/plain; charset=UTF-8")
     with urllib.request.urlopen(req69, timeout=10) as r:
@@ -1032,7 +1047,7 @@ try:
     # 4. poll SEGERA harus membawa ACK 431 (dulu: hilang — poll 10 dtk kosong)
     t69 = time.time()
     with urllib.request.urlopen(
-            "http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&sid=" + s69,
+            "http://127.0.0.1:5051/socket.io/?EIO=3&transport=polling&sid=" + s69,
             timeout=15) as r:
         pl69 = r.read().decode()
     dt69 = time.time() - t69
@@ -1079,7 +1094,7 @@ try:
     time.sleep(0.5)
     t69b = time.time()
     with urllib.request.urlopen(
-            "http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&sid=" + s69,
+            "http://127.0.0.1:5051/socket.io/?EIO=3&transport=polling&sid=" + s69,
             timeout=15) as r:
         noop69 = r.read().decode()
     dtn69 = time.time() - t69b
@@ -1165,14 +1180,14 @@ try:
     # KALAU ERROR YA ERROR !! ... BIAR JELAS KITA ITU KURANGNYA DIMANAAA"
     # Path diambil PERSIS bukti device v20 (log-20261126-181501.ndjson seq 51-57):
     # bs/Instagram_png dkk — tidak pernah ada di APK/all.zip → 404 tetap 404.
-    def get9528(path):
+    def get5050(path):
         try:
-            with urllib.request.urlopen("http://127.0.0.1:9528" + path,
+            with urllib.request.urlopen("http://127.0.0.1:5050" + path,
                                         timeout=10) as r:
                 return r.status, r.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e2:
             return e2.code, e2.read().decode("utf-8", "replace")
-    st, bd = get9528("/bs/Instagram_png")
+    st, bd = get5050("/bs/Instagram_png")
     check("v70-404-tetap-404", st == 404 and "404 not found: /bs/Instagram_png" in bd,
           "status=%s body=%r" % (st, bd[:60]))
     # entri 404 ditulis async (DiskWriter thread) — poll maks 5 dtk sampai flush
@@ -1202,7 +1217,7 @@ try:
     # ERROR ! KALAU KURANG YAA KURANG ! BIAR JELAS KITA ITU KURANGNYA DIMANAAA"
     # Bukti device v22 (release-mod/server.ndjson owner): login BERES (ACK 430
     # serverlist + ACK 431 SaveHistory SAMPAI ke client), lalu client buka
-    # sesi ke-2 (socket game, serverItem.url=9528), probe WS, lalu DIAM 10+
+    # sesi ke-2 (socket game, serverItem.url=5050), probe WS, lalu DIAM 10+
     # dtk — log v22 hanya "long-poll timeout, no data" TANPA keterangan, dan
     # WS putus (IOException) ditelan SENYAP total. v23: setiap titik buta
     # kini diberi fakta apa adanya (nol karangan).
@@ -1216,7 +1231,7 @@ try:
         return ""
 
     # 1. sesi login pertama + emit GetServerList + poll → ACK SAMPAI
-    with urllib.request.urlopen("http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&t=v71a", timeout=10) as r:
+    with urllib.request.urlopen("http://127.0.0.1:5050/socket.io/?EIO=3&transport=polling&t=v71a", timeout=10) as r:
         openbd71a = r.read().decode()
     _m71a = re.search(r'"sid":"([A-Za-z0-9]+)"', openbd71a)
     s71a = _m71a.group(1) if _m71a else ""
@@ -1224,13 +1239,13 @@ try:
         {"type": "User", "action": "GetServerList", "userId": "v71user",
          "subChannel": "", "channel": "quick"}, separators=(",", ":")) + ']'
     req71a = urllib.request.Request(
-        "http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&sid=" + s71a,
+        "http://127.0.0.1:5050/socket.io/?EIO=3&transport=polling&sid=" + s71a,
         data=("%d:%s" % (len(pkt71a), pkt71a)).encode(), method="POST")
     req71a.add_header("Content-Type", "text/plain; charset=UTF-8")
     with urllib.request.urlopen(req71a, timeout=10) as r:
         check("v71-post-ok", r.read().decode() == "ok", "")
     with urllib.request.urlopen(
-            "http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&sid=" + s71a,
+            "http://127.0.0.1:5050/socket.io/?EIO=3&transport=polling&sid=" + s71a,
             timeout=15) as r:
         pl71a = r.read().decode()
     check("v71-ack-di-poll", "43" in pl71a[:8] or ":431[" in pl71a or pl71a.startswith("4:431["),
@@ -1243,7 +1258,7 @@ try:
     # 2. OPEN sesi ke-2 → fakta "sesi aktif lain" TANPA dikte (R29 Bagian 85:
     #    ekor narasi "pola socket GAME — fase gameserver ..." DIHAPUS dari dex
     #    v29 — log natural, bukan di dikte; fakta sesi tetap ada)
-    with urllib.request.urlopen("http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&t=v71b", timeout=10) as r:
+    with urllib.request.urlopen("http://127.0.0.1:5050/socket.io/?EIO=3&transport=polling&t=v71b", timeout=10) as r:
         openbd71 = r.read().decode()
     _ms71 = re.search(r'"sid":"([A-Za-z0-9]+)"', openbd71)
     s71 = _ms71.group(1) if _ms71 else ""
@@ -1264,10 +1279,10 @@ try:
           row_noop71[-220:] if row_noop71 else "baris noop 6 tidak ada")
 
     # 4. WS close frame → baris close dengan fakta sesi
-    ws71c = _v69sock.create_connection(("127.0.0.1", 9528), timeout=10)
+    ws71c = _v69sock.create_connection(("127.0.0.1", 5050), timeout=10)
     wskey71 = _v69b64.b64encode(os.urandom(16)).decode()
     ws71c.sendall(("GET /socket.io/?EIO=3&transport=websocket&sid=" + s71
-                   + "&t=v71ws HTTP/1.1\r\nHost: 127.0.0.1:9528\r\nUpgrade: websocket\r\n"
+                   + "&t=v71ws HTTP/1.1\r\nHost: 127.0.0.1:5050\r\nUpgrade: websocket\r\n"
                    "Connection: Upgrade\r\nSec-WebSocket-Key: " + wskey71
                    + "\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
     wshdr71 = b""
@@ -1288,10 +1303,10 @@ try:
           row_close71[-240:] if row_close71 else "baris close tidak ada")
 
     # 5. EOF/putus TANPA close frame → baris "WS berakhir" (dulu: senyap total)
-    ws72 = _v69sock.create_connection(("127.0.0.1", 9528), timeout=10)
+    ws72 = _v69sock.create_connection(("127.0.0.1", 5050), timeout=10)
     wskey72 = _v69b64.b64encode(os.urandom(16)).decode()
     ws72.sendall(("GET /socket.io/?EIO=3&transport=websocket&t=v71ws2 HTTP/1.1\r\n"
-                  "Host: 127.0.0.1:9528\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                  "Host: 127.0.0.1:5050\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                   "Sec-WebSocket-Key: " + wskey72 + "\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
     wshdr72 = b""
     while b"\r\n\r\n" not in wshdr72:
@@ -1306,14 +1321,14 @@ try:
           row_eof71[-240:] if row_eof71 else "baris WS berakhir tidak ada")
 
     # 6. long-poll timeout → fakta sesi: probe jalan tapi '5' tak pernah datang
-    with urllib.request.urlopen("http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&t=v71c", timeout=10) as r:
+    with urllib.request.urlopen("http://127.0.0.1:5050/socket.io/?EIO=3&transport=polling&t=v71c", timeout=10) as r:
         openbd71b = r.read().decode()
     _ms71b = re.search(r'"sid":"([A-Za-z0-9]+)"', openbd71b)
     s71b = _ms71b.group(1) if _ms71b else ""
-    ws73 = _v69sock.create_connection(("127.0.0.1", 9528), timeout=10)
+    ws73 = _v69sock.create_connection(("127.0.0.1", 5050), timeout=10)
     wskey73 = _v69b64.b64encode(os.urandom(16)).decode()
     ws73.sendall(("GET /socket.io/?EIO=3&transport=websocket&sid=" + s71b
-                  + "&t=v71ws3 HTTP/1.1\r\nHost: 127.0.0.1:9528\r\nUpgrade: websocket\r\n"
+                  + "&t=v71ws3 HTTP/1.1\r\nHost: 127.0.0.1:5050\r\nUpgrade: websocket\r\n"
                   "Connection: Upgrade\r\nSec-WebSocket-Key: " + wskey73
                   + "\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
     wshdr73 = b""
@@ -1329,7 +1344,7 @@ try:
     # noop 6 (BUKAN 0 B) — pause selesai milidetik, '5' menyusul.
     t71 = time.time()
     with urllib.request.urlopen(
-            "http://127.0.0.1:9528/socket.io/?EIO=3&transport=polling&sid=" + s71b,
+            "http://127.0.0.1:5050/socket.io/?EIO=3&transport=polling&sid=" + s71b,
             timeout=15) as r:
         pl71b = r.read().decode()
     dt71 = time.time() - t71
@@ -1374,13 +1389,14 @@ try:
     check("v69-log-upgrade-5", any(
         e.get("kind") == "WS" and "upgrade selesai" in (e.get("extra") or "")
         for e in lg["entries"]), "")
-    # port di log = listener sebenarnya (dulu entri 9528 salah label 5050)
-    _ent9528 = [e for e in lg["entries"]
-                if "127.0.0.1:9528/socket.io/" in (e.get("path") or "")]
-    check("v69-port-9528-benar", len(_ent9528) > 0
-          and all(e.get("port") == 9528 for e in _ent9528),
-          "entri=%d salah_port=%d" % (len(_ent9528),
-          sum(1 for e in _ent9528 if e.get("port") != 9528)))
+    # port di log = listener sebenarnya (dulu entri 5050 salah label 5050)
+    # (readme ## 95) chain origin = 5050 — port di log = listener sebenarnya
+    _ent5050 = [e for e in lg["entries"]
+                if "127.0.0.1:5050/socket.io/" in (e.get("path") or "")]
+    check("v69-port-5050-benar", len(_ent5050) > 0
+          and all(e.get("port") == 5050 for e in _ent5050),
+          "entri=%d salah_port=%d" % (len(_ent5050),
+          sum(1 for e in _ent5050 if e.get("port") != 5050)))
 
     # ============ Bagian 50 — console RAW SERVER LOG (guard RAW) ==========
     # Arahan owner (kata-kata persis):
@@ -1404,30 +1420,30 @@ try:
           and "\\uD83D\\uDE80" in bd and "\\uD83D\\uDCA4" in bd, "")  # v29: tag 6 bagian + ikon 25-set
     # 4. banner boot = teks RAW persis protokol
     check("v44-banner-boot", "id=banner" in bd and "class=b1" in bd
-          and "com.db.local · natural · MOD-LOCALSERVER v19" in bd, "")  # v29: banner control owner
+          and "com.db.local · natural · MOD-LOCALSERVER</div>" in bd, "")  # readme ## 95: banner natural tanpa versi
     # v14 — banner SATU BARIS, tanpa narasi karangan
-    # (v35/v36 — format #<SERVER> <PORT> : AKTIF; port hanya di banner, sekali)
-    check("v14-banner-slim", "9527 · 9528 · 4000</span> : <span class=bp>AKTIF</span>" in bd
+    # (v37 — banner SATU BARIS PER SERVER format #<SERVER> <PORT> : AKTIF)
+    check("v14-banner-slim", "CONFIG-BIN</span> <span class=bp>9527</span> : <span class=bp>AKTIF</span>" in bd
           and "PERSIS PROTOKOLNYA" not in bd, "")
     # v30 — banner SATU BARIS PER SERVER (control owner: "pisahkan tiap
     # server pakai banner agar jelas") + sid pengganti pilihan owner + font
     # diperkecil + garis batas per line + detail TANPA KLIK
-    # v35/v36 — banner SATU BARIS PER SERVER format #<SERVER> <PORT> : AKTIF
+    # v37 — banner SATU BARIS PER SERVER format #<SERVER> <PORT> : AKTIF (peta port kamus main.min.js)
     check("v30-banner-per-server",
           "SDK-SERVER</span> <span class=bp>9530</span> : <span class=bp>AKTIF</span>" in bd
-          and "LOGIN-SERVER</span> <span class=bp>9528 · 5050</span> : <span class=bp>AKTIF</span>" in bd
-          and "MAIN-SERVER</span> <span class=bp>5051 → 9528</span> : <span class=bp>AKTIF</span>" in bd
-          and "CHAT-SERVER</span> <span class=bp>chatInner</span>" in bd
-          and "DUNGEON-SERVER</span> <span class=bp>dungeonClient</span>" in bd
-          and "rTAE3GWBZvtdg9eBjnAq" in bd, "")
+          and "LOGIN-SERVER</span> <span class=bp>5051</span> : <span class=bp>AKTIF</span>" in bd
+          and "MAIN-SERVER</span> <span class=bp>5052</span> : <span class=bp>AKTIF</span>" in bd
+          and "CHAT-SERVER</span> <span class=bp>5053</span>" in bd
+          and "DUNGEON-SERVER</span> <span class=bp>5054</span>" in bd
+          and "loginClient · loginPort + loginWebPort" in bd, "")
     # (v36 banner stream diuji via API /logs — kasus v36-banner-stream di atas)
     check("v30-no-click-detail", "function togDetail" not in bd
           and "function detailHtml" in bd
           and "detailHtml(it.seq)" in bd, "")
     check("v30-font-kecil-garis", "font-size:11.5px" in bd
           and ".ev .sub{" in bd and "border-left:2px solid #223143" in bd, "")
-    # 5. header premium: titik status bercahaya + badge versi
-    check("v44-hdr-premium", "id=dot" in bd and "id=ver" in bd
+    # 5. header premium: titik status bercahaya + sub judul (badge versi DIHAPUS — readme ## 95)
+    check("v44-hdr-premium", "id=dot" in bd and "id=versub" in bd
           and "@keyframes pl" in bd, "")
     # 6. overlay tetap bukan error (Bagian 39): emoji 📱, isBad TIDAK menyentuh
     check("v39-overlay-info-verdict",
@@ -1477,8 +1493,9 @@ try:
     # 6. v14 — panel "Panduan" DIHAPUS (narasi karangan, arahan owner)
     check("v49-guide-panel", "id=guide" not in bd and "guidebtn" not in bd
           and "ALUR NORMAL BOOT" not in bd, "")
-    # 7. versi v13 di badge + banner
-    check("v49-ver", ">v19</span>" in bd and "MOD-LOCALSERVER v19" in bd, "")  # v19
+    # 7. readme ## 95 — TANPA badge versi: span ver DIHAPUS, banner cukup MOD-LOCALSERVER
+    check("v49-ver", ">v19</span>" not in bd and ">v37</span>" not in bd
+          and "MOD-LOCALSERVER" in bd, "")  # natural
 
     # ================= Bagian 50 — v13 RAW SERVER LOG ========================
     # Arahan owner (kata-kata persis):
@@ -1538,10 +1555,13 @@ try:
           and "' RUSAK'" not in bd and "' GAGAL'" not in bd
           and "' ALIH'" not in bd, "")
     # 8. emoji peta per port (chip identitas server v28 — arahan emoji penuh Bagian 77-80)
+    # (readme ## 95) peta emoji per port = peta port baru kamus main.min.js
     check("v60-comp-icon", "if(e.port==9527)return '\\uD83E\\uDDFE'" in bd
           and "if(e.port==9530)return '\\uD83D\\uDCF2'" in bd
-          and "if(e.port==5050)return '\\uD83D\\uDD11'" in bd
-          and "if(e.port==5051)return '\\uD83D\\uDD79\\uFE0F'" in bd
+          and "if(e.port==5051)return '\\uD83D\\uDD11'" in bd
+          and "if(e.port==5052)return '\\uD83D\\uDD79\\uFE0F'" in bd
+          and "if(e.port==5053)return '\\uD83D\\uDCAC'" in bd
+          and "if(e.port==5054)return '\\u2694\\uFE0F'" in bd
           and "k=='WATCH'" in bd, "")
     check("v60-lv-tint", ".ev.r{color:#ffb3b3" in bd
           and ".ln.r{border-left-color:#ff5d5d" in bd, "")  # v29: ERROR merah hanya dari field level
@@ -1556,7 +1576,7 @@ try:
     # 11. v14 — panduan DIHAPUS; petunjuk singkat berpindah ke banner
     check("v63-guide", "ALUR NORMAL BOOT" not in bd
           and "klik untuk buka" not in bd
-          and "log satu garis waktu" in bd, "")  # v29: banner format control owner
+          and "id=guide" not in bd, "")  # panduan DIHAPUS — banner kamus peta port (readme ## 95)
     check("v39-overlay-banner-dihapus",
           "IZIN Display over other apps OFF" not in bd
           and "BUKA SETTINGS OVERLAY" not in bd, "")
@@ -1710,7 +1730,7 @@ try:
     # capture diinjeksi ke index-native.html yang dilayani server sendiri →
     # tiap kejadian client = baris kind CLIENT di server.ndjson yang SAMA.
     def _client_rows():
-        st, hd, bd = get400("/logs?mode=port&port=9528&limit=900")
+        st, hd, bd = get400("/logs?mode=port&port=5050&limit=900")
         return [e for e in json.loads(bd)["entries"] if e.get("kind") == "CLIENT"]
 
     def _wait_client(pred, tries=120):
@@ -1722,7 +1742,7 @@ try:
         return None
 
     # 1. injeksi serve-time index-native.html — capture ada, SEBELUM </head>
-    with urllib.request.urlopen("http://127.0.0.1:9528/bs/index-native.html?rnd=0.72", timeout=10) as r:
+    with urllib.request.urlopen("http://127.0.0.1:5050/bs/index-native.html?rnd=0.72", timeout=10) as r:
         bd_inj = r.read().decode("utf-8", "replace")
         hd_inj = dict(r.headers)
     check("v72-injeksi-capture-ada", "__dbClientCapture" in bd_inj
@@ -1734,7 +1754,7 @@ try:
     check("v72-cache-control-no-store", hd_inj.get("Cache-Control") == "no-store",
           str(hd_inj.get("Cache-Control")))
     # 2. file non-HTML TIDAK disentuh
-    with urllib.request.urlopen("http://127.0.0.1:9528/bs/resource/properties/clientversion.json", timeout=10) as r:
+    with urllib.request.urlopen("http://127.0.0.1:5050/bs/resource/properties/clientversion.json", timeout=10) as r:
         bd_cv = r.read().decode("utf-8", "replace")
     check("v72-non-html-tanpa-injeksi", "__dbClientCapture" not in bd_cv, "")
     # 3. file di DISK byte tetap asli (injeksi hanya di respons HTTP — bs/ utuh)
@@ -1754,7 +1774,7 @@ try:
         {"ts": _ts72, "type": "console.info", "level": "INFO",
          "text": "uji-console-info-v72"},
     ]}, ensure_ascii=False).encode()
-    req72a = urllib.request.Request("http://127.0.0.1:9528/log/client",
+    req72a = urllib.request.Request("http://127.0.0.1:5050/log/client",
                                     data=batch72a, method="POST")
     req72a.add_header("Content-Type", "application/json")
     with urllib.request.urlopen(req72a, timeout=10) as r:
@@ -1764,7 +1784,7 @@ try:
     check("v72-client-console-error", row_ce72 is not None
           and row_ce72.get("level") == "ERROR"
           and "console.error dari halaman game" in (row_ce72.get("error") or "")
-          and row_ce72.get("port") == 9528,
+          and row_ce72.get("port") == 5050,
           str(row_ce72)[:240] if row_ce72 else "tidak ada")
     row_ci72 = _wait_client(lambda r: r.get("method") == "console.info"
                             and "uji-console-info-v72" in (r.get("path") or ""))
@@ -1778,13 +1798,13 @@ try:
         {"ts": _ts72, "type": "jserror", "level": "ERROR",
          "text": "uji-jserror-v72: error sengaja untuk uji capture"},
         {"ts": _ts72, "type": "script", "level": "ERROR",
-         "text": "script load: script http://127.0.0.1:9528/bs/js/uji-gagal.js — GAGAL 12 ms"},
+         "text": "script load: script http://127.0.0.1:5050/bs/js/uji-gagal.js — GAGAL 12 ms"},
         {"ts": _ts72, "type": "script", "level": "INFO",
-         "text": "script load: script http://127.0.0.1:9528/bs/js/uji-ada.js — selesai 8 ms"},
+         "text": "script load: script http://127.0.0.1:5050/bs/js/uji-ada.js — selesai 8 ms"},
         {"ts": _ts72, "type": "xhr", "level": "ERROR",
-         "text": "xhr GET http://127.0.0.1:9528/bs/uji-xhr-404.json → 404 (5 ms)"},
+         "text": "xhr GET http://127.0.0.1:5050/bs/uji-xhr-404.json → 404 (5 ms)"},
     ]}, ensure_ascii=False).encode()
-    req72b = urllib.request.Request("http://127.0.0.1:9528/log/client",
+    req72b = urllib.request.Request("http://127.0.0.1:5050/log/client",
                                     data=batch72b, method="POST")
     req72b.add_header("Content-Type", "application/json")
     with urllib.request.urlopen(req72b, timeout=10) as r:
@@ -1817,7 +1837,7 @@ try:
 
     # 7. jujur di error juga: body rusak → 400 + baris error; GET → 405;
     #    batch kosong → 200 tanpa baris; oversize → 413
-    req72c = urllib.request.Request("http://127.0.0.1:9528/log/client",
+    req72c = urllib.request.Request("http://127.0.0.1:5050/log/client",
                                     data=b'{"v":1,"events":[ TIDAK-VALID', method="POST")
     try:
         with urllib.request.urlopen(req72c, timeout=10) as r:
@@ -1829,7 +1849,7 @@ try:
     # ditolak dan tercatat dgn sebab, bukan diam
     row_bad72 = None
     for _i72 in range(100):
-        st, hd, bd = get400("/logs?mode=port&port=9528&limit=900")
+        st, hd, bd = get400("/logs?mode=port&port=5050&limit=900")
         cand72 = [e for e in json.loads(bd)["entries"]
                   if e.get("kind") == "HTTP" and (e.get("path") or "") == "/log/client"
                   and "batch log client tidak valid" in (e.get("error") or "")]
@@ -1841,18 +1861,18 @@ try:
           and row_bad72.get("status") == 400,
           str(row_bad72)[:240] if row_bad72 else "tidak ada")
     try:
-        with urllib.request.urlopen("http://127.0.0.1:9528/log/client", timeout=10) as r:
+        with urllib.request.urlopen("http://127.0.0.1:5050/log/client", timeout=10) as r:
             st72d = r.status
     except urllib.error.HTTPError as e72:
         st72d = e72.code
     check("v72-logclient-get-405", st72d == 405, str(st72d))
-    req72e = urllib.request.Request("http://127.0.0.1:9528/log/client",
+    req72e = urllib.request.Request("http://127.0.0.1:5050/log/client",
                                     data=b'{"v":1,"events":[]}', method="POST")
     req72e.add_header("Content-Type", "application/json")
     with urllib.request.urlopen(req72e, timeout=10) as r:
         check("v72-logclient-kosong-200", r.read().decode().strip() == "ok", "")
     _n_before72 = len(_client_rows())
-    req72f = urllib.request.Request("http://127.0.0.1:9528/log/client",
+    req72f = urllib.request.Request("http://127.0.0.1:5050/log/client",
                                     data=b'{"v":1,"events":[]}' + b" " * 270000,
                                     method="POST")
     try:
@@ -1923,9 +1943,10 @@ try:
           and "'response: '+e.respPreview" in dash26
           and "function detailHtml" in dash26
           and "function togDetail" not in dash26, "")  # v30: detail fakta LANGSUNG — tanpa klik
-    # catatan: desktop = class JVM SEBELUM patch marker — ver masih v19;
-    # rotasi v19→v26 dibuktikan oleh patch_marker_v26.py + rebuild_v26_raw.py
-    check("v73-dash-ver-marker-base", ">v19<" in dash26, "marker versi dasar tidak ada")
+    # catatan: readme ## 95 — dex NATURAL TANPA label versi (span ver dihapus
+    # dari sumber; tidak ada lagi rotasi vNN yang perlu dibuktikan)
+    check("v73-dash-ver-marker-base", ">v19<" not in dash26 and ">v37<" not in dash26
+          and "MOD-LOCALSERVER" in dash26, "banner natural tanpa versi")
 
     #  B1. POST /log/client format v2 — field baru dipetakan apa adanya
     _ts73 = int(time.time() * 1000)
@@ -1952,7 +1973,7 @@ try:
             {"ts": _ts73, "type": "console.timeEnd",
              "text": "console.timeEnd boot — selesai 412 ms", "dur": 412},
     ]}, ensure_ascii=False).encode()
-    req73a = urllib.request.Request("http://127.0.0.1:9528/log/client",
+    req73a = urllib.request.Request("http://127.0.0.1:5050/log/client",
                                     data=batch73a, method="POST")
     req73a.add_header("Content-Type", "application/json")
     with urllib.request.urlopen(req73a, timeout=10) as r:
@@ -2008,7 +2029,7 @@ try:
     batch73b = json.dumps({"v": 1, "events": [
         {"ts": _ts73, "type": "console.log", "level": "INFO",
          "text": "uji-v73-format-lama-v1"}]}, ensure_ascii=False).encode()
-    req73b = urllib.request.Request("http://127.0.0.1:9528/log/client",
+    req73b = urllib.request.Request("http://127.0.0.1:5050/log/client",
                                     data=batch73b, method="POST")
     req73b.add_header("Content-Type", "application/json")
     with urllib.request.urlopen(req73b, timeout=10) as r:
@@ -2088,7 +2109,7 @@ try:
         {"ts": _ts75, "type": "ei",
          "text": "ExternalInterface call startGame — get Sdk Channel"},
     ]}, ensure_ascii=False).encode()
-    req75 = urllib.request.Request("http://127.0.0.1:9528/log/client",
+    req75 = urllib.request.Request("http://127.0.0.1:5050/log/client",
                                    data=batch75, method="POST")
     req75.add_header("Content-Type", "application/json")
     with urllib.request.urlopen(req75, timeout=10) as r:

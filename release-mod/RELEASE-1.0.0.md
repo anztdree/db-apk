@@ -3,6 +3,21 @@
 Keputusan owner: ini build terakhir, tidak ada rebuild lagi —
 versi berhenti di **1.0.0**.
 
+> CATATAN ROTASI BLOB (4 Des 2026 — readme ## 95): dengan oke owner
+> ("kalau sudah paham rebuild.. baik apk atau logger mohon jangan pakai
+> versi . kita butuh nuansa Natural") APK 1.0.0 DI-REBUILD dengan pola
+> REBUILD-PATTERN penuh — NAMA file, versionName, dan versionCode TETAP
+> SAMA; blob LFS dirotasi:
+> - Ukuran : 202.749.144 B (sebelumnya 202.740.952 B)
+> - sha256 : `7b2f29648ee725ca0c6cc63b41d3e581a3ff94010ebf75a0c65184fb38508f86`
+>   (sebelumnya `7542869f…`)
+> - Isi dex : TANPA label versi (span `id=ver` dihapus; banner/BOOT/crash
+>   cukup MOD-LOCALSERVER) + error internal TIDAK senyap
+>   (LoggerCore.internalError) + capture v6 + userState 47 kunci + monitor
+>   7 panel natural; kontrak marker diperbarui (3 kontrak stale era
+>   v36/v37 diperbaiki ke teks capture v6). Suite uji hijau penuh
+>   302/302 (readme ## 95.5).
+
 ## Artefak
 
 - File : `release-mod/db-local(MOD-LOCALSERVER-1.0.0).apk`

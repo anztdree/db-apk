@@ -475,7 +475,13 @@ public final class SocketIoHandler implements HttpWorker.Handler {
         try {
             String lp = req.header("__listenerport");
             if (lp != null && !lp.isEmpty()) realPort = Integer.parseInt(lp.trim());
-        } catch (Throwable ignore) {}
+        } catch (Throwable t) {
+            // error YA ERROR — tapi jelas: header siapa + isinya apa (potong 40 char)
+            String lpShown = req.header("__listenerport");
+            LoggerCore.internalError("header __listenerport tidak sah: '"
+                    + (lpShown == null ? "" : lpShown.substring(0, Math.min(40, lpShown.length())))
+                    + "' — port jatuh ke fallback", t);
+        }
         e.port = realPort > 0 ? realPort : fallbackPort();
         e.method = req.method;
         e.path = fullUrl(req, e.port);   // v17: URL PENUH — tanpa pangkas
@@ -1109,7 +1115,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             scheduler().schedule(
                     () -> enterGameWatchFire(s, base, baseFrames, baseSeen),
                     ENTER_GAME_WATCH_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
-        } catch (Throwable ignore) {}
+        } catch (Throwable t) {
+            LoggerCore.internalError("watcher enterGame — penjadwalan 6 s setelah ACK gagal", t);
+        }
     }
 
     static void enterGameWatchFire(Session s, long baseEvents, int baseFrames,
@@ -1139,7 +1147,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
                     + " \u00b7 frame terakhir client " + ((now - s.lastFrameMs) / 1000)
                     + " s lalu \u00b7 total frame masuk/keluar " + s.framesIn
                     + "/" + s.packetsOut);
-        } catch (Throwable ignore) {}
+        } catch (Throwable t) {
+            LoggerCore.internalError("watcher enterGame — pelaporan 5 fakta gagal", t);
+        }
     }
 
     /** tiga action terakhir yang terlihat pada sesi (eventsSeen max 20). */
@@ -1203,7 +1213,9 @@ public final class SocketIoHandler implements HttpWorker.Handler {
             ce.extra = "challenge verify sid=" + s.sid + " \u2192 dikirim: " + via;
             ce.durMs = 0;
             LoggerCore.log(ce);
-        } catch (Throwable ignore) {}
+        } catch (Throwable t) {
+            LoggerCore.internalError("challenge verify — push 42[\"verify\"] gagal", t);
+        }
     }
 
     private static volatile java.util.concurrent.ScheduledExecutorService SCHED;

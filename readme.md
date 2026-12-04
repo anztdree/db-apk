@@ -9210,3 +9210,72 @@ Teks baris STREAM, pipa capture v5 (ClientCapture.inject = string dex),
 9527/9530 (config_BS.properties/QHinfo), dan perilaku ekstraksi = dex/APK
 → butuh rebuild bila owner mau (keputusan owner; 1.0.0 final tetap).
 Semua uji panel = sandbox browser; uji device = owner.
+
+## 95 — REBUILD NATURAL TANPA LABEL VERSI + ERROR TIDAK SENYAP (arahan owner "kita butuh nuansa Natural")
+
+### 95.1 — ARAHAN OWNER (kata-kata persis, 4 Des 2026)
+
+1. "log gak catat jelas artinya kesalahan dalam penulisan kode. seharusnya
+   log tidak seperti itu!! log itu aktif dan menangka jelass"
+2. "bahasa log asli asa bahasa inggris tidak semua murni bahasa Mandarin..
+   dan saya tekankan jika error ya biarin error tapi errornya apa Bagian apa
+   yg salah harus jelas sesuai main.min.js"
+3. "kalau sudah paham rebuild.. baik apk atau logger mohon jangan pakai versi
+   . kita butuh nuansa Natural"
+
+Fakta bahasa (dibaca dari biner): base log = Inggris ala main.min.js
+("Loading…", "socket error", "disconnect reason"); string Mandarin
+("网络已连接，等待验证", 跳转, 重连) = KOSAKATA main.min.js SENDIRI —
+Logger.showInfoLog / serverDebugLog (跳转 = serverDebugLog sebelum
+runScene("OverScene"), main.min @797424) — mengalir karena Log_Clean
+dibalik false saat penyajian (Bagian 72 v4). Server TIDAK mengarang
+Mandarin — baris meta server yang mengutipnya kini MENULIS SUMBERNYA:
+`baris main.min.js "跳转" (Logger.serverDebugLog sebelum runScene
+OverScene) — tidak tercetak`.
+
+### 95.2 — ERROR TIDAK SENYAP (perbaikan kode logging — dex)
+
+Akar "log tidak catat jelas" lapis ke-2: catch (Throwable ignore) {} di
+jalur logging MELANJUTKAN DIAM. Kini (LoggerCore.internalError + scanError
+latch 10 dtk anti-banjir) SETIAP error internal mencetak SATU baris
+`⚠ ERROR <bagian> — <Exception>: <pesan>` + stack baris pertama +
+level:"ERROR" di NDJSON: watcher enterGame (penjadwalan 6 s + pelaporan 5
+fakta), challenge verify push 42["verify"], header __listenerport tidak
+sah (port jatuh fallback — isinya ditulis), ClientCapture.inject (halaman
+disajikan TANPA capture — penyebabnya terlihat), watchdog N1/N2 pemindaian,
+serveLoop koneksi (listener tetap hidup).
+
+### 95.3 — NUANSA NATURAL: TANPA LABEL VERSI di dex/logger
+
+Span `<span id=ver>v37</span>` DIHAPUS dari dashboard; banner/BOOT/crash
+header cukup `MOD-LOCALSERVER` (3 tempat, tanpa nomor); monitor-site
+7 panel ikut sama (id="ver" 1.0.0 dihapus, komentar header tanpa "v2").
+Nama artefak & versionName TETAP 1.0.0 — tidak ada versi baru. Kontrak
+marker diperbarui: patch_marker_nover.py (TERLARANG v18..v37 + id=ver> +
+MOD-LOCALSERVER v) — dan TIGA kontrak STALE era v36/v37 diperbaiki ke teks
+capture v6 (`跳转 — tidak terjadi` → `baris main.min.js "跳转" …`,
+`reportToLoginEnterInfo — tidak pernah terkirim` → `SaveUserEnterInfo ke
+login — tidak pernah terkirim`, `console game TIDAK mengalir` → `console
+game tidak mengalir`) — build berikutnya TIDAK gagal di gate.
+
+### 95.4 — REBUILD 1.0.0 (pola REBUILD-PATTERN penuh, keputusan owner "kalau sudah paham rebuild..")
+
+Base = blob LFS 1.0.0 (sha 7542869f…, fetch + verifikasi SHA). Beda HANYA
+4 entri: classes2.dex 262.280 B (natural + error tak senyap + capture v6 +
+47 kunci) dan assets/server_root/monitor/ 3 file DIGANTI (7 panel natural
+7049/8954/30939 B). classes.dex airplane byte-identik; QHinfo utuh; 6431
+entri (= base); sign keystore SAMA [v1,v2,v3] CN=DB Local Mod exp 2056.
+APK: release-mod/db-local(MOD-LOCALSERVER-1.0.0).apk — 202.749.144 B,
+sha 7b2f2964… (blob LFS baru — pointer dirotasi).
+
+### 95.5 — SUITE UJI KEMBALI HIJAU PENUH (302/302 — bukan hanya 78 pertama)
+
+run_smoke.py: blok chain era 9528 ditulis ulang ke peta baru (clientversion +
+serversetting di 5050; socket.io login + GetServerList + WS upgrade di 5051;
+banner 8 server; URL penuh; `v95-port-9528-mati` = 9528 menolak koneksi);
+cek dashboard disamakan realitas natural (tanpa span ver, banner kamus, peta
+emoji per port baru); watcher check = teks capture v6. verify_peta_natural.py
+35/35 · harness 16/16 (enterGame ACK userState 47 kunci + registChat
+_chatServerUrl 5053) · verify_capture_v38.js 12/12 Chromium · verify_natural_dash.js
+BARU 12/12 (7 panel dari disk, tanpa versi, KAWAT/KAMUS, 390px, nol pageerror).
+Bukti penuh: verify-artifacts/build_natural_20261204.txt.

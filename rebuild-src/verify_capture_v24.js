@@ -26,7 +26,7 @@ function getJSON(url) {
   };
 
   console.log('step: buka halaman game uji (dengan injeksi capture)...');
-  await page.goto('http://127.0.0.1:9528/bs/index-native.html?uji=e2e', { waitUntil: 'load', timeout: 30000 });
+  await page.goto('http://127.0.0.1:5050/bs/index-native.html?uji=e2e', { waitUntil: 'load', timeout: 30000 });
 
   // capture terpasang DI HALAMAN (bukti injeksi hidup di browser nyata)
   const capOn = await page.evaluate(() => window.__dbClientCapture === true);
@@ -35,7 +35,7 @@ function getJSON(url) {
   // demo aksi halaman sudah jalan (body script); tunggu flush capture 500 ms
   await page.waitForTimeout(2500);
 
-  const rows = await getJSON('http://127.0.0.1:4000/logs?mode=port&port=9528&limit=800');
+  const rows = await getJSON('http://127.0.0.1:4000/logs?mode=portmode=port&port=9528port=5050&limit=800');
   const cl = (rows.entries || []).filter((e) => e.kind === 'CLIENT');
   const find = (m, sub) => cl.filter((e) => e.method === m && String(e.path || '').indexOf(sub) >= 0);
 

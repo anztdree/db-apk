@@ -208,6 +208,48 @@ public final class LoggerCore {
     private static final Map<Integer, Counter> COUNTERS = new LinkedHashMap<>();
     private static final AtomicLong SEQ = new AtomicLong();
     public static final long STARTED_AT = System.currentTimeMillis();
+    /* ================= ERROR INTERNAL TIDAK BOLEH SENYAP =================
+     * Arahan owner (persis): "jika error ya biarin error tapi errornya apa
+     * bagian apa yg salah harus jelas sesuai main.min.js" — dulu catch
+     * (Throwable ignore) {} di jalur logging MELANJUTKAN DIAM: watcher/chal
+     * lenge/capture mati tanpa SATU baris = persis akar "log tidak catat
+     * jelas". Kini setiap error internal cetak SATU baris ERROR: bagian
+     * mana + exception apa + stack baris pertama — level:"ERROR" di NDJSON
+     * (grep langsung menunjuk). Penyebab gagal = TERLIHAT, bukan senyap. */
+    public static void internalError(String where, Throwable t) {
+        try {
+            Entry e = new Entry();
+            e.port = PORT_LOGGER;
+            e.kind = "SYS";
+            e.method = "ERROR";
+            e.path = "internal error \u2014 " + where;
+            e.status = 0;
+            e.bagian = B_SISTEM;
+            e.icon = "\u26A0";   // ⚠
+            String m = (t == null) ? "null"
+                    : t.getClass().getSimpleName() + ": " + t.getMessage();
+            e.msg = "ERROR " + where + " \u2014 " + m;
+            if (t != null && t.getStackTrace() != null && t.getStackTrace().length > 0)
+                e.error = String.valueOf(t.getStackTrace()[0]);
+            log(e);
+        } catch (Throwable ignore) { /* logger itu sendiri — tidak ada lagi yang lebih atas */ }
+    }
+
+    /** latch anti-banjir utk pemindai PERIODIK (1 dtk): error yang sama
+     *  dilaporkan sekali, lalu tiap 10 dtk dengan hitungan — log tetap
+     *  aktif tanpa membanjiri stream. */
+    private static volatile long lastScanErrMs = 0;
+    private static volatile int scanErrHidden = 0;
+
+    static void scanError(String which, Throwable t) {
+        long now = System.currentTimeMillis();
+        int hidden = ++scanErrHidden;
+        if (now - lastScanErrMs < 10000) return;
+        lastScanErrMs = now;
+        scanErrHidden = 0;
+        internalError(which + (hidden > 1 ? " (x" + hidden + " sejak lapor terakhir)" : ""), t);
+    }
+
     /** status bind per port (diisi ServerCore) */
     public static final Map<String, String> BINDS = new LinkedHashMap<>();
     public static volatile boolean fallbackLogger = false;
@@ -315,8 +357,10 @@ public final class LoggerCore {
                 } catch (InterruptedException ie) {
                     return;
                 }
-                try { SocketIoHandler.watchdogScan(); } catch (Throwable ignore) {}
-                try { ClientLogHandler.watchdogScan(); } catch (Throwable ignore) {}
+                try { SocketIoHandler.watchdogScan(); }
+                catch (Throwable err) { scanError("watchdog N1 — pemindaian sesi socket.io gagal", err); }
+                try { ClientLogHandler.watchdogScan(); }
+                catch (Throwable err) { scanError("watchdog N2 — pemindaian batch capture gagal", err); }
             }
         }, "watchdog-n1-n2");
         t.setDaemon(true);

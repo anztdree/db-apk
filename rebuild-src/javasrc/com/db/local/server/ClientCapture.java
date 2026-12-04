@@ -145,6 +145,10 @@ public final class ClientCapture {
             }
             return out;
         } catch (Throwable t) {
+            // error YA ERROR — injeksi gagal TIDAK BOLEH senyap (halaman tetap
+            // disajikan, tapi log harus bilang capture tidak pasang + kenapa)
+            LoggerCore.internalError(
+                    "ClientCapture.inject — halaman disajikan TANPA capture", t);
             return html;   // jangan pernah menggagalkan penyajian halaman
         }
     }

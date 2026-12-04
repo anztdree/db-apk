@@ -1,8 +1,8 @@
-/* MONITOR v2 (1.0.0) — dashboard 4000 instrumen RE
+/* MONITOR — dashboard 4000 instrumen RE (nuansa natural, tanpa label versi)
  * STREAM = kontrak owner utuh: HH:MM [ BAGIAN ] icon pesan · verbatim NDJSON ·
  * tanpa klik-detail · tanpa ×N · salin = persis render · font kecil + garis batas.
- * PANEL baru berjalan SEPENUHNYA di browser dari data /logs + /wire + /crash —
- * dex tidak berubah: KAWAT (rantai port live), KAMUS (main.min.js),
+ * PANEL berjalan SEPENUHNYA di browser dari data /logs + /wire + /crash —
+ * KAWAT (rantai port live), KAMUS (main.min.js),
  * ACTION (peta handler.process ↔ ACK), DUNIA (kontrak saveUserData dari ACK
  * enterGame), SEHAT (pipa capture + 404), ARSIP (semua baris sesi). */
 var S={since:0,q:'',auto:true,err:false};

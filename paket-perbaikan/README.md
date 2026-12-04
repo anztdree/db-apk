@@ -13,8 +13,8 @@ jalur sah:
    Penempatan file di device adalah domain owner (file manager / cara
    owner sendiri). Repo hanya menyediakan ISI file + penjelasannya —
    tidak ada perintah transfer dari sini, sekarang dan selamanya.
-2. **DENGAN BUILD v38** (menunggu oke owner — readme ## 93.6) — SEMUA
-   otomatis TANPA sentuh device:
+2. **DENGAN BUILD** (rebuild sudah berjalan — nuansa natural, TANPA label
+   versi, readme ## 95) — SEMUA otomatis TANPA sentuh device:
    - monitor v2 ikut `assets/server_root/monitor/` → ekstraksi disk-first
      otomatis ke `Android/data/com.db.local/server/monitor/` (pola
      Bagian 37 — file lama di device ditimpa oleh ekstraksi? TIDAK —

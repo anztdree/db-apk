@@ -33,7 +33,7 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
   };
 
   console.log('step: buka halaman game uji (injeksi capture v2)...');
-  await page.goto('http://127.0.0.1:9528/bs/index-native.html?uji=e2e-v26', { waitUntil: 'load', timeout: 30000 });
+  await page.goto('http://127.0.0.1:5050/bs/index-native.html?uji=e2e-v26', { waitUntil: 'load', timeout: 30000 });
   const capOn = await page.evaluate(() => window.__dbClientCapture === true);
   check('e2e26-capture-v2-terpasang', capOn, 'window.__dbClientCapture');
 
@@ -75,7 +75,7 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
   // flush 500 ms + sweep tick 400 ms — tunggu beberapa siklus
   await sleep(4000);
-  const rows = await getJSON('http://127.0.0.1:4000/logs?mode=port&port=9528&limit=900');
+  const rows = await getJSON('http://127.0.0.1:4000/logs?mode=portmode=port&port=9528port=5050&limit=900');
   const cl = (rows.entries || []).filter((e) => e.kind === 'CLIENT');
   const mine = cl.filter((e) => (e.extra || '') === 'sid=' + sid || (e.method === 'meta' && (e.extra || '') === 'sid=' + sid));
   const find = (m, sub) => mine.filter((e) => e.method === m && String(e.path || '').indexOf(sub) >= 0);
@@ -140,7 +140,7 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
   // heartbeat FPS — halaman tetap terbuka > 5 dtk
   console.log('step: tunggu heartbeat FPS (5 dtk)...');
   await sleep(3500);
-  const rows2 = await getJSON('http://127.0.0.1:4000/logs?mode=port&port=9528&limit=900');
+  const rows2 = await getJSON('http://127.0.0.1:4000/logs?mode=portmode=port&port=9528port=5050&limit=900');
   const cl2 = (rows2.entries || []).filter((e) => e.kind === 'CLIENT'
     && (e.extra || '') === 'sid=' + sid);
   const fps = cl2.filter((e) => e.method === 'perf' && String(e.path || '').indexOf('fps ') >= 0);
@@ -181,9 +181,9 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
   check('e2e26-dash-script-hidup', live.sAlive, 'window.S tidak ada — script mati');
   check('e2e26-dash-poll-berjalan', live.since > 0, 'S.since=' + live.since + ' — poll tak pernah jalan');
   check('e2e26-dash-baris-tercetak', live.rowCount > 0, 'DOM #tb=' + live.rowCount + ' baris — log TIDAK tercetak');
-  // catatan: smoke desktop menjalankan CLASS JVM (SEBELUM patch marker) —
-  // ver dashboard = v19 di sini; rotasi v19→v26 dibuktikan di patch/dex.
-  check('e2e26-dash-versi-marker', live.ver === 'v19', 'ver=' + live.ver);
+  // (readme ## 95 — nuansa natural TANPA label versi): span ver DIHAPUS
+  // dari dashboard — tidak ada rotasi vNN yang perlu dibuktikan lagi.
+  check('e2e26-dash-versi-marker', !live.ver, 'ver=' + live.ver);
   check('e2e26-dash-nol-pageerror', dashErrors.length === 0, dashErrors.join(' | ').slice(0, 200));
 
   // 3. v29 — baris = HH:MM [ BAGIAN ] icon msg; detail fakta via detailsOf
