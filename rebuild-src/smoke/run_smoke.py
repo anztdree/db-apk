@@ -160,6 +160,17 @@ open(DOCROOT + "/bs/index-native.html", "w").write(
     "</script>\n</body>\n</html>\n")
 open(DOCROOT + "/bs/js/uji-ada.js", "w").write("// uji script load sukses\n")
 open(DOCROOT + "/bs/uji-xhr-ok.json", "w").write('{"uji":true}\n')
+# dedup server/bs (boot sweep — akar keluhan owner "main.min.js jadi ada 2"):
+#   manifest dirujuk main.min_777039fc.js → saudara 243021c9 = mati, DIHAPUS;
+#   grup dynload TANPA anggota dirujuk → konsumen dinamis, WAJIB SELAMAT;
+#   sisa .extracting.tmp → dihapus. Anggota aktif wajib tetap ada.
+open(DOCROOT + "/bs/manifest.json", "w").write(
+    '{"initial":["js/main.min_777039fc.js"],"game":["js/main.min_777039fc.js"]}')
+open(DOCROOT + "/bs/js/main.min_777039fc.js", "w").write("// varian AKTIF — wajib selamat\n")
+open(DOCROOT + "/bs/js/main.min_243021c9.js", "w").write("// varian mati CDN — wajib dihapus\n")
+open(DOCROOT + "/bs/js/dynload.min_aaaabbbb.js", "w").write("// grup tanpa ref — konsumen dinamis\n")
+open(DOCROOT + "/bs/js/dynload.min_ccccdddd.js", "w").write("// grup tanpa ref — konsumen dinamis\n")
+open(DOCROOT + "/bs/js/uji-stale.extracting.tmp", "w").write("sisa boot mati — wajib dihapus\n")
 # legacy migration source (v8-v13 formats)
 GUEST_UID, GUEST_TOKEN, GUEST_NAME = "1700000000001", "a" * 32, "Guest1234"
 EMAIL_UID, EMAIL_TOKEN, EMAIL_PW = "1700000000002", "b" * 32, hashlib.md5(b"rahasia123").hexdigest()
@@ -201,6 +212,23 @@ else:
 
 try:
     # ================= 1. kontrak file + header PHP =================
+    # dedup server/bs — boot sweep (aturan manifest): varian mati + .tmp
+    # dihapus, anggota dirujuk + grup tanpa referensi selamat, 1 baris log
+    _ndjson = ROOT + "/logs/" + "server.ndjson"
+    _nd = open(_ndjson).read() if os.path.exists(_ndjson) else ""
+    check("dedup-varian-mati-dihapus",
+          not os.path.exists(DOCROOT + "/bs/js/main.min_243021c9.js"))
+    check("dedup-anggota-aktif-selamat",
+          os.path.exists(DOCROOT + "/bs/js/main.min_777039fc.js"))
+    check("dedup-grup-tanpa-ref-selamat",
+          os.path.exists(DOCROOT + "/bs/js/dynload.min_aaaabbbb.js")
+          and os.path.exists(DOCROOT + "/bs/js/dynload.min_ccccdddd.js"))
+    check("dedup-tmp-extract-dihapus",
+          not os.path.exists(DOCROOT + "/bs/js/uji-stale.extracting.tmp"))
+    check("dedup-log-satu-baris",
+          "stale files removed: 2" in _nd
+          and "js/main.min_243021c9.js" in _nd
+          and "uji-stale.extracting.tmp" in _nd, _nd[-500:])
     st, hd, bd = get("/v1/system/init")
     check("init-GET-200", st == 200)
     check("header-poweredby", hd.get("X-Powered-By") == "PHP/5.4.37", str(hd))

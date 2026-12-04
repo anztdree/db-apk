@@ -6,31 +6,50 @@
 # (span ver dihapus, banner/BOOT/crash cukup MOD-LOCALSERVER), nama artefak
 # dan versi APK TETAP 1.0.0 (versionName/versionCode manifest tidak disentuh).
 #
-# ISI rebuild ini (readme ## 95):
-#   1. classes2.dex BARU — error internal TIDAK senyap (LoggerCore.internalError
-#      + 5 titik catch mencetak), monitor site tanpa versi, kontrak marker
-#      diperbarui (teks watcher capture v6).
-#   2. assets/server_root/monitor/* DIGANTI dengan monitor-site/ repo
-#      (7 panel — STREAM KAWAT KAMUS ACTION DUNIA SEHAT ARSIP, tanpa versi).
-#   3. Entri lain byte-per-byte IDENTIK (pola raw-copy terbukti).
+# ISI rebuild ini (round dedup server/bs):
+#   1. classes2.dex BARU — StaleSweep (dedup android/data/server/bs saat boot)
+#      ikut dex; monitor site & kontrak log-natural ## 96 tetap.
+#   2. SEMBILAN entri assets varian js mati DIBUANG (aturan manifest.json).
+#   3. Entri lain byte-per-byte IDENTIK (pola raw-copy terbukti); monitor
+#      3 file diganti isi repo monitor-site/ (konten identik base).
 #
-# Base = APK 1.0.0 SIGNED natural ## 95 (blob LFS release-mod/
-# db-local(MOD-LOCALSERVER-1.0.0).apk, sha256 7b2f2964…) — rantai terbukti
-# jalan di device. Round ini (## 96): log satu alur tanpa tag, tanpa baris
-# pemburu 🎯/🧠, tanpa port 9527/9530 di log, bahasa log Inggris.
+# Base = APK natural SIGNED terakhir (blob LFS release-mod/
+# db-local(MOD-LOCALSERVER).apk, sha256 1e1282f3…) — rantai terbukti
+# jalan di device (round ## 96: log satu alur tanpa tag, tanpa baris
+# pemburu 🎯/🧠, tanpa port 9527/9530 di log, bahasa log Inggris).
+#
+# Round dedup server/bs (komplain owner device: "main.min.js jadi ada 2 !!
+# dan lainnya"): SEMBILAN entri assets/server_root/bs/js/ varian mati
+# DIBUANG dari APK (aturan manifest.json — TEPAT SATU anggota grup
+# (folder, base, ext) dirujuk; saudara lain = versi mati CDN, 4.0 MB).
+# Ekstraksi device otomatis bersih; instalan lama dibersihkan StaleSweep
+# (dex) saat boot — dua lapis, saling melengkapi.
 import struct, zlib, sys, hashlib, os, zipfile
 
-BASE = '/tmp/nover/base_1000.apk'   # blob LFS 1.0.0 (sha diverifikasi di bawah)
+BASE = '/tmp/nover/base_natural.apk'   # blob LFS natural signed (sha dicek di bawah)
 DEX2 = '/tmp/nover/dexout/classes2.dex'
 MON  = '/home/z/db-apk/monitor-site'
 OUT  = '/tmp/nover/unsigned.apk'
 
+# varian js mati — DIBUANG dari assets (aturan manifest, daftar dedup 1.0.0)
+SUPERSEDED = [
+    'assets/server_root/bs/js/blockmessage.min_2765670c.js',
+    'assets/server_root/bs/js/egret.min_c0995c8d.js',
+    'assets/server_root/bs/js/egret.web.min_8b24518b.js',
+    'assets/server_root/bs/js/eui.min_6ad06931.js',
+    'assets/server_root/bs/js/game.min_37dfd018.js',
+    'assets/server_root/bs/js/lz-string.min_29cb8e16.js',
+    'assets/server_root/bs/js/main.min_243021c9.js',
+    'assets/server_root/bs/js/md5.min_e712757.js',
+    'assets/server_root/bs/js/socket.io.min_2e0501e.js',
+]
+
 def sha(b): return hashlib.sha256(b).hexdigest()
 
 base = open(BASE, 'rb').read()
-assert sha(base) == '7b2f29648ee725ca0c6cc63b41d3e581a3ff94010ebf75a0c65184fb38508f86', \
-    'base BUKAN APK natural ## 95 signed: ' + sha(base)
-print('sanity: base APK natural ## 95 OK — %d B' % len(base))
+assert sha(base) == '1e1282f3d08b87591bc6c972937155100bfe2ea3f3dcfd4be0bb81859902e2d9', \
+    'base BUKAN APK natural signed terakhir: ' + sha(base)
+print('sanity: base APK natural signed OK — %d B' % len(base))
 
 dex2 = open(DEX2, 'rb').read()
 assert dex2[:4] == b'dex\n', 'bukan dex'
@@ -140,6 +159,30 @@ print('entri terbaca: %d (deflate=%d stored=%d)' % (
     sum(1 for e in entries if e['method'] == 8),
     sum(1 for e in entries if e['method'] == 0)))
 
+# ---- sanity dedup: varian mati ADA di base, aturan manifest cocok ----
+for s in SUPERSEDED:
+    assert s in names, 'entri varian mati tidak ada di base: ' + s
+_mf = None
+for e in entries:
+    if e['name'] == b'assets/server_root/bs/manifest.json':
+        _mf = e['data'] if e['method'] == 0 else zlib.decompress(e['data'], -15)
+        break
+assert _mf is not None, 'manifest.json tidak ada di base'
+_mtext = _mf.decode('utf-8', 'replace')
+import re as _re
+_refs = set(_re.findall(r'js/[A-Za-z0-9_./-]+\.js', _mtext))
+for s in SUPERSEDED:
+    rel = s[len('assets/server_root/bs/'):]
+    assert rel not in _refs, 'varian mati justru dirujuk manifest: ' + rel
+for s in ('js/main.min_777039fc.js', 'js/blockmessage.min_7dc7bcec.js',
+          'js/egret.min_d9413192.js', 'js/egret.web.min_b66ab113.js',
+          'js/eui.min_493403ce.js', 'js/game.min_16249d0f.js',
+          'js/lz-string.min_896bee8b.js', 'js/md5.min_97e969ef.js',
+          'js/socket.io.min_57ea9db7.js'):
+    assert s in _refs, 'varian AKTIF tidak dirujuk manifest: ' + s
+print('dedup: %d varian mati DIBUANG dari assets (aturan manifest cocok — daftar dedup 1.0.0)'
+      % len(SUPERSEDED))
+
 # ---- sanity kontrak rantai ----
 for must in ('classes.dex', 'classes2.dex', 'assets/QHinfo',
              'assets/config_BS.properties',
@@ -199,9 +242,13 @@ comp_cache = {}
 for k, (raw, _, _) in newdata.items():
     comp_cache[k] = comp(raw)
 
+# varian mati TIDAK ikut ditulis (DIBUANG dari APK — 6431-9 = 6422 entri)
+keep = [e for e in entries if e['name'].decode() not in SUPERSEDED]
+assert len(keep) == len(entries) - len(SUPERSEDED), 'hitungan keep salah'
+
 out = bytearray()
 newoffs = []
-for e in entries:
+for e in keep:
     newoffs.append(len(out))
     nm = e['name']
     if nm in newdata:
@@ -220,7 +267,7 @@ for e in entries:
     out += data
 
 cd_start = len(out)
-for k, e in enumerate(entries):
+for k, e in enumerate(keep):
     nm = e['name']
     if nm in newdata:
         crc, csize, usize = newdata[nm][1], len(comp_cache[nm]), newdata[nm][2]
@@ -233,7 +280,7 @@ for k, e in enumerate(entries):
                       0, e['iattr'], e['eattr'], newoffs[k])
     out += rec + e['name'] + e['cd_extra'] + e['cd_comment']
 cd_size = len(out) - cd_start
-out += struct.pack('<IHHHHIIH', 0x06054b50, 0, 0, len(entries), len(entries), cd_size, cd_start, 0)
+out += struct.pack('<IHHHHIIH', 0x06054b50, 0, 0, len(keep), len(keep), cd_size, cd_start, 0)
 
 open(OUT, 'wb').write(out)
 print('tulis: %s — %d B' % (OUT, len(out)))
@@ -241,10 +288,16 @@ print('tulis: %s — %d B' % (OUT, len(out)))
 # ---- verifikasi ulang zip baru ----
 z = zipfile.ZipFile(OUT)
 n2 = z.namelist()
-assert len(n2) == len(entries), 'jumlah entri berubah'
+assert len(n2) == len(keep), 'jumlah entri berubah'
+for s in SUPERSEDED:
+    assert s not in n2, 'varian mati masih ada di keluaran: ' + s
+    assert s in names, 'varian mati memang ada di base: ' + s
+for s in ('assets/server_root/bs/js/main.min_777039fc.js',
+          'assets/server_root/bs/manifest.json'):
+    assert s in n2, 'entri aktif hilang: ' + s
 diff = []
 zb = zipfile.ZipFile(BASE)
-for e in entries:
+for e in keep:
     n = e['name'].decode()
     if e['name'] in newdata:   # kunci bytes (e['name'] asli dari zip)
         assert z.read(n) == newdata[e['name']][0], 'entri baru tidak persis: ' + n
@@ -255,8 +308,8 @@ for e in entries:
 assert sorted(diff) == sorted(['classes2.dex'] + MON_NAMES), 'entri ganti tak terduga: %s' % diff
 info = z.getinfo('resources.arsc')
 assert info.compress_type == 0, 'arsc tidak STORED!'
-print('verifikasi: %d entri, ganti %s (META-INF ikut base — diganti re-sign)'
-      % (len(n2), sorted(diff)))
+print('verifikasi: %d entri (base %d — %d varian mati dibuang), ganti %s (META-INF ikut base — diganti re-sign)'
+      % (len(n2), len(entries), len(SUPERSEDED), sorted(diff)))
 d8 = sum(1 for x in z.infolist() if x.compress_type == 8)
 d0 = sum(1 for x in z.infolist() if x.compress_type == 0)
 print('metode: %d deflate + %d stored' % (d8, d0))

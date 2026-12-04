@@ -67,6 +67,10 @@ public class SmokeMain {
         // v32 — mirror APK boot: seed peta 508 file main/dungeon/chat-server
         // (persis LocalServerStarter — SEMUA di android/data, TIDAK di assets)
         com.db.local.server.MainServerConfig.ensure();
+        // dedup server/bs — persis LocalServerStarter (setelah jalur ekstraksi);
+        // docroot smoke disiapkan run_smoke.py: manifest + varian aktif/mati +
+        // grup tanpa referensi + sisa .tmp → aturan hapus diuji di desktop.
+        com.db.local.server.StaleSweep.prune(new File(doc, "bs"));
         ServerCore.start(new File(doc), null, new CountDownLatch(0));
         // v17 — uji CrashHook: arg ke-3 "synthcrash" = buat laporan crash
         // sintetis 1,5 detik setelah start (hanya smoke desktop, bukan APK).

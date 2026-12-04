@@ -118,6 +118,11 @@ public final class LocalServerStarter {
                     LoggerCore.extracted = true;
                     LoggerCore.extractedFiles = n;
                     logBoot("EXTRACT", "extract done: " + n + " files -> " + serverRoot);
+                    // dedup server/bs — akar keluhan owner "main.min.js jadi ada 2
+                    // !! dan lainnya": ekstraksi dulu hanya MENAMBAH file, varian
+                    // js mati (aturan manifest — StaleSweep) menumpuk di
+                    // android/data. Sweep = fakta hapus, satu baris log bila ada.
+                    StaleSweep.prune(new File(serverRoot, "bs"));
                     readyEarly.countDown(); // jaga-jaga bila folder js/ tidak ditemukan
                 } catch (Throwable t) {
                     logBoot("EXTRACT", "extract failed: " + t);
