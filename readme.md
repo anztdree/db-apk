@@ -9703,3 +9703,72 @@ membalas template kosong: 🕹️ CONFIG-SALAH (payload terlihat) lalu 🕹️ E
 WS · close — 404 resource = 🧾/📥 ERROR — server gagal beneran (bind/seed/
 write) tetap ⚠/🚀 gagal dengan alasan. Bila stream SUNYIP = server sehat
 dan klien diam — bukan log rusak.
+
+## 101 — MONITOR 1.0.0 r8: KAWAT TER-DECODE (log yg sempurna, bukan minimalis)
+
+### 101.1 — KELUHAN OWNER + AKAR
+
+Paste device 08:06 (monitor v4 bawaan APK ## 100) menunjukkan akarnya langsung:
+stream penuh FRAME MENTAH yang tidak bisa dibaca — `recv 96:0{"sid":…}`,
+`recv 2:40`, `recv 1:6`, `send 122:420[…]`, `recv 617:430[…]` (JSON berlapis
+dua), `2probe/3probe`, `WS · send (1 B) 5`. Kata owner: "kembali ke logger!!
+logger yg cacat kenapa gk bisa selesai dari kemarin!!! bukan minimalis tapi
+gimana log yg sempurna". Logger sebelumnya hanya MENAMPILKAN byte kawat —
+tidak PERNAH menjelaskannya. Itu cacatnya.
+
+### 101.2 — MESIN DECODE KAWAT (section 6.6 app.js)
+
+engine.io v3 (EIO=3) + socket.io v2 di-decode PENUH di dashboard — kosakata
+PROTOKOLNYA SENDIRI + fakta dari isi frame, NOL tafsiran di luar byte:
+
+- `recv 96:0{…}` → `recv open — sid <eio-1> · upgrade websocket · ping 25 s · timeout 5 s (96 B)`
+- `recv 2:40` → `recv connect — namespace / (2 B)`
+- `send 122:420[…]` → `send event #0 handler.process — User.GetServerList · userId 1796393619957 · subChannel "" · channel quick (122 B)`
+- `recv 617:430[…]` → `recv ack #0 ← User.GetServerList · ret 0 (617 B)` + `serverList 1 server` + `#1 DragonBall Local · url http://127.0.0.1:5052 · chaturl http://127.0.0.1:5053 · dungeonurl http://127.0.0.1:5054 · online true · new true · hot false` + `history 0` (data string-ganda socket.io di-JSON.parse dua lapis)
+- `recv 47:431[…]` → `recv ack #1 ← User.SaveHistory · ret 0 (47 B)` + `todayLoginCount 1`
+- `2probe/3probe` → `send ping (probe upgrade) (6 B)` / `recv pong (probe upgrade) (6 B)`
+- `send (1 B) 5` → `send upgrade — websocket UP (1 B)`; `2`/`3` → `ping/pong (heartbeat)`
+- `42["verify",…]` → `recv event (no ack id) verify — <uuid> (51 B)`
+- `recv 1:6` → `recv unknown frame "6" — not in EIO=3 packets: 0 open · 1 close · 2 ping · 3 pong · 4 message · 5 upgrade (1 B)` — jujur, bukan dikarang
+- `44[…]` → `socket.io error — payload`; 45/46 binary ikut dinamai
+
+KORELASI ACK↔EVENT: ACKMAP per koneksi (key = sid hasil decode frame open,
+fallback OPENSID per bagian, fallback bagian) — balasan menyebut event yang
+ditunggu: `recv ack #1 ← user.enterGame · ret 0 · serverTime … · server0Time 0`.
+ISI PAYLOAD enterGame dihitung dari OBJEK (bukan regex string): 5 field kosong
+(user._id "" · _nickName "Player" · serverId 0 · heros._heros {} · backpack [])
+→ `TEMPLATE KOSONG (CONFIG-SALAH) — …` di baris decode-nya sendiri; bila suatu
+hari server membalas data beneran: `user — _id … · _nickName … · serverId N ·
+heros N · backpack N item · currency N` langsung terbaca.
+
+### 101.3 — YANG TETAP (kontrak lama utuh)
+
+- ATURAN LABEL v4 berjalan di atas TEKS MENTAH (preTrack/classify tidak
+  disentuh): enterGame template kosong = CONFIG-SALAH · WS close sesudahnya =
+  ERROR · 404 = ERROR (.json/.bin = CONFIG-SALAH) · console.error = ERROR ·
+  EVENT (no ack) dgn seed kosong = CONFIG-SALAH — no-ack note ikut di-decode
+  dgn alasan verbatim: `EVENT (no ack) — event #2 handler.process —
+  User.LoginAnnounce (63 B) | login-server: LoginAnnounce.json empty {} — no reply`.
+- RAW BYTE PENUH TIDAK HILANG: tiap frame ter-decode diikuti baris `raw:`
+  (rincian selalu terbuka + ikut salin) + inspektur JSON + arsip disk.
+  Token 32-hex dimask di layar (loginToken/securityCode → 3fbd3e…0db9),
+  nilai penuh tetap di inspektur.
+- ANTI-CRASH: decode gagal → baris mentah apa adanya (malformed WS, polling
+  body terpotong, JSON rusak — semua teruji). NOL baris karangan.
+- mainText socket.io kini menampilkan respLen juga (`· 103 B` — v4 style).
+- Mesin r7 utuh: eruda error, chip, cari+sorot, jam diam, notis, drawer,
+  salin=persis render, inspektur.
+
+### 101.4 — UJI + PASANG
+
+Harness stub-DOM `.tests/test-r8.js` 48/48 PASS dengan entri PERSIS paste
+owner 08:06 (open+connect · event send · ack korelasi · serverList facts ·
+probe/upgrade/heartbeat · verify · LoginAnnounce CONFIG-SALAH · enterGame
+template CONFIG-SALAH · WS closed ERROR · 404 ERROR · console.error ERROR ·
+verbatim CLIENT/file GET · malformed/truncated/44 no-crash) + `.tests/
+preview-r8.js` render check. node --check lolos.
+
+PASANG (NOL rebuild, NOL restart): timpa 3 file di
+`Android/data/com.db.local/server/monitor/` — index.html + app.js + style.css
+(hapus sisa monitor.js/monitor.css era v4 kalau ada) → reload `127.0.0.1:4000`.
+Header menunjukkan `1.0.0 r8` = file baru yang sedang jalan.
