@@ -9772,3 +9772,51 @@ PASANG (NOL rebuild, NOL restart): timpa 3 file di
 `Android/data/com.db.local/server/monitor/` — index.html + app.js + style.css
 (hapus sisa monitor.js/monitor.css era v4 kalau ada) → reload `127.0.0.1:4000`.
 Header menunjukkan `1.0.0 r8` = file baru yang sedang jalan.
+
+## 102 — MONITOR 1.0.0 r9: SALAH CONFIG MENYEBUT FIELDNYA (error _id atau error apa, jelas)
+
+### 102.1 — KELUHAN OWNER + AKAR
+
+Owner: "eruda pun juga gk gitu tolol. ada salah config jelas error _id atau
+error apa jelas!! log kek tai gitu ada salah config ada bug jelas gk bakalan
+muncul!!". Akar: r8 sudah menghitung TEMPLATE KOSONG dari isi payload, tapi
+hasilnya SATU baris gabungan (`TEMPLATE KOSONG (CONFIG-SALAH) — user._id ""
+· user._nickName "Player" · serverId 0 · heros._heros {} · backpack []`) —
+field yang salah TIDAK berdiri sendiri, tidak menyebut nilai yang
+seharusnya. Bug sebagian (1-2 field salah saja) bahkan TIDAK tertangkap
+sama sekali (aturan lama mensyaratkan 5/5 kosong).
+
+### 102.2 — MESIN r9 (fieldErrLines, section 6.6 app.js)
+
+- Isi payload enterGame dibedah PER FIELD — setiap field yang salah jadi
+  barisnya sendiri, menyebut field persisnya + nilai asli + yang seharusnya:
+  `error _id: kosong "" — harusnya uid` · `error _nickName: default "Player"
+  — harusnya nick asli` · `error serverId: 0 — harusnya serverId
+  GetServerList (#1)` · `error heros: kosong {} — harusnya data hero` ·
+  `error backpack: kosong [] — harusnya item backpack`.
+- serverId GetServerList (#N) = serverId NYATA dari ack GetServerList sesi
+  yang sama (GSVSID, fakta sesi — bukan karangan); belum ada → "harusnya
+  serverId aktif".
+- PARTIAL: field dicek satu per satu — hanya field yang salah yang ditulis,
+  field yang benar TIDAK dituduh (kasus 2 field salah = header
+  `SALAH CONFIG — 2 field:` + 2 baris error saja). Full 5/5 tetap berkepala
+  `TEMPLATE KOSONG — 5 field salah config:`.
+- Baris `error …` dirender MERAH tebal di stream (`sub err`) DAN di rincian
+  (`dl err`) — salah config lompat ke mata, bukan menyamar abu-abu.
+- Nilai asli + yang seharusnya keduanya fakta kontrak data game; NOL
+  tafsiran sebab. Decode kawat r8, label v4 (## 98), mesin eruda r7 —
+  SEMUA UTUH, tidak disentuh.
+
+### 102.3 — UJI + PASANG
+
+Harness `.tests/test-r8.js` diperluas 48 → 60 cek: 60/60 PASS — termasuk
+5 baris error per-field pada paste enterGame 1758 B, render merah
+(class="sub err"), serverId menyebut `GetServerList (#1)` dari ack sesi,
+dan kasus PARTIAL baru (seq 30: _id/_nickName/serverId benar → hanya
+heros + backpack dituduh, _id/nick/serverId TIDAK dituduh).
+`.tests/preview-r8.js` render check lolos; node --check lolos.
+
+PASANG (NOL rebuild, NOL restart): timpa 3 file di
+`Android/data/com.db.local/server/monitor/` — index.html + app.js +
+style.css (hapus sisa monitor.js/monitor.css era v4 kalau ada) → reload
+`127.0.0.1:4000`. Header `1.0.0 r9` = file baru yang sedang jalan.

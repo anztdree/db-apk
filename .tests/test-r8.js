@@ -1,5 +1,7 @@
-/* Test harness r8 — dashboard app.js di-eval dgn stub DOM, entri = baris
- * PERSIS paste device owner 08:06. Assert = hasil decode + label. */
+/* Test harness r8+r9 — dashboard app.js di-eval dgn stub DOM, entri = baris
+ * PERSIS paste device owner 08:06. Assert = hasil decode + label + r9:
+ * salah config MENYEBUT FIELDNYA (baris error _id/… per field, merah) +
+ * kasus partial (hanya field yang salah yang dituduh). */
 'use strict';
 
 /* ---------- stub DOM ---------- */
@@ -81,6 +83,15 @@ var tplData = JSON.stringify({
 });
 var fEnterAck = '431' + JSON.stringify([{ ret: 0, data: tplData, serverTime: 1796432774933, server0Time: 0 }]);
 
+/* r9 — kasus partial: _id + _nickName + serverId BENAR, heros + backpack
+ * masih kosong → hanya 2 field yang ditulis, yang benar tidak dituduh. */
+var tpl2 = JSON.parse(tplData);
+tpl2.user._id = '1796393619957';
+tpl2.user._nickName = 'ZaiTester';
+tpl2.serverId = 1;
+var tplData2 = JSON.stringify(tpl2);
+var fEnterAck2 = '431' + JSON.stringify([{ ret: 0, data: tplData2, serverTime: 1796432774933, server0Time: 0 }]);
+
 var T = '2026-12-05T08:06:';
 var ENTRIES = [
   { seq: 1, time: T + '00.000+07:00', kind: 'CLIENT', icon: '\u{1F4F2}', msg: 'console wrap: log ok · info ok · warn ok · error ok · debug ok — window.console replaced with a new object (original functions saved)' },
@@ -124,11 +135,13 @@ var ENTRIES = [
   /* robustness — jangan crash, jangan karangan */
   { seq: 27, time: T + '18.000+07:00', kind: 'WS', msg: 'WS · send (63 B)' },
   { seq: 28, time: T + '19.000+07:00', kind: 'HTTP', method: 'GET', path: '/socket.io/?EIO=3&transport=polling&t=Z1', status: 200, durMs: 1, respLen: 5, sub: ['recv 99:99'] },
-  { seq: 29, time: T + '20.000+07:00', kind: 'WS', msg: 'WS · send (5 B) 44["boom"]' }
+  { seq: 29, time: T + '20.000+07:00', kind: 'WS', msg: 'WS · send (5 B) 44["boom"]' },
+  { seq: 30, time: T + '21.000+07:00', kind: 'WS', port: 5050, bagian: 'MAIN-SERVER', icon: '\u{1F579}\uFE0F',
+    msg: 'WS · send (206 B) ' + fEnterGame + ' · recv (' + Buffer.byteLength(fEnterAck2) + ' B) ' + fEnterAck2 }
 ];
 
 global.fetch = function () {
-  return Promise.resolve({ ok: true, json: function () { return Promise.resolve({ entries: ENTRIES, seqNewest: 29, gap: false, droppedGlobal: 0, droppedPort: 0 }); } });
+  return Promise.resolve({ ok: true, json: function () { return Promise.resolve({ entries: ENTRIES, seqNewest: 30, gap: false, droppedGlobal: 0, droppedPort: 0 }); } });
 };
 
 /* ---------- eval dashboard ---------- */
@@ -209,12 +222,26 @@ setTimeout(function () {
   has(21, 'EVENT (no ack) — event #2 handler.process — User.LoginAnnounce (63 B) | login-server: LoginAnnounce.json empty {} — no reply', 'no-ack note decoded, reason verbatim');
   has(21, 'raw: EVENT (no ack):', 'no-ack raw preserved');
 
-  /* enterGame — template kosong */
+  /* enterGame — template kosong, SALAH CONFIG MENYEBUT FIELDNYA (r9) */
   has(23, 'send event #1 handler.process — user.enterGame · loginToken 3fbd3e\u20260db9 · userId 1796393619957 · serverId 1 · version 1.0 · language en · gameVersion 202109150935', 'enterGame args decoded + token masked');
-  has(23, 'recv ack #1 \u2190 user.enterGame \u00B7 ret 0 \u00B7 serverTime 1796432774933 \u00B7 server0Time 0', 'enterGame ack correlated');
-  has(23, 'TEMPLATE KOSONG (CONFIG-SALAH) — user._id "" · user._nickName "Player" · serverId 0 · heros._heros {} · backpack []', 'template kosong 5 field');
+  has(23, 'recv ack #1 ← user.enterGame · ret 0 · serverTime 1796432774933 · server0Time 0', 'enterGame ack correlated');
+  has(23, 'TEMPLATE KOSONG — 5 field salah config:', 'template header (r9)');
+  has(23, 'error _id: kosong "" — harusnya uid', 'error _id named');
+  has(23, 'error _nickName: default "Player" — harusnya nick asli', 'error _nickName named');
+  has(23, 'error serverId: 0 — harusnya serverId GetServerList (#1)', 'error serverId named + fakta GetServerList sesi');
+  has(23, 'error heros: kosong {} — harusnya data hero', 'error heros named');
+  has(23, 'error backpack: kosong [] — harusnya item backpack', 'error backpack named');
+  has(23, 'class="sub err"', 'error line rendered merah (sub err)');
   hasClass(23, ' c', 'enterGame labeled CONFIG-SALAH');
   has(23, 'raw: WS · send (206 B) 421["handler.process"', 'enterGame raw preserved');
+
+  /* enterGame partial (r9) — hanya field yang salah yang dituduh */
+  has(30, 'SALAH CONFIG — 2 field:', 'partial header (r9)');
+  has(30, 'error heros: kosong {} — harusnya data hero', 'partial: heros named');
+  has(30, 'error backpack: kosong [] — harusnya item backpack', 'partial: backpack named');
+  ok(row(30) && row(30).innerHTML.indexOf('error _id:') < 0, 'partial: _id benar — tidak dituduh');
+  ok(row(30) && row(30).innerHTML.indexOf('error _nickName:') < 0, 'partial: nick benar — tidak dituduh');
+  ok(row(30) && row(30).innerHTML.indexOf('error serverId:') < 0, 'partial: serverId benar — tidak dituduh');
 
   /* WS closed sesudah template = ERROR */
   hasClass(24, ' r', 'WS close after template labeled ERROR');

@@ -19,6 +19,20 @@
   NOL tafsiran di luar isi frame — semua yang dicetak ada di byte-nya.
   Decode gagal → baris mentah apa adanya (NOL crash).
 
+  1.0.0 r9 — SALAH CONFIG MENYEBUT FIELDNYA (keluhan owner: "ada salah
+  config jelas error _id atau error apa jelas!!"): isi payload enterGame
+  dibedah PER FIELD — setiap field yang salah jadi barisnya sendiri,
+  menyebut field persisnya + nilai asli + nilai yang seharusnya:
+    error _id: kosong "" — harusnya uid
+    error _nickName: default "Player" — harusnya nick asli
+    error serverId: 0 — harusnya serverId GetServerList (#1)
+    error heros: kosong {} — harusnya data hero
+    error backpack: kosong [] — harusnya item backpack
+  serverId GetServerList (#N) = serverId nyata dari ack GetServerList sesi
+  yang sama (fakta sesi, bukan karangan). Partial: hanya field yang salah
+  yang ditulis — field yang benar TIDAK dituduh. Baris 'error …' dirender
+  MERAH di stream dan di rincian. Decode kawat r8 + label v4 utuh (## 98).
+
   1.0.0 r7 — MESIN r6 DIPINDAH UTUH KE KENYATAAN APK 1.0.0 YANG SUDAH
   TERPASANG (NOL rebuild, NOL restart — file device, dibaca per request):
 
@@ -146,7 +160,7 @@ function maskTok(v) {
  * 1. STATE + PERSIST localStorage
  * ==================================================================== */
 
-var LSKEY = 'dbmon1.0.0r8';
+var LSKEY = 'dbmon1.0.0r9';
 var S = {
   since: 0,          // SEQ terakhir yang sudah ditarik (incremental)
   q: '',             // kata cari (lowercase)
@@ -757,6 +771,33 @@ function isTemplateObj(d) {
   return n === EMPTY_FIELDS.length;
 }
 
+/* r9 — GSVSID: serverId nyata dari ack GetServerList sesi yang sama
+ * (serverList server #N) — fakta sesi, dipakai di baris error serverId. */
+var GSVSID = null;
+
+/* r9 — fieldErrLines: salah config MENYEBUT FIELDNYA, dari ISI payload
+ * enterGame itu sendiri. Satu baris 'error …' per field yang salah:
+ * field persisnya + nilai asli + nilai yang seharusnya (kontrak data game:
+ * uid, nick asli, serverId aktif, data hero, item backpack). Partial:
+ * hanya field yang salah ditulis — field yang benar TIDAK dituduh. */
+function fieldErrLines(d) {
+  var out = [], u = d.user || {};
+  var sv = GSVSID ? ' — harusnya serverId GetServerList (#' + GSVSID + ')'
+                  : ' — harusnya serverId aktif';
+  if (u._id === undefined) out.push('error _id: tidak ada — harusnya uid');
+  else if (u._id === '') out.push('error _id: kosong "" — harusnya uid');
+  if (u._nickName === undefined) out.push('error _nickName: tidak ada — harusnya nick asli');
+  else if (u._nickName === 'Player') out.push('error _nickName: default "Player" — harusnya nick asli');
+  else if (u._nickName === '') out.push('error _nickName: kosong "" — harusnya nick asli');
+  if (d.serverId === undefined) out.push('error serverId: tidak ada' + sv);
+  else if (d.serverId === 0) out.push('error serverId: 0' + sv);
+  if (d.heros && d.heros._heros && Object.keys(d.heros._heros).length === 0)
+    out.push('error heros: kosong {} — harusnya data hero');
+  if (Array.isArray(d.backpack) && d.backpack.length === 0)
+    out.push('error backpack: kosong [] — harusnya item backpack');
+  return out;
+}
+
 function dataDesc(d) {
   if (d == null) return [];
   if (typeof d !== 'object') return ['data ' + kvShort(d)];
@@ -765,6 +806,7 @@ function dataDesc(d) {
     out.push('serverList ' + d.serverList.length + ' server');
     for (i = 0; i < d.serverList.length; i++) {
       var s2 = d.serverList[i] || {}, bits = [];
+      if (s2.serverId != null) GSVSID = '' + s2.serverId;
       if (s2.name) bits.push((s2.serverId != null ? '#' + s2.serverId + ' ' : '') + maskTok('' + s2.name));
       else if (s2.serverId != null) bits.push('#' + s2.serverId);
       if (s2.url) bits.push('url ' + s2.url);
@@ -781,10 +823,15 @@ function dataDesc(d) {
   }
   if (d.todayLoginCount !== undefined) out.push('todayLoginCount ' + d.todayLoginCount);
   if (d.user && typeof d.user === 'object') {
-    if (isTemplateObj(d)) {
-      var nm = [];
-      for (i = 0; i < EMPTY_FIELDS.length; i++) nm.push(EMPTY_FIELDS[i][0]);
-      out.push('TEMPLATE KOSONG (CONFIG-SALAH) — ' + nm.join(' · '));
+    /* r9 — salah config menyebut fieldnya: satu baris 'error …' per field
+     * yang salah (nilai asli + yang seharusnya); partial = hanya yang salah */
+    var errs = [];
+    try { errs = fieldErrLines(d); } catch (eFE) { errs = []; }
+    if (errs.length) {
+      out.push(errs.length === EMPTY_FIELDS.length && isTemplateObj(d)
+        ? 'TEMPLATE KOSONG — 5 field salah config:'
+        : 'SALAH CONFIG — ' + errs.length + ' field:');
+      out = out.concat(errs);
     } else {
       var u = d.user;
       out.push('user — _id ' + kvShort(u._id) + ' · _nickName ' + kvShort(u._nickName));
@@ -1034,7 +1081,13 @@ function itemHtml(it) {
   var ls = ('' + it.main).split('\n');
   var h2 = '<div class="ev' + rc + '">' + head + ' ' + labelText(it) +
            '<span class=em>' + hlEsc(esc(ls[0])) + '</span>';
-  for (var j = 1; j < ls.length; j++) h2 += '<div class=sub>' + hlEsc(esc(ls[j])) + '</div>';
+  /* r9 — baris 'error …' dirender MERAH (nama field + nilai asli + yang
+   * seharusnya) — salah config harus lompat ke mata, bukan menyamar */
+  for (var j = 1; j < ls.length; j++) {
+    h2 += /^error /.test(ls[j])
+      ? '<div class="sub err">' + hlEsc(esc(ls[j])) + '</div>'
+      : '<div class=sub>' + hlEsc(esc(ls[j])) + '</div>';
+  }
   return h2;
 }
 
@@ -1043,7 +1096,12 @@ function detailHtml(seq) {
   var e = ENT[seq]; if (!e) return '';
   var ds = detailsOf(e); if (!ds.length) return '';
   var w = '<div class=dtl>';
-  for (var i = 0; i < ds.length; i++) w += '<div class=dl>' + hlEsc(esc(ds[i])) + '</div>';
+  for (var i = 0; i < ds.length; i++) {
+    /* r9 — baris 'error …' di rincian juga merah */
+    w += /^error /.test(ds[i])
+      ? '<div class="dl err">' + hlEsc(esc(ds[i])) + '</div>'
+      : '<div class=dl>' + hlEsc(esc(ds[i])) + '</div>';
+  }
   return w + '</div>';
 }
 
