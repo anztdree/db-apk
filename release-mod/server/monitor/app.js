@@ -1,8 +1,10 @@
 /*
-  DB LOCAL SERVER — monitor.js (file device: Android/data/com.db.local/server/monitor/monitor.js)
+  DB LOCAL SERVER — app.js (file device: Android/data/com.db.local/server/monitor/app.js)
 
-  1.0.0 r6 — MERGER DUA GARIS KERJA JADI SATU MESIN UTUH (satu sumber):
-  - MESIN r2 (sempurna, kata owner "work penuh sempurna, gk mau minimalis"):
+  1.0.0 r7 — MESIN r6 DIPINDAH UTUH KE KENYATAAN APK 1.0.0 YANG SUDAH
+  TERPASANG (NOL rebuild, NOL restart — file device, dibaca per request):
+
+  - MESIN r2/r6 (sempurna, kata owner "work penuh sempurna, gk mau minimalis"):
     rincian SELALU TERBUKA tanpa klik (request/response/sub/extra/error/stack),
     mesin error gaya ERUDA (konteks → headline merah tebal → STACK PENUH per
     frame → lokasi file:baris(:kolom) disorot), inspektur JSON semua field,
@@ -14,16 +16,29 @@
     ERROR / CONFIG-SALAH / WARN dari fakta baris itu sendiri + enterGame
     template kosong = CONFIG-SALAH + WS close sesudahnya = ERROR + entri
     boot di luar alur server disembunyikan dari stream (arsip disk utuh).
-  - KENYATAAN DEVICE APK ## 100 (sumber: rebuild-src di history repo):
-    rute file = /monitor.js + /monitor.css (nama file WAJIB ini — LoggerHandler
-    ## 100 tidak punya rute /app.js) · endpoint /logs?mode=all&since=SEQ +
-    /wire + /stats + /health + /download · arsip = logs/server.ndjson
-    · port asli device: 9527 CONFIG-BIN · 5050 CONFIG · 5051 LOGIN · 5052 MAIN
-    · 5053 CHAT · 5054 DUNGEON · 9530 SDK · 4000 LOGGER (fallback 4001).
+  - TAMBAHAN r7 — DIAM & LAMBAT & KOSONG JADI TERLIHAT (keluhan owner:
+    "kalau loading lama sedangkan log cuma diam" = logger gagal tugas):
+    * request selesai LAMBAT (durMs ≥ 5000, bukan long-poll socket.io yang
+      memang menunggu) → WARN — dari field durMs baris itu sendiri.
+    * respons 2xx KOSONG (respLen 0, bukan WS/socket.io/capture) → WARN —
+      dari field status+respLen baris itu sendiri.
+    * server yang tadi bicara lalu DIAM > 30 s sementara server lain masih
+      bicara → notis sekali per kejadian (pulih → reset) — dari umur entri
+      nyata per bagian. NOL baris sintetis di stream.
+  - KENYATAAN DEVICE APK 1.0.0 (LoggerHandler 1.0.0 — sumber: paket
+    rebuild-1.0.0, file yang di-build jadi APK terpasang):
+    rute file = /app.js + /style.css (TIDAK ada /monitor.js) · endpoint
+    /logs?mode=all|port&port=P&limit=N&since=SEQ + /stats + /health +
+    /download (+?latest=1 / ?file=NAME) — TIDAK ada /wire · arsip =
+    server/logs/*.json (satu JSON per baris)
+    · port server 1.0.0: 5050 CDN+config+capture (+MAIN socket
+      serverItem.url) · 5051 SDK-SERVER · 5052 LOGIN-SERVER (loginchecknative
+      + socket login) · 5053 CHAT-SERVER · 5054 DUNGEON-SERVER ·
+      4000 LOGGER (fallback 4001).
 
-  R6 (semantik owner — "YG ADA CUMA BUG DAN SALAH CONFIG"):
-  - UI TANPA kosakata/banner di luar alur: tidak ada banner merah, tidak ada
-    polling laporan proses — stream murni alur request/response server;
+  R6/R7 (semantik owner — "YG ADA CUMA BUG DAN SALAH CONFIG"):
+  - UI TANPA kosakata/banner di luar alur: tidak ada banner proses, tidak
+    ada polling laporan — stream murni alur request/response server;
     proses berhenti = terlihat dari notis koneksi + jam diam (fakta ukur).
   - entri di luar alur server disembunyikan dari stream+salin (arsip disk
     tetap utuh): kind CRASH · method CRASHHOOK · teks boot device.
@@ -33,9 +48,8 @@
     ada di NDJSON + inspektur + chip, hanya TIDAK dirender di baris).
   - ## 96.2  TANPA baris pemburu — dashboard tidak mengarang baris; semua
     yang tampil = entri server apa adanya.
-  - ## 96.3  TANPA port internal 9527/9530 di banner — banner memakai nama
-    bagian (kosakata socket client) TANPA nomor port; nilai kawat config
-    live ada di drawer /wire (server sudah mem-whitelist sendiri).
+  - ## 96.3  TANPA nomor port internal lama di banner — banner memakai nama
+    bagian (kosakata socket client) TANPA nomor port.
   - ## 96.4  bahasa baris = kata server/main.min.js apa adanya (Inggris/
     Mandarin verbatim) — dashboard hanya menata, tidak memparafrase.
   - MESIN RENDER SATU: apa yang tampil = apa yang disalin — itemLines() dan
@@ -44,13 +58,13 @@
 
   POLL (incremental, ketat):
   - /logs?mode=all&limit=1000&since=SEQ tiap 1,2 dtk — hanya entri baru.
-  - /stats & /health & /wire & /download diambil saat drawer status dibuka —
+  - /stats & /health & /download diambil saat drawer status dibuka —
     render GENERIK apa adanya (bentuk JSON listener tidak diasumsikan).
   - gap (buffer memori meluap) + dropped → notis; arsip disk tetap utuh.
   - koneksi putus → backoff 3→5→8 dtk + titik status merah; pulih → notis.
   - tab tidak terlihat (document.hidden) → poll ditahan, hemat baterai.
 
-  FILTER (persist di localStorage 'dbmon1.0.0r5'):
+  FILTER (persist di localStorage 'dbmon1.0.0r7'):
   - cari SEMUA kolom teks (msg/bagian/kind/method/path/reqPreview/respPreview/
     extra/error/stack/sid/sub/icon) + hasil disorot <mark>.
   - chip per server (nilai bagian nyata) + chip ERROR (isBad = classify)
@@ -114,7 +128,7 @@ function maskTok(v) {
  * 1. STATE + PERSIST localStorage
  * ==================================================================== */
 
-var LSKEY = 'dbmon1.0.0r6';
+var LSKEY = 'dbmon1.0.0r7';
 var S = {
   since: 0,          // SEQ terakhir yang sudah ditarik (incremental)
   q: '',             // kata cari (lowercase)
@@ -184,8 +198,8 @@ function paintIcons() {
 }
 
 /* ======================================================================
- * 3. WARNA PER BAGIAN — nama bagian = metadata NDJSON server (## 100).
- *    TANPA nomor port di UI (## 96.3: port internal tidak diumumkan).
+ * 3. WARNA PER BAGIAN — nama bagian = metadata NDJSON server (LoggerCore
+ *    1.0.0). TANPA nomor port lama di UI (## 96.3).
  * ==================================================================== */
 
 var BG = {
@@ -217,12 +231,12 @@ var BANNER_ORDER = CHIP_ORDER;
 function bagOf(e) { return e.bagian ? e.bagian : bagianOf(e); }
 
 /* fallback bila entri tak membawa bagian — SAMA PERSIS pemetaan server
- * LoggerCore ## 100: 9530=SDK · 5051=LOGIN · 5052=MAIN · 5053=CHAT ·
- * 5054=DUNGEON · sisanya (9527/5050/4000) = SISTEM. */
+ * LoggerCore 1.0.0: 5051=SDK · 5052=LOGIN · 5053=CHAT · 5054=DUNGEON ·
+ * sisanya (5050 file/config/capture/CDN · 4000 logger) = SISTEM. Entri
+ * socket MAIN dari server sudah membawa bagian=MAIN-SERVER sendiri. */
 function bagianOf(e) {
-  if (e.port == 9530) return 'SDK-SERVER';
-  if (e.port == 5051) return 'LOGIN-SERVER';
-  if (e.port == 5052) return 'MAIN-SERVER';
+  if (e.port == 5051) return 'SDK-SERVER';
+  if (e.port == 5052) return 'LOGIN-SERVER';
   if (e.port == 5053) return 'CHAT-SERVER';
   if (e.port == 5054) return 'DUNGEON-SERVER';
   return 'SISTEM';
@@ -281,16 +295,18 @@ function emojiOf(e) {
   var k = e.kind || '', m = e.method || '', p = '' + (e.path || ''), x = '' + (e.extra || '');
   if (k === 'WATCH') return m === 'N2' ? '\uD83D\uDED1' : '\u23F3';
   if (k === 'CLIENT') return '\uD83D\uDC1E';
-  /* pemetaan port ## 100: 5051=LOGIN · 5052=MAIN · 5053=CHAT · 5054=DUNGEON */
-  if (e.port == 5051) return '\uD83D\uDD11';                 // 🔑 login
-  if (e.port == 5052) return '\uD83D\uDD79\uFE0F';           // 🕹️ main
-  if (e.port == 5053) return '\uD83D\uDCAC';                 // 💬 chat
-  if (e.port == 5054) return '\u2694\uFE0F';                 // ⚔️ dungeon
+  /* pemetaan bagian 1.0.0 (kosakata socket client — bukan nomor port):
+   * LOGIN 🔑 · MAIN 🕹 · CHAT 💬 · DUNGEON ⚔ · SDK 🔐 */
+  var bag = bagOf(e);
+  if (bag === 'LOGIN-SERVER') return '\uD83D\uDD11';
+  if (bag === 'MAIN-SERVER') return '\uD83D\uDD79\uFE0F';
+  if (bag === 'CHAT-SERVER') return '\uD83D\uDCAC';
+  if (bag === 'DUNGEON-SERVER') return '\u2694\uFE0F';
+  if (bag === 'SDK-SERVER') return '\uD83D\uDD10';
   if (e.port == 4000) {
-    if (k === 'EXTRACT') return '\uD83E\uDDE9';              // 🧩
-    if (m === 'OVERLAY') return '\uD83D\uDCF1';              // 📱
-    if (m === 'BIND') return '\uD83C\uDF10';                 // 🌐
-    return '\uD83D\uDE80';                                   // 🚀
+    if (k === 'EXTRACT') return '\uD83E\uDDE9';
+    if (m === 'BIND') return '\uD83C\uDF10';
+    return '\uD83D\uDE80';
   }
   if (x.indexOf('long-poll timeout') === 0) return '\u23F3';
   if (k === 'WS') return '\uD83C\uDF10';
@@ -349,7 +365,8 @@ function detailsOf(e) {
     }
   }
 
-  /* extra — apa adanya; DECODED-XOR (isi setting_BS_Android.bin hasil XOR)
+  /* extra — apa adanya; DECODED-XOR (isi setting_BS_Android.bin hasil XOR
+   * — kawat config live 1.0.0: url/update/loginServer/loginPort 5052)
    * dipatahkan per baris supaya nilai config kebaca langsung */
   extra = maskTok(e.extra || '');
   if (extra && extra.indexOf('DECODED-XOR') < 0) {
@@ -439,9 +456,10 @@ function frameHtml(t) {
 }
 
 /* ======================================================================
- * 6.5 KLASIFIKASI v3/v4 (## 98/## 99 — dipindah UTUH dari monitor.js v4)
- *     Label HANYA dari fakta baris itu sendiri — metadata logger dan teks
- *     yang sudah ada — NOL tafsiran, NOL baris sintetis.
+ * 6.5 KLASIFIKASI v3/v4 + FAKTA UKUR r7 (## 98/## 99)
+ *     Label HANYA dari fakta baris itu sendiri — metadata logger, teks yang
+ *     sudah ada, dan angka ukur (durMs/respLen) — NOL tafsiran, NOL baris
+ *     sintetis.
  * ==================================================================== */
 
 var ERRW = /FAILED|failed|corrupted|\bcorrupt\b|MISSING|not found|not responding|never sent|not started the WS probe|— FAIL|login-server error|connection failed|seed failed|open failed|start failed|write failed|bind FAILED/;
@@ -508,17 +526,49 @@ function preTrack(e) {
   if (TG && CLSW.test(t)) { TG = false; CLSO[e.seq] = 'ERROR'; }
 }
 
+/* v7 — fakta ukur request/response (semua dari field baris itu sendiri):
+ *  - isReqKind : entri request/response nyata (bukan BOOT/EXTRACT/SYS/WATCH/
+ *    CLIENT yang durasinya bukan durasi HTTP).
+ *  - LAMBAT: durMs ≥ 5000 pada request nyata, KECUALI long-poll socket.io
+ *    yang memang didesain menunggu (extra "long-poll timeout") — loading
+ *    lama harus terlihat DI BARISNYA, bukan log diam.
+ *  - KOSONG: status 2xx tapi respLen 0 — KECUALI WS/socket.io/capture
+ *    /log/client yang memang boleh balik tanpa byte — respons kosong
+ *    dicurigai file/config salah arah. */
+function isReqKind(e) {
+  var k = e.kind || '';
+  return k !== 'BOOT' && k !== 'EXTRACT' && k !== 'SYS' &&
+         k !== 'WATCH' && k !== 'CLIENT' && k !== 'WS';
+}
+
+function isLongPoll(e) {
+  return isSockio(e) && ('' + (e.extra || '')).indexOf('long-poll timeout') === 0;
+}
+
+function isCapturePath(e) {
+  return ('' + (e.path || '')).indexOf('/log/client') >= 0;
+}
+
+/* v7 ambang — satu tempat, mudah disetel ulang lewat file ini saja */
+var SLOW_MS = 5000;        // request ≥ 5 s = WARN LAMBAT
+var EMPTY_2XX_WARN = true; // respons 2xx tanpa byte = WARN KOSONG
+
 function classify(e) {
   var pre = CLSO[e.seq]; if (pre) return pre;
   if ((e.level || '') === 'ERROR') return 'ERROR';
   if ((e.level || '') === 'WARN') return 'WARN';
   if ((e.status || 0) >= 400) return isCfgPath(e) ? 'CONFIG' : 'ERROR';
+  /* r7 — fakta ukur: LAMBAT + KOSONG */
+  if (isReqKind(e) && (e.durMs || 0) >= SLOW_MS && !isLongPoll(e)) return 'WARN';
+  if (EMPTY_2XX_WARN && isReqKind(e) && (e.status || 0) >= 200 && (e.status || 0) < 300 &&
+      (e.respLen || 0) === 0 && !isSockio(e) && !isCapturePath(e)) return 'WARN';
   var t = factText(e);
   if (CFGW.test(t)) return 'CONFIG';
   if (t.indexOf('EVENT (no ack)') >= 0)
     return /\.json empty|\.bin empty|no file to answer|file missing/.test(t) ? 'CONFIG' : 'ERROR';
   if (retNonZero(t)) return 'ERROR';
-  if (t.indexOf('"result":false') >= 0 && t.indexOf('"note"') < 0 && e.port == 9530) return 'ERROR';
+  if (t.indexOf('"result":false') >= 0 && t.indexOf('"note"') < 0 &&
+      bagOf(e) === 'SDK-SERVER') return 'ERROR';
   if ((e.error || '').length) return 'ERROR';
   if ((e.stack || '').length) return 'ERROR';
   if (e.kind === 'CLIENT') {
@@ -776,8 +826,9 @@ function pushEntry(e, emit) {
 
 /* ======================================================================
  * 10. FAKTA HIDUP: BANNER (kapan tiap server terakhir bicara + sid) DAN
- *     FOOTER (jam diam — keluhan owner: "loading lama sementara log cuma
- *     diam" → diam harus TERLIHAT, sebagai fakta ukur)
+ *     FOOTER (jam diam) + NOTIS DIAM SERVER (r7) — keluhan owner
+ *     "loading lama sementara log cuma diam" → diam harus TERLIHAT,
+ *     sebagai fakta ukur dari entri nyata, NOL baris karangan.
  * ==================================================================== */
 
 function paintBanner() {
@@ -803,6 +854,43 @@ function paintSilence() {
   var s = Math.max(0, Math.round((Date.now() - LASTRECV) / 1000));
   el.textContent = 'entri terakhir ' + s + ' s lalu';
   el.className = s <= 5 ? '' : s <= 20 ? 'w' : 's';
+}
+
+/* r7 — NOTIS DIAM SERVER: satu server tadi bicara lalu DIAM > QUIET_MS
+ * sementara server lain masih aktif bicara (game sedang jalan) → notis
+ * SEKALI per kejadian; pulih bicara lagi → reset. Kalau SEMUA server diam
+ * bareng = game idle — bukan anomali per-server, tidak dibunyikan.
+ * Ini fakta umur entri nyata — bukan polling luar alur, bukan karangan. */
+var QUIET = {};            // bagian → true (notis keluar, belum pulih)
+var QUIET_MS = 30000;      // ambang diam 30 s
+var QUIET_FRESH = 12000;   // "masih aktif" = server lain bicara ≤12 s lalu
+
+function checkQuiet() {
+  if (!S.auto || OFF) return;
+  if (!LASTRECV) return;
+  var now = Date.now();
+
+  /* game hidup? minimal satu server bicara ≤ QUIET_FRESH lalu */
+  var otherFresh = false;
+  for (var b in LASTPORT) {
+    if (now - LASTPORT[b].ms <= QUIET_FRESH) { otherFresh = true; break; }
+  }
+  if (!otherFresh) return;
+
+  for (var i = 0; i < CHIP_ORDER.length; i++) {
+    var bag = CHIP_ORDER[i];
+    var rec = LASTPORT[bag];
+    if (!rec) continue;
+    var age = now - rec.ms;
+    if (age > QUIET_MS && !QUIET[bag]) {
+      QUIET[bag] = true;
+      note('nt-w', 'octagon',
+        bag + ' DIAM ' + Math.round(age / 1000) + ' s (terakhir bicara ' + rec.label +
+        ') sementara server lain masih bicara — loading menggantung di server itu terlihat di sini, bukan log diam');
+    } else if (age <= QUIET_FRESH && QUIET[bag]) {
+      QUIET[bag] = false;   /* pulih — ambang siap dipakai lagi */
+    }
+  }
 }
 
 /* ======================================================================
@@ -992,8 +1080,9 @@ function doCopyRow(seq) {
 /* ======================================================================
  * 14. DRAWER STATUS — render GENERIK apa adanya (bentuk JSON listener
  *     tidak diasumsikan; tidak ada field karangan).
- *     /wire = kawat config LIVE (url/loginServer/loginPort/serverItem…) —
- *     nilai yang BENAR-BENAR dilayani device, sumber utama cek salah config.
+ *     APK 1.0.0: /stats + /health + daftar arsip /download (TIDAK ada
+ *     /wire — endpoint itu milik APK lama; kawat config live terlihat
+ *     lewat DECODED-XOR per baris di stream).
  * ==================================================================== */
 
 /* apa pun bentuk JSON-nya: objek → baris kunci:nilai bersarang berindentasi,
@@ -1038,15 +1127,14 @@ function renderSection(title, obj) {
 
 function loadStats() {
   var body = $('statsbody');
-  var pend = 4, parts = {};
+  var pend = 3, parts = {};
 
   function done() {
     if (--pend > 0) return;
     var html = '';
-    if (parts.wire !== undefined) html += renderSection('/wire — kawat config live (apa adanya)', parts.wire);
     if (parts.stats !== undefined) html += renderSection('/stats', parts.stats);
     if (parts.health !== undefined) html += renderSection('/health', parts.health);
-    if (parts.dl !== undefined) html += renderSection('/download — arsip logs/server.ndjson', parts.dl);
+    if (parts.dl !== undefined) html += renderSection('/download — daftar arsip logs/*.json', parts.dl);
     html += '<div class=stnote>render apa adanya — bentuk JSON listener tidak diubah, tidak ditebak</div>';
     body.innerHTML = html || '(kosong)';
   }
@@ -1057,7 +1145,6 @@ function loadStats() {
       .catch(function () { parts[key] = { error: 'endpoint tidak merespons' }; })
       .then(done);
   }
-  grab('/wire', 'wire');
   grab('/stats', 'stats');
   grab('/health', 'health');
   grab('/download', 'dl');
@@ -1176,7 +1263,7 @@ function wireToolbar() {
     var tb = $('tb'), n = tb.children.length;
     while (tb.firstChild) tb.removeChild(tb.firstChild);
     ENT = {}; COPYL = {}; CLSO = {}; TG = false;
-    LASTPORT = {}; SIDS = ''; LASTRECV = 0;
+    LASTPORT = {}; SIDS = ''; LASTRECV = 0; QUIET = {};
     renderChips(); paintBanner(); paintSilence();
     $('meta').textContent = '0 baris';
     flashSum('tampilan dibersihkan (' + n + ' baris) — arsip device tetap utuh');
@@ -1264,8 +1351,9 @@ function init() {
   paintBanner();
   paintSilence();
   /* fakta hidup di-refresh tiap detik: jam diam footer + kapan tiap server
-   * terakhir bicara di banner — semuanya hitung ulang dari data yang SAMA */
-  setInterval(function () { paintSilence(); paintBanner(); }, 1000);
+   * terakhir bicara di banner + notis diam server (r7) — semuanya hitung
+   * ulang dari data yang SAMA */
+  setInterval(function () { paintSilence(); paintBanner(); checkQuiet(); }, 1000);
   pollLoop();
 }
 

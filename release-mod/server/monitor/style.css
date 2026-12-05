@@ -1,11 +1,11 @@
 /*
-  DB LOCAL SERVER — monitor.css (file device: Android/data/com.db.local/server/monitor/monitor.css)
+  DB LOCAL SERVER — style.css (file device: Android/data/com.db.local/server/monitor/style.css)
 
-  1.0.0 r6 — MERGER: tampilan mesin r2 (eruda-tiru utuh) + kelas label v4
-  (ERROR / CONFIG-SALAH / WARN). R6: semua kelas tampilan di luar alur
-  dibuang — yang ada CUMA BUG dan SALAH CONFIG (semantik owner). Revisi
-  tampilan = timpa file ini di device — NOL rebuild, NOL restart (dibaca
-  per request, tanpa cache).
+  1.0.0 r7 — tampilan mesin r2/r6 dipindah utuh ke nama file APK 1.0.0
+  (rute /style.css — bukan /monitor.css lagi). Semua kelas tampilan di luar
+  alur tetap dibuang — yang ada CUMA BUG dan SALAH CONFIG (semantik owner).
+  Revisi tampilan = timpa file ini di device — NOL rebuild, NOL restart
+  (dibaca per request, tanpa cache).
 
   Bahasa visual (garis-garis yang sudah disetujui owner, dipertahankan):
   - SATU ALUR (## 96: tanpa pemisahan, tanpa tab), kartu .ln dengan garis
@@ -16,7 +16,8 @@
     baru terbuka setelah diklik: di sini rinci SEJAK AWAL.
   - entri CONFIG-SALAH: kartu oranye (.ln.c) + label oranye — salah config
     harus terlihat jelas (## 98: "kalau config salah ya katakan salah").
-  - entri WARN: kartu kuning + label kuning.
+  - entri WARN: kartu kuning + label kuning — termasuk fakta ukur r7:
+    request LAMBAT (durMs ≥ 5 s) + respons 2xx KOSONG.
   - rincian (request/response/sub/extra/error/stack) SELALU TERBUKA tanpa
     klik — log = mata RE.
   - chip filter per server (TANPA nomor port internal — ## 96.3) · hitungan
@@ -25,7 +26,8 @@
     titik status koneksi (#dot) · ukuran huruf 3 langkah (body.fs0/1/2) ·
     wrap on/off (body.nowrap) · target sentuh ≥ 40px di layar sempit ·
     safe-area iOS di footer · STATUS HIDUP: .bstat di banner (kapan tiap
-    server terakhir bicara) + #sil di footer (jam diam).
+    server terakhir bicara) + #sil di footer (jam diam) + notis diam server
+    (.nt-w) — semuanya fakta ukur dari entri nyata.
 */
 
 /* ================= 1. DASAR ================= */

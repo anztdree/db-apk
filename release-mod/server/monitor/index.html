@@ -2,72 +2,84 @@
 <!--
   DB LOCAL SERVER — monitor device
   Folder device : Android/data/com.db.local/server/monitor/
-  Tiga file     : index.html (markup + banner) · monitor.js (logika) · monitor.css (tampilan)
-  Nama file WAJIB persis ini — LoggerHandler APK ## 100 menyajikan rute
-  /monitor.js + /monitor.css (tidak punya rute /app.js).
+  Tiga file     : index.html (markup + banner) · app.js (logika) · style.css (tampilan)
+  Nama file WAJIB persis ini — LoggerHandler APK 1.0.0 menyajikan rute
+  /app.js + /style.css dan TIDAK punya rute /monitor.js.
 
-  1.0.0 r6 — merger mesin r2 + aturan klasifikasi v3/v4 + kenyataan device
-  ## 100 + pembersihan semantik owner (yang ada CUMA BUG dan SALAH CONFIG):
-  seluruh kosakata/banner di luar alur dibuang dari UI —
-  stream murni alur server; proses berhenti = terlihat dari notis koneksi
-  + jam diam. Revisi monitoring = timpa file di folder ini: NOL rebuild,
-  NOL restart (LoggerHandler membaca file per request, tanpa cache).
-  Catatan: boot extract APK ## 100 menimpa 3 file ini dengan monitor
-  bawaan APK saat aplikasi di-restart — urutan pasang yang benar (## 99):
-  start aplikasi → halaman game terbuka → timpa 3 file → reload 127.0.0.1:4000.
+  1.0.0 r7 — monitor dipindah UTUH ke kenyataan APK 1.0.0 yang SUDAH
+  terpasang (tidak ada rebuild, tidak ada restart — LoggerHandler membaca
+  3 file ini per request, tanpa cache):
+    - rute file      : /app.js + /style.css (bukan /monitor.js lagi)
+    - endpoint       : /logs?mode=all|port&port=P&limit=N&since=SEQ · /stats ·
+                       /health · /download (+?latest=1 / ?file=NAME)
+                       — TIDAK ada /wire (endpoint itu milik APK lama;
+                       kawat config 1.0.0 terlihat lewat DECODED-XOR per baris)
+    - port server    : 5050 CDN+config+capture (+MAIN socket) · 5051 SDK ·
+                       5052 LOGIN · 5053 CHAT · 5054 DUNGEON · 4000 logger
+                       (fallback 4001)
+    - arsip disk     : server/logs/*.json (isi tetap satu JSON per baris)
+    - builder HTML ter-embed SUDAH DIHAPUS dari dex 1.0.0 — boot TIDAK
+      menimpa file ini lagi; file tinggal di device sampai Anda ganti.
 
-  Endpoints yang dilayani LoggerHandler ## 100 (listener 4000, fallback 4001):
+  Endpoints yang dilayani LoggerHandler 1.0.0 (listener 4000, fallback 4001):
     GET /                    → monitor/index.html (file ini)
-    GET /monitor.js /monitor.css → file monitor
+    GET /app.js /style.css   → file monitor
     GET /logs?mode=all&limit=N&since=SEQ → entri kronologis naik, INCREMENTAL
-    GET /wire                → kawat config LIVE (url/loginServer/loginPort/
-                               serverItem.url/chaturl/dungeonurl) — drawer
     GET /stats  /health      → status listener (render generik, apa adanya)
-    GET /download            → arsip logs/server.ndjson (+?latest=1 unduh)
+    GET /download            → daftar arsip logs/*.json
+    GET /download?latest=1   → unduh file arsip terbaru
 
   FILOSOFI (owner): ini alat REVERSE ENGINEERING server kita — yang ada
   CUMA BUG dan SALAH CONFIG, dan SEMUA HARUS TERLIHAT DI LOG:
-    - salah config → label CONFIG-SALAH (## 98) + nilai kawat config live di
-      drawer /wire + DECODED-XOR per baris — ketahuan mana yang direvisi.
-    - bug → label ERROR gaya eruda: headline merah + stack penuh per frame.
+    - salah config → label CONFIG-SALAH (## 98) + nilai kawat config live
+      per baris lewat DECODED-XOR (isi setting_BS_Android.bin hasil XOR
+      ditata di barisnya sendiri) — ketahuan mana yang direvisi.
+    - bug → label ERROR gaya eruda: konteks, headline merah tebal, STACK
+      PENUH per frame langsung terbuka tanpa klik, file:baris disorot.
     - loading lama sementara log diam → DIAM TERLIHAT: footer menghitung
-      "entri terakhir N s lalu" + banner tiap server menunjukkan kapan
-      terakhir bicara. Semuanya fakta ukur dari entri nyata.
+      "entri terakhir N s lalu", banner tiap server menunjukkan kapan
+      terakhir bicara, notis sekali per kejadian kalau satu server DIAM
+      >30 s sementara server lain masih bicara, dan request yang selesai
+      LAMBAT (durMs ≥ 5 s) / KOSONG (200 tanpa byte) mendapat label WARN
+      dari fakta ukurnya sendiri. Semuanya fakta ukur dari entri nyata —
+      NOL baris karangan.
 
-  BANNER (## 96.3): TANPA nomor port internal 9527/9530 — baris banner
-  memakai nama bagian (kosakata socket client) + slot status hidup; nilai
-  port asli ada di drawer /wire (server mem-whitelist sendiri). Baris b1
-  diisi monitor.js dari location.port (fakta listener 4000/4001). Baris b2 =
-  penanda aturan aktif (## 99.3): kalau teks ini tampil, berarti file baru
-  yang sedang jalan — bukan lagi monitor v4 bawaan extract APK.
-  Slot <span class=bstat id='bl-…'> diisi monitor.js dari FAKTA entri nyata:
-  kapan server itu terakhir bicara (jam entri + umur dalam detik). Slot sid
-  (#bsid) = sid socket login run terkini, juga dari entri nyata.
+  BANNER (## 96.3): TANPA nomor port internal 9527/9530 di kosakata banner
+  lama — baris banner memakai nama bagian (kosakata socket client) + slot
+  status hidup. Baris b1 diisi app.js dari location.port (fakta listener
+  4000/4001). Baris b2 = penanda aturan aktif: kalau teks ini tampil,
+  berarti file baru yang sedang jalan. Slot <span class=bstat id='bl-…'>
+  diisi app.js dari FAKTA entri nyata: kapan server itu terakhir bicara
+  (jam entri + umur dalam detik). Slot sid (#bsid) = sid socket login run
+  terkini, juga dari entri nyata.
 
   FITUR (kata owner: "work penuh sempurna, gk mau minimalis"):
     - rincian SELALU TERBUKA tanpa klik: request/response penuh, sub[],
       extra (DECODED-XOR per baris), error, stack
-    - entri error gaya eruda: konteks, headline error merah tebal, STACK PENUH
-      per frame langsung terbuka tanpa klik, file:baris disorot
-    - label ERROR / CONFIG-SALAH / WARN dari fakta baris (## 98/## 99):
-      enterGame template kosong = CONFIG-SALAH · WS close sesudahnya = ERROR
-      · entri boot di luar alur server disembunyikan dari stream (arsip
-      disk tetap utuh)
+    - entri error gaya eruda: konteks, headline error merah tebal, STACK
+      PENUH per frame langsung terbuka tanpa klik, file:baris disorot
+    - label ERROR / CONFIG-SALAH / WARN dari fakta baris (## 98/## 99 +
+      tambahan r7 dari fakta ukur): enterGame template kosong =
+      CONFIG-SALAH · WS close sesudahnya = ERROR · 404 file .json/.bin =
+      CONFIG-SALAH · ret ≠ 0 = ERROR · request ≥ 5 s = WARN LAMBAT ·
+      respons 200 kosong = WARN KOSONG · entri di luar alur server
+      disembunyikan dari stream (arsip disk tetap utuh)
     - cari di semua kolom + sorot hasil
     - chip filter per server + chip ERROR dengan hitungan hidup
     - klik baris → inspektur JSON: semua field NDJSON apa adanya (generik)
-    - tombol salin per baris + salin semua baris lolos filter (format render
-      = format salin, satu mesin — rincian ikut)
+    - tombol salin per baris + salin semua baris lolos filter (format
+      render = format salin, satu mesin — rincian ikut)
     - jeda/lanjut poll · bersihkan tampilan (lokal) · unduh arsip terbaru
-    - drawer status: /wire + /stats + /health + daftar arsip (render generik)
-    - jam diam di footer + umur per server di banner (fakta ukur, tiap detik)
+    - drawer status: /stats + /health + daftar arsip (render generik)
+    - jam diam di footer + umur per server di banner + notis diam server
+      (fakta ukur, tiap detik)
     - ukuran huruf 3 langkah + wrap on/off — persist di localStorage
 -->
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
 <meta name='color-scheme' content='dark'>
 <title>DB LOCAL SERVER — server log</title>
-<link rel='stylesheet' href='/monitor.css'>
+<link rel='stylesheet' href='/style.css'>
 </head><body>
 
 <!-- ================= HEADER: judul + toolbar ================= -->
@@ -76,7 +88,7 @@
     <span id='logo' data-ic='flame' aria-hidden='true'></span>
     <span id='dot' title='status koneksi poll'></span>
     <span id='title'>DB LOCAL SERVER</span>
-    <span id='ver'>1.0.0 r6</span>
+    <span id='ver'>1.0.0 r7</span>
     <span id='versub'>· com.db.local · satu alur natural</span>
     <span id='sp'></span>
 
@@ -93,25 +105,25 @@
     <button id='errf'   class='ib' data-ic='octagon'  title='Filter: tampil ERROR / CONFIG-SALAH / WARN saja' aria-pressed='false'></button>
     <button id='copy'   class='ib' data-ic='copy'     title='Salin semua baris yang lolos filter (utuh, rincian ikut) — tempel ke chat dev'></button>
     <button id='pause'  class='ib' data-ic='pause'    title='Jeda / lanjut pembaruan otomatis' aria-pressed='false'></button>
-    <button id='statbtn' class='ib' data-ic='activity' title='Status server — /wire · /stats · /health · arsip disk' aria-expanded='false'></button>
+    <button id='statbtn' class='ib' data-ic='activity' title='Status server — /stats · /health · daftar arsip disk' aria-expanded='false'></button>
     <button id='clearbtn' class='ib' data-ic='trash'    title='Bersihkan tampilan (lokal saja — arsip device tetap utuh)'></button>
-    <button id='dlbtn'  class='ib' data-ic='download' title='Unduh arsip terbaru — /download?latest=1 (logs/server.ndjson)'></button>
+    <button id='dlbtn'  class='ib' data-ic='download' title='Unduh arsip terbaru — /download?latest=1 (logs/*.json)'></button>
     <button id='wrapbtn' class='ib' data-ic='wrap'     title='Wrap baris panjang: on/off' aria-pressed='true'></button>
     <button id='fsbtn'  class='ib' data-ic='type'     title='Ukuran huruf: kecil / sedang / besar'></button>
   </div>
 
-  <!-- chip filter: ERROR + per-server, hitungan hidup, diisi monitor.js -->
+  <!-- chip filter: ERROR + per-server, hitungan hidup, diisi app.js -->
   <nav id='chips' aria-label='filter per server'></nav>
 </header>
 
-<!-- ================= NOTIS: gap / buffer penuh / koneksi ================= -->
+<!-- ================= NOTIS: gap / buffer penuh / koneksi / diam server ================= -->
 <div id='notices' aria-live='polite'></div>
 
 <!-- ================= ALIRAN LOG ================= -->
 <main id='stream'>
   <!-- banner: identitas listener + penanda aturan aktif + status hidup per
-       server (TANPA nomor port internal — ## 96.3). b1 diisi monitor.js. -->
-  <div id='banner'><div class='b1' id='b1'>#LOGGER : UP</div><div class='b2'>stream = NDJSON verbatim · baris menyebut statusnya sendiri: ERROR / CONFIG-SALAH / WARN · enterGame template kosong = CONFIG-SALAH · WS close sesudahnya = ERROR · entri di luar alur server disembunyikan (arsip tetap utuh) · rincian terbuka tanpa klik · salin = persis render · arsip penuh logs/server.ndjson
+       server (nama bagian kosakata socket client — ## 96.3). b1 diisi app.js. -->
+  <div id='banner'><div class='b1' id='b1'>#LOGGER : UP</div><div class='b2'>stream = NDJSON verbatim · baris menyebut statusnya sendiri: ERROR / CONFIG-SALAH / WARN · enterGame template kosong = CONFIG-SALAH · WS close sesudahnya = ERROR · request ≥ 5 s = WARN · respons 200 kosong = WARN · entri di luar alur server disembunyikan (arsip tetap utuh) · rincian terbuka tanpa klik · salin = persis render · arsip penuh logs/*.json · port 5050 CDN+config+MAIN · 5051 SDK · 5052 LOGIN · 5053 CHAT · 5054 DUNGEON
 #<span class='bt'>SISTEM</span> : <span class='bstat' id='bl-SISTEM'>terakhir —</span>
 #<span class='bt'>SDK-SERVER</span> : <span class='bstat' id='bl-SDK-SERVER'>terakhir —</span>
 #<span class='bt'>LOGIN-SERVER</span> : <span class='bstat' id='bl-LOGIN-SERVER'>terakhir —</span>
@@ -124,7 +136,7 @@
   <div id='tail'><span id='pausemark'></span><span id='cursor'> </span></div>
 </main>
 
-<!-- ================= DRAWER STATUS (/wire · /stats · /health · arsip) ================= -->
+<!-- ================= DRAWER STATUS (/stats · /health · daftar arsip) ================= -->
 <section id='stats' hidden aria-label='status server'>
   <div id='statsbar'>
     <div class='st-h'>STATUS LISTENER — render apa adanya dari endpoint</div>
@@ -139,5 +151,5 @@
   <span id='meta'>0 baris</span>
 </footer>
 
-<script src='/monitor.js'></script>
+<script src='/app.js'></script>
 </body></html>
