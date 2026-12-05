@@ -1,7 +1,11 @@
 /* Test harness r8+r9 — dashboard app.js di-eval dgn stub DOM, entri = baris
  * PERSIS paste device owner 08:06. Assert = hasil decode + label + r9:
  * salah config MENYEBUT FIELDNYA (baris error _id/… per field, merah) +
- * kasus partial (hanya field yang salah yang dituduh). */
+ * kasus partial (hanya field yang salah yang dituduh).
+ *
+ * HISTORIS (era r8/r9): ekspektasi label 'CONFIG-SALAH' + format baris HH:MM
+ * sudah DIGANTI format r10 (HH:MM:SS.mmm · ikon · LEVEL · locator — isi;
+ * CONFIG-SALAH digabung ke ERROR). Harness format r10 = .tests/test-r10.js. */
 'use strict';
 
 /* ---------- stub DOM ---------- */

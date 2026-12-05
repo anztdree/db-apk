@@ -7,6 +7,15 @@
   Revisi tampilan = timpa file ini di device — NOL rebuild, NOL restart
   (dibaca per request, tanpa cache).
 
+  1.0.0 r10 — FORMAT BARIS FINAL: HH:MM:SS.mmm · ikon · LEVEL · locator — isi.
+  LEVEL DI SETIAP baris: INFO (.lb-i) / WARN (.lb-w) / ERROR (.lb-e) — label
+  'CONFIG-SALAH' dihapus (owner: "jangan pakai bahasa lu config salah!!");
+  yang salah config = ERROR + baris per field MERAH (locator field persis:
+  main.user.enterGame._id — _id="" …). locator disorot lembut (.loc) supaya
+  kosakata game (login.User.GetServerList · main.user.enterGame · system.http
+  404) langsung terlihat di tiap baris. Kartu oranye .ln.c/.ev.c/.lb-c
+  dihapus — tidak ada lagi kelas CONFIG.
+
   1.0.0 r9 — baris 'error …' hasil bedah payload enterGame = MERAH tebal:
   salah config menyebut fieldnya (error _id/_nickName/serverId/heros/
   backpack + nilai asli + yang seharusnya) — "ada salah config jelas error
@@ -19,10 +28,10 @@
   - entri ERROR: kartu merah + headline merah tebal + stack per frame penuh
     (langsung terbuka) + lokasi file:baris disorot — TIDAK SEPERTI ERUDA yang
     baru terbuka setelah diklik: di sini rinci SEJAK AWAL.
-  - entri CONFIG-SALAH: kartu oranye (.ln.c) + label oranye — salah config
-    harus terlihat jelas (## 98: "kalau config salah ya katakan salah").
   - entri WARN: kartu kuning + label kuning — termasuk fakta ukur r7:
     request LAMBAT (durMs ≥ 5 s) + respons 2xx KOSONG.
+  - entri INFO: label netral .lb-i di setiap baris — LEVEL terbaca
+    tanpa menebak (owner r10: "error ya error bug ya bug").
   - rincian (request/response/sub/extra/error/stack) SELALU TERBUKA tanpa
     klik — log = mata RE.
   - chip filter per server (TANPA nomor port internal — ## 96.3) · hitungan
@@ -282,7 +291,6 @@ mark {
 .ln.dim { opacity: .55; }
 .ln.g   { border-left-color: #3ddc84; }
 .ln.y   { border-left-color: #e0b34d; }
-.ln.c   { border-left-color: #ffb347; background: linear-gradient(180deg,#171106,#120d08); border-color: #3a2f20; }
 .ln.r   {
   border-left-color: #ff5d5d;
   background: linear-gradient(180deg,#150b0e,#100a0c);
@@ -309,14 +317,17 @@ mark {
 }
 .ev.r  { color: #ffb3b3; }
 .ev.r .em { color: #ffd3d3; }
-.ev.c  { color: #ffdbad; }
-.ev.c .em { color: #ffe8c8; }
 
-/* ================= 7. LABEL v4 (ERROR / CONFIG-SALAH / WARN) ================= */
+/* r10 — locator = kosakata game di tiap baris (login.User.GetServerList ·
+ * main.user.enterGame · system.http 404 …) — disorot lembut, tetap satu
+ * warna keluarga teks agar baris tetap satu nafas */
+.ev .loc { color: #a9c8dd; }
+
+/* ================= 7. LABEL r10 (INFO / WARN / ERROR — DI SETIAP BARIS) ================= */
 
 .lb { font-weight: 800; letter-spacing: .3px; }
+.lb-i { color: #7d9db5; }
 .lb-e { color: #ff5d5d; }
-.lb-c { color: #ffb347; }
 .lb-w { color: #e0b34d; }
 
 /* ================= 8. ENTRI ERROR GAYA ERUDA (inti mesin r2) ================= */

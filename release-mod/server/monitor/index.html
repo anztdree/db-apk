@@ -6,6 +6,20 @@
   Nama file WAJIB persis ini — LoggerHandler APK 1.0.0 menyajikan rute
   /app.js + /style.css dan TIDAK punya rute /monitor.js.
 
+  1.0.0 r10 — FORMAT BARIS FINAL (disetujui owner di chat): SETIAP baris =
+  HH:MM:SS.mmm · ikon sesi · LEVEL · locator — isi. LEVEL standar DI SETIAP
+  baris (INFO / WARN / ERROR) — label 'CONFIG-SALAH' DIHAPUS. locator =
+  kosakata game sendiri (login.User.GetServerList · main.user.enterGame ·
+  main.socket · client.error · system.http 404). Isi = fakta apa adanya:
+  recv open/connect · send event #N + args · recv ack #N · ret · serverList
+  per server penuh · todayLoginCount · data: JSON penuh — NOL pemendekan,
+  NOL byte size di baris (raw byte tetap di rincian 'raw:' + inspektur).
+  salah config = ERROR MENYEBUT FIELDNYA (baris MERAH per field: _id="" ·
+  serverId=0 · _nickName="Player" · heros={"_heros":{}} · backpack=[] +
+  baris bug) · LoginAnnounce.json = {} → ERROR · WS closed sesudahnya →
+  ERROR · 404/socket.io error/ret ≠ 0/console.error → ERROR · request ≥ 5 s
+  dan respons 200 kosong → WARN.
+
   1.0.0 r8 — MESIN DECODE KAWAT: frame kawat engine.io/socket.io di stream
   tidak lagi mentah — open/connect/event/ack/ping/pong/upgrade dijelaskan
   pakai kosakata protokolnya + fakta isinya (sid, nama event, type.action,
@@ -45,11 +59,18 @@
 
   FILOSOFI (owner): ini alat REVERSE ENGINEERING server kita — yang ada
   CUMA BUG dan SALAH CONFIG, dan SEMUA HARUS TERLIHAT DI LOG:
-    - salah config → label CONFIG-SALAH (## 98) + nilai kawat config live
-      per baris lewat DECODED-XOR (isi setting_BS_Android.bin hasil XOR
-      ditata di barisnya sendiri) — ketahuan mana yang direvisi.
-    - bug → label ERROR gaya eruda: konteks, headline merah tebal, STACK
-      PENUH per frame langsung terbuka tanpa klik, file:baris disorot.
+    - salah config → ERROR yang MENYEBUT FIELDNYA (r10: baris MERAH per
+      field — error _id/serverId/_nickName/heros/backpack + nilai asli +
+      fakta korelasi sesi) + nilai kawat config live per baris lewat
+      DECODED-XOR (isi setting_BS_Android.bin hasil XOR ditata di barisnya
+      sendiri) — ketahuan mana yang direvisi.
+    - bug → baris '… bug — …' eksplisit (empty template · account data not
+      used) + ERROR gaya eruda: konteks, headline merah tebal, STACK PENUH
+      per frame langsung terbuka tanpa klik, file:baris disorot.
+    - LEVEL DI SETIAP BARIS: INFO / WARN / ERROR (r10 — owner: "error ya
+      error bug ya bug"); locator kosakata game sendiri (owner: "game ini
+      punya kata-kata bahasa Inggrisnya sendiri — jangan asal buat bahasa");
+      isi apa adanya tanpa pemendekan dan tanpa byte size (owner r10).
     - loading lama sementara log diam → DIAM TERLIHAT: footer menghitung
       "entri terakhir N s lalu", banner tiap server menunjukkan kapan
       terakhir bicara, notis sekali per kejadian kalau satu server DIAM
@@ -72,11 +93,11 @@
       extra (DECODED-XOR per baris), error, stack
     - entri error gaya eruda: konteks, headline error merah tebal, STACK
       PENUH per frame langsung terbuka tanpa klik, file:baris disorot
-    - label ERROR / CONFIG-SALAH / WARN dari fakta baris (## 98/## 99 +
-      tambahan r7 dari fakta ukur): enterGame template kosong =
-      CONFIG-SALAH · WS close sesudahnya = ERROR · 404 file .json/.bin =
-      CONFIG-SALAH · ret ≠ 0 = ERROR · request ≥ 5 s = WARN LAMBAT ·
-      respons 200 kosong = WARN KOSONG · entri di luar alur server
+    - label LEVEL DI SETIAP baris dari fakta baris (## 98/## 99 + r10):
+      enterGame template kosong = ERROR per field + baris bug · WS close
+      sesudahnya = ERROR · 404 = ERROR · ret ≠ 0 = ERROR · socket.io error
+      frame = ERROR · .json/.bin kosong = ERROR · request ≥ 5 s = WARN
+      LAMBAT · respons 200 kosong = WARN · entri di luar alur server
       disembunyikan dari stream (arsip disk tetap utuh)
     - cari di semua kolom + sorot hasil
     - chip filter per server + chip ERROR dengan hitungan hidup
@@ -102,7 +123,7 @@
     <span id='logo' data-ic='flame' aria-hidden='true'></span>
     <span id='dot' title='status koneksi poll'></span>
     <span id='title'>DB LOCAL SERVER</span>
-    <span id='ver'>1.0.0 r9</span>
+    <span id='ver'>1.0.0 r10</span>
     <span id='versub'>· com.db.local · satu alur natural</span>
     <span id='sp'></span>
 
@@ -116,7 +137,7 @@
     </label>
 
     <!-- tombol inti (cari di atas) + alat penuh -->
-    <button id='errf'   class='ib' data-ic='octagon'  title='Filter: tampil ERROR / CONFIG-SALAH / WARN saja' aria-pressed='false'></button>
+    <button id='errf'   class='ib' data-ic='octagon'  title='Filter: tampil ERROR / WARN saja' aria-pressed='false'></button>
     <button id='copy'   class='ib' data-ic='copy'     title='Salin semua baris yang lolos filter (utuh, rincian ikut) — tempel ke chat dev'></button>
     <button id='pause'  class='ib' data-ic='pause'    title='Jeda / lanjut pembaruan otomatis' aria-pressed='false'></button>
     <button id='statbtn' class='ib' data-ic='activity' title='Status server — /stats · /health · daftar arsip disk' aria-expanded='false'></button>
@@ -137,7 +158,7 @@
 <main id='stream'>
   <!-- banner: identitas listener + penanda aturan aktif + status hidup per
        server (nama bagian kosakata socket client — ## 96.3). b1 diisi app.js. -->
-  <div id='banner'><div class='b1' id='b1'>#LOGGER : UP</div><div class='b2'>kawat ter-dekode: open/connect/event/ack/ping/pong/upgrade dijelaskan di barisnya (raw tetap utuh di rincian + inspektur) · ack #id ← nama event yang ditunggu · enterGame template kosong = CONFIG-SALAH · payload dibedah PER FIELD: baris error _id/_nickName/serverId/heros/backpack MERAH + nilai asli + yang seharusnya · WS close sesudahnya = ERROR · baris menyebut statusnya sendiri: ERROR / CONFIG-SALAH / WARN · request ≥ 5 s = WARN · respons 200 kosong = WARN · entri di luar alur server disembunyikan (arsip tetap utuh) · rincian terbuka tanpa klik · salin = persis render · arsip penuh logs/*.json · port 5050 CDN+config+MAIN · 5051 SDK · 5052 LOGIN · 5053 CHAT · 5054 DUNGEON
+  <div id='banner'><div class='b1' id='b1'>#LOGGER : UP</div><div class='b2'>format baris r10: HH:MM:SS.mmm · ikon · LEVEL · locator — isi · LEVEL DI SETIAP BARIS: INFO / WARN / ERROR (dari fakta baris itu sendiri) · locator = kosakata game sendiri: login.User.GetServerList · main.user.enterGame · main.socket · client.error · system.http 404 · kawat ter-dekode: recv open/connect/event/ack · ack #id · ret · serverList per server penuh · todayLoginCount · data: JSON penuh — NOL pemendekan, NOL byte size di baris (raw tetap utuh di rincian + inspektur + arsip) · enterGame template kosong = ERROR PER FIELD: _id="" · serverId=0 · _nickName="Player" · heros={"_heros":{}} · backpack=[] + baris bug · korelasi sesi: GetServerList had serverId · userId in enterGame · response identical for different uid · LoginAnnounce.json = {} · WS closed sesudahnya = ERROR · socket.io error = ERROR · request ≥ 5 s = WARN · respons 200 kosong = WARN · entri di luar alur server disembunyikan (arsip tetap utuh) · rincian terbuka tanpa klik · salin = persis render · arsip penuh logs/*.json · port 5050 CDN+config+MAIN · 5051 SDK · 5052 LOGIN · 5053 CHAT · 5054 DUNGEON
 #<span class='bt'>SISTEM</span> : <span class='bstat' id='bl-SISTEM'>terakhir —</span>
 #<span class='bt'>SDK-SERVER</span> : <span class='bstat' id='bl-SDK-SERVER'>terakhir —</span>
 #<span class='bt'>LOGIN-SERVER</span> : <span class='bstat' id='bl-LOGIN-SERVER'>terakhir —</span>

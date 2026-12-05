@@ -19,19 +19,45 @@
   NOL tafsiran di luar isi frame — semua yang dicetak ada di byte-nya.
   Decode gagal → baris mentah apa adanya (NOL crash).
 
-  1.0.0 r9 — SALAH CONFIG MENYEBUT FIELDNYA (keluhan owner: "ada salah
-  config jelas error _id atau error apa jelas!!"): isi payload enterGame
-  dibedah PER FIELD — setiap field yang salah jadi barisnya sendiri,
-  menyebut field persisnya + nilai asli + nilai yang seharusnya:
-    error _id: kosong "" — harusnya uid
-    error _nickName: default "Player" — harusnya nick asli
-    error serverId: 0 — harusnya serverId GetServerList (#1)
-    error heros: kosong {} — harusnya data hero
-    error backpack: kosong [] — harusnya item backpack
-  serverId GetServerList (#N) = serverId nyata dari ack GetServerList sesi
-  yang sama (fakta sesi, bukan karangan). Partial: hanya field yang salah
-  yang ditulis — field yang benar TIDAK dituduh. Baris 'error …' dirender
-  MERAH di stream dan di rincian. Decode kawat r8 + label v4 utuh (## 98).
+  1.0.0 r10 — FORMAT BARIS FINAL (contoh disetujui owner di chat, lalu:
+  "verifikasi ulang segala jenis error wajib tercetak jelas!! tulis kode
+  yg sempurna!! jangan cuma beberapa baris!! saya gk mau minimalis"):
+
+  SETIAP baris = HH:MM:SS.mmm · ikon sesi · LEVEL · locator — isi
+    08:14:00.000 🕹 ERROR main.user.enterGame send event #1 handler.process · …
+    ERROR main.user.enterGame._id — _id="" · _id empty · userId … · account not bound
+  - LEVEL standar DI SETIAP baris: INFO / WARN / ERROR. Label 'CONFIG-SALAH'
+    DIHAPUS (owner: "jangan pakai bahasa lu config salah!! pakai bahasa yg
+    seharusnya!!") — yang salah config sekarang = ERROR + baris per field.
+  - locator = kosakata game sendiri (owner: "game ini punya kata-kata
+    bahasa Inggrisnya sendiri, jangan asal buat bahasa/teks error"):
+    login.User.GetServerList · login.User.SaveHistory · login.User.LoginAnnounce ·
+    main.user.enterGame · main.verify · main.socket · main.socket closed ·
+    client.error · system.http · system.http 404
+  - ISI = fakta baris apa adanya (owner: "muncul isinya biar jelas kosong ya
+    kosong isi ya isi"): recv open/connect · send event #N + args · recv ack #N ·
+    ret · serverList per server dengan SEMUA field-nya · todayLoginCount ·
+    data: JSON penuh. NOL pemendekan di baris — wrap di layar.
+  - SALAH CONFIG = ERROR MENYEBUT FIELDNYA (baris MERAH, satu baris per field):
+      ERROR main.user.enterGame._id — _id="" · _id empty · userId <uid> in enterGame · account not bound
+      ERROR main.user.enterGame.serverId — serverId=0 · GetServerList had serverId=1 "DragonBall Local" · serverId mismatch
+      ERROR main.user.enterGame._nickName — _nickName="Player" · placeholder value · account nickname missing
+      ERROR main.user.enterGame.heros._heros — heros={"_heros":{}} · heros empty · account state empty
+      ERROR main.user.enterGame.backpack — backpack=[] · backpack empty · account state empty
+      ERROR main.user.enterGame bug — empty template · account data not used in enterGame response
+    partial = hanya field yang salah ditulis + baris bug 'enterGame response incomplete'.
+  - KORELASI SESI (fakta, bukan karangan): serverId+nama dari ack GetServerList ·
+    userId dari args event · template sama antar uid → '· response identical for different uid'.
+  - LoginAnnounce.json kosong → ERROR … — LoginAnnounce.json = {} · empty announce file · no reply
+  - BYTE SIZE TIDAK DICETAK di baris (owner: "ukuran byte penuh itu siapa yg
+    suruh!!") — raw byte utuh tetap di rincian 'raw:' + inspektur JSON + arsip.
+  - SEGALA JENIS ERROR WAJIB TERCETAK JELAS: 404 → ERROR · ret ≠ 0 → ERROR ·
+    socket.io error frame → ERROR · WS closed sesudah template kosong → ERROR ·
+    console.error → ERROR · file/config kosong/missing → ERROR · stack [ERR] →
+    eruda penuh · request ≥ 5 s → WARN · respons 200 kosong → WARN · decode
+    gagal → baris mentah apa adanya (NOL crash).
+  Decode kawat r8 lanjut utuh di atasnya; label fakta v4 (## 98) tetap —
+  bentuk baris baru, fakta yang sama.
 
   1.0.0 r7 — MESIN r6 DIPINDAH UTUH KE KENYATAAN APK 1.0.0 YANG SUDAH
   TERPASANG (NOL rebuild, NOL restart — file device, dibaca per request):
@@ -128,12 +154,8 @@ function hlEsc(escaped) {
   } catch (e) { return escaped; }
 }
 
-function fmtB(n) {
-  n = n || 0;
-  if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
-  if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
-  return n + ' B';
-}
+/* r10 — byte size TIDAK dicetak di baris (permintaan owner) — fmtB dihapus;
+ * raw byte tetap utuh di rincian 'raw:', inspektur JSON, arsip disk. */
 
 /* HH:MM dari field time bentuk ISO ("…THH:MM:SS…") — kamus terkunci v29.
  * fallback: kalau bentuknya bukan ISO, tampilkan apa adanya. */
@@ -148,6 +170,12 @@ function hhmmss(e) {
   return /^\d{4}-\d{2}-\d{2}T/.test(t) ? t.substring(11, 19) : t;
 }
 
+/* HH:MM:SS.mmm dari field time ISO — format baris r10 (disetujui owner). */
+function hhmmssms(e) {
+  var t = '' + (e.time || '');
+  return /^\d{4}-\d{2}-\d{2}T/.test(t) ? t.substring(11, 23) : t;
+}
+
 /* token 32-hex ditengah — hanya menata teks server, bukan mengarang isi.
  * nilai penuh tetap ada di inspektur JSON (apa adanya). */
 function maskTok(v) {
@@ -160,7 +188,7 @@ function maskTok(v) {
  * 1. STATE + PERSIST localStorage
  * ==================================================================== */
 
-var LSKEY = 'dbmon1.0.0r9';
+var LSKEY = 'dbmon1.0.0r10';
 var S = {
   since: 0,          // SEQ terakhir yang sudah ditarik (incremental)
   q: '',             // kata cari (lowercase)
@@ -351,28 +379,118 @@ function emojiOf(e) {
   return '\uD83D\uDCE5';
 }
 
-/* baris utama tiap entri — terjemahan menata dari field, kata server sendiri */
-function mainText(e) {
-  var k = e.kind || '', m = e.method || '', p = '' + (e.path || ''), x = '' + (e.extra || '');
-  if (k === 'WATCH' || k === 'BOOT' || k === 'EXTRACT' || k === 'LOGCAT') return p;
-  if (k === 'SYS') return (m === 'BIND' && p.indexOf('BIND') !== 0 ? 'BIND ' : '') + p;
-  if (k === 'CLIENT') return 'CLIENT ' + (m || 'event') + ' — ' + p;
-  if (isSockio(e)) {
-    if (x.indexOf('long-poll timeout') === 0) {
-      var cut = x.indexOf(' tanpa data') >= 0 ? x.indexOf(' tanpa data') : x.indexOf(' without data');
-      var tail = cut > 0 ? x.slice(0, cut) : x;
-      return 'GET socket.io polling sid=' + sidOf(e) + ' → ' + (e.status || 0) +
-             ' · ' + (e.durMs || 0) + ' ms · ' + fmtB(e.respLen || 0) + ' — ' + tail;
+/* ======================================================================
+ * 4b. BARIS UTAMA r10 — locator + isi (format disetujui owner):
+ *     HH:MM:SS.mmm · ikon · LEVEL · locator — isi
+ *     Tiap baris = { loc, rest, err, level } — full = loc ? loc+rest : rest.
+ *     locator = kosakata game sendiri; isi = fakta baris apa adanya.
+ * ==================================================================== */
+
+function flowPfx(e) {
+  var bag = bagOf(e);
+  if (bag === 'LOGIN-SERVER') return 'login';
+  if (bag === 'MAIN-SERVER') return 'main';
+  if (bag === 'CHAT-SERVER') return 'chat';
+  if (bag === 'DUNGEON-SERVER') return 'dungeon';
+  if (bag === 'SDK-SERVER') return 'sdk';
+  return 'system';
+}
+
+function fullLine(o) { return o.loc ? o.loc + o.rest : o.rest; }
+
+/* WS closed/ended dari logger: 'WS closed — …' → locator main.socket closed
+ * + isi verbatim. Kata close/closed/ended = kata logger sendiri. */
+var WSWORD = /^WS[ \u00B7]*(closed?|ended)\b[ \u00B7]*—?[ \u00B7]*([\s\S]*)$/;
+
+/* noAckDesc — alasan no-ack logger ditata dari KATA LOGGER SENDIRI:
+ * 'X.json empty {} — no reply' → 'X.json = {} · empty announce file · no reply'
+ * (deterministik dari teks logger — bukan karangan). Selain itu → verbatim. */
+function noAckDesc(reason) {
+  var s = ('' + reason).trim();
+  var m = /^((?:login-server: )?)(\S+\.json) empty (\{\}) — no reply$/.exec(s);
+  if (m) return m[1] + m[2] + ' = {} · empty announce file · no reply';
+  return s;
+}
+
+/* appendNoAck — catatan no-ack logger (extra) jadi baris ERROR di baris
+ * utama: nama event dari frame di dalamnya, alasan dari teks logger. */
+function appendNoAck(e, out) {
+  var m = NOACK.exec('' + (e.extra || ''));
+  if (!m) return;
+  var loc = null;
+  try {
+    var d = decodeFrame(m[1], 'send', ackKey(e), e);
+    if (d && d.name) loc = flowPfx(e) + '.' + d.name;
+  } catch (errNA) { loc = null; }
+  if (!loc) loc = flowPfx(e) + '.socket';
+  out.push({ loc: 'ERROR ' + loc, rest: ' — ' + noAckDesc(m[2]), err: true });
+}
+
+/* transportLine — baris transport socket.io (GET/POST polling) — path mentah
+ * apa adanya (aturan r8: kawat socket.io tidak dibersihkan), tanpa byte size;
+ * long-poll membawa teks logger verbatim di ekornya. */
+function transportLine(e, flow) {
+  var s = { loc: flow + '.socket',
+            rest: ' ' + (e.method || 'GET') + ' ' + ('' + (e.path || '')) +
+                  ' → ' + (e.status || 0) + ' · ' + (e.durMs || 0) + ' ms' };
+  if (isLongPoll(e)) s.rest += ' · ' + ('' + (e.extra || ''));
+  return s;
+}
+
+/* mainLinesOf — SEMUA baris utama satu entri (locator + isi).
+ * r10: isi mentah apa adanya, tanpa byte size, tanpa pemendekan. */
+function mainLinesOf(e) {
+  var k = e.kind || '', flow = flowPfx(e);
+
+  if (k === 'CLIENT')
+    return [{ loc: e.method ? 'client.' + e.method : 'client',
+              rest: ' — ' + ('' + (e.msg || '')) }];
+
+  if (k === 'WATCH' || k === 'BOOT' || k === 'EXTRACT' || k === 'LOGCAT' || k === 'SYS')
+    return [{ loc: flow + '.' + k.toLowerCase(),
+              rest: ' — ' + ('' + (e.msg || e.path || '')) }];
+
+  if (k === 'WS') {
+    var fr = framesOf(e), out = [];
+    if (fr) out = fr.slice();
+    else {
+      var mm = WSWORD.exec('' + (e.msg || ''));
+      if (mm) out.push({ loc: flow + '.socket ' + mm[1],
+                         rest: ' — ' + (mm[2] || '(no detail)') });
+      else out.push({ loc: flow + '.socket',
+                      rest: ' — ' + ('' + (e.msg || '')).replace(/^WS[ \u00B7]*/, '') });
     }
-    var t8 = (m || 'GET') + ' ' + p + ' → ' + (e.status || 0) + ' · ' + (e.durMs || 0) + ' ms';
-    if ((e.respLen || 0) > 0) t8 += ' · ' + fmtB(e.respLen || 0);
-    return t8;
+    appendNoAck(e, out);
+    return out;
   }
+
+  if (isSockio(e)) {
+    var fr2 = framesOf(e), out2 = fr2 ? fr2.slice() : [];
+    out2.push(transportLine(e, flow));
+    appendNoAck(e, out2);
+    return out2;
+  }
+
+  /* HTTP biasa — status dari baris itu sendiri; 404 = file tidak ada */
   var lc = loginchkOf(e);
-  var file = lc ? lc.file : normQ(p);
-  var t = (m || 'GET') + ' ' + file + ' → ' + (e.status || 0) + ' · ' + (e.durMs || 0) + ' ms';
-  if (k !== 'WS' || (e.respLen || 0) > 0) t += ' · ' + fmtB(e.respLen || 0);
-  return t;
+  var file = lc ? lc.file : normQ(e.path);
+  var st = e.status || 0, ms = e.durMs || 0, mth = e.method || 'GET';
+  if (st >= 400)
+    return [{ loc: flow + '.http ' + st,
+              rest: ' ' + mth + ' ' + file + ' — ' +
+                    (st === 404 ? '404 Not Found · file not found in server_root'
+                                : 'HTTP ' + st) }];
+  if (isReqKind(e) && ms >= SLOW_MS && !isLongPoll(e))
+    return [{ loc: flow + '.http',
+              rest: ' ' + mth + ' ' + file + ' → ' + st + ' · ' + ms +
+                    ' ms · slow request (≥ 5000 ms)' }];
+  if (EMPTY_2XX_WARN && isReqKind(e) && st >= 200 && st < 300 &&
+      (e.respLen || 0) === 0 && !isSockio(e) && !isCapturePath(e))
+    return [{ loc: flow + '.http',
+              rest: ' ' + mth + ' ' + file + ' → ' + st + ' · ' + ms +
+                    ' ms · response empty (respLen 0)' }];
+  return [{ loc: flow + '.http',
+            rest: ' ' + mth + ' ' + file + ' → ' + st + ' · ' + ms + ' ms' }];
 }
 
 /* ======================================================================
@@ -382,17 +500,17 @@ function mainText(e) {
 
 function detailsOf(e) {
   var out = [], extra, i;
+  var fr = framesOf(e);
+  var dec = !!(fr && fr.length);
 
-  /* r8 — kawat ter-dekode: bila baris utama = hasil decode, raw byte msg
-   * tetap dicetak agar RE tetap melihat byte aslinya. */
-  var dec = null;
-  try { dec = decodedMain(e); } catch (errD) { dec = null; }
-  if (dec && dec.length) out.push('raw: ' + maskTok('' + e.msg));
+  /* decoded sudah di baris utama (r10) — raw byte msg tetap di rincian agar
+   * RE tetap melihat byte aslinya (aturan r8, lanjut r10). */
+  if (dec && (e.kind || '') === 'WS' && e.msg != null && e.msg !== '')
+    out.push('raw: ' + maskTok('' + e.msg));
 
-  /* frame kirim/terima PENUH — dulu tersembunyi begitu msg ada; sekarang
-   * SELALU tampil. Salin nilai server apa adanya (token panjang dimasking
-   * di layar; nilai penuh tetap ada di inspektur JSON). Bila isinya sudah
-   * ada di msg (duplikat WS), jangan cetak dua kali. */
+  /* frame kirim/terima PENUH — salin nilai server apa adanya (token panjang
+   * dimask di layar; nilai penuh tetap ada di inspektur JSON). Bila isinya
+   * sudah ada di msg (duplikat WS), jangan cetak dua kali. */
   if (e.reqPreview && !(dec && e.msg && ('' + e.msg).indexOf('' + e.reqPreview) >= 0)) {
     out.push('request:  ' + maskTok(e.reqPreview));
   }
@@ -400,46 +518,32 @@ function detailsOf(e) {
     out.push('response: ' + maskTok(e.respPreview));
   }
 
-  /* field sub — format arsip v29: frame kirim/terima + catatan logger,
-   * satu baris per elemen. r8: frame kawat di-decode dulu (kosakata
-   * protokol + fakta isi), raw tetap di baris 'raw:' — dua-duanya tampil. */
+  /* field sub — decode sudah di baris utama; rincian = raw apa adanya.
+   * Untuk entri yang TIDAK ter-decode (bukan kawat), sub tampil apa adanya. */
   if (e.sub && e.sub.length) {
     for (i = 0; i < e.sub.length; i++) {
       if (e.sub[i] === null || e.sub[i] === undefined || ('' + e.sub[i]) === '') continue;
       var sv = '' + e.sub[i];
-      var df = null, dn = null;
-      try { df = decodeSubLine(sv, e); } catch (err) { df = null; }
-      try { dn = decodeNoAckLine(sv, e); } catch (errN) { dn = null; }
-      if (dn) {
-        out.push(dn[0]);
-        out.push('raw: ' + sv);
-      } else if (df && df.length) {
-        for (var q = 0; q < df.length; q++) out.push(df[q]);
-        out.push('raw: ' + sv);
-      } else {
-        out.push(sv);
-      }
+      out.push(dec ? 'raw: ' + sv : sv);
     }
   }
 
-  /* extra — apa adanya; DECODED-XOR (isi setting_BS_Android.bin hasil XOR
-   * — kawat config live 1.0.0: url/update/loginServer/loginPort 5052)
-   * dipatahkan per baris supaya nilai config kebaca langsung */
-  extra = maskTok(e.extra || '');
-  if (extra && extra.indexOf('DECODED-XOR') < 0) {
-    var dn2 = null;
-    try { dn2 = decodeNoAckLine(extra, e); } catch (errX) { dn2 = null; }
-    if (dn2) {
-      out.push(dn2[0]);
-      out.push('raw: ' + extra);
-    } else out.push(extra);
+  /* extra — apa adanya; no-ack sudah di baris utama → raw di sini.
+   * DECODED-XOR (isi setting_BS_Android.bin hasil XOR — kawat config live
+   * 1.0.0: url/update/loginServer/loginPort 5052) dipatahkan per baris
+   * supaya nilai config kebaca langsung */
+  extra = e.extra == null ? '' : '' + e.extra;
+  if (extra && dec && NOACK.test(extra)) {
+    out.push('raw: ' + maskTok(extra));
+  } else if (extra && extra.indexOf('DECODED-XOR') < 0) {
+    out.push(maskTok(extra));
   } else if (extra.indexOf(' | DECODED-XOR: ') >= 0) {
     var i3 = extra.indexOf(' | DECODED-XOR: '), hd = extra.substring(0, i3);
     if (hd) out.push(hd);
     var ls = extra.substring(i3 + ' | DECODED-XOR: '.length).split('\n');
     for (var j = 0; j < ls.length; j++) out.push('DECODED-XOR: ' + ls[j]);
   } else if (extra) {
-    out.push(extra);
+    out.push(maskTok(extra));
   }
 
   /* field error — apa adanya */
@@ -538,13 +642,6 @@ function factText(e) {
          ('' + (e.extra || '')) + ' ' + ('' + (e.stack || ''));
 }
 
-function baseOf(p) { var s = '' + (p || ''), i = s.lastIndexOf('/'); return i >= 0 ? s.slice(i + 1) : s; }
-
-function isCfgPath(e) {
-  return /\.(json|bin)($|\?)/i.test(baseOf(e.path || '')) ||
-         /\.(json|bin)(\s|$)/i.test('' + (e.msg || ''));
-}
-
 function retNonZero(t) {
   var m = t.match(/\bret (\d+)/); if (m && +m[1] !== 0) return true;
   m = t.match(/"ret":(\d+)/); if (m && +m[1] !== 0) return true;
@@ -552,8 +649,8 @@ function retNonZero(t) {
 }
 
 /* v4 — dari paste owner 17:48 ("ini error server yg config salah"):
- * enterGame TEMPLATE KOSONG = CONFIG-SALAH (fakta field di payload itu
- * sendiri) · WS close sesudahnya = ERROR · entri boot luar alur = hidden. */
+ * enterGame TEMPLATE KOSONG = ERROR (r10: menyebut fieldnya satu per satu,
+ * baris MERAH) · WS close sesudahnya = ERROR · entri boot luar alur = hidden. */
 var CLSO = {}, TG = false;
 var CLSW = /WS[ \u00B7]*(close|closed|ended)/;
 var HIDE = /CrashHook installed|default uncaught handler replaced/;
@@ -584,7 +681,7 @@ function isTemplateAck(t) {
 
 function preTrack(e) {
   var t = factText(e);
-  if (isTemplateAck(t)) { TG = true; CLSO[e.seq] = 'CONFIG'; return; }
+  if (isTemplateAck(t)) { TG = true; CLSO[e.seq] = 'ERROR'; return; }
   if (TG && CLSW.test(t)) { TG = false; CLSO[e.seq] = 'ERROR'; }
 }
 
@@ -615,19 +712,27 @@ function isCapturePath(e) {
 var SLOW_MS = 5000;        // request ≥ 5 s = WARN LAMBAT
 var EMPTY_2XX_WARN = true; // respons 2xx tanpa byte = WARN KOSONG
 
+/* r10 — SEMUA jenis salah config = ERROR (label 'CONFIG-SALAH' dihapus per
+ * owner: "jangan pakai bahasa lu config salah!!") + SEGALA JENIS ERROR wajib
+ * tercetak jelas — label HANYA dari fakta baris itu sendiri:
+ *   level ERROR/WARN logger · status ≥ 400 · ret ≠ 0 · socket.io error frame ·
+ *   field salah di payload (baris err hasil decode) · CFGW (.json/.bin empty,
+ *   file missing, config corrupted) · EVENT (no ack) · result:false ·
+ *   field error · stack · watchdog not responding · console.error · ERRW.
+ * WARN: request ≥ 5 s (bukan long-poll) · respons 200 kosong · CLIENT
+ * longtask/EXCESSIVE/warn. NOL tafsiran di luar fakta itu. */
 function classify(e) {
   var pre = CLSO[e.seq]; if (pre) return pre;
   if ((e.level || '') === 'ERROR') return 'ERROR';
   if ((e.level || '') === 'WARN') return 'WARN';
-  if ((e.status || 0) >= 400) return isCfgPath(e) ? 'CONFIG' : 'ERROR';
+  if ((e.status || 0) >= 400) return 'ERROR';
   /* r7 — fakta ukur: LAMBAT + KOSONG */
   if (isReqKind(e) && (e.durMs || 0) >= SLOW_MS && !isLongPoll(e)) return 'WARN';
   if (EMPTY_2XX_WARN && isReqKind(e) && (e.status || 0) >= 200 && (e.status || 0) < 300 &&
       (e.respLen || 0) === 0 && !isSockio(e) && !isCapturePath(e)) return 'WARN';
   var t = factText(e);
-  if (CFGW.test(t)) return 'CONFIG';
-  if (t.indexOf('EVENT (no ack)') >= 0)
-    return /\.json empty|\.bin empty|no file to answer|file missing/.test(t) ? 'CONFIG' : 'ERROR';
+  if (CFGW.test(t)) return 'ERROR';
+  if (t.indexOf('EVENT (no ack)') >= 0) return 'ERROR';
   if (retNonZero(t)) return 'ERROR';
   if (t.indexOf('"result":false') >= 0 && t.indexOf('"note"') < 0 &&
       bagOf(e) === 'SDK-SERVER') return 'ERROR';
@@ -636,21 +741,24 @@ function classify(e) {
   if (e.kind === 'CLIENT') {
     var m = e.method || '', p = '' + (e.path || '');
     if (m === 'watchdog' && p.indexOf('not responding') >= 0) return 'ERROR';
+    if (m === 'error') return 'ERROR';
   }
   if (ERRW.test(t)) return 'ERROR';
   if (e.kind === 'CLIENT') {
     var m2 = e.method || '';
     if (m2 === 'longtask' || m2 === 'EXCESSIVE_RESOURCE_USAGE' || m2.indexOf('warn') >= 0) return 'WARN';
   }
+  /* frame kawat ter-decode: socket.io error frame / field salah di payload */
+  var fr = framesOf(e);
+  if (fr) {
+    for (var i = 0; i < fr.length; i++)
+      if (fr[i].level === 'ERROR' || fr[i].err) return 'ERROR';
+  }
   return null;
 }
 
-function labelOf(cls) {
-  return cls === 'CONFIG' ? 'CONFIG-SALAH' : cls;
-}
-
-/* entri yang dihitung chip ERROR + filter error = SEMUA yang berlabel
- * (ERROR / CONFIG-SALAH / WARN) — satu sumber dengan render */
+/* entri yang dihitung chip ERROR + filter error = SEMUA berlabel ERROR/WARN
+ * (r10: 'CONFIG-SALAH' digabung ke ERROR — satu sumber dengan render) */
 function isBad(e) { return classify(e) != null; }
 
 /* ======================================================================
@@ -671,6 +779,11 @@ var EIO_KINDS = 'EIO=3 packets: 0 open · 1 close · 2 ping · 3 pong · 4 messa
 var ACKMAP = {};    /* key → { id: 'user.enterGame' } — event yang menunggu ack */
 var OPENSID = {};   /* bagian → sid hasil decode frame open (fallback korelasi) */
 var ACKCAP = 64;
+/* r10 — fakta sesi utk baris error (fakta dari frame, bukan karangan): */
+var GSVSID = null;                        /* serverId dari ack GetServerList */
+var GSVNAME = null;                       /* nama server #N dari ack GetServerList */
+var UIDFACT = null;                       /* userId/accountToken dari args event */
+var TPLSEEN = { hash: null, uid: null };  /* template enterGame — deteksi 'response identical for different uid' */
 
 function ackKey(e) {
   var sd = sidOf(e);
@@ -710,21 +823,33 @@ function parseLenPrefixed(body) {
   return out.length ? out : null;
 }
 
-/* kvShort — nilai pendek utk fakta argumen: token 32-hex dimask, string
- * kosong = "", objek/array dipendekkan (nilai penuh tetap di raw + inspektur). */
+/* kvShort — nilai APA ADANYA utk fakta argumen/data (r10: NOL pemendekan —
+ * nilai penuh di baris, wrap di layar). Token 32-hex dimask di layar;
+ * nilai penuh tetap ada di inspektur JSON. */
 function kvShort(v) {
   if (v === null) return 'null';
   var t = typeof v;
   if (t === 'string') return v === '' ? '""' : maskTok(v);
   if (t === 'number' || t === 'boolean') return '' + v;
-  try {
-    var s = JSON.stringify(v);
-    return s.length > 160 ? s.slice(0, 160) + '…(' + s.length + ' B)' : s;
-  } catch (e) { return '[objek]'; }
+  try { return JSON.stringify(v); } catch (e) { return '' + v; }
 }
 
-/* argsDesc — 'User.GetServerList · userId 1796393619957 · channel quick'
- * (type.action jadi kepala; sisa kunci ikut urutan aslinya) */
+/* argsBody — argumen TANPA kepala type.action (kepala menjadi locator):
+ * 'userId 1796393619957 · subChannel "" · channel quick' */
+function argsBody(a) {
+  if (a == null) return '';
+  if (typeof a !== 'object' || Array.isArray(a)) return kvShort(a);
+  var ks = Object.keys(a), out = [];
+  for (var i = 0; i < ks.length; i++) {
+    var k = ks[i];
+    if (k === 'type' || k === 'action') continue;
+    out.push(k + ' ' + kvShort(a[k]));
+  }
+  return out.join(' · ');
+}
+
+/* argsDesc — lengkap dengan kepala: 'User.GetServerList · userId …'
+ * (dipakai utk event tanpa type.action, mis. verify) */
 function argsDesc(a) {
   if (a == null) return '';
   if (typeof a !== 'object' || Array.isArray(a)) return kvShort(a);
@@ -740,7 +865,7 @@ function argsDesc(a) {
 }
 
 function evNameFull(ev) {
-  if (!ev || !ev.length) return '?';
+  if (!ev || !ev.length) return null;
   var a = ev[1];
   if (a && typeof a === 'object' && !Array.isArray(a) &&
       a.type != null && a.action != null) return a.type + '.' + a.action;
@@ -754,7 +879,8 @@ function parseSioJson(payload) {
 }
 
 /* dataDesc — fakta dari isi data balasan (sudah di-JSON.parse dari string
- * ganda socket.io: data:"{\"serverList\":…}"). Satu baris per fakta. */
+ * ganda socket.io: data:"{\"serverList\":…}"). Satu baris per fakta.
+ * Validator field = kontrak data game — dipakai isTemplateObj + fieldErrLines. */
 var EMPTY_FIELDS = [
   ['user._id ""',             function (d) { return d.user && d.user._id === ''; }],
   ['user._nickName "Player"', function (d) { return d.user && d.user._nickName === 'Player'; }],
@@ -771,106 +897,167 @@ function isTemplateObj(d) {
   return n === EMPTY_FIELDS.length;
 }
 
-/* r9 — GSVSID: serverId nyata dari ack GetServerList sesi yang sama
- * (serverList server #N) — fakta sesi, dipakai di baris error serverId. */
-var GSVSID = null;
-
-/* r9 — fieldErrLines: salah config MENYEBUT FIELDNYA, dari ISI payload
- * enterGame itu sendiri. Satu baris 'error …' per field yang salah:
- * field persisnya + nilai asli + nilai yang seharusnya (kontrak data game:
- * uid, nick asli, serverId aktif, data hero, item backpack). Partial:
- * hanya field yang salah ditulis — field yang benar TIDAK dituduh. */
-function fieldErrLines(d) {
+/* r10 — fieldErrLines: salah config MENYEBUT FIELDNYA, dari ISI payload
+ * enterGame itu sendiri (owner: "ada salah config jelas error _id atau error
+ * apa jelas!!"). Satu baris ERROR per field yang salah — field persisnya +
+ * nilai asli + fakta korelasi sesi (userId dari args, serverId+nama dari ack
+ * GetServerList) + akibatnya. Partial: hanya field yang salah ditulis —
+ * field yang benar TIDAK dituduh. Baris dirender MERAH di stream. */
+function fieldErrLines(d, evLoc) {
   var out = [], u = d.user || {};
-  var sv = GSVSID ? ' — harusnya serverId GetServerList (#' + GSVSID + ')'
-                  : ' — harusnya serverId aktif';
-  if (u._id === undefined) out.push('error _id: tidak ada — harusnya uid');
-  else if (u._id === '') out.push('error _id: kosong "" — harusnya uid');
-  if (u._nickName === undefined) out.push('error _nickName: tidak ada — harusnya nick asli');
-  else if (u._nickName === 'Player') out.push('error _nickName: default "Player" — harusnya nick asli');
-  else if (u._nickName === '') out.push('error _nickName: kosong "" — harusnya nick asli');
-  if (d.serverId === undefined) out.push('error serverId: tidak ada' + sv);
-  else if (d.serverId === 0) out.push('error serverId: 0' + sv);
+  function fe(loc, facts, tag) {
+    out.push({ loc: 'ERROR ' + loc, rest: ' — ' + facts, err: true, tag: tag });
+  }
+
+  var uidFact = UIDFACT != null ? ' · userId ' + UIDFACT + ' in enterGame' : '';
+  if (u._id === undefined) fe(evLoc + '._id', '_id missing' + uidFact + ' · account not bound', '_id missing');
+  else if (u._id === '') fe(evLoc + '._id', '_id="" · _id empty' + uidFact + ' · account not bound', '_id empty');
+
+  var sidFact = GSVSID != null
+    ? ' · GetServerList had serverId=' + GSVSID + (GSVNAME ? ' "' + GSVNAME + '"' : '')
+    : ' · GetServerList not seen';
+  if (d.serverId === undefined) fe(evLoc + '.serverId', 'serverId missing' + sidFact + ' · serverId mismatch', 'serverId mismatch');
+  else if (d.serverId === 0) fe(evLoc + '.serverId', 'serverId=0' + sidFact + ' · serverId mismatch', 'serverId mismatch');
+
+  if (u._nickName === undefined) fe(evLoc + '._nickName', '_nickName missing · account nickname missing', 'nickname missing');
+  else if (u._nickName === 'Player') fe(evLoc + '._nickName', '_nickName="Player" · placeholder value · account nickname missing', 'nickname missing');
+  else if (u._nickName === '') fe(evLoc + '._nickName', '_nickName="" · _nickName empty · account nickname missing', 'nickname missing');
+
   if (d.heros && d.heros._heros && Object.keys(d.heros._heros).length === 0)
-    out.push('error heros: kosong {} — harusnya data hero');
+    fe(evLoc + '.heros._heros', 'heros=' + kvShort(d.heros) + ' · heros empty · account state empty', 'heros empty');
   if (Array.isArray(d.backpack) && d.backpack.length === 0)
-    out.push('error backpack: kosong [] — harusnya item backpack');
+    fe(evLoc + '.backpack', 'backpack=' + kvShort(d.backpack) + ' · backpack empty · account state empty', 'backpack empty');
   return out;
 }
 
-function dataDesc(d) {
-  if (d == null) return [];
-  if (typeof d !== 'object') return ['data ' + kvShort(d)];
+/* r10 — bugLine: baris bug enterGame (owner: "bug ya bug" — bug harus jelas
+ * muncul, bukan menyamar). Template penuh → 'empty template · account data
+ * not used in enterGame response' (+ ' · response identical for different
+ * uid' bila template yang SAMA terlihat lagi dengan uid berbeda — fakta
+ * sesi). Partial → 'enterGame response incomplete · <fakta field yang salah>'. */
+function bugLine(d, evLoc, errs) {
+  var out = [];
+  function be(facts) {
+    out.push({ loc: 'ERROR ' + evLoc + ' bug', rest: ' — ' + facts, err: true });
+  }
+  if (isTemplateObj(d)) {
+    var facts = 'empty template · account data not used in enterGame response';
+    var h = null;
+    try { h = JSON.stringify(d); } catch (eJ) { h = null; }
+    if (h != null && TPLSEEN.hash === h) {
+      if (TPLSEEN.uid != null && UIDFACT != null && TPLSEEN.uid !== UIDFACT)
+        facts += ' · response identical for different uid';
+      else facts += ' · response identical';
+    }
+    if (h != null) TPLSEEN = { hash: h, uid: UIDFACT };
+    be(facts);
+  } else if (errs.length) {
+    var tags = [];
+    for (var i = 0; i < errs.length; i++) tags.push(errs[i].tag);
+    be('enterGame response incomplete · ' + tags.join(' · '));
+  }
+  return out;
+}
+
+/* r10 — dataDesc: isi balasan APA ADANYA (owner: "muncul isinya biar jelas
+ * kosong ya kosong isi ya isi" + "tidak ada log yg disingkat"):
+ *  - serverList → per server, SEMUA field-nya berurutan (bukan pilihan)
+ *  - enterGame salah config → 'data: <JSON penuh>' + baris ERROR per field
+ *    + baris bug (sisa kunci sudah ada di JSON penuh — tidak diduplikasi)
+ *  - enterGame sehat → fakta per field + sisa kunci apa adanya */
+var DKEYS = { serverList: 1, history: 1, todayLoginCount: 1, user: 1 };
+
+function dataDesc(d, evLoc) {
   var out = [], i, k;
+  if (d == null) return [{ loc: null, rest: 'data null' }];
+  if (typeof d !== 'object') return [{ loc: null, rest: 'data ' + kvShort(d) }];
+
   if (Array.isArray(d.serverList)) {
-    out.push('serverList ' + d.serverList.length + ' server');
+    out.push({ loc: null, rest: 'serverList ' + d.serverList.length +
+              (d.serverList.length === 1 ? ' server' : ' servers') });
     for (i = 0; i < d.serverList.length; i++) {
       var s2 = d.serverList[i] || {}, bits = [];
-      if (s2.serverId != null) GSVSID = '' + s2.serverId;
+      if (s2.serverId != null) {
+        GSVSID = '' + s2.serverId;
+        GSVNAME = s2.name != null ? '' + s2.name : null;
+      }
+      /* '#1 Nama' satu bit — id dan nama rapat, sisa field berurutan */
       if (s2.name) bits.push((s2.serverId != null ? '#' + s2.serverId + ' ' : '') + maskTok('' + s2.name));
       else if (s2.serverId != null) bits.push('#' + s2.serverId);
-      if (s2.url) bits.push('url ' + s2.url);
-      if (s2.chaturl) bits.push('chaturl ' + s2.chaturl);
-      if (s2.dungeonurl) bits.push('dungeonurl ' + s2.dungeonurl);
-      if (s2.online != null) bits.push('online ' + s2.online);
-      if (s2.new != null) bits.push('new ' + s2.new);
-      if (s2.hot != null) bits.push('hot ' + s2.hot);
-      out.push('  ' + (bits.join(' · ') || '(entri kosong)'));
+      for (k in s2) {
+        if (k === 'serverId' || k === 'name') continue;
+        bits.push(k + ' ' + kvShort(s2[k]));
+      }
+      out.push({ loc: null, rest: bits.join(' · ') || '(empty server entry)' });
     }
   }
   if (d.history !== undefined) {
-    out.push('history ' + (Array.isArray(d.history) ? d.history.length : d.history));
+    out.push({ loc: null, rest: 'history ' + (Array.isArray(d.history) ? d.history.length : d.history) });
   }
-  if (d.todayLoginCount !== undefined) out.push('todayLoginCount ' + d.todayLoginCount);
+  if (d.todayLoginCount !== undefined)
+    out.push({ loc: null, rest: 'todayLoginCount ' + d.todayLoginCount });
+
   if (d.user && typeof d.user === 'object') {
-    /* r9 — salah config menyebut fieldnya: satu baris 'error …' per field
-     * yang salah (nilai asli + yang seharusnya); partial = hanya yang salah */
     var errs = [];
-    try { errs = fieldErrLines(d); } catch (eFE) { errs = []; }
+    try { errs = fieldErrLines(d, evLoc); } catch (eFE) { errs = []; }
     if (errs.length) {
-      out.push(errs.length === EMPTY_FIELDS.length && isTemplateObj(d)
-        ? 'TEMPLATE KOSONG — 5 field salah config:'
-        : 'SALAH CONFIG — ' + errs.length + ' field:');
+      var jf = null;
+      try { jf = JSON.stringify(d); } catch (eJ2) { jf = null; }
+      out.push({ loc: null, rest: 'data: ' + (jf != null ? jf : kvShort(d)) });
       out = out.concat(errs);
-    } else {
-      var u = d.user;
-      out.push('user — _id ' + kvShort(u._id) + ' · _nickName ' + kvShort(u._nickName));
-      if (d.serverId !== undefined) out.push('serverId ' + d.serverId);
-      if (d.heros && d.heros._heros) out.push('heros ' + Object.keys(d.heros._heros).length);
-      if (Array.isArray(d.backpack)) out.push('backpack ' + d.backpack.length + ' item');
-      if (d.currency !== undefined) out.push('currency ' + d.currency);
-      out.push('(' + Object.keys(d).length + ' kunci data game)');
+      out = out.concat(bugLine(d, evLoc, errs));
+      return out;   /* sisa kunci sudah ada di JSON penuh — tidak duplikasi */
     }
+    var u = d.user;
+    out.push({ loc: null, rest: 'user — _id ' + kvShort(u._id) + ' · _nickName ' + kvShort(u._nickName) });
+    if (d.serverId !== undefined) out.push({ loc: null, rest: 'serverId ' + kvShort(d.serverId) });
+    if (d.heros && d.heros._heros) out.push({ loc: null, rest: 'heros ' + Object.keys(d.heros._heros).length });
+    if (Array.isArray(d.backpack)) out.push({ loc: null, rest: 'backpack ' + d.backpack.length });
+    if (d.currency !== undefined) out.push({ loc: null, rest: 'currency ' + kvShort(d.currency) });
+    out.push({ loc: null, rest: '(' + Object.keys(d).length + ' data keys)' });
   }
-  var known = { serverList: 1, history: 1, todayLoginCount: 1, user: 1 };
+
   var rest = [];
   for (k in d) {
-    if (!known[k]) rest.push(k + ' ' + kvShort(d[k]));
+    if (!DKEYS[k]) rest.push({ loc: null, rest: k + ' ' + kvShort(d[k]) });
   }
-  if (rest.length && rest.length <= 6) out = out.concat(rest);
-  else if (rest.length) out.push('(' + rest.length + ' kunci lain — raw di bawah)');
-  return out;
+  return out.concat(rest);
 }
 
 /* sioMsg — bedah isi message socket.io (bagian setelah '4' engine.io):
  * 0 connect · 1 disconnect · 2<id?>[json] event · 3<id?>[json] ack ·
  * 4 error · 5/6 binary. JSON gagal → tetap dinamai, payload mentah jalan
- * lewat baris raw. */
-function sioMsg(rest, dir, key) {
+ * lewat rincian raw. Baris = { loc, rest, err, level } — locator = kosakata
+ * game (nama event/type.action); ACK dikorelasikan dgn event yang menunggu. */
+function sioMsg(rest, dir, key, e) {
+  var flow = flowPfx(e);
   var t = '' + rest, m, id, ev, ack;
-  if (t.charAt(0) === '0') return { lines: ['connect — namespace ' + (t.slice(1) || '/')] };
-  if (t.charAt(0) === '1') return { lines: ['disconnect — namespace ' + (t.slice(1) || '/')] };
-  if (t.charAt(0) === '4') return { lines: ['socket.io error — ' + (t.slice(1) || '(tanpa pesan)')] };
-  if (t.charAt(0) === '5') return { lines: ['binary event (socket.io 45)'] };
-  if (t.charAt(0) === '6') return { lines: ['binary ack (socket.io 46)'] };
+  if (t.charAt(0) === '0') return { name: null, lines: [{ loc: flow + '.socket', rest: ' ' + dir + ' connect — namespace ' + (t.slice(1) || '/') }] };
+  if (t.charAt(0) === '1') return { name: null, lines: [{ loc: flow + '.socket', rest: ' ' + dir + ' disconnect — namespace ' + (t.slice(1) || '/') }] };
+  if (t.charAt(0) === '4') return { name: null, level: 'ERROR', lines: [{ loc: flow + '.socket', rest: ' ' + dir + ' socket.io error — ' + (t.slice(1) || '(no message)'), level: 'ERROR' }] };
+  if (t.charAt(0) === '5') return { name: null, lines: [{ loc: flow + '.socket', rest: ' ' + dir + ' binary event (socket.io 45)' }] };
+  if (t.charAt(0) === '6') return { name: null, lines: [{ loc: flow + '.socket', rest: ' ' + dir + ' binary ack (socket.io 46)' }] };
   m = /^2(\d*)/.exec(t);
   if (m) {
     id = m[1] !== '' ? m[1] : null;
     ev = parseSioJson(t.slice(1 + m[1].length));
-    var nm = ev && ev.length ? '' + ev[0] : '(payload JSON tak terbaca)';
-    var head = 'event' + (id != null ? ' #' + id : ' (no ack id)') + ' ' + nm;
-    if (id != null && dir === 'send' && ev) ackRemember(key, id, evNameFull(ev));
-    return { lines: [head + (ev && ev.length > 1 ? ' — ' + argsDesc(ev[1]) : '')] };
+    var wire = ev && ev.length ? '' + ev[0] : '(payload JSON unreadable)';
+    var name = evNameFull(ev);
+    var body = '';
+    if (ev && ev.length > 1) {
+      var a = ev[1];
+      if (wire === 'handler.process' && a && typeof a === 'object' && !Array.isArray(a)) {
+        body = argsBody(a);
+        /* fakta sesi: userId utk baris error _id (korelasi, bukan karangan) */
+        if (a.userId != null) UIDFACT = '' + a.userId;
+        else if (a.accountToken != null) UIDFACT = '' + a.accountToken;
+      } else body = argsDesc(a);
+    }
+    if (id != null && dir === 'send' && ev && name) ackRemember(key, id, name);
+    return { name: name,
+             lines: [{ loc: flow + '.' + (name || 'socket'),
+                       rest: ' ' + dir + ' event ' + (id != null ? '#' + id : '(no ack id)') +
+                             ' ' + wire + (body ? ' · ' + body : '') }] };
   }
   m = /^3(\d*)/.exec(t);
   if (m) {
@@ -878,33 +1065,38 @@ function sioMsg(rest, dir, key) {
     ack = parseSioJson(t.slice(1 + m[1].length));
     var prev = id != null ? ackLookup(key, id) : null;
     var o = ack ? (Array.isArray(ack) ? ack[0] : ack) : null;
-    var l1 = 'ack' + (id != null ? ' #' + id : '') + (prev ? ' ← ' + prev : '');
+    var loc3 = flow + '.' + (prev || 'socket');
     if (!o || typeof o !== 'object') {
-      return { lines: [l1 + ' — payload ' + (o === undefined ? '(kosong)' : kvShort(o))] };
+      return { name: prev || null,
+               lines: [{ loc: loc3, rest: ' ' + dir + ' ack ' + (id != null ? '#' + id : '') +
+                         ' · payload ' + (o === undefined ? '(empty)' : kvShort(o)) }] };
     }
-    var out = [];
-    if (o.ret !== undefined) out.push('ret ' + o.ret);
-    var dd = [];
-    if (o.data !== undefined) {
-      var dv = o.data;
-      if (typeof dv === 'string') { try { dv = JSON.parse(dv); } catch (e2) { /* string bukan JSON — tampil sbg string */ } }
-      dd = dataDesc(dv);
-    }
+    var bits = [];
+    if (o.ret !== undefined) bits.push('ret ' + o.ret);
     for (var k2 in o) {
       if (k2 === 'ret' || k2 === 'data') continue;
-      out.push(k2 + ' ' + kvShort(o[k2]));
+      bits.push(k2 + ' ' + kvShort(o[k2]));
     }
-    return { lines: [l1 + (out.length ? ' · ' + out.join(' · ') : '')].concat(dd) };
+    var head3 = ' ' + dir + ' ack ' + (id != null ? '#' + id : '') +
+                (bits.length ? ' · ' + bits.join(' · ') : '');
+    if (prev === 'verify' && o.ret === 0) head3 += ' · verify success';
+    var out3 = [{ loc: loc3, rest: head3 }];
+    if (o.data !== undefined) {
+      var dv = o.data;
+      if (typeof dv === 'string') { try { dv = JSON.parse(dv); } catch (e2) { /* string bukan JSON — tampil apa adanya */ } }
+      out3 = out3.concat(dataDesc(dv, flow + '.' + (prev || 'data')));
+    }
+    return { name: prev || null, lines: out3 };
   }
   return null;
 }
 
-/* decodeFrame — satu packet engine.io → baris decode. bytes = ukuran frame
- * (dari prefix polling atau dari '(N B)' dex). e dipakai utk OPENSID. */
-function decodeFrame(pkt, dir, key, bytes, e) {
-  var t = '' + pkt, b = bytes != null ? bytes : t.length;
-  var D = (dir === 'send' ? 'send' : 'recv') + ' ';
-  var o, r;
+/* decodeFrame — satu packet engine.io → baris decode { loc, rest } —
+ * locator + isi dari kosakata protokolnya, TANPA byte size (permintaan
+ * owner). e dipakai utk OPENSID/flow. */
+function decodeFrame(pkt, dir, key, e) {
+  var flow = flowPfx(e), L = flow + '.socket';
+  var t = '' + pkt, o, r;
   if (t.charAt(0) === '0' && t.charAt(1) === '{') {
     try {
       o = JSON.parse(t.slice(1));
@@ -913,29 +1105,28 @@ function decodeFrame(pkt, dir, key, bytes, e) {
       var ups = (o.upgrades && o.upgrades.length) ? o.upgrades.join('+') : '—';
       var pi = o.pingInterval != null ? Math.round(o.pingInterval / 1000) + ' s' : '—';
       var pt = o.pingTimeout != null ? Math.round(o.pingTimeout / 1000) + ' s' : '—';
-      return { lines: [D + 'open — sid ' + sid + ' · upgrade ' + ups +
-        ' · ping ' + pi + ' · timeout ' + pt + ' (' + b + ' B)'] };
-    } catch (err) { return { lines: [D + 'open (json tak terbaca) (' + b + ' B)'] }; }
+      return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' open — sid ' + sid +
+        ' · upgrade ' + ups + ' · ping ' + pi + ' · timeout ' + pt }] };
+    } catch (err) { return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' open — json unreadable' }] }; }
   }
-  if (t === '1') return { lines: [D + 'close (' + b + ' B)'] };
-  if (t.charAt(0) === '1') return { lines: [D + 'close — payload ' + kvShort(t.slice(1)) + ' (' + b + ' B)'] };
-  if (t === '2probe') return { lines: [D + 'ping (probe upgrade) (' + b + ' B)'] };
-  if (t === '2')      return { lines: [D + 'ping (heartbeat) (' + b + ' B)'] };
-  if (t === '3probe') return { lines: [D + 'pong (probe upgrade) (' + b + ' B)'] };
-  if (t === '3')      return { lines: [D + 'pong (heartbeat) (' + b + ' B)'] };
-  if (t.charAt(0) === '5') return { lines: [D + 'upgrade — websocket UP (' + b + ' B)'] };
+  if (t === '1') return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' close' }] };
+  if (t.charAt(0) === '1') return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' close — payload ' + kvShort(t.slice(1)) }] };
+  if (t === '2probe') return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' ping (probe upgrade)' }] };
+  if (t === '2')      return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' ping (heartbeat)' }] };
+  if (t === '3probe') return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' pong (probe upgrade)' }] };
+  if (t === '3')      return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' pong (heartbeat)' }] };
+  if (t.charAt(0) === '5') return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' upgrade — websocket UP' }] };
   if (t.charAt(0) === '4') {
-    r = sioMsg(t.slice(1), dir === 'send' ? 'send' : 'recv', key);
-    if (r) { r.lines[0] = D + r.lines[0] + ' (' + b + ' B)'; return r; }
+    r = sioMsg(t.slice(1), dir, key, e);
+    if (r) return r;
   }
-  return { lines: [D + 'unknown frame "' +
-    (t.length > 48 ? t.slice(0, 48) + '…' : t) + '" — not in ' + EIO_KINDS +
-    ' (' + b + ' B)'] };
+  return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' unknown frame "' +
+    t + '" — not in ' + EIO_KINDS }] };
 }
 
-/* decodeSubLine — baris sub dari logger: 'recv 96:0{…}' / 'send 122:420[…]'.
+/* decodeSubLine — baris sub logger: 'recv 96:0{…}' / 'send 122:420[…]'.
  * Polling = badan ber-prefix panjang; WS = frame langsung. Kembalikan array
- * baris decode, atau null bila bukan frame kawat. */
+ * baris { loc, rest, err, level }, atau null bila bukan frame kawat. */
 function decodeSubLine(sv, e) {
   var m = /^(send|recv) ([\s\S]+)$/.exec('' + sv);
   if (!m) return null;
@@ -944,112 +1135,116 @@ function decodeSubLine(sv, e) {
   var frames = parseLenPrefixed(body), out = [], i;
   if (frames) {
     for (i = 0; i < frames.length; i++) {
-      out = out.concat(decodeFrame(frames[i].pkt, dir, key, frames[i].len, e).lines);
+      out = out.concat(decodeFrame(frames[i].pkt, dir, key, e).lines);
     }
     return out;
   }
   var mpl = /^(\d{1,6}):/.exec(body);
   if (mpl) {
-    return [dir + ' polling body — prefix panjang ' + mpl[1] +
-            ' B tapi byte tak utuh di preview — decode butuh raw penuh (' + body.length + ' B teks)'];
+    return [{ loc: flowPfx(e) + '.socket', rest: ' ' + dir +
+      ' polling body — declared prefix ' + mpl[1] +
+      ' · bytes incomplete in preview · decode needs raw' }];
   }
-  return decodeFrame(body, dir, key, body.length, e).lines;
+  return decodeFrame(body, dir, key, e).lines;
 }
 
 /* decodeWsMsg — msg WS dari logger: 'WS · send (63 B) 422[…] · recv (1758 B) 431[…]'
- * → satu baris decode per frame. Bukan bentuk itu → null. */
+ * → baris decode per frame (locator + isi). Bukan bentuk itu → null. */
 function decodeWsMsg(msg, e) {
   var s = '' + (msg || '');
   var t = s.replace(/^WS[ \u00B7]*/, '');
   var re = /(send|recv) \((\d+) B\) /g, m, marks = [];
   while ((m = re.exec(t))) {
-    marks.push({ dir: m[1], len: +m[2], at: m.index, end: m.index + m[0].length });
+    marks.push({ dir: m[1], at: m.index, end: m.index + m[0].length });
   }
   if (!marks.length) return null;
   var key = ackKey(e), out = [], i;
   for (i = 0; i < marks.length; i++) {
     var upto = i + 1 < marks.length ? marks[i + 1].at : t.length;
     var body = t.substring(marks[i].end, upto).replace(/[ \u00B7]+$/, '');
-    out = out.concat(decodeFrame(body, marks[i].dir, key, marks[i].len, e).lines);
+    out = out.concat(decodeFrame(body, marks[i].dir, key, e).lines);
   }
   return out;
 }
 
-function decodedMain(e) {
-  if ((e.kind || '') !== 'WS' || e.msg == null || e.msg === '') return null;
-  try { return decodeWsMsg(e.msg, e); } catch (err) { return null; }
+/* framesOf — SEMUA frame ter-decode satu entri (cache per seq; decode juga
+ * mengisi fakta sesi: OPENSID/ACKMAP/GSVSID/GSVNAME/UIDFACT/TPLSEEN). */
+var FRM = {};
+function framesOf(e) {
+  var sk = '' + e.seq;
+  if (FRM[sk] !== undefined) return FRM[sk];
+  var fr = null;
+  try {
+    if ((e.kind || '') === 'WS') {
+      fr = e.msg ? decodeWsMsg(e.msg, e) : null;
+    } else if (isSockio(e) && e.sub && e.sub.length) {
+      fr = [];
+      for (var i = 0; i < e.sub.length; i++) {
+        var f = decodeSubLine(e.sub[i], e);
+        if (f) fr = fr.concat(f);
+      }
+      if (!fr.length) fr = null;
+    }
+  } catch (errF) { fr = null; }
+  FRM[sk] = fr;
+  return fr;
 }
 
-/* decodeNoAckLine — catatan no-ack dari logger: 'EVENT (no ack): 422[…] | alasan'
- * → frame di dalamnya ikut dijelaskan, alasan tetap verbatim. */
+/* catatan no-ack dari logger — dijawab appendNoAck() di baris utama (r10);
+ * raw extra tetap di rincian. */
 var NOACK = /^EVENT \(no ack\): (\S+) \| ([\s\S]*)$/;
-function decodeNoAckLine(sv, e) {
-  var m = NOACK.exec('' + sv);
-  if (!m) return null;
-  var d = decodeFrame(m[1], 'send', ackKey(e), m[1].length, e);
-  var head = (d.lines[0] || ('send ' + m[1])).replace(/^send /, '');
-  return ['EVENT (no ack) — ' + head + ' | ' + m[2]];
-}
 
 function iconOf(e) { return e.icon ? e.icon : emojiOf(e); }
-
-/* r8 — baris utama WS yang membawa frame kawat = hasil decode (per frame
- * satu baris); msg mentah tetap dicetak di rincian sbg 'raw:'. Entri lain
- * apa adanya seperti sebelumnya. */
-function mainOf(e) {
-  var dec = null;
-  try { dec = decodedMain(e); } catch (err) { dec = null; }
-  if (dec && dec.length) return dec.join('\n');
-  return (e.msg != null && e.msg !== '') ? e.msg : mainText(e);
-}
 
 function itemOf(e) {
   var cls = classify(e);
   var err = cls === 'ERROR';
-  var cfg = cls === 'CONFIG';
   var warn = cls === 'WARN';
   var icon = iconOf(e);
   var dim = !cls && (icon === '\uD83D\uDCA4' || icon === '\uD83E\uDDE0'); // 💤 🧠
   if (warn) dim = false;
   return {
-    seq: e.seq, time: hhmm(e), icon: icon,
-    cls: cls || null, label: cls ? labelOf(cls) : null,
-    err: err, cfg: cfg, warn: warn, dim: dim,
-    main: mainOf(e), ep: err ? errParts(e) : null
+    seq: e.seq, time: hhmmssms(e), icon: icon,
+    cls: cls || null, label: cls || 'INFO',   /* r10: LEVEL DI SETIAP baris */
+    err: err, warn: warn, dim: dim,
+    lines: mainLinesOf(e), ep: err ? errParts(e) : null
   };
 }
 
-/* kepala baris = HH:MM icon — v4 (## 96.1: render tidak menampilkan bagian) */
-function lineHead(it) { return it.time + ' ' + it.icon + ' '; }
+/* kepala baris = HH:MM:SS.mmm ikon LEVEL — r10 (## 96.1 lanjut: bagian tetap
+ * tidak dirender; locator + isi menyusun di mainLinesOf) */
+function lineHead(it) { return it.time + ' ' + it.icon + ' ' + it.label + ' '; }
 
-/* chip label inline (CONFIG-SALAH / ERROR / WARN) — hanya bila berlabel */
+/* chip LEVEL inline (INFO / WARN / ERROR) — r10: DI SETIAP baris,
+ * label dari fakta baris itu sendiri (owner: "error ya error bug ya bug") */
 function labelText(it) {
-  if (!it.label) return '';
-  var k = it.cfg ? 'c' : (it.warn ? 'w' : 'e');
+  var k = it.warn ? 'w' : (it.cls === 'ERROR' ? 'e' : 'i');
   return '<span class="lb lb-' + k + '">' + esc(it.label) + '</span> ';
 }
 
 /* TEKS SALIN per entri — SATU MESIN dengan yang tampil: baris utama
- * (atau bedahan error eruda) + SEMUA rincian (request/response/sub/extra/
- * error/stack) ikut disalin, urutan sama dengan tampilan. */
+ * (locator + isi, atau bedahan error eruda) + SEMUA rincian (raw/request/
+ * response/extra/error/stack) ikut disalin, urutan sama dengan tampilan. */
 function itemLines(e) {
   var it = itemOf(e), out = [], i;
-  var head = lineHead(it) + (it.label ? it.label + ' ' : '');
+  var head = lineHead(it);
+  var L = it.lines;
 
   if (it.ep && (it.ep.hd || it.ep.frames.length)) {
     var ep = it.ep;
+    var loc0 = L[0] && L[0].loc ? L[0].loc + ' — ' : '';
     if (ep.ctx.length) {
-      for (i = 0; i < ep.ctx.length; i++) out.push(head + ep.ctx[i]);
+      for (i = 0; i < ep.ctx.length; i++)
+        out.push((i === 0 ? head + loc0 : '  ') + ep.ctx[i]);
     } else {
-      out.push(head + it.main);
+      out.push(head + (L[0] ? fullLine(L[0]) : ''));
     }
     if (ep.hd) out.push('  ' + ep.hd);
     for (i = 0; i < ep.frames.length; i++) out.push('  ' + ep.frames[i]);
     for (i = 0; i < ep.tail.length; i++) out.push('  ' + ep.tail[i]);
   } else {
-    var ls = ('' + it.main).split('\n');
-    out.push(head + ls[0]);
-    for (i = 1; i < ls.length; i++) out.push('  ' + ls[i]);
+    out.push(head + fullLine(L[0]));
+    for (i = 1; i < L.length; i++) out.push('  ' + fullLine(L[i]));
   }
 
   var ds = detailsOf(e);
@@ -1057,19 +1252,27 @@ function itemLines(e) {
   return out;
 }
 
-/* HTML tampil per entri. Entri biasa: satu baris + sub-baris multi-line.
- * Entri error: konteks → headline merah tebal → STACK PENUH per frame
+/* HTML tampil per entri. Setiap baris: locator disorot <span class=loc>;
+ * baris ERROR (field/bag) = MERAH — salah config/bug harus lompat ke mata.
+ * Entri error [ERR]: konteks → headline merah tebal → STACK PENUH per frame
  * (langsung terbuka, lokasi file:baris disorot) → sisa pesan.
- * Rincian (request/response/sub/extra/error/stack) dirender detailHtml()
- * tepat di bawah kartu — SELALU TERBUKA TANPA KLIK. */
+ * Rincian dirender detailHtml() tepat di bawah kartu — SELALU TERBUKA. */
+function lineInnerHtml(o) {
+  if (o.loc) return '<span class=loc>' + hlEsc(esc(o.loc)) + '</span>' + hlEsc(esc(o.rest));
+  return hlEsc(esc(o.rest));
+}
+
 function itemHtml(it) {
   var head = '<span class=tm>' + hlEsc(esc(it.time)) + '</span> ' +
-             '<span class=em>' + it.icon + '</span>';
+             '<span class=em>' + it.icon + '</span> ' + labelText(it);
+  var L = it.lines;
 
   if (it.ep && (it.ep.hd || it.ep.frames.length)) {
     var ep = it.ep;
-    var h = '<div class="ev r">' + head + ' ' + labelText(it) + '<span class=er-ct>' +
-            (ep.ctx.length ? hlEsc(esc(ep.ctx[0])) : hlEsc(esc(it.main))) + '</span>';
+    var loc0 = L[0] && L[0].loc ? '<span class=loc>' + hlEsc(esc(L[0].loc)) + '</span> — ' : '';
+    var h = '<div class="ev r">' + head + '<span class=er-ct>' +
+            (ep.ctx.length ? loc0 + hlEsc(esc(ep.ctx[0]))
+                           : hlEsc(esc(L[0] ? L[0].rest : ''))) + '</span>';
     for (var c = 1; c < ep.ctx.length; c++) h += '<div class=er-ct>' + hlEsc(esc(ep.ctx[c])) + '</div>';
     if (ep.hd) h += '<span class=er-hd>' + hlEsc(esc(ep.hd)) + '</span>';
     for (var i = 0; i < ep.frames.length; i++) h += frameHtml(ep.frames[i]);
@@ -1077,16 +1280,12 @@ function itemHtml(it) {
     return h;
   }
 
-  var rc = it.cfg ? ' c' : (it.warn ? ' y' : '');
-  var ls = ('' + it.main).split('\n');
-  var h2 = '<div class="ev' + rc + '">' + head + ' ' + labelText(it) +
-           '<span class=em>' + hlEsc(esc(ls[0])) + '</span>';
-  /* r9 — baris 'error …' dirender MERAH (nama field + nilai asli + yang
-   * seharusnya) — salah config harus lompat ke mata, bukan menyamar */
-  for (var j = 1; j < ls.length; j++) {
-    h2 += /^error /.test(ls[j])
-      ? '<div class="sub err">' + hlEsc(esc(ls[j])) + '</div>'
-      : '<div class=sub>' + hlEsc(esc(ls[j])) + '</div>';
+  var rc = it.warn ? ' y' : '';
+  var h2 = '<div class="ev' + rc + '">' + head + lineInnerHtml(L[0]);
+  for (var j = 1; j < L.length; j++) {
+    h2 += L[j].err
+      ? '<div class="sub err">' + lineInnerHtml(L[j]) + '</div>'
+      : '<div class=sub>' + lineInnerHtml(L[j]) + '</div>';
   }
   return h2;
 }
@@ -1097,8 +1296,9 @@ function detailHtml(seq) {
   var ds = detailsOf(e); if (!ds.length) return '';
   var w = '<div class=dtl>';
   for (var i = 0; i < ds.length; i++) {
-    /* r9 — baris 'error …' di rincian juga merah */
-    w += /^error /.test(ds[i])
+    /* baris error di rincian juga merah — 'error: …' (field logger) dan
+     * 'ERROR …' (locator r10) dua-duanya */
+    w += /^(error|ERROR)[: ]/.test(ds[i])
       ? '<div class="dl err">' + hlEsc(esc(ds[i])) + '</div>'
       : '<div class=dl>' + hlEsc(esc(ds[i])) + '</div>';
   }
@@ -1179,7 +1379,7 @@ function copyLines(e) {
 function emitItem(it) {
   var tb = $('tb');
   var div = document.createElement('div');
-  div.className = 'ln' + (it.err ? ' r' : '') + (it.cfg ? ' c' : '') +
+  div.className = 'ln' + (it.err ? ' r' : '') +
                   (it.warn ? ' y' : '') + (it.dim ? ' dim' : '');
   div.setAttribute('data-seq', it.seq);
   div.innerHTML = itemHtml(it) + detailHtml(it.seq) + rowToolsHtml(it.seq) +
@@ -1208,7 +1408,7 @@ function append(list) {
 
     pushEntry(e, function (it) {
       emitItem(it);
-      LASTSUM = lineHead(it) + (it.label ? it.label + ' ' : '') + it.main;
+      LASTSUM = lineHead(it) + fullLine(it.lines[0]);
     });
   }
 
@@ -1656,7 +1856,7 @@ function wireToolbar() {
 
   $('errf').onclick = function () {
     S.err = !S.err; syncErrToggle(); saveS(); applyFilter(); renderChips();
-    flashSum(S.err ? 'filter ERROR aktif — tampil ERROR / CONFIG-SALAH / WARN saja'
+    flashSum(S.err ? 'filter ERROR aktif — tampil ERROR / WARN saja'
                    : 'filter ERROR mati — tampil semua');
   };
 
@@ -1677,7 +1877,8 @@ function wireToolbar() {
   $('clearbtn').onclick = function () {
     var tb = $('tb'), n = tb.children.length;
     while (tb.firstChild) tb.removeChild(tb.firstChild);
-    ENT = {}; COPYL = {}; CLSO = {}; TG = false; ACKMAP = {}; OPENSID = {};
+    ENT = {}; COPYL = {}; CLSO = {}; TG = false; ACKMAP = {}; OPENSID = {}; FRM = {};
+    GSVSID = null; GSVNAME = null; UIDFACT = null; TPLSEEN = { hash: null, uid: null };
     LASTPORT = {}; SIDS = ''; LASTRECV = 0; QUIET = {};
     renderChips(); paintBanner(); paintSilence();
     $('meta').textContent = '0 baris';
