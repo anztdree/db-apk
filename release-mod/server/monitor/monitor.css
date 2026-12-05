@@ -1,0 +1,578 @@
+/*
+  DB LOCAL SERVER — monitor.css (file device: Android/data/com.db.local/server/monitor/monitor.css)
+
+  1.0.0 r6 — MERGER: tampilan mesin r2 (eruda-tiru utuh) + kelas label v4
+  (ERROR / CONFIG-SALAH / WARN). R6: semua kelas tampilan di luar alur
+  dibuang — yang ada CUMA BUG dan SALAH CONFIG (semantik owner). Revisi
+  tampilan = timpa file ini di device — NOL rebuild, NOL restart (dibaca
+  per request, tanpa cache).
+
+  Bahasa visual (garis-garis yang sudah disetujui owner, dipertahankan):
+  - SATU ALUR (## 96: tanpa pemisahan, tanpa tab), kartu .ln dengan garis
+    batas per baris, kolom monospace, status berwarna, latar gelap #04070c
+    dengan ambiens hijau.
+  - entri ERROR: kartu merah + headline merah tebal + stack per frame penuh
+    (langsung terbuka) + lokasi file:baris disorot — TIDAK SEPERTI ERUDA yang
+    baru terbuka setelah diklik: di sini rinci SEJAK AWAL.
+  - entri CONFIG-SALAH: kartu oranye (.ln.c) + label oranye — salah config
+    harus terlihat jelas (## 98: "kalau config salah ya katakan salah").
+  - entri WARN: kartu kuning + label kuning.
+  - rincian (request/response/sub/extra/error/stack) SELALU TERBUKA tanpa
+    klik — log = mata RE.
+  - chip filter per server (TANPA nomor port internal — ## 96.3) · hitungan
+    hidup · sorot hasil cari <mark> · tombol aksi per baris · inspektur JSON
+    (.jview) generik · drawer status (#stats) ·
+    titik status koneksi (#dot) · ukuran huruf 3 langkah (body.fs0/1/2) ·
+    wrap on/off (body.nowrap) · target sentuh ≥ 40px di layar sempit ·
+    safe-area iOS di footer · STATUS HIDUP: .bstat di banner (kapan tiap
+    server terakhir bicara) + #sil di footer (jam diam).
+*/
+
+/* ================= 1. DASAR ================= */
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+
+body {
+  font-family: 'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+  background: #04070c;
+  color: #dce6f1;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* ambiens halus hijau-cyan di atas — identitas dashboard sejak v29 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(640px 320px at 10% -8%, rgba(61,220,132,.07), transparent 60%),
+    radial-gradient(700px 340px at 96% -10%, rgba(79,195,221,.05), transparent 60%);
+}
+
+/* ukuran huruf 3 langkah (tombol fsbtn) */
+body.fs0 .ev, body.fs0 .dl, body.fs0 .er-st, body.fs0 .er-ms, body.fs0 .jk, body.fs0 .jv { font-size: 10px; }
+body.fs1 .ev { font-size: 11.5px; }
+body.fs2 .ev { font-size: 13px; }
+body.fs2 .sub, body.fs2 .dl, body.fs2 .er-st, body.fs2 .er-ms { font-size: 11.5px; }
+
+/* wrap off: baris panjang jadi scroll samping, tidak patah */
+body.nowrap .ev, body.nowrap .dl, body.nowrap .er-st, body.nowrap .er-ms,
+body.nowrap .jv, body.nowrap .stsec {
+  white-space: pre;
+  overflow-x: auto;
+  word-break: normal;
+}
+
+.ic { width: 14px; height: 14px; flex: none; display: inline-block; vertical-align: -2.5px; }
+
+/* ================= 2. HEADER + TOOLBAR ================= */
+
+#hdr {
+  position: relative;
+  z-index: 2;
+  padding: 10px 18px 8px;
+  background: rgba(8,14,22,.92);
+  border-bottom: 1px solid #16222f;
+  box-shadow: 0 6px 24px rgba(0,0,0,.4);
+}
+#hdr::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(61,220,132,.5), transparent);
+}
+#l1 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+#logo {
+  width: 40px; height: 40px;
+  border-radius: 11px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #3ddc84;
+  background: linear-gradient(145deg,#0b2416,#071409);
+  border: 1px solid #1f5c37;
+  box-shadow: 0 0 16px rgba(61,220,132,.35), inset 0 0 10px rgba(61,220,132,.12);
+  flex: none;
+}
+#logo .ic { width: 22px; height: 22px; vertical-align: 0; }
+
+/* titik status koneksi poll */
+#dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: #55677a; flex: none;
+  box-shadow: 0 0 8px rgba(85,103,122,.8);
+}
+#dot.ok  { background: #3ddc84; box-shadow: 0 0 10px rgba(61,220,132,.9); animation: pl 2.4s ease-in-out infinite; }
+#dot.bad { background: #ff5d5d; box-shadow: 0 0 10px rgba(255,93,93,.9);  animation: pl 1.2s ease-in-out infinite; }
+#dot.idle{ background: #e0b34d; box-shadow: 0 0 10px rgba(224,179,77,.9); }
+@keyframes pl { 50% { opacity: .35; } }
+
+#title { font-weight: 800; font-size: 15px; letter-spacing: .4px; }
+#ver {
+  font-family: 'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;
+  color: #3ddc84; border: 1px solid #1f5c37; border-radius: 7px;
+  padding: 1px 8px; font-size: 12px;
+}
+#versub { color: #55677a; font-size: 11.5px; }
+#sp { flex: 1; }
+
+/* pencarian + tombol bersih */
+#qwrap { display: inline-flex; align-items: center; gap: 6px; color: #55677a; }
+input {
+  background: #0a121b; border: 1px solid #1b2836; color: #dce6f1;
+  border-radius: 8px; padding: 6px 10px; font-size: 12.5px;
+  min-width: 120px; max-width: 220px; outline: none;
+  font-family: inherit;
+}
+input:focus { border-color: #2a5c40; }
+input::placeholder { color: #4a5b6d; }
+#qclr {
+  width: 24px; height: 30px; margin-left: -4px;
+  border: 1px solid #1b2836; border-radius: 7px;
+  background: #0a121b; color: #93a7b9;
+  font-size: 14px; line-height: 1; cursor: pointer;
+}
+#qclr:hover { border-color: #2a5c40; color: #cfe0ef; }
+
+/* tombol ikon toolbar */
+button.ib {
+  width: 36px; height: 36px;
+  border-radius: 9px; border: 1px solid #1b2836;
+  background: #0a121b; color: #93a7b9;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; flex: none;
+}
+button.ib:hover { border-color: #2a5c40; color: #cfe0ef; }
+button.ib:focus-visible { outline: 2px solid #3ddc84; outline-offset: 1px; }
+button.ib.erron { border-color: #ff5d5d; color: #ff5d5d; background: #150b0e; }
+button.ib.on    { border-color: #2a5c40; color: #3ddc84; background: #0b1a10; }
+
+/* ================= 3. CHIP FILTER (per server + error, hitungan hidup) ================= */
+
+#chips {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  padding: 8px 0 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#chips::-webkit-scrollbar { display: none; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #1b2836;
+  background: #0a121b;
+  color: #93a7b9;
+  font-size: 11px;
+  font-family: 'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;
+  cursor: pointer;
+  flex: none;
+  letter-spacing: .3px;
+}
+.chip .cl { color: var(--cc, #93a7b8); font-weight: 700; }
+.chip b {
+  font-weight: 700; font-size: 10.5px;
+  color: #55677a;
+  background: #060b12; border-radius: 999px; padding: 0 6px;
+  min-width: 18px; text-align: center;
+}
+.chip:hover { border-color: #2a5c40; }
+.chip.on { border-color: var(--cc, #3ddc84); background: rgba(61,220,132,.08); }
+.chip.on b { color: #cfe0ef; }
+.chip[data-chip='__err'] .cl { color: #ff6b6b; }
+.chip[data-chip='__err'].on  { border-color: #ff5d5d; background: rgba(255,93,93,.08); }
+
+/* hasil cari disorot */
+mark {
+  background: rgba(61,220,132,.28);
+  color: #e9fff1;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+/* ================= 4. NOTIS ================= */
+
+#notices { position: relative; z-index: 1; padding: 10px 18px 0; }
+
+.nt {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  border: 1px solid;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.nt-w { border-color: #5c4a1f; background: #141008; color: #e0c98a; }
+.nt-e { border-color: #3a2026; background: #150b0e; color: #ff8484; }
+.nt-g { border-color: #1f5c37; background: #0a1410; color: #a9efc6; }
+
+/* ================= 5. ALIRAN + BANNER ================= */
+
+#stream {
+  position: relative; z-index: 1;
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 18px 20px;
+}
+#stream::-webkit-scrollbar { width: 10px; }
+#stream::-webkit-scrollbar-track { background: transparent; }
+#stream::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg,#223143,#16212e);
+  border-radius: 6px;
+  border: 2px solid #04070c;
+}
+
+#banner {
+  border: 1px solid #1f5c37;
+  border-radius: 10px;
+  background: linear-gradient(180deg,#0a1410,#081009);
+  box-shadow: 0 0 26px rgba(61,220,132,.14);
+  padding: 9px 14px;
+  margin: 0 0 10px;
+  font-family: 'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;
+  font-size: 11px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+#banner .b1 { font-weight: 800; font-size: 12px; color: #a9efc6; }
+#banner .b2 { color: #7f97ac; }
+#banner .bt { color: #cfe0ef; }
+
+/* status hidup tiap server di banner — warna = fakta umur sejak entri
+ * terakhir server itu (f ≤10 s hijau · w ≤60 s kuning · s >60 s redup)
+ * — semuanya dari entri nyata, bukan karangan */
+#banner .bstat { color: #55677a; }
+#banner .bstat.f { color: #3ddc84; }
+#banner .bstat.w { color: #e0b34d; }
+#banner .bstat.s { color: #8a6d3b; }
+
+/* ================= 6. KARTU BARIS (.ln) ================= */
+
+.ln {
+  position: relative;
+  background: linear-gradient(180deg,#0a121b,#091017);
+  border: 1px solid #1e2d3d;
+  border-left: 3px solid #2a3a4c;
+  border-radius: 7px;
+  padding: 5px 44px 5px 11px;   /* ruang kanan untuk tombol aksi baris */
+  margin-bottom: 5px;
+  transition: border-color .15s;
+}
+.ln:hover { border-color: #223142; }
+.ln.dim { opacity: .55; }
+.ln.g   { border-left-color: #3ddc84; }
+.ln.y   { border-left-color: #e0b34d; }
+.ln.c   { border-left-color: #ffb347; background: linear-gradient(180deg,#171106,#120d08); border-color: #3a2f20; }
+.ln.r   {
+  border-left-color: #ff5d5d;
+  background: linear-gradient(180deg,#150b0e,#100a0c);
+  border-color: #3a2026;
+}
+
+.ev {
+  color: #dce6f1;
+  font-family: 'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;
+  font-size: 11.5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ev .tm { color: #55677a; font-weight: 600; }
+.ev .em { color: #e8f0f8; }
+.ev .sub {
+  display: block;
+  color: #93a7b9;
+  font-size: 10.5px;
+  line-height: 1.5;
+  border-left: 2px solid #223143;
+  padding-left: 8px;
+  margin: 3px 0 0 12px;
+}
+.ev.r  { color: #ffb3b3; }
+.ev.r .em { color: #ffd3d3; }
+.ev.c  { color: #ffdbad; }
+.ev.c .em { color: #ffe8c8; }
+
+/* ================= 7. LABEL v4 (ERROR / CONFIG-SALAH / WARN) ================= */
+
+.lb { font-weight: 800; letter-spacing: .3px; }
+.lb-e { color: #ff5d5d; }
+.lb-c { color: #ffb347; }
+.lb-w { color: #e0b34d; }
+
+/* ================= 8. ENTRI ERROR GAYA ERUDA (inti mesin r2) ================= */
+
+/* konteks (label baris pertama) */
+.ev .er-ct { color: #ffb3b3; }
+
+/* headline error — merah tebal, langsung terlihat */
+.ev .er-hd {
+  display: block;
+  color: #ff6b6b;
+  font-weight: 700;
+  margin-top: 2px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* frame stack — tiap frame SATU baris penuh, LANGSUNG TERBUKA tanpa klik;
+ * lokasi file:baris disorot supaya sekali lirik langsung ketahuan posisinya */
+.ev .er-st {
+  display: block;
+  color: #8fa3b8;
+  font-size: 10.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-left: 2px solid #3a2026;
+  padding-left: 8px;
+  margin: 3px 0 0 14px;
+}
+.ev .er-at  { color: #55677a; font-style: italic; }
+.ev .er-fn  { color: #d8c9ff; }
+.ev .er-loc { color: #3ddc84; }
+
+/* sisa pesan di bawah headline */
+.ev .er-ms {
+  display: block;
+  color: #e8c8c8;
+  font-size: 10.5px;
+  margin: 3px 0 0 14px;
+}
+
+/* ================= 9. RINCIAN OTOMATIS + TOMBOL BARIS ================= */
+
+.dtl {
+  margin-top: 6px;
+  display: flex; flex-direction: column; gap: 3px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.dtl::-webkit-scrollbar { width: 8px; height: 8px; }
+.dtl::-webkit-scrollbar-thumb { background: #223143; border-radius: 5px; }
+
+.dl {
+  font-family: 'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;
+  font-size: 10.5px;
+  color: #93a7b9;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-left: 2px solid #1b2836;
+  padding: 1px 0 1px 8px;
+  margin-left: 2px;
+}
+
+/* tombol aksi per baris: salin + inspektur JSON */
+.rt {
+  position: absolute;
+  right: 5px; top: 4px;
+  display: inline-flex; gap: 4px;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.ln:hover .rt, .ln.jopen .rt { opacity: 1; }
+@media (hover: none) { .rt { opacity: .55; } }  /* layar sentuh: selalu samar terlihat */
+
+.rtb {
+  width: 30px; height: 30px;
+  border-radius: 7px;
+  border: 1px solid #1b2836;
+  background: #0a121b;
+  color: #93a7b9;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0;
+}
+.rtb .ic { width: 12px; height: 12px; }
+.rtb:hover, .rtb.on { border-color: #2a5c40; color: #3ddc84; }
+.ln.r .rtb:hover, .ln.r .rtb.on { border-color: #5c2a2a; color: #ff8484; }
+
+/* ================= 10. INSPEKTUR JSON (klik baris) ================= */
+
+.jslot { display: none; }
+.ln.jopen .jslot { display: block; }
+
+.jview {
+  margin: 8px 0 2px 2px;
+  border: 1px solid #1b2836;
+  border-radius: 8px;
+  background: #060b12;
+  overflow: hidden;
+}
+.jh {
+  padding: 5px 10px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #55677a;
+  border-bottom: 1px solid #1b2836;
+  background: #0a121b;
+}
+.jgrid {
+  display: grid;
+  grid-template-columns: minmax(88px, max-content) 1fr;
+  gap: 2px 10px;
+  padding: 8px 10px;
+  max-height: 340px;
+  overflow: auto;
+}
+.jgrid::-webkit-scrollbar { width: 8px; height: 8px; }
+.jgrid::-webkit-scrollbar-thumb { background: #223143; border-radius: 5px; }
+.jk {
+  font-family: 'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;
+  font-size: 10.5px;
+  color: #3ddc84;
+  white-space: nowrap;
+}
+.jv {
+  font-family: 'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;
+  font-size: 10.5px;
+  color: #c3d3e2;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ================= 11. EKOR ALIRAN (kursor + tanda jeda) ================= */
+
+#cursor {
+  display: inline-block;
+  width: 8px; height: 14px;
+  background: #3ddc84;
+  vertical-align: -2px;
+  animation: bl 1.1s step-end infinite;
+  box-shadow: 0 0 8px rgba(61,220,132,.6);
+}
+@keyframes bl { 50% { opacity: 0; } }
+#pausemark { color: #64778a; font-style: italic; }
+
+/* ================= 12. DRAWER STATUS ================= */
+
+#stats {
+  flex: none;
+  max-height: 42vh;
+  overflow: auto;
+  border-top: 1px solid #16222f;
+  background: rgba(8,14,22,.96);
+  box-shadow: 0 -6px 24px rgba(0,0,0,.4);
+}
+#stats::-webkit-scrollbar { width: 9px; }
+#stats::-webkit-scrollbar-thumb { background: #223143; border-radius: 5px; }
+
+#statsbar { padding: 10px 18px 14px; }
+.st-h {
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: #55677a;
+  margin-bottom: 8px;
+}
+.stsec {
+  font-family: 'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;
+  font-size: 11px;
+  line-height: 1.65;
+  color: #a9bacc;
+  background: #060b12;
+  border: 1px solid #1b2836;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+  margin-top: 0;
+}
+.stsec:first-line { color: #cfe0ef; font-weight: 700; letter-spacing: .5px; }
+.stnote {
+  font-size: 10.5px;
+  color: #55677a;
+  font-style: italic;
+}
+
+/* ================= 13. FOOTER (sticky dasar flex; safe-area iOS) ================= */
+
+#ftr {
+  position: relative;
+  z-index: 2;
+  padding: 9px 18px;
+  padding-bottom: calc(9px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #16222f;
+  background: rgba(8,14,22,.94);
+  display: flex; gap: 12px; align-items: center;
+  box-shadow: 0 -6px 24px rgba(0,0,0,.4);
+}
+#sum {
+  color: #64778a;
+  font-size: 10.5px;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: 'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;
+}
+#sum b { color: #cfe0ef; font-weight: 700; }
+
+/* jam diam di footer — keluhan owner "loading lama sementara log cuma diam":
+ * diam harus TERLIHAT. warna = umur sejak entri terakhir diterima. */
+#sil {
+  color: #55677a;
+  font-size: 10.5px;
+  flex: none;
+  font-family: 'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;
+  white-space: nowrap;
+}
+#sil.w { color: #e0b34d; }
+#sil.s { color: #ff8484; }
+#meta {
+  color: #55677a;
+  font-size: 10.5px;
+  flex: none;
+  font-family: 'JetBrains Mono','Roboto Mono',Menlo,Consolas,'Droid Sans Mono',monospace;
+  white-space: nowrap;
+}
+
+/* ================= 14. RESPONSIF ================= */
+
+@media (max-width: 680px) {
+  #stream  { padding: 10px 10px 14px; }
+  #hdr     { padding: 9px 12px 6px; }
+  #notices { padding: 8px 10px 0; }
+  #statsbar{ padding: 8px 12px 12px; }
+  #ftr     { padding: 8px 12px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  #versub  { display: none; }
+  #sil     { display: none; }  /* layar sempit: umur per-server di banner (.bstat) sudah mewakili */
+
+  /* target sentuh lebih besar */
+  button.ib { width: 40px; height: 40px; }
+  input     { min-width: 96px; max-width: 40vw; }
+  .chip     { min-height: 32px; }
+
+  .ln { padding: 4px 40px 4px 8px; border-radius: 7px; }
+  .ev { font-size: 10.5px; }
+  .ev .sub, .ev .er-st, .ev .er-ms, .dl { font-size: 9.5px; margin-left: 8px; }
+  .ev .er-st { margin-left: 10px; }
+  #banner { padding: 8px 11px; font-size: 10px; }
+  #banner .b1 { font-size: 11px; }
+  .rtb { width: 32px; height: 32px; }
+  .jgrid { grid-template-columns: 1fr; }
+  .jk { margin-top: 4px; }
+}
+
+/* hormati preferensi gerak minimal */
+@media (prefers-reduced-motion: reduce) {
+  #dot.ok, #dot.bad { animation: none; }
+  #cursor { animation: none; }
+  .ln, .rt { transition: none; }
+}
