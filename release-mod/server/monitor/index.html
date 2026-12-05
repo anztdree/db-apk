@@ -1,10 +1,24 @@
-<!DOCTYPE html><html lang="id"><head>
+<!DOCTYPE html><html lang="id" data-monitorver='r10.2'><head>
 <!--
   DB LOCAL SERVER — monitor device
   Folder device : Android/data/com.db.local/server/monitor/
-  Tiga file     : index.html (markup + banner) · app.js (logika) · style.css (tampilan)
-  Nama file WAJIB persis ini — LoggerHandler APK 1.0.0 menyajikan rute
-  /app.js + /style.css dan TIDAK punya rute /monitor.js.
+  Tiga file     : index.html (markup + banner) · monitor.js (logika) · monitor.css (tampilan)
+  Nama file WAJIB persis ini — BUKTI classes2.dex APK 1.0.0 terpasang:
+  rute monitor di dex = /monitor.js + /monitor.css + index.html (monitorFile;
+  fallback embedded bila file hilang). Rute /app.js dan /style.css TIDAK ADA
+  di dex — klaim r7 "rute = /app.js + /style.css" SALAH dan itulah akar
+  "log sampah" berulang: timpaan bernama app.js/style.css tidak pernah bisa
+  jalan, yang tampil terus monitor v4 bawaan APK.
+
+  1.0.0 r10.2 — NAMA FILE BALIK KE BUKTI DEX + APK BARU MEMBAWA MONITOR INI:
+  assets/server_root/monitor di APK = r10.2 → boot extract memasang monitor
+  ini SENDIRI tiap start aplikasi (index.html + monitor.js + monitor.css),
+  timpaan manual tidak diperlukan lagi. Banner b1 menyebut versi yang
+  sedang jalan ("#LOGGER 4000 : UP · MONITOR 1.0.0 r10.2") + cek
+  data-monitorver: markup dan JS wajib satu rilis — kalau campuran, notis
+  merah menyuruh timpa satu set. Frame terpotong di preview = tampil
+  ISINYA apa adanya (teks meta "bytes incomplete" DIHAPUS); penanda
+  transport "(63 B)" tidak pernah tampil di baris WS pun.
 
   1.0.0 r10 — FORMAT BARIS FINAL (disetujui owner di chat): SETIAP baris =
   HH:MM:SS.mmm · ikon sesi · LEVEL · locator — isi. LEVEL standar DI SETIAP
@@ -51,7 +65,7 @@
 
   Endpoints yang dilayani LoggerHandler 1.0.0 (listener 4000, fallback 4001):
     GET /                    → monitor/index.html (file ini)
-    GET /app.js /style.css   → file monitor
+    GET /monitor.js /monitor.css → file monitor
     GET /logs?mode=all&limit=N&since=SEQ → entri kronologis naik, INCREMENTAL
     GET /stats  /health      → status listener (render generik, apa adanya)
     GET /download            → daftar arsip logs/*.json
@@ -81,10 +95,10 @@
 
   BANNER (## 96.3): TANPA nomor port internal 9527/9530 di kosakata banner
   lama — baris banner memakai nama bagian (kosakata socket client) + slot
-  status hidup. Baris b1 diisi app.js dari location.port (fakta listener
+  status hidup. Baris b1 diisi monitor.js dari location.port (fakta listener
   4000/4001). Baris b2 = penanda aturan aktif: kalau teks ini tampil,
   berarti file baru yang sedang jalan. Slot <span class=bstat id='bl-…'>
-  diisi app.js dari FAKTA entri nyata: kapan server itu terakhir bicara
+  diisi monitor.js dari FAKTA entri nyata: kapan server itu terakhir bicara
   (jam entri + umur dalam detik). Slot sid (#bsid) = sid socket login run
   terkini, juga dari entri nyata.
 
@@ -114,7 +128,7 @@
 <meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
 <meta name='color-scheme' content='dark'>
 <title>DB LOCAL SERVER — server log</title>
-<link rel='stylesheet' href='/style.css'>
+<link rel='stylesheet' href='/monitor.css'>
 </head><body>
 
 <!-- ================= HEADER: judul + toolbar ================= -->
@@ -123,7 +137,7 @@
     <span id='logo' data-ic='flame' aria-hidden='true'></span>
     <span id='dot' title='status koneksi poll'></span>
     <span id='title'>DB LOCAL SERVER</span>
-    <span id='ver'>1.0.0 r10</span>
+    <span id='ver'>1.0.0 r10.2</span>
     <span id='versub'>· com.db.local · satu alur natural</span>
     <span id='sp'></span>
 
@@ -147,7 +161,7 @@
     <button id='fsbtn'  class='ib' data-ic='type'     title='Ukuran huruf: kecil / sedang / besar'></button>
   </div>
 
-  <!-- chip filter: ERROR + per-server, hitungan hidup, diisi app.js -->
+  <!-- chip filter: ERROR + per-server, hitungan hidup, diisi monitor.js -->
   <nav id='chips' aria-label='filter per server'></nav>
 </header>
 
@@ -157,8 +171,8 @@
 <!-- ================= ALIRAN LOG ================= -->
 <main id='stream'>
   <!-- banner: identitas listener + penanda aturan aktif + status hidup per
-       server (nama bagian kosakata socket client — ## 96.3). b1 diisi app.js. -->
-  <div id='banner'><div class='b1' id='b1'>#LOGGER : UP</div><div class='b2'>format baris r10: HH:MM:SS.mmm · ikon · LEVEL · locator — isi · LEVEL DI SETIAP BARIS: INFO / WARN / ERROR (dari fakta baris itu sendiri) · locator = kosakata game sendiri: login.User.GetServerList · main.user.enterGame · main.socket · client.error · system.http 404 · kawat ter-dekode: recv open/connect/event/ack · ack #id · ret · serverList per server penuh · todayLoginCount · data: JSON penuh — NOL pemendekan, NOL byte size di baris (raw tetap utuh di rincian + inspektur + arsip) · enterGame template kosong = ERROR PER FIELD: _id="" · serverId=0 · _nickName="Player" · heros={"_heros":{}} · backpack=[] + baris bug · korelasi sesi: GetServerList had serverId · userId in enterGame · response identical for different uid · LoginAnnounce.json = {} · WS closed sesudahnya = ERROR · socket.io error = ERROR · request ≥ 5 s = WARN · respons 200 kosong = WARN · entri di luar alur server disembunyikan (arsip tetap utuh) · rincian terbuka tanpa klik · salin = persis render · arsip penuh logs/*.json · port 5050 CDN+config+MAIN · 5051 SDK · 5052 LOGIN · 5053 CHAT · 5054 DUNGEON
+       server (nama bagian kosakata socket client — ## 96.3). b1 diisi monitor.js. -->
+  <div id='banner'><div class='b1' id='b1'>#LOGGER : UP</div><div class='b2'>MONITOR 1.0.0 r10.2 aktif (penanda file baru — banner lama tanpa teks ini = monitor v4 bawaan APK) · format baris r10: HH:MM:SS.mmm · ikon · LEVEL · locator — isi · LEVEL DI SETIAP BARIS: INFO / WARN / ERROR (dari fakta baris itu sendiri) · locator = kosakata game sendiri: login.User.GetServerList · main.user.enterGame · main.socket · client.error · system.http 404 · kawat ter-dekode: recv open/connect/event/ack · ack #id · ret · serverList per server penuh · todayLoginCount · data: JSON penuh — NOL pemendekan, NOL byte size di baris (raw tetap utuh di rincian + inspektur + arsip) · enterGame template kosong = ERROR PER FIELD: _id="" · serverId=0 · _nickName="Player" · heros={"_heros":{}} · backpack=[] + baris bug · korelasi sesi: GetServerList had serverId · userId in enterGame · response identical for different uid · LoginAnnounce.json = {} · WS closed sesudahnya = ERROR · socket.io error = ERROR · request ≥ 5 s = WARN · respons 200 kosong = WARN · entri di luar alur server disembunyikan (arsip tetap utuh) · rincian terbuka tanpa klik · salin = persis render · arsip penuh logs/*.json · port 5050 CDN+config+MAIN · 5051 SDK · 5052 LOGIN · 5053 CHAT · 5054 DUNGEON
 #<span class='bt'>SISTEM</span> : <span class='bstat' id='bl-SISTEM'>terakhir —</span>
 #<span class='bt'>SDK-SERVER</span> : <span class='bstat' id='bl-SDK-SERVER'>terakhir —</span>
 #<span class='bt'>LOGIN-SERVER</span> : <span class='bstat' id='bl-LOGIN-SERVER'>terakhir —</span>
@@ -186,5 +200,5 @@
   <span id='meta'>0 baris</span>
 </footer>
 
-<script src='/app.js'></script>
+<script src='/monitor.js'></script>
 </body></html>

@@ -1,11 +1,14 @@
 /*
-  DB LOCAL SERVER — style.css (file device: Android/data/com.db.local/server/monitor/style.css)
+  DB LOCAL SERVER — monitor.css (file device: Android/data/com.db.local/server/monitor/monitor.css)
 
-  1.0.0 r7 — tampilan mesin r2/r6 dipindah utuh ke nama file APK 1.0.0
-  (rute /style.css — bukan /monitor.css lagi). Semua kelas tampilan di luar
+  1.0.0 r10.2 — nama file balik ke bukti classes2.dex APK 1.0.0: rute
+  monitor di dex = /monitor.js + /monitor.css + index.html (rute /style.css
+  TIDAK ADA — klaim r7 salah, itulah akar "log sampah" berulang). APK baru
+  membawa monitor r10.2 di assets → boot extract memasang sendiri tiap
+  start; revisi tampilan = timpa file ini di device (dibaca per request).
+
+  1.0.0 r7 — tampilan mesin r2/r6. Semua kelas tampilan di luar
   alur tetap dibuang — yang ada CUMA BUG dan SALAH CONFIG (semantik owner).
-  Revisi tampilan = timpa file ini di device — NOL rebuild, NOL restart
-  (dibaca per request, tanpa cache).
 
   1.0.0 r10 — FORMAT BARIS FINAL: HH:MM:SS.mmm · ikon · LEVEL · locator — isi.
   LEVEL DI SETIAP baris: INFO (.lb-i) / WARN (.lb-w) / ERROR (.lb-e) — label

@@ -1,5 +1,23 @@
 /*
-  DB LOCAL SERVER — app.js (file device: Android/data/com.db.local/server/monitor/app.js)
+  DB LOCAL SERVER — monitor.js (file device: Android/data/com.db.local/server/monitor/monitor.js)
+
+  1.0.0 r10.2 — NAMA FILE BALIK KE BUKTI DEX (akar "log sampah" berulang
+  ditemukan dari classes2.dex APK 1.0.0 yang TERPASANG — string rute di dex:
+  "/monitor.js" · "/monitor.css" · monitorFile · index.html; rute "/app.js"
+  dan "/style.css" TIDAK ADA): sejak r7 file di-rename app.js/style.css dan
+  klaim "rute = /app.js + /style.css" SALAH — dex tidak pernah mengenalinya,
+  :4000 terus menyajikan monitor v4 bawaan APK → timpaan owner memang tidak
+  pernah bisa jalan (CONFIG-SALAH, byte, setengah baris = output v4 yang
+  sama terus). Kini nama file = monitor.js + monitor.css + index.html
+  (persis rute dex) dan APK baru membawa monitor r10.2 di assets — boot
+  extract memasangnya SENDIRI tiap start aplikasi, timpaan manual tidak
+  diperlukan lagi. Tambahan r10.2: frame terpotong di preview ditampilkan
+  ISINYA apa adanya (teks meta "bytes incomplete / decode needs raw"
+  DIHAPUS — yang tampil = isi, bukan keluhan), penanda transport "(63 B)"
+  tidak pernah tampil di baris WS pun (isi frame tetap utuh), dan banner
+  b1 menyebut versi monitor yang sedang jalan + cek markup index.html
+  satu-rilis (pembuktian file mana yang aktif — akhirnya tidak bisa
+  tertukar lagi).
 
   1.0.0 r8 — MESIN DECODE KAWAT (keluhan owner: "kembali ke logger!! bukan
   minimalis tapi gimana log yg sempurna"): frame kawat engine.io v3 (EIO=3)
@@ -95,7 +113,9 @@
       nyata per bagian. NOL baris sintetis di stream.
   - KENYATAAN DEVICE APK 1.0.0 (LoggerHandler 1.0.0 — sumber: paket
     rebuild-1.0.0, file yang di-build jadi APK terpasang):
-    rute file = /app.js + /style.css (TIDAK ada /monitor.js) · endpoint
+    rute file = /monitor.js + /monitor.css (DIKOREKSI r10.2 dari string
+    classes2.dex APK terpasang: rute monitor HANYA itu + index.html —
+    klaim r7 "rute = /app.js + /style.css" TERNYATA SALAH) · endpoint
     /logs?mode=all|port&port=P&limit=N&since=SEQ + /stats + /health +
     /download (+?latest=1 / ?file=NAME) — TIDAK ada /wire · arsip =
     server/logs/*.json (satu JSON per baris)
@@ -192,6 +212,14 @@ function maskTok(v) {
   return ('' + v).replace(/\b[0-9a-f]{32}\b/g, function (m) {
     return m.slice(0, 6) + '…' + m.slice(-4);
   });
+}
+
+/* r10.2 — penanda transport "(63 B)" dari logger TIDAK PERNAH tampil di
+ * baris utama: di jalur fallback verbatim pun dijinakkan (isi frame tetap
+ * utuh — yang dibuang hanya penanda ukuran, bukan isi). Pemisah ' · ' yang
+ * sah TIDAK disentuh. */
+function stripByteMarks(s) {
+  return ('' + s).replace(/\s*\(\d+ B\)\s*/g, ' ').replace(/^[ \u00B7]+/, '');
 }
 
 /* ======================================================================
@@ -466,9 +494,9 @@ function mainLinesOf(e) {
     else {
       var mm = WSWORD.exec('' + (e.msg || ''));
       if (mm) out.push({ loc: flow + '.socket ' + mm[1],
-                         rest: ' — ' + (mm[2] || '(no detail)') });
+                         rest: ' — ' + stripByteMarks(mm[2] || '(no detail)') });
       else out.push({ loc: flow + '.socket',
-                      rest: ' — ' + ('' + (e.msg || '')).replace(/^WS[ \u00B7]*/, '') });
+                      rest: ' — ' + stripByteMarks(('' + (e.msg || '')).replace(/^WS[ \u00B7]*/, '')) });
     }
     appendNoAck(e, out);
     return out;
@@ -823,18 +851,25 @@ function ackLookup(key, id) {
   return (m && m[id]) ? m[id] : null;
 }
 
-/* parseLenPrefixed — badan transport polling: '96:0{...}2:40' →
- * [{pkt:'0{...}', len:96}, {pkt:'40', len:2}]. Bukan bentuk itu → null. */
-function parseLenPrefixed(body) {
+/* parseLenPrefixedLenient — badan transport polling: '96:0{...}2:40' →
+ * [{pkt:'0{...}', len:96}, {pkt:'40', len:2}]. r10.2: frame TERPOTONG di
+ * preview tetap dilucuti — isi yang ada di-decode apa adanya (tanda cut),
+ * TANPA teks meta "bytes incomplete / decode needs raw": yang tampil =
+ * isi frame, bukan keluhan. Bukan bentuk len-prefix sama sekali → null. */
+function parseLenPrefixedLenient(body) {
   var s = '' + body, out = [], i = 0;
   while (i < s.length) {
     var c = s.charCodeAt(i);
-    if (c < 48 || c > 57) return null;
+    if (c < 48 || c > 57) return out.length ? out : null;
     var j = i;
     while (j < s.length && s.charCodeAt(j) >= 48 && s.charCodeAt(j) <= 57) j++;
-    if (s.charAt(j) !== ':') return null;
+    if (s.charAt(j) !== ':') return out.length ? out : null;
     var len = +s.slice(i, j);
-    if (!isFinite(len) || len < 0 || j + 1 + len > s.length) return null;
+    if (!isFinite(len) || len < 0) return out.length ? out : null;
+    if (j + 1 + len > s.length) {
+      out.push({ pkt: s.substr(j + 1), len: len, cut: true });
+      return out;
+    }
     out.push({ pkt: s.substr(j + 1, len), len: len });
     i = j + 1 + len;
   }
@@ -1058,8 +1093,11 @@ function sioMsg(rest, dir, key, e) {
   m = /^2(\d*)/.exec(t);
   if (m) {
     id = m[1] !== '' ? m[1] : null;
-    ev = parseSioJson(t.slice(1 + m[1].length));
-    var wire = ev && ev.length ? '' + ev[0] : '(payload JSON unreadable)';
+    /* r10.2 — payload yang tidak ter-parse (terpotong/bukan JSON) tampil
+     * APA ADANYA — bukan label "unreadable": isinya yang bicara. */
+    var evRaw = t.slice(1 + m[1].length);
+    ev = parseSioJson(evRaw);
+    var wire = ev && ev.length ? '' + ev[0] : (evRaw !== '' ? evRaw : '(no payload)');
     var name = evNameFull(ev);
     var body = '';
     if (ev && ev.length > 1) {
@@ -1080,14 +1118,17 @@ function sioMsg(rest, dir, key, e) {
   m = /^3(\d*)/.exec(t);
   if (m) {
     id = m[1] !== '' ? m[1] : null;
-    ack = parseSioJson(t.slice(1 + m[1].length));
+    /* r10.2 — payload tidak ter-parse (terpotong) = tampil apa adanya,
+     * payload kosong = '(empty)' — dua-duanya fakta isi, NOL teks meta. */
+    var rawAck = t.slice(1 + m[1].length);
+    ack = parseSioJson(rawAck);
     var prev = id != null ? ackLookup(key, id) : null;
     var o = ack ? (Array.isArray(ack) ? ack[0] : ack) : null;
     var loc3 = flow + '.' + (prev || 'socket');
     if (!o || typeof o !== 'object') {
       return { name: prev || null,
                lines: [{ loc: loc3, rest: ' ' + dir + ' ack ' + (id != null ? '#' + id : '') +
-                         ' · payload ' + (o === undefined ? '(empty)' : kvShort(o)) }] };
+                         ' · payload ' + (rawAck !== '' ? rawAck : '(empty)') }] };
     }
     var bits = [];
     if (o.ret !== undefined) bits.push('ret ' + o.ret);
@@ -1143,25 +1184,20 @@ function decodeFrame(pkt, dir, key, e) {
 }
 
 /* decodeSubLine — baris sub logger: 'recv 96:0{…}' / 'send 122:420[…]'.
- * Polling = badan ber-prefix panjang; WS = frame langsung. Kembalikan array
- * baris { loc, rest, err, level }, atau null bila bukan frame kawat. */
+ * Polling = badan ber-prefix panjang (frame terpotong pun di-decode dari
+ * isi yang ada — r10.2); WS = frame langsung. Kembalikan array baris
+ * { loc, rest, err, level }, atau null bila bukan frame kawat. */
 function decodeSubLine(sv, e) {
   var m = /^(send|recv) ([\s\S]+)$/.exec('' + sv);
   if (!m) return null;
   var dir = m[1], body = m[2];
   var key = ackKey(e);
-  var frames = parseLenPrefixed(body), out = [], i;
+  var frames = parseLenPrefixedLenient(body), out = [], i;
   if (frames) {
     for (i = 0; i < frames.length; i++) {
       out = out.concat(decodeFrame(frames[i].pkt, dir, key, e).lines);
     }
     return out;
-  }
-  var mpl = /^(\d{1,6}):/.exec(body);
-  if (mpl) {
-    return [{ loc: flowPfx(e) + '.socket', rest: ' ' + dir +
-      ' polling body — declared prefix ' + mpl[1] +
-      ' · bytes incomplete in preview · decode needs raw' }];
   }
   return decodeFrame(body, dir, key, e).lines;
 }
@@ -1971,7 +2007,15 @@ function init() {
   /* banner baris pertama = identitas listener — fakta port nyata (4000, atau
    * 4001 bila fallback), sama konvensi v4 "#LOGGER 4000 : UP" */
   var b1 = $('b1');
-  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP';
+  /* r10.2 — banner menyebut versi monitor yang SEDANG JALAN: satu lihat,
+   * ketahuan file mana yang aktif (tidak bisa tertukar lagi). */
+  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r10.2';
+  /* r10.2 — markup index.html wajib satu rilis dengan monitor.js ini;
+   * kalau campuran, format baris bisa tampil bentuk lama lagi. */
+  if (document.documentElement.getAttribute('data-monitorver') !== 'r10.2') {
+    note('nt-e', 'octagon',
+      'index.html BUKAN r10.2 — timpa index.html dari rilis yang sama dengan monitor.js ini (3 file satu set), lalu reload');
+  }
   document.body.classList.toggle('nowrap', !S.wrap);
   applyFs();
   syncErrToggle();
