@@ -19,6 +19,16 @@
   NOL tafsiran di luar isi frame — semua yang dicetak ada di byte-nya.
   Decode gagal → baris mentah apa adanya (NOL crash).
 
+  1.0.0 r10.1 — VERIFIKASI ULANG SEGALA JENIS ERROR (paste owner 13:59
+  di-feed utuh sebagai fixture + semua jenis error lain → 48/48 PASS):
+    (1) [ERR] APAPUN = ERROR — sebelumnya [ERR] dgn headline di luar kamus
+        ERRW lolos jadi INFO dan stack disembunyikan (melanggar "stack
+        [ERR] → eruda penuh"); kini classify menangkap [ERR] di msg/extra.
+    (2) msg = TERCETAK di baris HTTP — alasan CFGW ("SDK-CONFIG write
+        failed — …", "dataFile missing/corrupt — …") ada di msg, sebelumnya
+        baris ERROR muncul TANPA alasannya (log cacat lagi); kini msg
+        ditambahkan ke baris (msg kosong = tidak ada tambahan).
+    (3) ikon sesi LOGIN = 📡 (contoh final disetujui owner) — bukan 🔑.
   1.0.0 r10 — FORMAT BARIS FINAL (contoh disetujui owner di chat, lalu:
   "verifikasi ulang segala jenis error wajib tercetak jelas!! tulis kode
   yg sempurna!! jangan cuma beberapa baris!! saya gk mau minimalis"):
@@ -356,9 +366,9 @@ function emojiOf(e) {
   if (k === 'WATCH') return m === 'N2' ? '\uD83D\uDED1' : '\u23F3';
   if (k === 'CLIENT') return '\uD83D\uDC1E';
   /* pemetaan bagian 1.0.0 (kosakata socket client — bukan nomor port):
-   * LOGIN 🔑 · MAIN 🕹 · CHAT 💬 · DUNGEON ⚔ · SDK 🔐 */
+   * LOGIN 📡 · MAIN 🕹 · CHAT 💬 · DUNGEON ⚔ · SDK 🔐 */
   var bag = bagOf(e);
-  if (bag === 'LOGIN-SERVER') return '\uD83D\uDD11';
+  if (bag === 'LOGIN-SERVER') return '\uD83D\uDCE1'; /* 📡 — sesi login, contoh final disetujui owner */
   if (bag === 'MAIN-SERVER') return '\uD83D\uDD79\uFE0F';
   if (bag === 'CHAT-SERVER') return '\uD83D\uDCAC';
   if (bag === 'DUNGEON-SERVER') return '\u2694\uFE0F';
@@ -471,26 +481,30 @@ function mainLinesOf(e) {
     return out2;
   }
 
-  /* HTTP biasa — status dari baris itu sendiri; 404 = file tidak ada */
+  /* HTTP biasa — status dari baris itu sendiri; 404 = file tidak ada.
+   * r10.1 — msg TERCETAK di baris (verifikasi ulang: alasan CFGW/result
+   * ada di msg — bila tidak dicetak, baris ERROR tanpa alasannya = log
+   * cacat lagi. msg kosong = tidak ada tambahan. */
   var lc = loginchkOf(e);
   var file = lc ? lc.file : normQ(e.path);
   var st = e.status || 0, ms = e.durMs || 0, mth = e.method || 'GET';
+  var msgTxt = (e.msg != null && e.msg !== '') ? ' · ' + ('' + e.msg) : '';
   if (st >= 400)
     return [{ loc: flow + '.http ' + st,
               rest: ' ' + mth + ' ' + file + ' — ' +
                     (st === 404 ? '404 Not Found · file not found in server_root'
-                                : 'HTTP ' + st) }];
+                                : 'HTTP ' + st) + msgTxt }];
   if (isReqKind(e) && ms >= SLOW_MS && !isLongPoll(e))
     return [{ loc: flow + '.http',
               rest: ' ' + mth + ' ' + file + ' → ' + st + ' · ' + ms +
-                    ' ms · slow request (≥ 5000 ms)' }];
+                    ' ms · slow request (≥ 5000 ms)' + msgTxt }];
   if (EMPTY_2XX_WARN && isReqKind(e) && st >= 200 && st < 300 &&
       (e.respLen || 0) === 0 && !isSockio(e) && !isCapturePath(e))
     return [{ loc: flow + '.http',
               rest: ' ' + mth + ' ' + file + ' → ' + st + ' · ' + ms +
-                    ' ms · response empty (respLen 0)' }];
+                    ' ms · response empty (respLen 0)' + msgTxt }];
   return [{ loc: flow + '.http',
-            rest: ' ' + mth + ' ' + file + ' → ' + st + ' · ' + ms + ' ms' }];
+            rest: ' ' + mth + ' ' + file + ' → ' + st + ' · ' + ms + ' ms' + msgTxt }];
 }
 
 /* ======================================================================
@@ -725,6 +739,10 @@ function classify(e) {
   var pre = CLSO[e.seq]; if (pre) return pre;
   if ((e.level || '') === 'ERROR') return 'ERROR';
   if ((e.level || '') === 'WARN') return 'WARN';
+  /* r10.1 — [ERR] APAPUN = ERROR (verifikasi ulang: tanpa ini, [ERR] dgn
+   * headline di luar kamus ERRW lolos jadi INFO dan stack disembunyikan —
+   * melanggar "stack [ERR] → eruda penuh" — error wajib tercetak jelas) */
+  if (/\[ERR\]/.test('' + (e.msg || '')) || /\[ERR\]/.test('' + (e.extra || ''))) return 'ERROR';
   if ((e.status || 0) >= 400) return 'ERROR';
   /* r7 — fakta ukur: LAMBAT + KOSONG */
   if (isReqKind(e) && (e.durMs || 0) >= SLOW_MS && !isLongPoll(e)) return 'WARN';
