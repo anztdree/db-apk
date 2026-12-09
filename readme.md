@@ -15,6 +15,37 @@ Commit push readme di repo: `3239d05` (append-only; lalu commit revisi berikutny
 
 ---
 
+## PAKAI: SCRIPT DOWNLOAD RESOURCE — `download_res.sh` (MULTI-FUNGSI, di akar repo)
+
+File: [`download_res.sh`](download_res.sh) — **bash + curl SAJA** (TANPA python, TANPA install pkg apa pun — curl bawaan Termux).
+Sumber = **WEB ASLI `https://dragonh5cdn.popoh5.com/bs/`** (yang di-mirror APK, bukan server uji lain).
+Laporan missing/error **HANYA di terminal** — TIDAK ada file `.txt`/`.log` — dan **script TIDAK auto close**: selesai apa pun muncul ringkasan di terminal → tekan ENTER → balik ke menu.
+
+Cara pakai (Termux):
+
+```bash
+mkdir -p ~/downloads/db && cd ~/downloads/db
+curl -fsSL -o download_res.sh https://raw.githubusercontent.com/anztdree/db-apk/main/download_res.sh
+# taruh default.res.json + default.res-en.json (dari assets APK) di folder ini
+bash download_res.sh
+```
+
+Menu di dalamnya:
+
+| # | Fungsi |
+|---|---|
+| 1 | **Download lengkap** — resume (file utuh = SKIP, TIDAK di-overwrite), korup = REPAIR, miss/fail = auto pass tambahan (maks 4) |
+| 2 | **Verifikasi semua** — TANPA download: ukuran lokal vs server, daftar miss/korup ditampilkan di terminal |
+| 3 | **Perbaiki rusak** — verifikasi dulu, download HANYA yang miss/korup |
+| 4 | **Download ulang SEMUA** (force — menimpa semua, wajib ketik `YES`) |
+| 5 | **Status lokal** — TANPA internet: ada / belum ada / korup |
+| 6 | **Pengaturan** — base URL / folder hasil / folder manifest / nama manifest / jumlah worker |
+
+Anti korup: download ke `<file>.part` → jadi file final HANYA kalau transfer utuh (curl exit 0) + HTTP 200 + ukuran > 0 + 100 byte pertama bukan `<html`. Ukuran server dicek TANPA download (HEAD Content-Length, fallback Range `0-0`). Auto retry 3x per file; 404 tidak di-retry.
+Hasil: `./bs/resource/...` (folder dibuat otomatis persis sesuai path di manifest) → pindahkan/gabungkan folder `bs` ke `Android/data/com.db.local/server/` → start ulang game.
+
+---
+
 ## 0. Ringkasan Eksekutif (semua nilai terverifikasi ulang)
 
 | Item | Nilai (FAKTA) | Bukti |
