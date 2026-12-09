@@ -40,10 +40,19 @@ bash ~/download_res.sh
 - Hasil di folder yang sama: `bs/resource/assets/image/...` — sesuai folder
   manifest, dibuat otomatis
 - Target: **15.685 file** (manifest EN 13.345 + CN 13.347, union unik)
-- Tiap file: `OK` berhasil · `SKIP` sudah ada (resume) · `MISS` 404/HTML ·
-  `FAIL` jaringan (sudah di-retry 3x)
-- **Putus / Termux mati? Jalankan perintah yang sama lagi** — lanjut dari
-  posisi terakhir otomatis. Mau ulang dari nol: tambah `--force`
+- Tiap file: `OK` berhasil · `SKIP` sudah ada & terverifikasi utuh (tidak
+  disentuh) · `REPAIR` file korup ketemu & dibetulkan · `MISS` 404/HTML ·
+  `FAIL` jaringan (otomatis di-pass berikutnya)
+- **Re-run = melanjutkan + cek yang belum terdownload, BUKAN download ulang:**
+  tiap file yang sudah ada diverifikasi ukurannya ke server TANPA download —
+  cocok = `SKIP` (tidak disentuh sama sekali), beda / 0 byte / isi HTML =
+  korup → `REPAIR` (di-download ulang file itu saja sampai sempurna)
+- **WAJIB SEMPURNA:** script otomatis menjalankan pass tambahan (maks 4)
+  selama masih ada yang miss/fail — semua file di manifest wajib masuk
+- Anti korup saat download: ke `<file>.part` dulu — jadi file final HANYA
+  kalau transfer benar-benar utuh; terpotong dibuang, dicoba lagi
+- **Putus / Termux mati? Jalankan perintah yang sama lagi** — resume otomatis
+- Mau benar-benar download ulang SEMUA: tambah `--force` (hati-hati)
 - Durasi ± 20–60 menit · jangan tutup Termux (opsional: `termux-wake-lock`)
 - Mau taruh hasil di folder lain: `bash ~/download_res.sh --out /sdcard/Download/db-res`
 
