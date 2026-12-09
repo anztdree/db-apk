@@ -5,13 +5,18 @@
 # TANPA python, TANPA install pkg apa pun (curl bawaan Termux),
 # TANPA file laporan .txt/.log.
 #
-# ANTI FLOOD (v3.0 — perbaikan "Process completed (signal 9)"):
-#   SELAMA JALAN output CUMA 1 baris counter yang di-update di
-#   tempat (ok/repair/skip/miss/bad/fail) — TIDAK ada baris
-#   per-file. Baris per-file ribuan itu yang menggembungkan RAM
-#   Termux sampai Android membunuh proses (signal 9).
+# ANTI FLOOD (v3.1): counter baris pendek — hanya angka TAK-NOL —
+#   sehingga muat di layar HP dan TIDAK wrap (wrap = flood baru).
+#   SELAMA JALAN tidak ada baris per-file sama sekali.
 #   RINCIAN missing/error LENGKAP dicetak DI PALING BAWAH setelah
 #   selesai, lalu tekan ENTER -> balik ke menu (TIDAK auto close).
+#
+# MENU 1 TANPA SCAN (perintah owner: 'intinya fokus file yg belum
+#   ada!!! itu wajib di download!!! lupakan scan'): satu `find`
+#   lokal instan (tanpa internet) menentukan file yang belum ada ->
+#   yang sudah ada LANGSUNG DILEWATI (nol HEAD, nol spawn per-file),
+#   yang belum ada LANGSUNG didownload. Verifikasi ukuran-vs-server
+#   hanya di menu 2/3 (opt-in, karena memang butuh waktu).
 #
 # ANTI MATI (signal 9): script menjalankan `termux-wake-lock`
 # otomatis di awal tiap aksi besar dan melepasnya saat selesai,
@@ -53,7 +58,7 @@
 #   --manifest f1 f2 ...   nama manifest lain
 # =============================================================
 
-VERSION="v3.0"
+VERSION="v3.1"
 BASE="https://dragonh5cdn.popoh5.com/bs/"
 OUT="bs"
 MDIR="."
@@ -224,7 +229,7 @@ load_manifest() {
         for f in "${MS[@]}"; do
             [ -f "$MDIR/$f" ] && grep -oE '"url"[[:space:]]*:[[:space:]]*"[^"]+"' "$MDIR/$f"
         done | sed -E 's/.*"url"[[:space:]]*:[[:space:]]*"//; s/"$//' \
-             | sed 's/?.*//' | sort -u
+             | sed 's/?.*//' | LC_ALL=C sort -u
     )
     [ "$LIMIT" -gt 0 ] && URLS=("${URLS[@]:0:LIMIT}")
     TOTAL=${#URLS[@]}
@@ -235,25 +240,32 @@ reset_counts() {
     MISS_ARR=(); BAD_ARR=(); FAIL_ARR=()
 }
 
-# ANTI FLOOD: di terminal sungguhan (tty) counter ditulis DI TEMPAT
-# (\r) — 1 baris saja, tidak menumbuhkan scrollback/RAM Termux.
-# Saat di-pipe: cukup 1 baris per 100 file.
+# ANTI FLOOD: baris counter PENDEK — hanya angka tak-nol — jadi muat
+# di layar HP, TIDAK wrap, di-update DI TEMPAT (\r). Saat di-pipe:
+# 1 baris per 100 file.
+counter_string() {
+    CS=" $EV/$RUN_TOTAL"
+    [ "$OKN" -gt 0 ] && CS="$CS · ok $OKN"
+    [ "$RPN" -gt 0 ] && CS="$CS · rep $RPN"
+    [ "$SKN" -gt 0 ] && CS="$CS · skp $SKN"
+    [ "$MSN" -gt 0 ] && CS="$CS · ms $MSN"
+    [ "$BAN" -gt 0 ] && CS="$CS · bd $BAN"
+    [ "$FAN" -gt 0 ] && CS="$CS · fl $FAN"
+}
 progress_line() {
+    counter_string
     if [ "$TTY" = "1" ]; then
-        printf '\r  %s/%s · ok %s · repair %s · skip %s · miss %s · bad %s · fail %s    ' \
-            "$EV" "$RUN_TOTAL" "$OKN" "$RPN" "$SKN" "$MSN" "$BAN" "$FAN"
+        printf '\r%s    ' "$CS"
     elif [ $((EV % 100)) -eq 0 ]; then
-        printf '  %s/%s · ok %s · repair %s · skip %s · miss %s · bad %s · fail %s\n' \
-            "$EV" "$RUN_TOTAL" "$OKN" "$RPN" "$SKN" "$MSN" "$BAN" "$FAN"
+        printf '%s\n' "$CS"
     fi
 }
 progress_final() {
+    counter_string
     if [ "$TTY" = "1" ]; then
-        printf '\r  %s/%s · ok %s · repair %s · skip %s · miss %s · bad %s · fail %s\n' \
-            "$EV" "$RUN_TOTAL" "$OKN" "$RPN" "$SKN" "$MSN" "$BAN" "$FAN"
+        printf '\r%s\n' "$CS"
     else
-        printf '  %s/%s · ok %s · repair %s · skip %s · miss %s · bad %s · fail %s\n' \
-            "$EV" "$RUN_TOTAL" "$OKN" "$RPN" "$SKN" "$MSN" "$BAN" "$FAN"
+        printf '%s\n' "$CS"
     fi
 }
 
@@ -337,24 +349,44 @@ need_manifest() {
     return 1
 }
 
-action_download() {   # menu 1
+action_download() {   # menu 1 — FOKUS FILE YANG BELUM ADA (lupakan scan)
     need_manifest || return
-    echo "=== 1) DOWNLOAD LENGKAP (resume + perbaiki korup + auto pass) ==="
-    echo " base : $BASE"
-    echo " hasil: $OUT/resource/"
-    echo " target: $TOTAL file · paralel $WORKERS worker"
-    echo " (selama jalan: hanya counter — rincian missing/error muncul di bawah saat selesai)"
+    echo "=== 1) DOWNLOAD YANG BELUM ADA (tanpa scan server — cepat) ==="
     wake_on
     START_SECS=$SECONDS
-    TOT_OK=0; TOT_REPAIR=0; TOT_SKIP=0
-    FEED=("${URLS[@]}")
+    # --- file yang sudah ada ditentukan SATU find lokal, TANPA internet ---
+    mkdir -p "$OUT/resource"
+    mapfile -t MISS < <(
+        comm -23 \
+            <(printf '%s\n' "${URLS[@]}" | grep -v '^http' | LC_ALL=C sort) \
+            <( (cd "$OUT/resource" && find . -type f -size +0c) \
+               | sed 's|^\./||' | LC_ALL=C sort )
+    )
+    local u dest
+    while IFS= read -r u; do          # url absolute http — langka, cek manual
+        [ -z "$u" ] && continue
+        dest="$OUT/resource/${u#*://}"; dest="${dest#*/}"
+        [ -s "$dest" ] || MISS+=("$u")
+    done < <(printf '%s\n' "${URLS[@]}" | grep '^http' || true)
+    local missn=${#MISS[@]}
+    TOT_SKIP=$((TOTAL - missn)); TOT_OK=0; TOT_REPAIR=0
+    echo " sudah ada : $TOT_SKIP file — LANGSUNG DILEWATI (nol scan, nol jejaring)"
+    echo " belum ada : $missn file — INI YANG WAJIB DIDOWNLOAD"
+    if [ "$missn" -eq 0 ]; then
+        echo ">>> SEMUA file SUDAH ADA — tidak ada yang perlu didownload (selesai dalam $((SECONDS - START_SECS))s)."
+        echo "    Verifikasi korup = menu 2 / menu 3 (opt-in, butuh waktu)."
+        wake_off
+        enter_back
+        return
+    fi
+    echo " download dimulai... (anti korup + retry tetap aktif)"
+    FEED=("${MISS[@]}")
     p=1
     while :; do
         reset_counts
-        [ "$p" -gt 1 ] && echo "--- pass $p/$PASSMAX : hanya yang miss/fail tadi ---"
+        [ "$p" -gt 1 ] && echo "--- pass $p/$PASSMAX : hanya yang gagal tadi ---"
         run_workers --dl-one "${FEED[@]}"
         TOT_OK=$((TOT_OK + OKN)); TOT_REPAIR=$((TOT_REPAIR + RPN))
-        [ "$p" -eq 1 ] && TOT_SKIP=$SKN
         if [ "${f_stop:-0}" = "1" ]; then
             echo "!!! DIHENTIKAN (Ctrl+C) — yang sudah masuk TETAP TERSIMPAN di disk."
             echo "    Jalankan lagi menu 1 kapan saja = lanjut otomatis (resume)."
@@ -534,7 +566,7 @@ menu() {
         echo " manifest : ${MS[*]}   (folder: $MDIR)"
         echo " jumlah   : $TOTAL file · paralel $WORKERS worker"
         echo "----------------------------------------------------"
-        echo "  1) Download lengkap    (resume + perbaiki korup + auto pass)"
+        echo "  1) Download yang BELUM ADA (tanpa scan — cepat)"
         echo "  2) Verifikasi semua    (tanpa download)"
         echo "  3) Perbaiki rusak      (download hanya yang miss/korup)"
         echo "  4) Download ulang SEMUA (force — menimpa semua)"
@@ -542,10 +574,11 @@ menu() {
         echo "  6) Pengaturan          (base / hasil / manifest / worker)"
         echo "  0) Keluar"
         echo "----------------------------------------------------"
-        echo " anti flood: selama jalan CUMA counter 1 baris;"
-        echo " rincian missing/error lengkap muncul DI PALING BAWAH saat selesai."
-        echo " anti signal 9: termux-wake-lock otomatis; kalau ter-killed,"
-        echo " jalankan lagi menu 1 = lanjot (resume), bukan dari awal."
+        echo " anti flood: counter PENDEK 1 baris (hanya angka tak-nol, tidak wrap);"
+        echo " rincian missing/error lengkap DI PALING BAWAH saat selesai."
+        echo " menu 1 = langsung download yang belum ada saja (nol scan server);"
+        echo " verifikasi korup = menu 2/3 (opt-in, scan memang butuh waktu)."
+        echo " anti signal 9: termux-wake-lock otomatis; ter-killed? jalankan lagi = lanjot."
         echo "----------------------------------------------------"
         printf 'Pilih: '
         if ! read -r ch; then

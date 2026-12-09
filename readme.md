@@ -19,8 +19,9 @@ Commit push readme di repo: `3239d05` (append-only; lalu commit revisi berikutny
 
 File: [`download_res.sh`](download_res.sh) — **bash + curl SAJA** (TANPA python, TANPA install pkg apa pun — curl bawaan Termux).
 Sumber = **WEB ASLI `https://dragonh5cdn.popoh5.com/bs/`** (yang di-mirror APK, bukan server uji lain).
-**ANTI FLOOD:** selama jalan output **CUMA 1 baris counter** yang di-update di tempat (`ok/repair/skip/miss/bad/fail`) — baris per-file ribuan TIDAK ada lagi (itu yang menggembungkan RAM Termux sampai Android membunuh proses → "Process completed (signal 9)"). **RINCIAN missing/error lengkap dicetak DI PALING BAWAH** saat aksi selesai → tekan ENTER → balik ke menu (TIDAK auto close). TIDAK ada file `.txt`/`.log`.
-**ANTI SIGNAL 9:** `termux-wake-lock` dijalankan otomatis di awal tiap aksi besar dan dilepas saat selesai — Android/MIUI tidak gampang mematikan Termux saat layar mati. Kalau tetap ter-killed: jalankan lagi menu 1 = **lanjot otomatis (resume)**, file yang sudah utuh tidak di-download ulang. (Cek header menu: harus tertulis **`v3.0`** — kalau tidak, kamu menjalankan file lama, curl ulang.)
+**ANTI FLOOD:** selama jalan output **CUMA 1 baris counter PENDEK** yang di-update di tempat — hanya angka tak-nol (`1234/15372 · skp 1234`) — muat di layar HP, TIDAK wrap (counter panjang yang wrap = flood baru), scrollback/RAM Termux tidak tumbuh. Baris per-file TIDAK ada. **RINCIAN missing/error lengkap dicetak DI PALING BAWAH** saat aksi selesai → tekan ENTER → balik ke menu (TIDAK auto close). TIDAK ada file `.txt`/`.log`.
+**MENU 1 TANPA SCAN** (perintah owner: “intinya fokus file yg belum ada!!! itu wajib di download!!! lupakan scan”): satu `find` lokal INSTAN (tanpa internet) menentukan file yang belum ada → **yang sudah ada LANGSUNG DILEWATI** (nol HEAD server, nol spawn per-file — resume 15 ribu file = < 1 detik), **yang belum ada LANGSUNG DIDOWNLOAD**. File 0 byte dianggap belum ada (otomatis diambil ulang). Verifikasi ukuran-vs-server (deteksi korup) HANYA di menu 2/3 — opt-in, karena scan memang butuh waktu.
+**ANTI SIGNAL 9:** `termux-wake-lock` dijalankan otomatis di awal tiap aksi besar dan dilepas saat selesai — Android/MIUI tidak gampang mematikan Termux saat layar mati. Kalau tetap ter-killed: jalankan lagi menu 1 = **lanjot otomatis (resume)**, file yang sudah ada tidak di-download ulang (dan resume kini INSTAN, tanpa scan). (Cek header menu: harus tertulis **`v3.1`** — kalau tidak, kamu menjalankan file lama, curl ulang.)
 
 Cara pakai (Termux):
 
@@ -35,7 +36,7 @@ Menu di dalamnya:
 
 | # | Fungsi |
 |---|---|
-| 1 | **Download lengkap** — resume (file utuh = SKIP, TIDAK di-overwrite), korup = REPAIR, miss/fail = auto pass tambahan (maks 4) |
+| 1 | **Download yang BELUM ADA** — TANPA scan server: satu `find` lokal instan; yang sudah ada = LANGSUNG DILEWATI (nol jejaring), yang belum ada = WAJIB didownload (anti korup + retry tetap aktif) |
 | 2 | **Verifikasi semua** — TANPA download: ukuran lokal vs server, daftar miss/korup ditampilkan di terminal |
 | 3 | **Perbaiki rusak** — verifikasi dulu, download HANYA yang miss/korup |
 | 4 | **Download ulang SEMUA** (force — menimpa semua, wajib ketik `YES`) |
