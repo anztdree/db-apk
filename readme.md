@@ -19,7 +19,8 @@ Commit push readme di repo: `3239d05` (append-only; lalu commit revisi berikutny
 
 File: [`download_res.sh`](download_res.sh) — **bash + curl SAJA** (TANPA python, TANPA install pkg apa pun — curl bawaan Termux).
 Sumber = **WEB ASLI `https://dragonh5cdn.popoh5.com/bs/`** (yang di-mirror APK, bukan server uji lain).
-Laporan missing/error **HANYA di terminal** — TIDAK ada file `.txt`/`.log` — dan **script TIDAK auto close**: selesai apa pun muncul ringkasan di terminal → tekan ENTER → balik ke menu.
+**ANTI FLOOD:** selama jalan output **CUMA 1 baris counter** yang di-update di tempat (`ok/repair/skip/miss/bad/fail`) — baris per-file ribuan TIDAK ada lagi (itu yang menggembungkan RAM Termux sampai Android membunuh proses → "Process completed (signal 9)"). **RINCIAN missing/error lengkap dicetak DI PALING BAWAH** saat aksi selesai → tekan ENTER → balik ke menu (TIDAK auto close). TIDAK ada file `.txt`/`.log`.
+**ANTI SIGNAL 9:** `termux-wake-lock` dijalankan otomatis di awal tiap aksi besar dan dilepas saat selesai — Android/MIUI tidak gampang mematikan Termux saat layar mati. Kalau tetap ter-killed: jalankan lagi menu 1 = **lanjot otomatis (resume)**, file yang sudah utuh tidak di-download ulang. (Cek header menu: harus tertulis **`v3.0`** — kalau tidak, kamu menjalankan file lama, curl ulang.)
 
 Cara pakai (Termux):
 

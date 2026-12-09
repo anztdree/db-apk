@@ -3,9 +3,21 @@
 # download_res.sh — MULTI-FUNGSI (menu): download + verifikasi +
 # perbaiki resource game com.db.local — BASH + CURL SAJA.
 # TANPA python, TANPA install pkg apa pun (curl bawaan Termux),
-# TANPA file laporan .txt/.log — SEMUA laporan tampil di terminal,
-# dan script TIDAK auto close: selesai apa pun -> ringkasan di
-# terminal -> tekan ENTER -> balik ke menu.
+# TANPA file laporan .txt/.log.
+#
+# ANTI FLOOD (v3.0 — perbaikan "Process completed (signal 9)"):
+#   SELAMA JALAN output CUMA 1 baris counter yang di-update di
+#   tempat (ok/repair/skip/miss/bad/fail) — TIDAK ada baris
+#   per-file. Baris per-file ribuan itu yang menggembungkan RAM
+#   Termux sampai Android membunuh proses (signal 9).
+#   RINCIAN missing/error LENGKAP dicetak DI PALING BAWAH setelah
+#   selesai, lalu tekan ENTER -> balik ke menu (TIDAK auto close).
+#
+# ANTI MATI (signal 9): script menjalankan `termux-wake-lock`
+# otomatis di awal tiap aksi besar dan melepasnya saat selesai,
+# supaya Android/MIUI tidak mematikan Termux saat layar mati.
+# Kalau tetap ter-killed: jalankan lagi menu 1 = lanjot otomatis
+# (resume) — file yang sudah utuh TIDAK di-download ulang.
 #
 # Sumber   : WEB ASLI https://dragonh5cdn.popoh5.com/bs/
 #            (yang di-mirror APK — bukan server uji lain)
@@ -17,8 +29,7 @@
 #   1 Download lengkap  : belum ada = download · ada & utuh = SKIP
 #                         (TIDAK di-overwrite) · korup = REPAIR
 #                         · miss/fail = auto pass tambahan (maks 4)
-#   2 Verifikasi semua  : TANPA download — ukuran lokal vs server,
-#                         daftar miss/korup ditampilkan di terminal
+#   2 Verifikasi semua  : TANPA download — ukuran lokal vs server
 #   3 Perbaiki rusak    : verifikasi dulu, download HANYA yang
 #                         miss/korup
 #   4 Download ulang SEMUA (force) — menimpa semua, wajib ketik YES
@@ -42,6 +53,7 @@
 #   --manifest f1 f2 ...   nama manifest lain
 # =============================================================
 
+VERSION="v3.0"
 BASE="https://dragonh5cdn.popoh5.com/bs/"
 OUT="bs"
 MDIR="."
@@ -52,6 +64,7 @@ MS=(default.res.json default.res-en.json)
 UA="Mozilla/5.0 (Linux; Android 12) DB-ResDownloader"
 PASSMAX=4
 SCRIPT="$(readlink -f "$BASH_SOURCE")"
+TTY=0; [ -t 1 ] && TTY=1
 
 # ---------------- mode worker (dipanggil otomatis via xargs) ----------------
 if [ "$1" = "--dl-one" ] || [ "$1" = "--chk-one" ]; then
@@ -192,6 +205,18 @@ BASE="${BASE%/}/"
 
 trap 'f_stop=1' INT
 
+wake_on() {    # cegah Android/MIUI membunuh Termux di tengah jalan
+    if command -v termux-wake-lock >/dev/null 2>&1; then
+        termux-wake-lock >/dev/null 2>&1 && WAKE=1
+    fi
+}
+wake_off() {
+    if [ "${WAKE:-0}" = "1" ] && command -v termux-wake-unlock >/dev/null 2>&1; then
+        termux-wake-unlock >/dev/null 2>&1
+    fi
+    WAKE=0
+}
+
 TOTAL=0
 load_manifest() {
     local f
@@ -210,9 +235,26 @@ reset_counts() {
     MISS_ARR=(); BAD_ARR=(); FAIL_ARR=()
 }
 
+# ANTI FLOOD: di terminal sungguhan (tty) counter ditulis DI TEMPAT
+# (\r) — 1 baris saja, tidak menumbuhkan scrollback/RAM Termux.
+# Saat di-pipe: cukup 1 baris per 100 file.
 progress_line() {
-    printf '[%s/%s] ok %s · repair %s · skip %s · miss %s · bad %s · fail %s\n' \
-        "$EV" "$RUN_TOTAL" "$OKN" "$RPN" "$SKN" "$MSN" "$BAN" "$FAN"
+    if [ "$TTY" = "1" ]; then
+        printf '\r  %s/%s · ok %s · repair %s · skip %s · miss %s · bad %s · fail %s    ' \
+            "$EV" "$RUN_TOTAL" "$OKN" "$RPN" "$SKN" "$MSN" "$BAN" "$FAN"
+    elif [ $((EV % 100)) -eq 0 ]; then
+        printf '  %s/%s · ok %s · repair %s · skip %s · miss %s · bad %s · fail %s\n' \
+            "$EV" "$RUN_TOTAL" "$OKN" "$RPN" "$SKN" "$MSN" "$BAN" "$FAN"
+    fi
+}
+progress_final() {
+    if [ "$TTY" = "1" ]; then
+        printf '\r  %s/%s · ok %s · repair %s · skip %s · miss %s · bad %s · fail %s\n' \
+            "$EV" "$RUN_TOTAL" "$OKN" "$RPN" "$SKN" "$MSN" "$BAN" "$FAN"
+    else
+        printf '  %s/%s · ok %s · repair %s · skip %s · miss %s · bad %s · fail %s\n' \
+            "$EV" "$RUN_TOTAL" "$OKN" "$RPN" "$SKN" "$MSN" "$BAN" "$FAN"
+    fi
 }
 
 run_workers() {   # $1 = mode worker, sisanya = url list
@@ -220,24 +262,22 @@ run_workers() {   # $1 = mode worker, sisanya = url list
     export RES_BASE="$BASE" RES_OUT="$OUT" RES_FORCE="$FORCE"
     RUN_TOTAL=${#@}
     EV=0
+    # TIDAK ADA baris per-file yang dicetak — semua dihitung; yang
+    # bermasalah dikumpulkan untuk RINCIAN di bawah.
     while IFS= read -r line; do
         [ -z "$line" ] && continue
         case "$line" in
             SKIP*)   SKN=$((SKN+1)) ;;
-            OK*)     OKN=$((OKN+1)); echo "$line" ;;
-            REPAIR*) RPN=$((RPN+1)); echo "$line" ;;
-            MISS*)   MSN=$((MSN+1)); echo "$line"
-                     _t="${line#MISS }"; MISS_ARR+=("${_t%% *}") ;;
-            BAD*)    BAN=$((BAN+1)); echo "$line"
-                     _t="${line#BAD }"; BAD_ARR+=("${_t%% *}") ;;
-            FAIL*)   FAN=$((FAN+1)); echo "$line"
-                     _t="${line#FAIL }"; FAIL_ARR+=("${_t%% *}") ;;
-            *)       echo "? $line" ;;
+            OK*)     OKN=$((OKN+1)) ;;
+            REPAIR*) RPN=$((RPN+1)) ;;
+            MISS*)   MSN=$((MSN+1)); _t="${line#MISS }"; MISS_ARR+=("${_t%% *}") ;;
+            BAD*)    BAN=$((BAN+1)); _t="${line#BAD }";  BAD_ARR+=("${_t%% *}") ;;
+            FAIL*)   FAN=$((FAN+1)); _t="${line#FAIL }"; FAIL_ARR+=("${_t%% *}") ;;
         esac
         EV=$((EV+1))
-        [ $((EV % 50)) -eq 0 ] && progress_line
+        progress_line
     done < <(printf '%s\n' "$@" | xargs -r -P "$WORKERS" -n 1 bash "$SCRIPT" "$mode")
-    progress_line
+    progress_final
 }
 
 print_list() {    # $1 = judul, sisanya = item
@@ -247,8 +287,8 @@ print_list() {    # $1 = judul, sisanya = item
     if [ $n -eq 0 ]; then echo "    (kosong — bagus)"; return; fi
     for it in "$@"; do
         shown=$((shown+1))
-        if [ $shown -gt 300 ]; then
-            echo "    ... (tampil 300 pertama dari $n — sisanya sama polanya)"
+        if [ $shown -gt 1000 ]; then
+            echo "    ... (tampil 1000 pertama dari $n — sisanya sama polanya)"
             break
         fi
         echo "    $it"
@@ -261,15 +301,19 @@ enter_back() {
     echo
 }
 
-show_report() {   # $1 = kesimpulan sempurna / belum
+show_report() {   # RINCIAN di paling bawah — persis yang diminta
+    local dur=$((SECONDS - START_SECS))
     echo "============================================="
-    echo " target manifest : $TOTAL file (feed terakhir: $RUN_TOTAL)"
+    echo " HASIL — target manifest : $TOTAL file"
     echo " OK    baru       : $TOT_OK"
     echo " REPAIR dibetulkan: $TOT_REPAIR"
     echo " SKIP  utuh       : $TOT_SKIP"
     echo " MISS  belum/404  : $MSN"
     echo " BAD   korup      : $BAN"
     echo " FAIL  jaringan   : $FAN"
+    echo " waktu            : ${dur}s"
+    echo "---------------------------------------------"
+    echo " RINCIAN MISSING/ERROR (paling bawah):"
     print_list "MISS (tidak ada di server / belum terdownload)" "${MISS_ARR[@]}"
     print_list "BAD  (korup: 0 byte / HTML / ukuran beda)"    "${BAD_ARR[@]}"
     print_list "FAIL (jaringan)"                              "${FAIL_ARR[@]}"
@@ -277,7 +321,7 @@ show_report() {   # $1 = kesimpulan sempurna / belum
     if [ $((MSN + BAN + FAN)) -eq 0 ]; then
         echo ">>> SEMPURNA — (OK $TOT_OK + REPAIR $TOT_REPAIR + SKIP $TOT_SKIP) / $TOTAL"
     else
-        echo ">>> BELUM SEMPURNA — $((MSN + BAN + FAN)) file bermasalah (daftar lengkap di atas)."
+        echo ">>> BELUM SEMPURNA — $((MSN + BAN + FAN)) file bermasalah (rincian di atas)."
         echo ">>> Menu 3 (Perbaiki rusak) mencoba lagi HANYA yang itu."
     fi
     echo "============================================="
@@ -299,12 +343,15 @@ action_download() {   # menu 1
     echo " base : $BASE"
     echo " hasil: $OUT/resource/"
     echo " target: $TOTAL file · paralel $WORKERS worker"
+    echo " (selama jalan: hanya counter — rincian missing/error muncul di bawah saat selesai)"
+    wake_on
+    START_SECS=$SECONDS
     TOT_OK=0; TOT_REPAIR=0; TOT_SKIP=0
     FEED=("${URLS[@]}")
     p=1
     while :; do
         reset_counts
-        [ "$p" -gt 1 ] && echo "--- pass $p/$PASSMAX : hanya yang miss/fail tadi ($RUN_TOTAL file) ---"
+        [ "$p" -gt 1 ] && echo "--- pass $p/$PASSMAX : hanya yang miss/fail tadi ---"
         run_workers --dl-one "${FEED[@]}"
         TOT_OK=$((TOT_OK + OKN)); TOT_REPAIR=$((TOT_REPAIR + RPN))
         [ "$p" -eq 1 ] && TOT_SKIP=$SKN
@@ -318,9 +365,9 @@ action_download() {   # menu 1
         echo "--- miss $MSN · fail $FAN — dicoba lagi otomatis (pass $((p+1))/$PASSMAX) ---"
         sleep 2
         FEED=("${MISS_ARR[@]}" "${BAD_ARR[@]}" "${FAIL_ARR[@]}")
-        RUN_TOTAL=${#FEED[@]}
         p=$((p+1))
     done
+    wake_off
     show_report
 }
 
@@ -328,26 +375,33 @@ action_verify() {   # menu 2 — TANPA download
     need_manifest || return
     echo "=== 2) VERIFIKASI SEMUA (tanpa download) ==="
     echo " membandingkan ukuran lokal vs server untuk $TOTAL file..."
+    wake_on
+    START_SECS=$SECONDS
     TOT_OK=0; TOT_REPAIR=0; TOT_SKIP=0
     reset_counts
     run_workers --chk-one "${URLS[@]}"
     TOT_SKIP=$SKN
+    wake_off
     show_report
 }
 
 action_repair() {   # menu 3 — hanya yang miss/korup
     need_manifest || return
     echo "=== 3) PERBAIKI RUSAK (verifikasi dulu, download hanya yang bermasalah) ==="
+    wake_on
+    START_SECS=$SECONDS
     TOT_OK=0; TOT_REPAIR=0; TOT_SKIP=0
     reset_counts
     run_workers --chk-one "${URLS[@]}"
     TOT_SKIP=$SKN
     if [ $((MSN + BAN + FAN)) -eq 0 ]; then
+        wake_off
         echo ">>> SEMUA file sudah UTUH — tidak ada yang perlu diperbaiki."
         enter_back
         return
     fi
     if [ "${f_stop:-0}" = "1" ]; then
+        wake_off
         echo "!!! DIHENTIKAN (Ctrl+C) saat verifikasi — jalankan lagi menu 3."
         show_report
         return
@@ -370,6 +424,7 @@ action_repair() {   # menu 3 — hanya yang miss/korup
         FEED=("${MISS_ARR[@]}" "${BAD_ARR[@]}" "${FAIL_ARR[@]}")
         p=$((p+1))
     done
+    wake_off
     show_report
 }
 
@@ -384,12 +439,15 @@ action_force() {   # menu 4 — download ulang SEMUA
         enter_back
         return
     fi
+    wake_on
+    START_SECS=$SECONDS
     TOT_OK=0; TOT_REPAIR=0; TOT_SKIP=0
     FORCE=1
     reset_counts
     run_workers --dl-one "${URLS[@]}"
     TOT_OK=$OKN
     FORCE=0
+    wake_off
     show_report
 }
 
@@ -397,7 +455,7 @@ action_status() {   # menu 5 — TANPA internet
     need_manifest || return
     echo "=== 5) STATUS LOKAL (tanpa internet) ==="
     local have=0 miss=0 bad=0 i=0 u dest
-    MISS_ARR=(); BAD_ARR=(); MISS_ARR_C=()
+    MISS_ARR=(); BAD_ARR=()
     for u in "${URLS[@]}"; do
         dest="$OUT/resource/$u"
         if [ ! -e "$dest" ]; then
@@ -413,13 +471,14 @@ action_status() {   # menu 5 — TANPA internet
             bad=$((bad+1))
         fi
         i=$((i+1))
-        [ $((i % 2000)) -eq 0 ] && echo "  ...memindai $i/$TOTAL"
     done
     echo "---------------------------------------------"
     echo " total manifest : $TOTAL"
     echo " ada & utuh     : $have"
     echo " belum ada      : $miss"
     echo " korup lokal    : $bad"
+    echo "---------------------------------------------"
+    echo " RINCIAN (paling bawah):"
     print_list "BELUM ADA (folder $OUT/resource/)" "${MISS_ARR[@]}"
     print_list "KORUP LOKAL" "${BAD_ARR[@]}"
     echo "---------------------------------------------"
@@ -468,7 +527,7 @@ menu() {
     local ch
     while :; do
         echo "===================================================="
-        echo " DOWNLOADER RESOURCE DB — WEB ASLI (dragonh5cdn.popoh5.com)"
+        echo " DOWNLOADER RESOURCE DB $VERSION — WEB ASLI (popoh5)"
         echo "===================================================="
         echo " base     : $BASE"
         echo " hasil    : $OUT/resource/  (folder sekarang: $PWD)"
@@ -483,10 +542,16 @@ menu() {
         echo "  6) Pengaturan          (base / hasil / manifest / worker)"
         echo "  0) Keluar"
         echo "----------------------------------------------------"
+        echo " anti flood: selama jalan CUMA counter 1 baris;"
+        echo " rincian missing/error lengkap muncul DI PALING BAWAH saat selesai."
+        echo " anti signal 9: termux-wake-lock otomatis; kalau ter-killed,"
+        echo " jalankan lagi menu 1 = lanjot (resume), bukan dari awal."
+        echo "----------------------------------------------------"
         printf 'Pilih: '
         if ! read -r ch; then
             if [ "${f_stop:-0}" = "1" ]; then f_stop=0; continue; fi
             echo; echo "(input habis) — keluar. Hasil tetap ada di: $OUT/resource/"
+            wake_off
             return
         fi
         case "$ch" in
@@ -498,6 +563,7 @@ menu() {
             6) menu_settings ;;
             0|q|Q) echo "Selesai. Hasil tetap ada di: $PWD/$OUT/resource/"
                    echo "Pindahkan/gabungkan folder bs ke Android/data/com.db.local/server/ lalu start ulang game."
+                   wake_off
                    return ;;
             *) echo "Pilihan tidak ada: '$ch' — pilih angka di daftar." ;;
         esac
