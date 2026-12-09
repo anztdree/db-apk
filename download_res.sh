@@ -18,6 +18,18 @@
 #   yang belum ada LANGSUNG didownload. Verifikasi ukuran-vs-server
 #   hanya di menu 2/3 (opt-in, karena memang butuh waktu).
 #
+# EXTRA FILE (v3.2): game load beberapa file DI LUAR entri manifest —
+#   gameEui.json (4,2 MB, RES.getResByUrl saat startup), default.thm.json
+#   (theme EUI), dan manifest default.res.json + default.res-en.json itu
+#   sendiri (diminta RES.loadConfig). Semua ikut didownload dari web asli
+#   supaya mirror di server/ TIDAK 404.
+#   default_native.res*.json SENGAJA TIDAK diambil: hasil scan HEAD
+#   16.399 file, 708 dari 714 file native-only 404 di CDN
+#   (assets/image_merge/...) — file itu dibundel DI DALAM APK native
+#   (makanya "na-TIVE"), bukan di web. Yang benar-benar ada di web asli:
+#   union default.res.json + default.res-en.json = 15.685 file = 552,5 MB
+#   (semua 200 OK, terukur satu per satu, bukan tebakan).
+#
 # ANTI MATI (signal 9): script menjalankan `termux-wake-lock`
 # otomatis di awal tiap aksi besar dan melepasnya saat selesai,
 # supaya Android/MIUI tidak mematikan Termux saat layar mati.
@@ -27,6 +39,7 @@
 # Sumber   : WEB ASLI https://dragonh5cdn.popoh5.com/bs/
 #            (yang di-mirror APK — bukan server uji lain)
 # Manifest : default.res.json + default.res-en.json (folder manifest)
+#            + EXTRA: gameEui.json · default.thm.json · manifest itu sendiri
 # Hasil    : ./bs/resource/assets/... — folder dibuat otomatis
 #            PERSIS sesuai path di manifest.
 #
@@ -58,7 +71,7 @@
 #   --manifest f1 f2 ...   nama manifest lain
 # =============================================================
 
-VERSION="v3.1"
+VERSION="v3.2"
 BASE="https://dragonh5cdn.popoh5.com/bs/"
 OUT="bs"
 MDIR="."
@@ -66,6 +79,8 @@ WORKERS=8
 LIMIT=0
 FORCE=0
 MS=(default.res.json default.res-en.json)
+# file yang game minta DI LUAR entri manifest — SELALU ikut didownload
+EXTRAS=(gameEui.json default.thm.json default.res.json default.res-en.json)
 UA="Mozilla/5.0 (Linux; Android 12) DB-ResDownloader"
 PASSMAX=4
 SCRIPT="$(readlink -f "$BASH_SOURCE")"
@@ -223,15 +238,20 @@ wake_off() {
 }
 
 TOTAL=0
+MTOTAL=0
 load_manifest() {
     local f
-    mapfile -t URLS < <(
+    local m=()
+    mapfile -t m < <(
         for f in "${MS[@]}"; do
             [ -f "$MDIR/$f" ] && grep -oE '"url"[[:space:]]*:[[:space:]]*"[^"]+"' "$MDIR/$f"
         done | sed -E 's/.*"url"[[:space:]]*:[[:space:]]*"//; s/"$//' \
              | sed 's/?.*//' | LC_ALL=C sort -u
     )
-    [ "$LIMIT" -gt 0 ] && URLS=("${URLS[@]:0:LIMIT}")
+    MTOTAL=${#m[@]}
+    # --limit hanya memangkas daftar manifest; EXTRA SELALU ikut utuh
+    [ "$LIMIT" -gt 0 ] && m=("${m[@]:0:LIMIT}")
+    mapfile -t URLS < <(printf '%s\n' "${m[@]}" "${EXTRAS[@]}" | LC_ALL=C sort -u)
     TOTAL=${#URLS[@]}
 }
 
@@ -540,12 +560,12 @@ menu_settings() {   # menu 6
             3) printf 'Folder manifest baru (Enter = tetap): '
                read -r v || return
                if [ -n "$v" ]; then MDIR="$v"; load_manifest
-                   echo " manifest terbaca: $TOTAL file"; fi ;;
+                   echo " manifest terbaca: $MTOTAL file (+${#EXTRAS[@]} extra)"; fi ;;
             4) printf 'Nama manifest (spasi utk beberapa, Enter = tetap): '
                read -r v || return
                if [ -n "$v" ]; then
                    read -r -a MS <<< "$v"; load_manifest
-                   echo " manifest terbaca: $TOTAL file"; fi ;;
+                   echo " manifest terbaca: $MTOTAL file (+${#EXTRAS[@]} extra)"; fi ;;
             5) printf 'Worker 1-16 (Enter = tetap): '
                read -r v || return
                case "$v" in ''|*[!0-9]*) ;;
@@ -564,7 +584,7 @@ menu() {
         echo " base     : $BASE"
         echo " hasil    : $OUT/resource/  (folder sekarang: $PWD)"
         echo " manifest : ${MS[*]}   (folder: $MDIR)"
-        echo " jumlah   : $TOTAL file · paralel $WORKERS worker"
+        echo " jumlah   : $TOTAL file (manifest $MTOTAL + extra ${#EXTRAS[@]}) · paralel $WORKERS worker"
         echo "----------------------------------------------------"
         echo "  1) Download yang BELUM ADA (tanpa scan — cepat)"
         echo "  2) Verifikasi semua    (tanpa download)"
@@ -604,7 +624,7 @@ menu() {
 }
 
 load_manifest
-if [ "$TOTAL" -eq 0 ]; then
+if [ "$MTOTAL" -eq 0 ]; then
     echo "!! Manifest tidak ketemu di folder ini ($MDIR): ${MS[*]}"
     echo "   Menu tetap dibuka — atur folder manifest di menu 6."
 fi
