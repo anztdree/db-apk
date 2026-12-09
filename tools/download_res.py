@@ -15,18 +15,23 @@ MANIFEST (bukti dari main.min_777039fc.js, branch getLanguage):
 Semua url manifest RELATIF ke root "resource/" — sering berakhiran ?v=NNNN (cache buster).
 Struktur simpan: <out>/bs/resource/<url-tanpa-query>
 
-SERVER ORIGINAL (hasil penyelidikan nyata):
-  1. http://dragon.sjmobilegame.com:82/lzceshi/   <- AKAR GAME H5 LIVE (judul: 超赛传说)
-     — manifest + resource + properties semua ADA; file yang 404 di server_root
-       terbukti ada di sini (dicek langsung: png/json/mp3 = 200)
-  2. https://configus.sjmobilegame.com/bs/        <- lama (config endpoint /bs/db/ hidup,
-     resource sudah 404) — fallback
-  3. https://configus-1257066086.cos.na-siliconvalley.myqcloud.com/bs/  <- fallback COS
+SERVER ORIGINAL = WEB ASLI GAME (satu-satunya benar, terverifikasi live):
+  1. https://dragonh5cdn.popoh5.com/bs/  <- WEB ASLI yang di-mirror APK (bukti readme:
+     field url di setting_BS_Android.bin = https://dragonh5cdn.popoh5.com/bs/index-native.html)
+     — manifest default.res.json (CN 13.347) + default.res-en.json (EN 13.345) = 200,
+       union 15.685 file; tes acak 8/8 file dari default.res-en.json = 200;
+       file yang 404 di server lain (zhandoupiaozi EN · hero_skinDebris EN · icon_516 ·
+       genki_blockThrough_r) di sini SEMUA 200 — web asli punya lengkap.
+       Path download PERSIS mengikuti url di manifest: <base>resource/<url>
+FALLBACK (kalau web asli mati/ganti — urutan otomatis):
+  2. http://dragon.sjmobilegame.com:82/lzceshi/   (mirror lain — varian EN banyak 404)
+  3. https://configus.sjmobilegame.com/bs/        (lama — resource 404)
+  4. https://configus-1257066086.cos.na-siliconvalley.myqcloud.com/bs/  (fallback COS)
 Kalau server pindah lagi, pakai --base <url> (boleh diulang).
 
 MODE MANIFEST:
-  --from-server           ambil manifest TERBARU langsung dari server (disarankan —
-                          manifest server lebih baru dari yang di APK: CN 13.274 entries
+  --from-server           ambil manifest TERBARU langsung dari WEB ASLI (disarankan —
+                          manifest web asli lebih baru dari yang di APK: EN 13.345 · CN 13.347
                           vs APK 7.844) lalu bandingkan dengan yang sudah ada di APK/folder
   --from-apk <apk>        pakai manifest dari dalam APK mod
   --bs-dir <folder>       pakai manifest dari folder bs/ lokal
@@ -78,6 +83,7 @@ import urllib.parse
 import urllib.request
 
 BASES_DEFAULT = [
+    "https://dragonh5cdn.popoh5.com/bs/",   # WEB ASLI yang di-mirror APK — selalu utama
     "http://dragon.sjmobilegame.com:82/lzceshi/",
     "https://configus.sjmobilegame.com/bs/",
     "https://configus-1257066086.cos.na-siliconvalley.myqcloud.com/bs/",
