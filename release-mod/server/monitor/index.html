@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="id" data-monitorver='r10.5'><head>
+<!DOCTYPE html><html lang="id" data-monitorver='r10.6'><head>
 <!--
   DB LOCAL SERVER — monitor device
   Folder device : Android/data/com.db.local/server/monitor/
@@ -9,6 +9,26 @@
   di dex — klaim r7 "rute = /app.js + /style.css" SALAH dan itulah akar
   "log sampah" berulang: timpaan bernama app.js/style.css tidak pernah bisa
   jalan, yang tampil terus monitor v4 bawaan APK.
+
+  1.0.0 r10.6 — RINCIAN BERSIH: FIELD META NDJSON DIBUANG DARI RINCIAN
+  (koreksi owner: "nah gitu benerrr .. tapi masih banyak teks sampah
+  seperti status, reqLen RespLen dan lainnya!!"):
+    (1) BLOK FIELD PENUH r10.3 MATI — port/bagian/kind/seq/ts/sid/method/
+        path/status/durMs/reqLen/respLen/headers TIDAK PERNAH dicetak lagi
+        di rincian. SEMUA-nya meta logger yang sudah ada (atau tidak
+        berguna) di baris utama: jam+ikon+LEVEL di kepala baris, method/
+        path/status/durasi di isi baris (GET file → 200 · 12 ms ·
+        system.http 404 GET file), sid di baris open, seq = nomor internal
+        logger, headers = panjang dan selalu sama (UA EgretNative).
+    (2) RINCIAN = ISI SAJA: raw (byte kawat utuh) · request/response · sub
+        · extra (DECODED-XOR) · error · stack — field BENAR-BENAR baru
+        tetap dicetak apa adanya (loop generik dipertahankan).
+    (3) ISI TETAP PENUH: data: JSON penuh dari mesin decode r8/r9/r10,
+        enterGame per-field ERROR, serverList per server, no-ack, eruda
+        stack, DECODED-XOR — SEMUA tidak tersentuh.
+    (4) APK MEMBAWA RILIS INI (pola r10.5): boot-extract memasang monitor
+        r10.6 sendiri tiap start aplikasi — b1 "MONITOR 1.0.0 r10.6" +
+        "SET FILE r10.6 OK" sebagai penanda; cache-bust ?v=r10.6.
 
   1.0.0 r10.5 — BANNER PENDek + BARIS PER-SERVER DIBUANG + APK MEMBAWA
   RILIS INI (koreksi owner: "itu lagi teks sampah di masukin!!! tab sistem,
@@ -165,8 +185,9 @@
 
   FITUR (kata owner: "work penuh sempurna, gk mau minimalis"):
     - rincian SELALU TERBUKA tanpa klik: request/response penuh, sub[],
-      extra (DECODED-XOR per baris), error, stack + BLOK FIELD PENUH tiap
-      entri (r10.3/r10.4 — tidak ada lagi keterangan di balik klik)
+      extra (DECODED-XOR per baris), error, stack + raw byte kawat utuh
+      (r10.6 — meta NDJSON port/bagian/seq/status/durMs/reqLen/respLen/
+      headers TIDAK dicetak lagi; field baru tetap tampil)
     - entri error gaya eruda: konteks, headline error merah tebal, STACK
       PENUH per frame langsung terbuka tanpa klik, file:baris disorot
     - label LEVEL DI SETIAP baris dari fakta baris (## 98/## 99 + r10):
@@ -190,11 +211,11 @@
 <meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
 <meta name='color-scheme' content='dark'>
 <title>DB LOCAL SERVER — server log</title>
-<link rel='stylesheet' href='/monitor.css?v=r10.5'>
+<link rel='stylesheet' href='/monitor.css?v=r10.6'>
 </head><body>
 
 <!-- probe versi css: monitor.js membaca letter-spacing elemen ini —
-     '10px' = monitor.css r10.5 aktif; 'normal' = css lama/cache -->
+     '10px' = monitor.css r10.6 aktif; 'normal' = css lama/cache -->
 <span id='cssprobe' class='vprobe' aria-hidden='true'></span>
 
 <!-- ================= HEADER: judul + toolbar ================= -->
@@ -203,7 +224,7 @@
     <span id='logo' data-ic='flame' aria-hidden='true'></span>
     <span id='dot' title='status koneksi poll'></span>
     <span id='title'>DB LOCAL SERVER</span>
-    <span id='ver'>1.0.0 r10.5</span>
+    <span id='ver'>1.0.0 r10.6</span>
     <span id='versub'>· com.db.local · TANPA KLIK · TANPA TAB</span>
     <span id='sp'></span>
 
@@ -256,5 +277,5 @@
   <span id='meta'>0 baris</span>
 </footer>
 
-<script src='/monitor.js?v=r10.5'></script>
+<script src='/monitor.js?v=r10.6'></script>
 </body></html>

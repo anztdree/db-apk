@@ -1,6 +1,27 @@
 /*
   DB LOCAL SERVER — monitor.js (file device: Android/data/com.db.local/server/monitor/monitor.js)
 
+  1.0.0 r10.6 — RINCIAN BERSIH: FIELD META NDJSON DIBUANG DARI RINCIAN
+  (koreksi owner: "nah gitu benerrr .. tapi masih banyak teks sampah
+  seperti status, reqLen RespLen dan lainnya!!"):
+    (1) BLOK FIELD PENUH r10.3 MATI — port/bagian/kind/seq/ts/sid/method/
+        path/status/durMs/reqLen/respLen/headers TIDAK PERNAH dicetak lagi
+        di rincian. SEMUA-nya meta logger: jam+ikon+LEVEL sudah di kepala
+        baris, method/path/status/durasi sudah di isi baris (GET file →
+        200 · 12 ms · system.http 404 GET file), sid sudah di baris open,
+        seq = nomor internal logger, headers = panjang dan selalu sama
+        (UA EgretNative) — dicetak ulang tiap baris = teks sampah.
+    (2) RINCIAN = ISI SAJA: raw (byte kawat utuh) · request/response · sub
+        · extra (DECODED-XOR) · error · stack. Loop generik DIPERTAHANKAN
+        utk field BENAR-BENAR baru (tidak ada yang bisa lolos dari log) —
+        yang difilter hanya meta di atas.
+    (3) ISI TETAP PENUH: data: JSON penuh dari mesin decode (r8/r9/r10),
+        enterGame per-field ERROR, serverList per server, no-ack, eruda
+        stack, DECODED-XOR — SEMUA tidak tersentuh.
+    (4) APK MEMBAWA RILIS INI (pola r10.5) — boot-extract memasang monitor
+        r10.6 sendiri tiap start aplikasi; b1 "MONITOR 1.0.0 r10.6" +
+        "SET FILE r10.6 OK" sebagai penanda.
+
   1.0.0 r10.5 — BANNER PENDek + BARIS PER-SERVER DIBUANG + APK MEMBAWA RILIS
   (koreksi owner: "itu lagi teks sampah di masukin!!! tab sistem, error,
   login, main, ituu juga sampah!!! dan kenapa masih ada klik lagi untuk
@@ -651,31 +672,29 @@ function detailsOf(e) {
    * eruda (bagian 6) dan menampilkan frame-nya satu per satu */
   if (e.stack && !isErr(e)) out.push('stack: ' + e.stack);
 
-  /* r10.3 — BLOK FIELD PENUH, TANPA KLIK (koreksi owner: "kan saya dah
-   * bilang tulis lengkap di log!!"): akar keluhan — entri HTTP biasa dulu
-   * TIDAK punya rincian (reqPreview/respPreview/sub/extra kosong) → satu
-   * baris saja dan field NDJSON-nya baru terlihat setelah klik inspektur.
-   * Sekarang SETIAP entri selalu mendapat blok field penuh di rincian:
-   * field kenalan urut stabil (port/bagian/kind/seq/ts/sid/method/path
-   * PENUH dgn query/status/durMs/reqLen/respLen) + field tak-kenal lain
-   * menyusul apa adanya — generik, tidak ada field yang bisa lolos.
-   * Field yang memang sudah dibedah di atas (reqPreview/respPreview/sub/
-   * extra/error/stack-bukan-ERR) tidak dicetak dua kali; msg & time & icon
-   * & level juga sudah ada di baris utama. */
-  var FLD = ['port', 'bagian', 'kind', 'seq', 'ts', 'sid',
-             'method', 'path', 'status', 'durMs', 'reqLen', 'respLen'];
+  /* r10.6 — FIELD META NDJSON DIBUANG DARI RINCIAN (koreksi owner: "nah
+   * gitu benerrr .. tapi masih banyak teks sampah seperti status, reqLen
+   * RespLen dan lainnya!!"): blok FIELD PENUH r10.3 MATI — port/bagian/
+   * kind/seq/ts/sid/method/path/status/durMs/reqLen/respLen/headers TIDAK
+   * PERNAH dicetak lagi. SEMUA-nya meta logger yang sudah ada (atau tidak
+   * berguna) di baris utama: jam+ikon+LEVEL di kepala baris, method/path/
+   * status/durasi di isi baris (GET file → 200 · 12 ms · system.http 404
+   * GET file), sid di baris open, seq = nomor internal logger, headers
+   * = panjang dan isinya selalu sama (UA EgretNative).
+   * Rincian kini = ISI SAJA: raw (byte kawat utuh) · request/response ·
+   * sub · extra (DECODED-XOR) · error · stack — dan loop generik DIPERTA-
+   * HANKAN utk field BENAR-BENAR baru (tidak ada field yang bisa lolos
+   * dari log); yang difilter hanya meta di atas. data: JSON penuh dari
+   * mesin decode r8/r9/r10 tidak tersentuh — tetap dicetak di baris. */
   var SHOWN = { icon: 1, time: 1, level: 1, msg: 1,
+                port: 1, bagian: 1, kind: 1, seq: 1, ts: 1, sid: 1,
+                method: 1, path: 1, status: 1, durMs: 1,
+                reqLen: 1, respLen: 1, headers: 1,
                 reqPreview: 1, respPreview: 1, sub: 1, extra: 1, error: 1 };
   if (!isErr(e)) SHOWN.stack = 1;   /* stack bukan-[ERR] sudah dicetak di atas */
-  var SEEN = {}, fk, fv, fk2, fv2;
-  for (i = 0; i < FLD.length; i++) {
-    fk = FLD[i]; fv = e[fk];
-    if (fv === undefined || fv === null || fv === '') continue;
-    SEEN[fk] = 1;
-    out.push(fk + ': ' + maskTok('' + fv));
-  }
+  var fk2, fv2;
   for (fk2 in e) {
-    if (SHOWN[fk2] || SEEN[fk2]) continue;
+    if (SHOWN[fk2]) continue;
     fv2 = e[fk2];
     if (fv2 === undefined || fv2 === null || fv2 === '') continue;
     if (typeof fv2 === 'object') {
@@ -1995,15 +2014,15 @@ function init() {
   /* r10.2 — banner menyebut versi monitor yang SEDANG JALAN: satu lihat,
    * ketahuan file mana yang aktif (tidak bisa tertukar lagi). r10.3 — judul
    * dibuat BESAR terang di CSS (owner: "judul banner yg jelas!!"). */
-  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r10.5';
+  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r10.6';
 
-  /* r10.5 — BUKTI SET FILE PER FILE tetap ada tapi SATU BARIS PENDEK (#setok):
-   *   index.html  : data-monitorver === 'r10.5'
+  /* r10.6 — BUKTI SET FILE PER FILE tetap ada tapi SATU BARIS PENDEK (#setok):
+   *   index.html  : data-monitorver === 'r10.6'
    *   monitor.js  : file ini sendiri (yang jalan sekarang)
    *   monitor.css : probe .vprobe letter-spacing 10px (css lama = 'normal')
-   * Set utuh = hijau "SET FILE r10.5 OK"; campuran = MERAH menyebut file
-   * yang bukan r10.5. Teks panjang dilarang — banner bukan tempat essay. */
-  var VER = 'r10.5', mix = [];
+   * Set utuh = hijau "SET FILE r10.6 OK"; campuran = MERAH menyebut file
+   * yang bukan r10.6. Teks panjang dilarang — banner bukan tempat essay. */
+  var VER = 'r10.6', mix = [];
   var htmlV = document.documentElement.getAttribute('data-monitorver');
   if (htmlV !== VER) mix.push('index.html (' + (htmlV || 'tanpa tanda') + ')');
   var probe = $('cssprobe');
@@ -2017,13 +2036,13 @@ function init() {
   var setok = $('setok');
   if (mix.length) {
     if (setok) {
-      setok.textContent = 'SET FILE CAMPURAN — bukan r10.5 utuh: ' + mix.join(' · ') + ' — timpa 3 file satu set lalu reload';
+      setok.textContent = 'SET FILE CAMPURAN — bukan r10.6 utuh: ' + mix.join(' · ') + ' — timpa 3 file satu set lalu reload';
       setok.className = 'setbad';
     }
     note('nt-e', 'octagon',
-      'SET FILE CAMPURAN: ' + mix.join(' · ') + ' bukan r10.5 — APK lama (r10.2) memasang ulang monitor lama TIAP START aplikasi; pasang APK baru yang membawa r10.5 (assets/server_root/monitor), bukan timpaan manual');
+      'SET FILE CAMPURAN: ' + mix.join(' · ') + ' bukan r10.6 — APK lama memasang ulang monitor lama TIAP START aplikasi; pasang APK baru yang membawa r10.6 (assets/server_root/monitor), bukan timpaan manual');
   } else if (setok) {
-    setok.textContent = 'SET FILE r10.5 OK';
+    setok.textContent = 'SET FILE r10.6 OK';
     setok.className = 'setok';
   }
 

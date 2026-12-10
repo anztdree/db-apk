@@ -14,7 +14,7 @@
       pengganti drawer yang dulu harus diklik dulu.
     - .vprobe — probe versi css (letter-spacing 10px): monitor.js membaca
       computed style elemen ini untuk BUKTI SET FILE di banner (#setok —
-      hijau = satu set r10.5, merah = campuran/lama/ter-cache). Akar
+      hijau = satu set r10.6, merah = campuran/lama/ter-cache). Akar
       "udah di timpa sama aja" tidak bisa tersembunyi lagi.
     - judul banner .b1 makin tegas: 18px/800 hijau + garis pemisah —
       sekali lirik langsung terbaca (owner: "judul banner yg jelas!!").
@@ -103,8 +103,8 @@ body.nowrap .stsec {
   word-break: normal;
 }
 
-/* r10.5 — PROBE VERSI CSS: elemen tak terlihat; letter-spacing-nya dibaca
- * monitor.js sebagai bukti monitor.css r10.5 aktif ('10px') atau lama/
+/* r10.6 — PROBE VERSI CSS: elemen tak terlihat; letter-spacing-nya dibaca
+ * monitor.js sebagai bukti monitor.css r10.6 aktif ('10px') atau lama/
  * ter-cache ('normal') → hasilnya DITULIS di banner (#setok) */
 .vprobe {
   position: absolute;
@@ -268,8 +268,8 @@ mark {
 }
 #banner .b2 { color: #7f97ac; font-size: 10.5px; line-height: 1.6; }
 
-/* r10.4/r10.5 — BUKTI SET FILE: satu baris pendek di b2. hijau = satu set
- * r10.5 utuh, merah = campuran/lama/ter-cache (file mana yang salah ditulis
+/* r10.4/r10.6 — BUKTI SET FILE: satu baris pendek di b2. hijau = satu set
+ * r10.6 utuh, merah = campuran/lama/ter-cache (file mana yang salah ditulis
  * di situ). Teks panjang DILARANG di banner (owner: "teks sampah"). */
 #banner .setok { color: #3ddc84; font-weight: 700; }
 #banner .setbad { color: #ff5d5d; font-weight: 700; background: rgba(255,93,93,.08); border-radius: 4px; padding: 0 4px; }

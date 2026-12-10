@@ -10091,3 +10091,83 @@ AKAR "gak ada perubahan" — BUKTI PER-BYTE:
    `#SISTEM…`, tanpa klik untuk rincian.
 5. Kalau banner masih bilang r10.2 = APK lama masih terpasang (belum
    ganti APK), bukan file device.
+
+## 105 — MONITOR 1.0.0 r10.6: RINCIAN BERSIH — FIELD META NDJSON DIBUANG (paste owner 2026-12-10 16:16: "nah gitu benerrr .. tapi masih banyak teks sampah seperti status, reqLen RespLen dan lainnya.. yaa benerin log yaa benerin yg error")
+
+Format baris r10 SUDAH BENAR ("nah gitu benerrr") — keluhan tinggal SATU:
+blok rincian r10.3 mencetak ulang SEMUA field meta logger di bawah tiap
+entri (`port: 5050` · `bagian: SISTEM` · `kind: HTTP` · `seq: 21` ·
+`ts: 1796894214248` · `method: GET` · `path: http://127.0.0.1:5050/…` ·
+`status: 404` · `durMs: 1` · `reqLen: 0` · `respLen: 55` ·
+`headers: host=… EgretNative`) — SEMUA-nya sudah ada di baris utama
+(jam+ikon+LEVEL di kepala, method/path/status/durasi di isi: `GET file →
+200 · 12 ms` / `system.http 404 GET file — 404 Not Found`), seq nomor
+internal logger, headers selalu sama. Dicetak ulang tiap entri = teks
+sampah. r10.6: rincian = ISI SAJA.
+
+### 105.1 — PERUBAHAN (detailsOf() — satu titik, semua jenis entri)
+
+- BLOK FIELD PENUH r10.3 (`var FLD = ['port','bagian','kind','seq','ts',
+  'sid','method','path','status','durMs','reqLen','respLen']` + loop
+  cetaknya) DIHAPUS dari monitor.js.
+- Loop generik DIPERTAHANKAN tapi field meta masuk daftar suppress
+  (`SHOWN`): port · bagian · kind · seq · ts · sid · method · path ·
+  status · durMs · reqLen · respLen · headers — TIDAK PERNAH dicetak
+  lagi. Field BENAR-BENAR baru (di luar daftar) tetap dicetak apa adanya
+  — tidak ada field yang bisa lolos dari log.
+- RINCIAN kini = ISI SAJA: `raw:` (byte kawat WS utuh) · `request:` /
+  `response:` (preview penuh) · sub · extra (`desc=…` · `DECODED-XOR: …`
+  per baris) · `error:` · stack — semua tetap ada, NOL pemendekan.
+- ISI TIDAK TERSINTUH: `data:` JSON penuh, enterGame per-field ERROR
+  (_id/serverId/_nickName/heros/backpack + baris bug), serverList per
+  server, no-ack, eruda stack, DECODED-XOR — persis r10.5.
+- Versi: b1 `MONITOR 1.0.0 r10.6` · `SET FILE r10.6 OK` (data-monitorver
+  r10.6 + probe css 10px) · cache-bust `?v=r10.6`.
+
+### 105.2 — UJI (stub port 4000 + Chromium nyata, fixture = paste owner)
+
+- Fixture `.tests/stub-logger-4000-r106.ts` = replika paste owner:
+  EXITINFO CRASH/SIGNALED · 404 `bs/denglujiemianxuanzhejiemiannew21_png`
+  + `bs/Instagram_png` (dgn headers penuh) · WS LoginAnnounce no-ack ·
+  WS enterGame template kosong (data JSON 1758 B).
+- HASIL: `#LOGGER 4000 : UP · MONITOR 1.0.0 r10.6` + `SET FILE r10.6 OK`;
+  log stream (`#tb`) = NOL meta (`port:/bagian:/kind:/seq:/ts:/method:/
+  path:/status:/durMs:/reqLen:/respLen:/headers:` semua hilang); entri
+  yang tersisa persis pola r10 — `desc=crash abnormal=true` ·
+  `error: abnormal exit: CRASH` · `response: 404 not found: /bs/…` ·
+  `error: 404 MISSING: …` · `data: {…penuh…}` · 6 baris
+  `ERROR main.user.enterGame.*` · `raw: WS · send (206 B) … · recv
+  (1758 B) …` · no-ack + DECODED-XOR. STATUS LISTENER /stats tetap render
+  apa adanya (port-nya milik /stats, bukan log). Console bersih, font
+  fs0 10px, screenshot desktop 1366px + mobile 412px lolos,
+  `node --check monitor.js` PASS.
+
+### 105.3 — APK r10.6 (pola r10.5 — boot-extract memasang monitor r10.6)
+
+- Base = APK r10.5 unsigned (201.229.534 B) → `tools/rebuild_r106.py`
+  (raw-copy zip, kontrak ter-assert: blok FLD mati + filter meta ada +
+  classes.dex airplane v19 utuh + QHinfo utuh) → sign `uber-apk-signer
+  1.3.0` keystore `dblocalmod` SAMA.
+- HASIL: `release-mod/db-local(MOD-LOCALSERVER).apk` — **201.798.033 B**,
+  sha256 **`006bfd797786d4b2c56c5d144cb8d0d5e84db170ad4976dad8537ff711db7c9f`**,
+  **6.422 entri** (= r10.5 terpasang), beda HANYA 3 entri monitor (r10.6:
+  index.html 17.142 B · monitor.js 95.877 B · monitor.css 19.100 B,
+  byte-identik dgn repo) + `META-INF/{MANIFEST.MF,DBLOCALM.SF,
+  DBLOCALM.RSA}` — 6.416 entri lain byte-identik · **zipalign verified ·
+  signature verified [v1, v2, v3]** CN=DB Local Mod O=Owner C=ID exp 2056
+  (install-over OK) · LFS PUT HTTP 200 + verify HTTP 200, pointer dirotasi.
+
+### 105.4 — PASANG (SEKALI INI SAJA)
+
+1. Unduh APK baru: `release-mod/db-local(MOD-LOCALSERVER).apk`
+   (sha256 `006bfd797786d4b2…` — cek dulu sebelum pasang).
+2. Pasang di atas APK r10.5 (install-over, sertifikat SAMA — tanpa
+   uninstall).
+3. Jalankan aplikasinya → halaman game terbuka (boot-extract pasang
+   monitor r10.6 sendiri).
+4. Buka `127.0.0.1:4000` → banner WAJIB: `#LOGGER 4000 : UP · MONITOR
+   1.0.0 r10.6` + `SET FILE r10.6 OK`; rincian tiap entri kini hanya isi
+   (`raw:/request:/response:/desc=/error:/data:/stack`) — TANPA
+   `port:/bagian:/seq:/status:/durMs:/reqLen:/respLen:/headers`.
+5. Kalau banner masih bilang r10.5 = APK lama masih terpasang (belum
+   ganti APK), bukan file device.
