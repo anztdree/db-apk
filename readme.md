@@ -21,22 +21,28 @@ File: [`download_res.sh`](download_res.sh) — **bash + curl SAJA** (TANPA pytho
 Sumber = **WEB ASLI `https://dragonh5cdn.popoh5.com/bs/`** (yang di-mirror APK, bukan server uji lain).
 **ANTI FLOOD:** selama jalan output **CUMA 1 baris counter PENDEK** yang di-update di tempat — hanya angka tak-nol (`1234/15685 · skp 1234`) — muat di layar HP, TIDAK wrap (counter panjang yang wrap = flood baru), scrollback/RAM Termux tidak tumbuh. Baris per-file TIDAK ada. **RINCIAN missing/error lengkap dicetak DI PALING BAWAH** saat aksi selesai → tekan ENTER → balik ke menu (TIDAK auto close). TIDAK ada file `.txt`/`.log`.
 **MENU 1 TANPA SCAN** (perintah owner: “intinya fokus file yg belum ada!!! itu wajib di download!!! lupakan scan”): satu `find` lokal INSTAN (tanpa internet) menentukan file yang belum ada → **yang sudah ada LANGSUNG DILEWATI** (nol HEAD server, nol spawn per-file — resume 15 ribu file = < 1 detik), **yang belum ada LANGSUNG DIDOWNLOAD**. File 0 byte dianggap belum ada (otomatis diambil ulang). Verifikasi ukuran-vs-server (deteksi korup) HANYA di menu 2/3 — opt-in, karena scan memang butuh waktu.
-**ANTI SIGNAL 9:** `termux-wake-lock` dijalankan otomatis di awal tiap aksi besar dan dilepas saat selesai — Android/MIUI tidak gampang mematikan Termux saat layar mati. Kalau tetap ter-killed: jalankan lagi menu 1 = **lanjot otomatis (resume)**, file yang sudah ada tidak di-download ulang (dan resume kini INSTAN, tanpa scan). (Cek header menu: harus tertulis **`v3.2`** — kalau tidak, kamu menjalankan file lama, curl ulang.)
+**ANTI SIGNAL 9:** `termux-wake-lock` dijalankan otomatis di awal tiap aksi besar dan dilepas saat selesai — Android/MIUI tidak gampang mematikan Termux saat layar mati. Kalau tetap ter-killed: jalankan lagi menu 1 = **lanjot otomatis (resume)**, file yang sudah ada tidak di-download ulang (dan resume kini INSTAN, tanpa scan). (Cek header menu: harus tertulis **`v3.3`** — kalau tidak, kamu menjalankan file lama, curl ulang.)
 
-**EXTRA FILE (baru di v3.2):** game load beberapa file **DI LUAR entri manifest** dan sebelumnya tidak ikut terdownload: `gameEui.json` (4,2 MB — `RES.getResByUrl` saat startup, ada di KEDUA main.min), `default.thm.json` (theme EUI), plus manifest `default.res.json` + `default.res-en.json` itu sendiri (diminta `RES.loadConfig`). v3.2 **SELALU** mengikutkan keempatnya (tidak terpengaruh `--limit`), dan menu menampilkan `jumlah: N file (manifest 15685 + extra 4)`.
+**BUKTI KEDUA MANIFEST DIBACA PENUH (v3.3):** menu sekarang menampilkan jumlah unik TIAP manifest (`- default.res.json : 13347 unik` / `- default.res-en.json : 13345 unik`) — KEDUA file selalu dibaca dan digabung UTUH: **beda path = download SEMUA; path yang sama tertulis di kedua manifest = file fisik yang sama di CDN → didownload 1x (bukan dibuang)**. Verifikasi scan: 13.347/13.347 isi zh + 13.345/13.345 isi en masuk daftar download (100%, nol yang lolos).
 
-**UKURAN TERVERIFIKASI — scan HEAD satu-per-satu ke web asli (semua 16.399 path dicek langsung ke `dragonh5cdn.popoh5.com`):**
+**KENAPA 508,4 MB vs 508,7 MB hampir sama — padahal isinya TIDAK sama:** 78% path di kedua manifest adalah aset publik yang TERTULIS SAMA PERSIS di keduanya (`assets/image/public/...` = 10.706 file) — itu file fisik yang sama di CDN, jadi wajar volumenya mirip. Yang BEDA tetap diambil SEMUA:
+
+**UKURAN TERVERIFIKASI — scan HEAD satu-per-satu ke web asli (union zh+en = 15.685 path, dicek langsung ke `dragonh5cdn.popoh5.com`):**
 
 | Daftar | File | Ukuran exact |
 |---|---|---|
 | `default.res.json` (zh) | 13.347 | 508,4 MB |
 | `default.res-en.json` (en) | 13.345 | 508,7 MB |
-| overlap zh & en (aset publik dipakai bareng) | 11.007 | — |
-| **union zh+en = yang didownload script** | **15.685** | **552,5 MB — SEMUA 200 OK (0 gagal)** |
+| tertulis di KEDUA manifest = file fisik sama, didownload 1x | 11.007 | 464,7 MB |
+| **HANYA di zh** (`assets/image/zh_cn/...` + `language/language-cn.json`) | **2.340** | **43,8 MB** |
+| **HANYA di en** (`assets/image/en/...` + `language/language-en.json`) | **2.338** | **44,1 MB** |
+| **union = daftar download script** | **15.685** | **552,5 MB — SEMUA 200 OK (0 gagal)** |
 | `default_native.res.json` + `-en` tambahan | 714 | **708 file = 404 di CDN** (`assets/image_merge/...`) — dibundel DI DALAM APK native, bukan di web; yang bisa didownload cuma 6 file = 0,6 MB |
 | EXTRA non-manifest (gameEui + thm + 2 manifest) | 4 | ≈ 8,5 MB |
 
 Total mirror dari web asli ≈ **561 MB** — itu MEMANG seluruh isi CDN (`/bs/`). Jauh dari 900-an MB karena file native (`image_merge`, voice mp3, font tambahan) **tidak pernah ada di web** — mereka dibundel di APK (Original 100 MB / MOD-LOCALSERVER 192 MB). "900-an MB" yang diingat = total di HP: APK + ekstrak native + mirror CDN ~561 MB + cache.
+
+**EXTRA FILE (baru di v3.2):** game load beberapa file **DI LUAR entri manifest** dan sebelumnya tidak ikut terdownload: `gameEui.json` (4,2 MB — `RES.getResByUrl` saat startup, ada di KEDUA main.min), `default.thm.json` (theme EUI), plus manifest `default.res.json` + `default.res-en.json` itu sendiri (diminta `RES.loadConfig`). Script **SELALU** mengikutkan keempatnya (tidak terpengaruh `--limit`), dan menu menampilkan jumlah gabungan + extra.
 
 Cara pakai (Termux):
 

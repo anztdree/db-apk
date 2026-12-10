@@ -30,6 +30,11 @@
 #   union default.res.json + default.res-en.json = 15.685 file = 552,5 MB
 #   (semua 200 OK, terukur satu per satu, bukan tebakan).
 #
+# PER-MANIFEST (v3.3): menu menampilkan jumlah unik TIAP manifest —
+#   bukti KEDUA file dibaca penuh: beda path = SEMUA didownload;
+#   path yang sama tertulis di kedua manifest = file fisik yang sama
+#   di CDN, didownload 1x (bukan dibuang).
+#
 # ANTI MATI (signal 9): script menjalankan `termux-wake-lock`
 # otomatis di awal tiap aksi besar dan melepasnya saat selesai,
 # supaya Android/MIUI tidak mematikan Termux saat layar mati.
@@ -71,7 +76,7 @@
 #   --manifest f1 f2 ...   nama manifest lain
 # =============================================================
 
-VERSION="v3.2"
+VERSION="v3.3"
 BASE="https://dragonh5cdn.popoh5.com/bs/"
 OUT="bs"
 MDIR="."
@@ -239,8 +244,18 @@ wake_off() {
 
 TOTAL=0
 MTOTAL=0
+MS_COUNT=()
 load_manifest() {
     local f
+    # hitung unik TIAP manifest (bukti KEDUA file dibaca penuh)
+    MS_COUNT=()
+    for f in "${MS[@]}"; do
+        local c=0
+        [ -f "$MDIR/$f" ] && c=$(grep -oE '"url"[[:space:]]*:[[:space:]]*"[^"]+"' "$MDIR/$f" \
+            | sed -E 's/.*"url"[[:space:]]*:[[:space:]]*"//; s/"$//' \
+            | sed 's/?.*//' | LC_ALL=C sort -u | wc -l)
+        MS_COUNT+=("$c")
+    done
     local m=()
     mapfile -t m < <(
         for f in "${MS[@]}"; do
@@ -576,15 +591,21 @@ menu_settings() {   # menu 6
 }
 
 menu() {
-    local ch
+    local ch _i _f
     while :; do
         echo "===================================================="
         echo " DOWNLOADER RESOURCE DB $VERSION — WEB ASLI (popoh5)"
         echo "===================================================="
         echo " base     : $BASE"
         echo " hasil    : $OUT/resource/  (folder sekarang: $PWD)"
-        echo " manifest : ${MS[*]}   (folder: $MDIR)"
-        echo " jumlah   : $TOTAL file (manifest $MTOTAL + extra ${#EXTRAS[@]}) · paralel $WORKERS worker"
+        echo " manifest : ${#MS[@]} file — SEMUA dibaca (folder: $MDIR)"
+        _i=0
+        for _f in "${MS[@]}"; do
+            echo "   - $_f : ${MS_COUNT[_i]:-?} unik"
+            _i=$((_i+1))
+        done
+        echo " jumlah   : $TOTAL file · worker $WORKERS"
+        echo "            (= gabungan unik $MTOTAL + extra ${#EXTRAS[@]})"
         echo "----------------------------------------------------"
         echo "  1) Download yang BELUM ADA (tanpa scan — cepat)"
         echo "  2) Verifikasi semua    (tanpa download)"
@@ -597,6 +618,8 @@ menu() {
         echo " anti flood: counter PENDEK 1 baris (hanya angka tak-nol, tidak wrap);"
         echo " rincian missing/error lengkap DI PALING BAWAH saat selesai."
         echo " menu 1 = langsung download yang belum ada saja (nol scan server);"
+        echo " KEDUA manifest digabung utuh: beda path = download SEMUA;"
+        echo " path sama di 2 manifest = file sama di CDN, cukup 1x download."
         echo " verifikasi korup = menu 2/3 (opt-in, scan memang butuh waktu)."
         echo " anti signal 9: termux-wake-lock otomatis; ter-killed? jalankan lagi = lanjot."
         echo "----------------------------------------------------"
