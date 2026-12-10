@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="id" data-monitorver='r10.6'><head>
+<!DOCTYPE html><html lang="id" data-monitorver='r10.7'><head>
 <!--
   DB LOCAL SERVER — monitor device
   Folder device : Android/data/com.db.local/server/monitor/
@@ -9,6 +9,23 @@
   di dex — klaim r7 "rute = /app.js + /style.css" SALAH dan itulah akar
   "log sampah" berulang: timpaan bernama app.js/style.css tidak pernah bisa
   jalan, yang tampil terus monitor v4 bawaan APK.
+
+  1.0.0 r10.7 — ANALISIS DI SETIAP ERROR/WARN (koreksi owner: "itu error
+  masih gk mau di analisis????"):
+    (1) ANALYSIS ENGINE — SETIAP entri ERROR/WARN membawa blok ANALISIS
+        di ujung rinciannya: PENYEBAB — DAMPAK — LANGKAH, dari fakta
+        barisnya sendiri + kamus file UI bs/ yang dikenal (ikon sosial,
+        logo 18+, latar login) — NOL karangan; INFO tetap tanpa analisis.
+    (2) KORELASI GetServerList DIPERBAIKI — polling GET/POST tanpa sub
+        di-decode JUGA dari request/response preview → baris serverId=0
+        enterGame menyebut 'GetServerList had serverId=1 "DragonBall
+        Local"', bukan 'not seen' yang salah (GetServerList jelas sudah
+        terjawab di sesi yang sama).
+    (3) RINCIAN KEMBAR DIBUANG — isi sama di satu entri dicetak sekali
+        ('raw: X' = 'X'); frame noop engine.io '6' benar nama-nya.
+    (4) APK MEMBAWA RILIS INI (pola r10.5/r10.6) — boot-extract memasang
+        monitor r10.7 sendiri tiap start aplikasi; b1 "MONITOR 1.0.0
+        r10.7" + "SET FILE r10.7 OK" sebagai penanda; cache-bust ?v=r10.7.
 
   1.0.0 r10.6 — RINCIAN BERSIH: FIELD META NDJSON DIBUANG DARI RINCIAN
   (koreksi owner: "nah gitu benerrr .. tapi masih banyak teks sampah
@@ -211,11 +228,11 @@
 <meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
 <meta name='color-scheme' content='dark'>
 <title>DB LOCAL SERVER — server log</title>
-<link rel='stylesheet' href='/monitor.css?v=r10.6'>
+<link rel='stylesheet' href='/monitor.css?v=r10.7'>
 </head><body>
 
 <!-- probe versi css: monitor.js membaca letter-spacing elemen ini —
-     '10px' = monitor.css r10.6 aktif; 'normal' = css lama/cache -->
+     '10px' = monitor.css r10.7 aktif; 'normal' = css lama/cache -->
 <span id='cssprobe' class='vprobe' aria-hidden='true'></span>
 
 <!-- ================= HEADER: judul + toolbar ================= -->
@@ -224,7 +241,7 @@
     <span id='logo' data-ic='flame' aria-hidden='true'></span>
     <span id='dot' title='status koneksi poll'></span>
     <span id='title'>DB LOCAL SERVER</span>
-    <span id='ver'>1.0.0 r10.6</span>
+    <span id='ver'>1.0.0 r10.7</span>
     <span id='versub'>· com.db.local · TANPA KLIK · TANPA TAB</span>
     <span id='sp'></span>
 
@@ -277,5 +294,5 @@
   <span id='meta'>0 baris</span>
 </footer>
 
-<script src='/monitor.js?v=r10.6'></script>
+<script src='/monitor.js?v=r10.7'></script>
 </body></html>

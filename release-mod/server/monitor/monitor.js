@@ -1,6 +1,45 @@
 /*
   DB LOCAL SERVER — monitor.js (file device: Android/data/com.db.local/server/monitor/monitor.js)
 
+  1.0.0 r10.7 — ANALISIS DI SETIAP ERROR/WARN (koreksi owner: "itu error
+  masih gk mau di analisis????"):
+    (1) ANALYSIS ENGINE — SETIAP entri berlabel ERROR/WARN kini membawa
+        blok ANALISIS di ujung rinciannya, TIGA baris tetap: PENYEBAB —
+        DAMPAK — LANGKAH. Semua disusun dari FAKTA BARIS ITU SENDIRI
+        (teks logger, field NDJSON, frame ter-decode) + kamus file UI
+        bs/ yang dikenal (ikon sosial, logo 18+, latar login) — NOL
+        karangan. Entri INFO tetap tanpa analisis (log tetap bersih).
+        Kelas yang dijawab: EXITINFO sesi lama (CRASH/SIGNALED) · 404
+        (file UI kosmetik vs file benar-benar hilang) · EVENT (no ack)
+        dgn file json kosong (LoginAnnounce) · enterGame template kosong
+        (ret 0, bukan data hilang) · console.error [ERR] (headline +
+        stack) · WARN LAMBAT/KOSONG · fallback generik yang MENYEBUT
+        pemicu ERROR-nya (level logger / status HTTP / CFGW / ret≠0 /
+        field error / stack / kata gagal).
+    (2) KORELASI GetServerList DIPERBAIKI — baris enterGame yang dulu
+        salah bilang "GetServerList not seen" padahal GetServerList
+        sudah terjawab di sesi yang sama: polling GET/POST socket.io
+        yang sub-nya kosong kini di-decode JUGA dari request/response
+        preview-nya (body len-prefixed apa adanya) → ack GetServerList
+        selalu mengisi fakta sesi → baris serverId=0 kini menyebut
+        'GetServerList had serverId=1 "DragonBall Local"' (fakta, bukan
+        'not seen'). Entri polling jadi lebih lengkap: event + ack yang
+        dulu cuma mentah kini ter-decode di barisnya.
+    (3) RINCIAN KEMBAR DIBUANG — isi yang persis sama di satu entri
+        (mis. 'EVENT (no ack): …' muncul 2-3× dgn/tanpa prefix 'raw: ')
+        dicetak SEKALI saja; perbandingan membuang prefix 'raw: ' (hanya
+        penanda byte kawat). Baris utama juga di-dedupe (loc+rest sama).
+        frame noop engine.io '6' kini benar nama-nya ('recv noop …'),
+        bukan salah label 'binary ack (socket.io 46)'.
+    (4) ISI TIDAK ADA YANG DIKURANGI — data: JSON penuh, raw byte kawat
+        utuh, request/response, sub, extra (DECODED-XOR), error, stack,
+        per-field ERROR enterGame, serverList per server, no-ack, eruda
+        stack, banner dua baris, STATUS LISTENER, salin = render — semua
+        r10.6 tidak tersentuh.
+    (5) APK MEMBAWA RILIS INI (pola r10.5/r10.6) — boot-extract memasang
+        monitor r10.7 sendiri tiap start aplikasi; b1 "MONITOR 1.0.0
+        r10.7" + "SET FILE r10.7 OK" sebagai penanda.
+
   1.0.0 r10.6 — RINCIAN BERSIH: FIELD META NDJSON DIBUANG DARI RINCIAN
   (koreksi owner: "nah gitu benerrr .. tapi masih banyak teks sampah
   seperti status, reqLen RespLen dan lainnya!!"):
@@ -703,7 +742,207 @@ function detailsOf(e) {
     out.push(fk2 + ': ' + maskTok('' + fv2));
   }
 
+  /* r10.7 — ANALISIS di ujung rincian utk SETIAP entri ERROR/WARN: tiga
+   * baris PENYEBAB — DAMPAK — LANGKAH dari fakta barisnya sendiri (owner:
+   * "itu error masih gk mau di analisis????"). INFO tetap tanpa analisis —
+   * log tetap bersih. */
+  var clsA = classify(e);
+  if (clsA) out = out.concat(analysisOf(e, clsA));
+
+  /* r10.7 — rincian kembar dibuang (isi sama dicetak sekali saja) */
+  return dedupeDetails(out);
+}
+
+/* ======================================================================
+ * 5b. ANALISIS TIAP ERROR/WARN (r10.7) + DEDUPE RINCIAN
+ *     Owner: "itu error masih gk mau di analisis????" — setiap entri
+ *     berlabel ERROR/WARN membawa blok ANALISIS di ujung rinciannya:
+ *     PENYEBAB — DAMPAK — LANGKAH. Semua disusun dari FAKTA BARIS ITU
+ *     SENDIRI (teks logger, field NDJSON, frame ter-decode) + kamus file
+ *     UI bs/ yang dikenal — NOL karangan. INFO tetap tanpa analisis.
+ * ==================================================================== */
+
+/* kamus file UI bs/ yang dikenal — nama resource Egret <nama>_png = file
+ * gambar UI; yang sering 404 di local server disebut artinya apa */
+var BSNAME = {
+  'denglujiemianxuanzhejiemiannew21_png':
+    'latar "pilih layar login" (denglujiemianxuanzhejiemian = 登录界面选择界面 — new21)',
+  'Instagram_png': 'ikon Instagram (panel login/about)',
+  'Telegram_png': 'ikon Telegram (panel login/about)',
+  'Discord_png': 'ikon Discord (panel login/about)',
+  'Logo18+Full_png': 'logo rating usia 18+ (layar login)'
+};
+
+function bsNameOf(file) {
+  var m = /^bs\/(\S+)$/.exec('' + file);
+  if (!m) return null;
+  return BSNAME[m[1]] || ('sprite UI folder bs/ (' + m[1] + ')');
+}
+
+/* errTriggerOf — SATU kalimat faktual kenapa baris ini berlabel ERROR
+ * (urutan mengikuti classify(), jadi selalu konsisten dgn labelnya) */
+function errTriggerOf(e) {
+  if ((e.level || '') === 'ERROR') return 'level ERROR dari logger device';
+  if (/\[ERR\]/.test('' + (e.msg || '')) || /\[ERR\]/.test('' + (e.extra || '')))
+    return 'console.error [ERR] client';
+  if ((e.status || 0) >= 400) return 'status HTTP ' + e.status;
+  var t = factText(e);
+  if (CFGW.test(t)) return 'config/file kosong atau korup (.json/.bin empty · missing · corrupted)';
+  if (t.indexOf('EVENT (no ack)') >= 0) return 'event tanpa balasan (EVENT no ack)';
+  if (retNonZero(t)) return 'ret ≠ 0 di payload';
+  if ((e.error || '').length) return 'field error logger';
+  if ((e.stack || '').length) return 'stack error';
+  if (ERRW.test(t)) return 'kata gagal di isi baris (FAILED/MISSING/not found/…)';
+  var fr = framesOf(e);
+  if (fr) {
+    for (var i = 0; i < fr.length; i++)
+      if (fr[i].level === 'ERROR' || fr[i].err) return 'baris decode berlabel ERROR';
+  }
+  return 'fakta barisnya sendiri';
+}
+
+function analysisOf(e, cls) {
+  var out = [];
+  function A(c, i, l) {
+    out.push('analysis: PENYEBAB — ' + c);
+    out.push('          DAMPAK  — ' + i);
+    out.push('          LANGKAH — ' + l);
+  }
+  var msg = '' + (e.msg || ''), extra = '' + (e.extra || ''),
+      err = '' + (e.error || ''), st = e.status || 0,
+      file = normQ(e.path), flow = flowPfx(e);
+
+  /* 1 — EXITINFO: catatan AKHIR SESI SEBELUMNYA, direkam wrapper lalu
+   *      direplay sekali di awal sesi baru. Bukan error sesi sekarang. */
+  if (e.method === 'EXITINFO' || /previous session ended/.test(msg)) {
+    var rm = /reason=(\S+)/.exec(msg), tm = /time=(\d{4}-\d{2}-\d{2}[ T][\d:.]+)/.exec(msg);
+    var reason = rm ? rm[1] : '?', when = tm ? tm[1] : '?';
+    var what = reason === 'CRASH'
+      ? 'mati ABNORMAL (uncaught error — proses berakhir tanpa shutdown bersih)'
+      : reason === 'SIGNALED'
+      ? 'DIHENTIKAN sinyal kill dari luar (SIGKILL/SIGTERM — bukan bug kode)'
+      : 'berakhir dengan reason=' + reason;
+    A('sesi device SEBELUMNYA ' + what + ' pada ' + when +
+      ' — EXITINFO direkam wrapper dan direplay SEKALI di awal sesi baru',
+      'historis — bukan error sesi sekarang; sesi ini mulai bersih',
+      'tidak ada yang harus diperbaiki utk sesi ini; kalau reason=' + reason +
+      ' muncul lagi di jam yang sama tiap start, catat jamnya lalu cocokkan dgn apa yang berjalan saat itu');
+    return out;
+  }
+
+  /* 2 — EVENT (no ack): file json kosong (kontrak no reply) / event
+   *      tanpa balasan sama sekali. */
+  var na = NOACK.exec(extra);
+  if (na) {
+    var naReason = ('' + na[2]).trim();
+    var jf = /(\S+\.json) empty \{\}/.exec(naReason);
+    if (jf) {
+      A('client minta isi ' + jf[1] + ' dan file itu KOSONG ({}) di device — kontrak logger 1.0.0: file announce kosong = TIDAK ADA balasan',
+        'tidak ada konten utk bagian itu di game (announce kosong = tidak ada banner pengumuman) — perilaku normal local server, BUKAN kegagalan koneksi',
+        'kalau mau bagian itu berisi: taruh konten di server/' + jf[1] + ' di device; kalau tidak — baris ini aman diabaikan');
+      return out;
+    }
+    A('event ' + na[1] + ' dikirim TANPA ack id dan tidak dibalas server — catatan logger: ' + naReason,
+      'event tanpa balasan = fitur yang menunggu event itu tidak jalan',
+      'cek file/handler server utk event ini; kalau event-nya opsional (announce dsb), baris ini aman diabaikan');
+    return out;
+  }
+
+  /* 3 — enterGame template kosong: balasan canned server lokal, bukan
+   *      data hilang (owner perlu tahu bedanya). */
+  if (isTemplateAck(msg) || isTemplateAck(extra)) {
+    A('main-server menjawab enterGame dgn TEMPLATE akun baru yang canned (ret 0): _id="" · serverId 0 · _nickName "Player" · heros {} · backpack [] — server lokal TIDAK menyimpan state akun, jadi balasan selalu template yang sama',
+      'game memperlakukannya sbg akun baru dan jalan normal — baris ERROR per field di atas = daftar field template yang kosong, bukan data hilang dan bukan crash',
+      'tidak perlu apa-apa di sisi game; kalau mau akun persisten (hero/backpack tersimpan antar sesi), main-server harus menyimpan state user per userId — itu fitur baru, bukan perbaikan bug');
+    return out;
+  }
+
+  /* 4 — HTTP ≥ 400: 404 file UI kosmetik (kamus bs/) / 404 umum / HTTP
+   *      lain (5xx dsb). */
+  if (st >= 400) {
+    var arti = bsNameOf(file);
+    if (st === 404 && arti) {
+      A(arti + ' diminta client tapi file-nya TIDAK ADA — bukan di server_root maupun di APK assets',
+        'kosmetik saja — ikon/latar tampil kosong, request dibalas 404 dan game lanjut normal (bukan file data/gameplay)',
+        'kalau mau 404-nya hilang: taruh file persis dgn path-nya di server/ (mis. server/' + file + ' — PNG transparan 1×1 pun cukup); kalau tidak, biarkan — aman');
+      return out;
+    }
+    if (st === 404) {
+      A('file ' + file + ' tidak ada di server_root dan bukan bagian APK assets',
+        'tergantung file-nya: aset UI = tampilan kosong; file config/data = fitur yang memakainya tidak jalan',
+        'cocokkan dgn mirror hasil download_res.sh (server/) atau ekstrak dari APK assets; kalau memang tidak dibutuhkan game lokal, biarkan');
+      return out;
+    }
+    A('server membalas HTTP ' + st + ' utk ' + file,
+      'request gagal — bagian game yang memakai path ini tidak jalan',
+      'cocokkan jam ini dgn isi error:/response: di atas + status server bagian ' + flow);
+    return out;
+  }
+
+  /* 5 — console.error [ERR]: headline (mesin eruda, atau baris [ERR] apa
+   *      adanya bila headline tidak mulai dgn TypeError/Exception) + tunjuk
+   *      stack, arahkan salin. Gate = [ERR] di msg (bukan sekadar level
+   *      ERROR — CFGW/dll tetap masuk fallback generik). */
+  var ep = errParts(e);
+  if (/\[ERR\]/.test(msg) && (ep.hd || ep.ctx.length || ep.frames.length)) {
+    var hdA = ep.hd ||
+      (ep.ctx.length ? ep.ctx[ep.ctx.length - 1].replace(/^\[ERR\]\s*/, '') : '');
+    A('error runtime di sisi client — headline: ' + hdA + '; frame stack di atas menunjuk file:baris persisnya',
+      'tergantung lokasinya — frame di game (main.min/…) = logika game, di engine (egret/…) = engine, di monitor = dashboard ini',
+      'salin baris ini (tombol salin) dan tempel ke chat dev — arsip disk menyimpan stack penuh');
+    return out;
+  }
+
+  /* 6 — WARN: fakta ukur LAMBAT / KOSONG (r7) dijelaskan juga */
+  if (cls === 'WARN') {
+    if (isReqKind(e) && (e.durMs || 0) >= SLOW_MS && !isLongPoll(e)) {
+      A('request ' + (e.method || 'GET') + ' ' + file + ' selesai dalam ' + (e.durMs || 0) + ' ms (≥ ' + SLOW_MS + ' ms)',
+        'bagian game yang menunggu request ini terasa lama',
+        'kalau berulang di path yang sama → server lambat menjawab path itu — cek file/handler-nya (long-poll socket.io tidak masuk sini)');
+      return out;
+    }
+    if (EMPTY_2XX_WARN && isReqKind(e) && st >= 200 && st < 300 && (e.respLen || 0) === 0) {
+      A('server membalas ' + st + ' tapi respLen 0 — jawaban tanpa byte utk ' + (e.method || 'GET') + ' ' + file,
+        'client dapat jawaban kosong — kalau ini file config/aset, bagian yang memakainya gagal senyap',
+        'cek apakah path ini seharusnya ada isinya di server/ atau handler-nya memang balik kosong');
+      return out;
+    }
+    A('berlabel WARN dari fakta ukur barisnya sendiri',
+      'lihat isi baris utk detailnya',
+      'kalau berulang dan mengganggu, salin baris ini ke chat dev');
+    return out;
+  }
+
+  /* 7 — fallback generik ERROR: MENYEBUT pemicunya (bukan vage "ada error") */
+  A('berlabel ERROR — pemicu: ' + errTriggerOf(e),
+    err ? 'isi field error: ' + err : 'isi barisnya sendiri (lihat error:/raw: di rincian)',
+    'kalau perlu tindak lanjut: salin baris ini (tombol salin) dan tempel ke chat dev — arsip disk menyimpan entri penuh');
   return out;
+}
+
+/* dedupeLines — baris utama kembar (loc+rest persis sama) dicetak sekali */
+function dedupeLines(ls) {
+  var seen = {}, res = [], i;
+  for (i = 0; i < ls.length; i++) {
+    var k = (ls[i].loc || '') + '\u0001' + ls[i].rest;
+    if (seen[k]) continue;
+    seen[k] = 1;
+    res.push(ls[i]);
+  }
+  return res;
+}
+
+/* dedupeDetails — rincian kembar dibuang; 'raw: X' dan 'X' dihitung sama
+ * (prefix 'raw: ' hanyalah penanda byte kawat, bukan isi berbeda) */
+function dedupeDetails(ls) {
+  var seen = {}, res = [], i;
+  for (i = 0; i < ls.length; i++) {
+    var k = ('' + ls[i]).replace(/^raw: /, '');
+    if (seen[k]) continue;
+    seen[k] = 1;
+    res.push(ls[i]);
+  }
+  return res;
 }
 
 /* ======================================================================
@@ -929,7 +1168,7 @@ function isBad(e) { return classify(e) != null; }
  *     mentah apa adanya (NOL crash).
  * ==================================================================== */
 
-var EIO_KINDS = 'EIO=3 packets: 0 open · 1 close · 2 ping · 3 pong · 4 message · 5 upgrade';
+var EIO_KINDS = 'EIO=3 packets: 0 open · 1 close · 2 ping · 3 pong · 4 message · 5 upgrade · 6 noop';
 var ACKMAP = {};    /* key → { id: 'user.enterGame' } — event yang menunggu ack */
 var OPENSID = {};   /* bagian → sid hasil decode frame open (fallback korelasi) */
 var ACKCAP = 64;
@@ -1282,6 +1521,9 @@ function decodeFrame(pkt, dir, key, e) {
   if (t === '2')      return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' ping (heartbeat)' }] };
   if (t === '3probe') return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' pong (probe upgrade)' }] };
   if (t === '3')      return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' pong (heartbeat)' }] };
+  /* r10.7 — noop engine.io '6' (pasca-upgrade) benar nama-nya — dulu jatuh
+   * ke 'unknown frame "6"'. Frame '46…' tetap binary ack socket.io. */
+  if (t === '6') return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' noop (engine.io 6 — keepalive pasca-upgrade)' }] };
   if (t.charAt(0) === '5') return { name: null, lines: [{ loc: L, rest: ' ' + dir + ' upgrade — websocket UP' }] };
   if (t.charAt(0) === '4') {
     r = sioMsg(t.slice(1), dir, key, e);
@@ -1330,8 +1572,23 @@ function decodeWsMsg(msg, e) {
 }
 
 /* framesOf — SEMUA frame ter-decode satu entri (cache per seq; decode juga
- * mengisi fakta sesi: OPENSID/ACKMAP/GSVSID/GSVNAME/UIDFACT/TPLSEEN). */
+ * mengisi fakta sesi: OPENSID/ACKMAP/GSVSID/GSVNAME/UIDFACT/TPLSEEN).
+ * r10.7 — polling GET/POST yang sub-nya kosong kini di-decode JUGA dari
+ * request/response preview (body len-prefixed) — ack GetServerList lewat
+ * polling selalu mengisi GSVSID/GSVNAME/UIDFACT; baris error enterGame
+ * menyebut 'GetServerList had serverId=…', bukan 'not seen' yang salah. */
 var FRM = {};
+/* mergeUnique — gabung baris decode, yang persis sama (loc+rest) dilewati:
+ * sub dan preview bisa memuat frame yang sama — jangan dicetak dua kali. */
+function mergeUnique(dst, add) {
+  var seen = {}, i;
+  for (i = 0; i < dst.length; i++) seen[(dst[i].loc || '') + '\u0001' + dst[i].rest] = 1;
+  for (i = 0; i < add.length; i++) {
+    var k = (add[i].loc || '') + '\u0001' + add[i].rest;
+    if (!seen[k]) { seen[k] = 1; dst.push(add[i]); }
+  }
+  return dst;
+}
 function framesOf(e) {
   var sk = '' + e.seq;
   if (FRM[sk] !== undefined) return FRM[sk];
@@ -1339,12 +1596,30 @@ function framesOf(e) {
   try {
     if ((e.kind || '') === 'WS') {
       fr = e.msg ? decodeWsMsg(e.msg, e) : null;
-    } else if (isSockio(e) && e.sub && e.sub.length) {
+    } else if (isSockio(e)) {
       fr = [];
-      for (var i = 0; i < e.sub.length; i++) {
-        var f = decodeSubLine(e.sub[i], e);
-        if (f) fr = fr.concat(f);
+      if (e.sub && e.sub.length) {
+        for (var i = 0; i < e.sub.length; i++) {
+          var f = decodeSubLine(e.sub[i], e);
+          if (f) fr = fr.concat(f);
+        }
       }
+      /* r10.7 — fallback preview: body transport len-prefixed di
+       * reqPreview/respPreview di-decode apa adanya. Body BUKAN len-
+       * prefixed (mis. 'ok') dilewati — bukan frame, tidak dikarang. */
+      var pv = [];
+      if (e.reqPreview) pv.push(['send', '' + e.reqPreview]);
+      if (e.respPreview) pv.push(['recv', '' + e.respPreview]);
+      var added = [];
+      for (var j = 0; j < pv.length; j++) {
+        var body = pv[j][1].replace(/^(send|recv) /, '');
+        var frames = parseLenPrefixedLenient(body);
+        if (!frames) continue;
+        for (var k = 0; k < frames.length; k++) {
+          added = added.concat(decodeFrame(frames[k].pkt, pv[j][0], ackKey(e), e).lines);
+        }
+      }
+      if (added.length) fr = mergeUnique(fr, added);
       if (!fr.length) fr = null;
     }
   } catch (errF) { fr = null; }
@@ -1369,7 +1644,7 @@ function itemOf(e) {
     seq: e.seq, time: hhmmssms(e), icon: icon,
     cls: cls || null, label: cls || 'INFO',   /* r10: LEVEL DI SETIAP baris */
     err: err, warn: warn, dim: dim,
-    lines: mainLinesOf(e), ep: err ? errParts(e) : null
+    lines: dedupeLines(mainLinesOf(e)), ep: err ? errParts(e) : null
   };
 }
 
@@ -2014,15 +2289,15 @@ function init() {
   /* r10.2 — banner menyebut versi monitor yang SEDANG JALAN: satu lihat,
    * ketahuan file mana yang aktif (tidak bisa tertukar lagi). r10.3 — judul
    * dibuat BESAR terang di CSS (owner: "judul banner yg jelas!!"). */
-  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r10.6';
+  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r10.7';
 
-  /* r10.6 — BUKTI SET FILE PER FILE tetap ada tapi SATU BARIS PENDEK (#setok):
-   *   index.html  : data-monitorver === 'r10.6'
+  /* r10.7 — BUKTI SET FILE PER FILE tetap ada tapi SATU BARIS PENDEK (#setok):
+   *   index.html  : data-monitorver === 'r10.7'
    *   monitor.js  : file ini sendiri (yang jalan sekarang)
    *   monitor.css : probe .vprobe letter-spacing 10px (css lama = 'normal')
-   * Set utuh = hijau "SET FILE r10.6 OK"; campuran = MERAH menyebut file
-   * yang bukan r10.6. Teks panjang dilarang — banner bukan tempat essay. */
-  var VER = 'r10.6', mix = [];
+   * Set utuh = hijau "SET FILE r10.7 OK"; campuran = MERAH menyebut file
+   * yang bukan r10.7. Teks panjang dilarang — banner bukan tempat essay. */
+  var VER = 'r10.7', mix = [];
   var htmlV = document.documentElement.getAttribute('data-monitorver');
   if (htmlV !== VER) mix.push('index.html (' + (htmlV || 'tanpa tanda') + ')');
   var probe = $('cssprobe');
@@ -2036,13 +2311,13 @@ function init() {
   var setok = $('setok');
   if (mix.length) {
     if (setok) {
-      setok.textContent = 'SET FILE CAMPURAN — bukan r10.6 utuh: ' + mix.join(' · ') + ' — timpa 3 file satu set lalu reload';
+      setok.textContent = 'SET FILE CAMPURAN — bukan r10.7 utuh: ' + mix.join(' · ') + ' — timpa 3 file satu set lalu reload';
       setok.className = 'setbad';
     }
     note('nt-e', 'octagon',
-      'SET FILE CAMPURAN: ' + mix.join(' · ') + ' bukan r10.6 — APK lama memasang ulang monitor lama TIAP START aplikasi; pasang APK baru yang membawa r10.6 (assets/server_root/monitor), bukan timpaan manual');
+      'SET FILE CAMPURAN: ' + mix.join(' · ') + ' bukan r10.7 — APK lama memasang ulang monitor lama TIAP START aplikasi; pasang APK baru yang membawa r10.7 (assets/server_root/monitor), bukan timpaan manual');
   } else if (setok) {
-    setok.textContent = 'SET FILE r10.6 OK';
+    setok.textContent = 'SET FILE r10.7 OK';
     setok.className = 'setok';
   }
 

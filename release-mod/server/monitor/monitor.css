@@ -103,8 +103,8 @@ body.nowrap .stsec {
   word-break: normal;
 }
 
-/* r10.6 — PROBE VERSI CSS: elemen tak terlihat; letter-spacing-nya dibaca
- * monitor.js sebagai bukti monitor.css r10.6 aktif ('10px') atau lama/
+/* r10.7 — PROBE VERSI CSS: elemen tak terlihat; letter-spacing-nya dibaca
+ * monitor.js sebagai bukti monitor.css r10.7 aktif ('10px') atau lama/
  * ter-cache ('normal') → hasilnya DITULIS di banner (#setok) */
 .vprobe {
   position: absolute;
