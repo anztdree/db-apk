@@ -9874,3 +9874,118 @@ PASANG (NOL rebuild, NOL restart): timpa 3 file di
 `Android/data/com.db.local/server/monitor/` — index.html + app.js +
 style.css (hapus sisa monitor.js/monitor.css era v4 kalau ada) → reload
 `127.0.0.1:4000`. Header `1.0.0 r9` = file baru yang sedang jalan.
+
+## 103 — MONITOR 1.0.0 r10.4: TANPA KLIK · TANPA TAB (semua tulisan lengkap di log)
+
+### 103.1 — KELUHAN OWNER + AKAR
+
+Owner (setelah timpaan r10.3): "udah di timpa sama aja .. di klik muncul
+keterangan.. itu bikin mata sepet !!! apalagi banyak tab malah bikin gak
+jelss !!!". AKAR-nya TIGA, dan r10.3 hanya mematen satu (rincian baris):
+
+1. SISA KLIK-SEMBUNYI di r10.3 — dua interaksi masih "klik dulu baru
+   muncul keterangan": (a) inspektur JSON per baris — klik baris / tombol
+   `{} → .jslot/.jopen` baru menampilkan field NDJSON; (b) drawer status —
+   klik tombol activity → `#stats[hidden]` baru menampilkan /stats ·
+   /health · daftar arsip. Untuk owner, SEMUA keterangan harus tercetak
+   langsung — klik = bikin mata sepet.
+2. TAB-LIKE — baris chip filter (7 tombol pil: ERROR + 6 server) persis
+   terlihat seperti tab; owner: "banyak tab malah bikin gak jelss".
+3. "UDAH DI TIMPA SAMA AJA" — timpaan bisa TIDAK EFEK tanpa kelihatan:
+   (a) boot extract APK yang terpasang memasang BALIK versi bawaannya
+   tiap start aplikasi (r10.2: assets/server_root/monitor → folder
+   monitor device) — timpaan manual sebelum start ketimpa balik;
+   (b) cache WebView menahan monitor.js/monitor.css lama; (c) set file
+   tertukar (index baru + js/css lama). r10.3 hanya menandai index.html —
+   monitor.css lama tidak terdeteksi sama sekali.
+
+### 103.2 — PERUBAHAN r10.4 (index.html + monitor.js + monitor.css)
+
+- TANPA KLIK TOTAL: inspektur JSON per baris DIHAPUS (FIELD_ORDER/jval/
+  jsonViewHtml/toggleJson/jslot/jopen mati — field NDJSON sudah tampil
+  penuh di rincian tiap baris sejak r10.3); drawer status DIHAPUS
+  (statbtn/toggleStats/loadStats mati). Sisa klik di halaman = TOMBOL
+  AKSI SAJA: cari · filter error · salin (semua + per baris) · jeda ·
+  bersih · unduh · wrap · ukuran huruf. Klik baris log = TIDAK melakukan
+  apa pun (semua keterangannya sudah tercetak di barisnya).
+- TANPA TAB: #chips (chip ERROR + chip per server) DIHAPUS. Hitungan tiap
+  server pindah ke BARIS BANNER-nya sendiri:
+  `#SDK-SERVER : 128 entri · terakhir 08:14:00 · 3 s`
+  (slot `.bcount` diisi paintCounts() dari entri nyata). Total error
+  tetap terlihat di footer: `9 baris · 5 error · seq 109`. Satu halaman =
+  SATU alur, tidak ada navigasi.
+- STATUS LISTENER SELALU TERBUKA: `<section id=live>` di bawah banner —
+  /stats + /health + daftar arsip /download render GENERIK apa adanya
+  (prettyKV), refresh otomatis 5 dtk, NOL klik, NOL hidden. Arsip yang
+  membengkak diringkas SATU baris fakta di baris ke-32
+  (`… +N baris lagi (daftar penuh: endpoint /download)`) — bukan tombol
+  buka-tutup, cuma batas tampil + penunjuk endpoint.
+- BUKTI SET FILE PER FILE di banner (#setok, r10.4 — matikan akar
+  "udah di timpa sama aja"):
+    index.html  : data-monitorver === 'r10.4'
+    monitor.js  : file yang sedang jalan sendiri
+    monitor.css : probe `.vprobe` letter-spacing 9px (css lama = 'normal')
+  Satu set utuh → hijau "SET FILE r10.4 OK — index.html · monitor.js ·
+  monitor.css satu rilis · TANPA KLIK · TANPA TAB". Campuran → MERAH
+  "SET FILE CAMPURAN — BUKAN r10.4 utuh: <file mana yang salah>" + notis
+  merah. Tidak bisa tertukar diam-diam lagi.
+- CACHE-BUST: index.html memuat `/monitor.css?v=r10.4` dan
+  `/monitor.js?v=r10.4` — WebView yang menyimpan JS/CSS lama dipaksa
+  ambil ulang begitu index.html barunya jalan.
+- JUDUL BANNER MAKIN TEGAS: .b1 16px → 18px/800 (14px di layar sempit),
+  border-bottom 2px — sekali lirik langsung terbaca.
+- FONT DEFAULT KECIL (r10.3 tetap): fs0 = 10px — rapat, rapi; tombol Aa
+  tetap ada (kecil → sedang → besar), persist localStorage.
+- localStorage: keys `chips` + `statsOpen` dihapus dari state (tab dan
+  drawer sudah tidak ada); LSKEY tetap `dbmon1.0.0r10` — sisa keys lama
+  diabaikan aman.
+
+### 103.3 — UJI (stub LoggerHandler 4000 + Chromium nyata)
+
+Stub `.tests/stub-logger-4000.ts` (bun, port 4000) meniru PERSIS rute dex
+terpasang: / → index.html · /monitor.js · /monitor.css · /logs (9 entri
+palsu: HTTP 200 · LAMBAT 5321 ms → WARN · respons KOSONG → WARN · 404 →
+ERROR · WS open+GetServerList ack · enterGame template kosong 5 field ·
+[ERR] dgn stack · CHAT) · /stats · /health · /download (+?latest=1).
+Hasil Chromium (agent-browser):
+- banner: `#LOGGER 4000 : UP · MONITOR 1.0.0 r10.4` + `SET FILE r10.4 OK`
+  hijau; probe css terbaca `9px`;
+- NOL tab: `#chips` tidak ada; hitungan per server di banner benar
+  (SISTEM=4 · LOGIN-SERVER=4 · CHAT-SERVER=1);
+- NOL klik: `statbtn`/`#stats` tidak ada; `.jslot`/`.jview` = 0; klik
+  baris log → 0 kartu terbuka (tidak ada yang bisa dibuka — memang sudah
+  terbuka semua: 9 kartu → 9 blok `.dtl` TERBUKA, 0 tersembunyi);
+- STATUS LISTENER: 3 seksi (/stats · /health · daftar arsip) TERLIHAT
+  langsung tanpa klik, render apa adanya;
+- entri error gaya eruda UTUH: konteks → headline merah → stack per frame
+  (main.min_777039fc.js:798574:13 disorot) → blok field penuh (port/
+  bagian/kind/seq/ts/…) — semua tercetak;
+- filter error tombol: 9 → 5 baris (ERROR/WARN saja) · footer
+  `9 baris · 5 error · seq 109` · console bersih · screenshot desktop
+  1280px + mobile 390px lolos (banner 2 baris rapi, kartu rapi).
+node --check monitor.js PASS.
+
+### 103.4 — PASANG + KALAU MASIH "SAMA TERUS"
+
+PASANG: timpa 3 file SATU SET ke `Android/data/com.db.local/server/
+monitor/` — index.html + monitor.js + monitor.css (dari
+`release-mod/server/monitor/` di repo ini) — lalu buka/reload
+`127.0.0.1:4000`. LoggerHandler membaca file per request (tanpa cache
+server) — NOL rebuild, NOL restart.
+
+KALAU MASIH TAMPIL LAMA, SEKARANG KETAHUAN PENYEBABNYA DARI BANNER:
+- banner bilang `SET FILE r10.4 OK` tapi tampilan lama = mustahil — tampil
+  lama berarti banner TIDAK bilang OK; baca teks merahnya.
+- `SET FILE CAMPURAN: monitor.css (lama/ter-cache)` = timpaan monitor.css
+  tidak sampai / cache WebView — timpa ulang 3 file satu set, reload.
+- `SET FILE CAMPURAN: index.html (...)` = index.html lama — timpa ulang
+  index.html, reload.
+- banner selalu balik ke merah padahal baru saja ditimpa = BOOT EXTRACT
+  APK menimpa balik tiap start aplikasi (APK terpasang membawa monitor
+  bawaan di assets/server_root/monitor) — urutan yang benar: JALANKAN
+  dulu aplikasinya, BARU timpa 3 file, BARU buka :4000. Solusi permanen:
+  bundle monitor r10.4 ke APK berikutnya (assets/server_root/monitor),
+  boot extract lalu memasang r10.4 sendiri tiap start.
+- kalau halaman bahkan tidak punya banner r10.4 (misal tampilan lama
+  total) = APK yang terpasang belum membaca file device (dex lama) —
+  pakai APK 1.0.0 terbaru yang rutenya /monitor.js + /monitor.css.

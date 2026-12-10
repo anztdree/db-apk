@@ -1,6 +1,31 @@
 /*
   DB LOCAL SERVER — monitor.js (file device: Android/data/com.db.local/server/monitor/monitor.js)
 
+  1.0.0 r10.4 — TANPA KLIK · TANPA TAB · SEMUA TULISAN LENGKAP DI LOG
+  (koreksi owner: "udah di timpa sama aja .. di klik muncul keterangan..
+  itu bikin mata sepet !!! apalagi banyak tab malah bikin gak jelss !!!"):
+    (1) SEMUA "klik → baru muncul keterangan" DIHAPUS TOTAL — sisa dua
+        interaksi sembunyi dari r10.3 sudah mati:
+        - inspektur JSON per baris (klik baris / tombol {} → jsslot jopen)
+          DIHAPUS — field NDJSON sudah tampil penuh di rincian tiap baris,
+          tidak ada lagi yang tersimpan di balik klik;
+        - drawer status (klik tombol activity → #stats hidden) DIHAPUS —
+          /stats + /health + daftar arsip kini STATUS LISTENER SELALU
+          TERBUKA (#live di bawah banner, auto-refresh 5 dtk, NOL klik).
+        Sisa klik di halaman = TOMBOL AKSI SAJA.
+    (2) SEMUA TAB-LIKE DIHAPUS — baris chip per server + chip ERROR (7
+        tombol pil) DIHAPUS; hitungan tiap server dituliskan di baris
+        banner-nya sendiri (slot bc-…). Satu halaman = SATU alur.
+    (3) BUKTI SET FILE PER FILE — akar "udah di timpa sama aja" bisa tiga
+        macam (boot-extract APK lama menimpa balik / cache WebView / set
+        file tertukar) → banner MENULISKAN hasil cek versi tiap file:
+        index.html (data-monitorver) · monitor.js (cek markup) ·
+        monitor.css (probe .vprobe letter-spacing 9px). Set utuh = hijau
+        "SET FILE r10.4 OK"; campuran = MERAH menyebut file yang bukan
+        r10.4 + notis merah. Tidak bisa tertukar diam-diam lagi.
+    (4) cache-bust: index.html memuat monitor.css/monitor.js dgn ?v=r10.4
+        → WebView yang menyimpan JS/CSS lama dipaksa ambil ulang.
+
   1.0.0 r10.3 — RINCIAN PENUH TANPA KLIK + FONT KECIL + BANNER JUDUL JELAS
   (koreksi owner: "itu kenapa harus klik dlu bar muncul rinciannya. kan saya
   dah bilang tulis lengkap di log !!" + "font kecil biar tulisannya rapii !!
@@ -254,20 +279,19 @@ var LSKEY = 'dbmon1.0.0r10';
 var S = {
   since: 0,          // SEQ terakhir yang sudah ditarik (incremental)
   q: '',             // kata cari (lowercase)
-  err: false,        // filter error/warn/config-salah saja
-  chips: {},         // { 'SDK-SERVER': true, … } — kosong = semua server
+  err: false,        // filter error/warn saja
   auto: true,        // poll jalan
-  fs: 0,             // ukuran huruf 0/1/2 — r10.3 DEFAULT KECIL (owner:
-                     // "font kecil biar tulisannya rapii!! enak dan mudah
+  fs: 0,             // ukuran huruf 0/1/2 — DEFAULT KECIL (owner: "font
+                     // kecil biar tulisannya rapii!! enak dan mudah
                      // di baca") — pilihan tetap persist di localStorage
-  wrap: true,        // wrap baris panjang
-  statsOpen: false   // drawer status terbuka
+  wrap: true         // wrap baris panjang
+  /* r10.4: chips + statsOpen DIHAPUS — tidak ada tab, tidak ada drawer */
 };
 
 function saveS() {
   try {
     localStorage.setItem(LSKEY, JSON.stringify({
-      q: S.q, err: S.err, chips: S.chips, fs: S.fs, wrap: S.wrap, statsOpen: S.statsOpen
+      q: S.q, err: S.err, fs: S.fs, wrap: S.wrap
     }));
   } catch (e) { /* storage bisa ditolak (mode privat) — lanjut tanpa persist */ }
 }
@@ -277,10 +301,8 @@ function loadS() {
     var j = JSON.parse(localStorage.getItem(LSKEY) || '{}');
     if (typeof j.q === 'string') S.q = j.q.toLowerCase();
     if (j.err) S.err = true;
-    if (j.chips && typeof j.chips === 'object') S.chips = j.chips;
     if (j.fs === 0 || j.fs === 1 || j.fs === 2) S.fs = j.fs;
     if (j.wrap === false) S.wrap = false;
-    if (j.statsOpen) S.statsOpen = true;
   } catch (e) { /* korup → pakai default */ }
 }
 
@@ -299,12 +321,12 @@ IC.search  = svg("<circle cx='11' cy='11' r='8'/><line x1='21' y1='21' x2='16.65
 IC.pause   = svg("<rect x='6' y='4' width='4' height='16' rx='1'/><rect x='14' y='4' width='4' height='16' rx='1'/>");
 IC.play    = svg("<polygon points='5 3 19 12 5 21 5 3'/>");
 IC.copy    = svg("<rect x='9' y='9' width='13' height='13' rx='2' ry='2'/><path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/>");
-IC.activity= svg("<polyline points='22 12 18 12 15 21 9 3 6 12 2 12'/>");
 IC.trash   = svg("<polyline points='3 6 5 6 21 6'/><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/><line x1='10' y1='11' x2='10' y2='17'/><line x1='14' y1='11' x2='14' y2='17'/>");
 IC.download= svg("<path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><polyline points='7 10 12 15 17 10'/><line x1='12' y1='15' x2='12' y2='3'/>");
 IC.wrap    = svg("<line x1='3' y1='6' x2='21' y2='6'/><path d='M3 12h15a3 3 0 1 1 0 6h-4'/><polyline points='16 16 14 18 16 20'/><line x1='3' y1='18' x2='10' y2='18'/>");
 IC.type    = svg("<polyline points='4 7 4 4 20 4 20 7'/><line x1='9' y1='20' x2='15' y2='20'/><line x1='12' y1='4' x2='12' y2='20'/>");
-IC.braces  = svg("<path d='M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1'/><path d='M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9 2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1'/>");
+/* r10.4: ikon braces (inspektur klik) + activity (drawer klik) DIHAPUS —
+ * tidak ada lagi keterangan yang disembunyikan di balik klik */
 
 function ic(n) { return IC[n] || IC.octagon; }
 
@@ -314,7 +336,6 @@ function paintIcons() {
   $('pause').innerHTML = ic(S.auto ? 'pause' : 'play');
   $('errf').innerHTML = ic('octagon');
   $('copy').innerHTML = ic('copy');
-  $('statbtn').innerHTML = ic('activity');
   $('clearbtn').innerHTML = ic('trash');
   $('dlbtn').innerHTML = ic('download');
   $('wrapbtn').innerHTML = ic('wrap');
@@ -335,17 +356,8 @@ var BG = {
   'DUNGEON-SERVER': '#f2994a'
 };
 
-/* label pendek chip (layar sempit) — nama penuh tetap di title */
-var CHIP_SHORT = {
-  'SISTEM':         'SISTEM',
-  'SDK-SERVER':     'SDK',
-  'LOGIN-SERVER':   'LOGIN',
-  'MAIN-SERVER':    'MAIN',
-  'CHAT-SERVER':    'CHAT',
-  'DUNGEON-SERVER': 'DUNGEON'
-};
-
-/* urutan chip stabil — chip lain (nilai bagian tak terduga) menempel di belakang */
+/* r10.4: chip/tab DIHAPUS — CHIP_ORDER kini hanya urutan baris banner +
+ * notis diam server; hitungan tampil di baris banner masing-masing */
 var CHIP_ORDER = ['SISTEM', 'SDK-SERVER', 'LOGIN-SERVER',
                   'MAIN-SERVER', 'CHAT-SERVER', 'DUNGEON-SERVER'];
 
@@ -1418,52 +1430,22 @@ function detailHtml(seq) {
   return w + '</div>';
 }
 
-/* tombol aksi per baris: salin entri itu + buka/tutup inspektur JSON */
+/* tombol aksi per baris: SALIN saja (r10.4 — tombol {} inspektur DIHAPUS;
+ * field NDJSON sudah tampil penuh di rincian, tidak ada di balik klik) */
 function rowToolsHtml(seq) {
   return '<span class="rt">' +
     '<button type=button class=rtb data-act=copyrow data-seq=' + seq +
     ' title="Salin baris ini (utuh — rincian ikut)">' + ic('copy') + '</button>' +
-    '<button type=button class=rtb data-act=json data-seq=' + seq +
-    ' title="JSON apa adanya (semua field NDJSON)">' + ic('braces') + '</button>' +
     '</span>';
 }
 
 /* ======================================================================
- * 8. INSPEKTUR JSON — SEMUA field NDJSON, apa adanya (tanpa karangan).
- *    Daftar field GENERIK: field kenalan dulu (urutan stabil), field lain
- *    menyusul apa adanya — tidak ada field yang bisa lolos.
+ * 8. INSPEKTUR JSON DIHAPUS TOTAL (r10.4 — koreksi owner: "di klik muncul
+ *    keterangan.. itu bikin mata sepet!!") — field NDJSON SUDAH tampil
+ *    penuh di rincian tiap baris (detailsOf, r10.3), tidak ada lagi nilai
+ *    yang tersimpan di balik klik. Salin = satu-satunya jalan ambil nilai
+ *    mentah (format salin = format render, satu mesin).
  * ==================================================================== */
-
-var FIELD_ORDER = ['seq', 'time', 'ts', 'port', 'bagian', 'level', 'kind', 'method',
-                   'path', 'status', 'durMs', 'reqLen', 'respLen', 'icon', 'msg', 'sid',
-                   'reqPreview', 'respPreview', 'extra', 'stack', 'error', 'sub'];
-
-function jval(v) {
-  if (v === null) return 'null';
-  if (typeof v === 'object') {
-    try { return JSON.stringify(v, null, 2); } catch (e2) { return '' + v; }
-  }
-  return '' + v;
-}
-
-function jsonViewHtml(seq) {
-  var e = ENT[seq]; if (!e) return '';
-  var keys = [], seen = {}, i, k;
-  for (i = 0; i < FIELD_ORDER.length; i++) {
-    k = FIELD_ORDER[i];
-    if (e[k] !== undefined && e[k] !== null && e[k] !== '') { keys.push(k); seen[k] = true; }
-  }
-  for (k in e) {
-    if (!seen[k] && e[k] !== undefined && e[k] !== null && e[k] !== '') keys.push(k);
-  }
-  var rows = '';
-  for (i = 0; i < keys.length; i++) {
-    rows += '<div class=jk>' + esc(keys[i]) + '</div><div class=jv>' + esc(jval(e[keys[i]])) + '</div>';
-  }
-  if (!rows) rows = '<div class=jv>(entri tanpa field tampil)</div>';
-  return '<div class=jview><div class=jh>NDJSON — field apa adanya</div>' +
-         '<div class=jgrid>' + rows + '</div></div>';
-}
 
 /* ======================================================================
  * 9. BUFFER + ALIRAN (append, trim, filter) + FAKTA HIDUP BANNER/FOOTER
@@ -1495,8 +1477,7 @@ function emitItem(it) {
   div.className = 'ln' + (it.err ? ' r' : '') +
                   (it.warn ? ' y' : '') + (it.dim ? ' dim' : '');
   div.setAttribute('data-seq', it.seq);
-  div.innerHTML = itemHtml(it) + detailHtml(it.seq) + rowToolsHtml(it.seq) +
-                  '<div class=jslot></div>';
+  div.innerHTML = itemHtml(it) + detailHtml(it.seq) + rowToolsHtml(it.seq);
   tb.appendChild(div);
 }
 
@@ -1536,13 +1517,13 @@ function append(list) {
   }
 
   applyFilter();
-  renderChips();
+  paintCounts();
   paintBanner();
   paintSilence();
   /* pesan kilat (salin/bersih/unduh) dilindungi — jangan ditimpa saat poll baru masuk */
   if (LASTSUM && Date.now() >= FLASH_UNTIL) $('sum').innerHTML = '<b>terakhir:</b> ' + esc(LASTSUM);
   var lastSeq = list.length ? list[list.length - 1].seq : S.since;
-  $('meta').textContent = tb.children.length + ' baris · seq ' + (lastSeq || '—');
+  $('meta').textContent = tb.children.length + ' baris · ' + CTERR + ' error · seq ' + (lastSeq || '—');
   if (pin) sc.scrollTop = sc.scrollHeight;
 }
 
@@ -1622,7 +1603,8 @@ function checkQuiet() {
 }
 
 /* ======================================================================
- * 11. FILTER: cari + chip + error — dan hitungan hidup
+ * 11. FILTER: cari + error — dan HITUNGAN PER SERVER DI BANNER (r10.4 —
+ *     tab/chip DIHAPUS; hitungan ditulis di baris banner server-nya)
  * ==================================================================== */
 
 /* sar pencarian: SEMUA kolom teks entri, termasuk sub[] dan sid */
@@ -1637,9 +1619,6 @@ function haystack(e) {
 
 function pass(e) {
   if (S.err && !isBad(e)) return false;
-  var active = [];
-  for (var b in S.chips) if (S.chips[b]) active.push(b);
-  if (active.length && active.indexOf(bagOf(e)) < 0) return false;
   if (S.q && haystack(e).indexOf(S.q) < 0) return false;
   return true;
 }
@@ -1654,18 +1633,15 @@ function applyFilter() {
 
 /* re-render isi baris yang SUDAH tampil — dipanggil saat kata cari berubah,
  * supaya sorotan <mark> menjangkau baris lama juga (baris baru otomatis
- * tersorot saat dirender). Struktur kartu + status inspektur JSON dijaga. */
+ * tersorot saat dirender). */
 var RERENDER_T = null;
 function rerenderAll() {
   var tb = $('tb'), rs = tb.children;
   for (var i = 0; i < rs.length; i++) {
     var div = rs[i], seq = div.getAttribute('data-seq');
     if (!ENT[seq]) continue;
-    var wasOpen = div.classList.contains('jopen');
     var it = itemOf(ENT[seq]);
-    div.innerHTML = itemHtml(it) + detailHtml(seq) + rowToolsHtml(seq) +
-                    '<div class=jslot>' + (wasOpen ? jsonViewHtml(seq) : '') + '</div>';
-    if (wasOpen) div.classList.add('jopen');
+    div.innerHTML = itemHtml(it) + detailHtml(seq) + rowToolsHtml(seq);
   }
   applyFilter();
 }
@@ -1674,53 +1650,25 @@ function scheduleRerender() {
   RERENDER_T = setTimeout(function () { RERENDER_T = null; rerenderAll(); }, 120);
 }
 
-/* hitung per bagian + error dari entri yang sedang dimuat */
-function chipCounts() {
-  var c = { __err: 0 }, tot = 0;
+/* hitungan per bagian + error → DITULIS di baris banner (r10.4 — pengganti
+ * tab chip yang dihapus; angka = fakta entri yang sedang dimuat). Total
+ * error ikut ke footer (#meta) — hitungan ERROR tetap terlihat tanpa tab. */
+var CTERR = 0;
+function paintCounts() {
+  var c = { __err: 0 };
   for (var seq in ENT) {
     var e = ENT[seq];
     if (!e) continue;
     var b = bagOf(e);
     c[b] = (c[b] || 0) + 1;
     if (isBad(e)) c.__err++;
-    tot++;
   }
-  return { c: c, tot: tot };
-}
-
-/* chip stabil dulu (CHIP_ORDER), nilai tak terduga menyusul abjad */
-function renderChips() {
-  var st = chipCounts(), c = st.c, html = '';
-  var names = CHIP_ORDER.slice();
-  for (var b in c) if (b !== '__err' && names.indexOf(b) < 0) names.push(b);
-  names.sort(function (a, b) {
-    var ia = CHIP_ORDER.indexOf(a), ib = CHIP_ORDER.indexOf(b);
-    if (ia >= 0 && ib >= 0) return ia - ib;
-    if (ia >= 0) return -1;
-    if (ib >= 0) return 1;
-    return a < b ? -1 : a > b ? 1 : 0;
-  });
-
-  html += chipHtml('__err', 'ERROR', c.__err || 0, S.err, '#ff6b6b');
-  for (var i = 0; i < names.length; i++) {
-    var col = BG[names[i]] || '#8fa3b8';
-    html += chipHtml(names[i], CHIP_SHORT[names[i]] || names[i], c[names[i]] || 0,
-                     !!S.chips[names[i]], col);
+  CTERR = c.__err || 0;
+  for (var i = 0; i < CHIP_ORDER.length; i++) {
+    var bag = CHIP_ORDER[i];
+    var el = $('bc-' + bag);
+    if (el) el.textContent = '' + (c[bag] || 0);
   }
-  $('chips').innerHTML = html;
-}
-
-function chipHtml(key, label, n, on, col) {
-  return '<button type=button class="chip' + (on ? ' on' : '') + '" data-chip="' +
-         esc(key) + '"' + (col && key !== '__err' ? ' style="--cc:' + col + '"' : '') +
-         ' title="' + esc(label) + ' — klik untuk filter" aria-pressed="' + (on ? 'true' : 'false') + '">' +
-         '<span class=cl>' + esc(label) + '</span><b>' + n + '</b></button>';
-}
-
-function onChipClick(key) {
-  if (key === '__err') { S.err = !S.err; syncErrToggle(); }
-  else { S.chips[key] = !S.chips[key]; if (!S.chips[key]) delete S.chips[key]; }
-  saveS(); applyFilter(); renderChips();
 }
 
 function syncErrToggle() {
@@ -1806,11 +1754,11 @@ function doCopyRow(seq) {
 }
 
 /* ======================================================================
- * 14. DRAWER STATUS — render GENERIK apa adanya (bentuk JSON listener
- *     tidak diasumsikan; tidak ada field karangan).
- *     APK 1.0.0: /stats + /health + daftar arsip /download (TIDAK ada
- *     /wire — endpoint itu milik APK lama; kawat config live terlihat
- *     lewat DECODED-XOR per baris di stream).
+ * 14. STATUS LISTENER SELALU TERBUKA (r10.4 — pengganti drawer klik):
+ *     /stats + /health + daftar arsip /download — render GENERIK apa
+ *     adanya (bentuk JSON listener tidak diasumsikan; tidak ada field
+ *     karangan), dirender ke #live di bawah banner, auto-refresh 5 dtk,
+ *     NOL klik, NOL hidden — semuanya terbaca langsung di halaman.
  * ==================================================================== */
 
 /* apa pun bentuk JSON-nya: objek → baris kunci:nilai bersarang berindentasi,
@@ -1850,21 +1798,35 @@ function prettyKV(v, indent, out) {
 function renderSection(title, obj) {
   var out = [title];
   prettyKV(obj, '  ', out);
+  /* arsip bisa membengkak — daftar tetap terbuka, sisa diringkas SATU
+   * baris fakta (bukan tombol buka-tutup — tidak ada yang disembunyikan
+   * di balik klik; endpoint /download tetap menyediakan daftar penuh) */
+  if (out.length > 32) {
+    var rest = out.length - 31;
+    out = out.slice(0, 31);
+    out.push('… +' + rest + ' baris lagi (daftar penuh: endpoint /download · arsip disk tetap utuh)');
+  }
   return '<pre class=stsec>' + esc(out.join('\n')) + '</pre>';
 }
 
-function loadStats() {
-  var body = $('statsbody');
-  var pend = 3, parts = {};
+var LIVE_PEND = false;   /* anti tumpang — satu refresh live pada satu waktu */
+
+function liveStatus() {
+  if (LIVE_PEND || OFF) return;
+  var body = $('livebody');
+  if (!body) return;
+  LIVE_PEND = true;
+  var parts = {}, pend = 3;
 
   function done() {
-    if (--pend > 0) return;
+    if (--pend > 0) { LIVE_PEND = false; return; }
     var html = '';
     if (parts.stats !== undefined) html += renderSection('/stats', parts.stats);
     if (parts.health !== undefined) html += renderSection('/health', parts.health);
     if (parts.dl !== undefined) html += renderSection('/download — daftar arsip logs/*.json', parts.dl);
-    html += '<div class=stnote>render apa adanya — bentuk JSON listener tidak diubah, tidak ditebak</div>';
+    html += '<div class=stnote>render apa adanya — bentuk JSON listener tidak diubah, tidak ditebak · auto-refresh 5 dtk · SELALU TERBUKA (r10.4 — tidak ada lagi drawer klik)</div>';
     body.innerHTML = html || '(kosong)';
+    LIVE_PEND = false;
   }
 
   function grab(url, key) {
@@ -1876,15 +1838,6 @@ function loadStats() {
   grab('/stats', 'stats');
   grab('/health', 'health');
   grab('/download', 'dl');
-}
-
-function toggleStats(force) {
-  S.statsOpen = (force !== undefined) ? !!force : !S.statsOpen;
-  $('stats').hidden = !S.statsOpen;
-  $('statbtn').setAttribute('aria-expanded', S.statsOpen ? 'true' : 'false');
-  $('statbtn').classList.toggle('on', S.statsOpen);
-  saveS();
-  if (S.statsOpen) loadStats();
 }
 
 /* ======================================================================
@@ -1968,7 +1921,7 @@ function wireToolbar() {
   };
 
   $('errf').onclick = function () {
-    S.err = !S.err; syncErrToggle(); saveS(); applyFilter(); renderChips();
+    S.err = !S.err; syncErrToggle(); saveS(); applyFilter();
     flashSum(S.err ? 'filter ERROR aktif — tampil ERROR / WARN saja'
                    : 'filter ERROR mati — tampil semua');
   };
@@ -1985,16 +1938,15 @@ function wireToolbar() {
     flashSum(S.auto ? 'pembaruan otomatis lanjut' : 'jeda — baris baru tidak ditarik');
   };
 
-  $('statbtn').onclick = function () { toggleStats(); };
-  /* drawer status ikut balik saat tombolnya ditekan lagi — render generik */
+  /* r10.4: tombol statbtn (drawer klik) DIHAPUS — status selalu terbuka */
   $('clearbtn').onclick = function () {
     var tb = $('tb'), n = tb.children.length;
     while (tb.firstChild) tb.removeChild(tb.firstChild);
     ENT = {}; COPYL = {}; CLSO = {}; TG = false; ACKMAP = {}; OPENSID = {}; FRM = {};
     GSVSID = null; GSVNAME = null; UIDFACT = null; TPLSEEN = { hash: null, uid: null };
     LASTPORT = {}; SIDS = ''; LASTRECV = 0; QUIET = {};
-    renderChips(); paintBanner(); paintSilence();
-    $('meta').textContent = '0 baris';
+    paintCounts(); paintBanner(); paintSilence();
+    $('meta').textContent = '0 baris · 0 error';
     flashSum('tampilan dibersihkan (' + n + ' baris) — arsip device tetap utuh');
   };
   $('dlbtn').onclick = function () {
@@ -2022,37 +1974,14 @@ function applyFs() {
 }
 
 function wireStream() {
-  /* delegasi klik di aliran: baris → inspektur JSON; tombol kecil → aksi */
+  /* delegasi klik di aliran: TOMBOL SALIN SAJA (r10.4 — klik baris tidak
+   * lagi membuka apa pun; semua keterangan sudah tercetak di barisnya) */
   $('tb').addEventListener('click', function (ev) {
-    var t = ev.target;
-    var btn = t.closest ? t.closest('.rtb') : null;
-    if (btn) {
+    var btn = ev.target.closest ? ev.target.closest('.rtb') : null;
+    if (btn && btn.getAttribute('data-act') === 'copyrow') {
       ev.stopPropagation();
-      var seq = btn.getAttribute('data-seq');
-      if (btn.getAttribute('data-act') === 'copyrow') doCopyRow(seq);
-      else toggleJson(seq, btn);
-      return;
+      doCopyRow(btn.getAttribute('data-seq'));
     }
-    var ln = t.closest ? t.closest('.ln') : null;
-    if (ln) {
-      var jb = ln.querySelector('.rtb[data-act=json]');
-      if (jb) toggleJson(ln.getAttribute('data-seq'), jb);
-    }
-  });
-}
-
-function toggleJson(seq, btn) {
-  var ln = btn.closest('.ln');
-  var slot = ln.querySelector('.jslot');
-  var open = ln.classList.toggle('jopen');
-  if (open && !slot.firstChild) slot.innerHTML = jsonViewHtml(seq);
-  btn.classList.toggle('on', open);
-}
-
-function wireChips() {
-  $('chips').addEventListener('click', function (ev) {
-    var b = ev.target.closest ? ev.target.closest('.chip') : null;
-    if (b) onChipClick(b.getAttribute('data-chip'));
   });
 }
 
@@ -2069,25 +1998,57 @@ function init() {
   /* r10.2 — banner menyebut versi monitor yang SEDANG JALAN: satu lihat,
    * ketahuan file mana yang aktif (tidak bisa tertukar lagi). r10.3 — judul
    * dibuat BESAR terang di CSS (owner: "judul banner yg jelas!!"). */
-  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r10.3';
-  /* r10.2 — markup index.html wajib satu rilis dengan monitor.js ini;
-   * kalau campuran, format baris bisa tampil bentuk lama lagi. */
-  if (document.documentElement.getAttribute('data-monitorver') !== 'r10.3') {
-    note('nt-e', 'octagon',
-      'index.html BUKAN r10.3 — timpa index.html dari rilis yang sama dengan monitor.js ini (3 file satu set), lalu reload');
+  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r10.4';
+
+  /* r10.4 — BUKTI SET FILE PER FILE (akar "udah di timpa sama aja" bisa tiga
+   * macam: boot-extract APK menimpa balik · cache WebView · set tertukar)
+   * → tiap file diperiksa dan HASILNYA DITULIS di banner (#setok):
+   *   index.html  : data-monitorver === 'r10.4'
+   *   monitor.js  : file ini sendiri (yang jalan sekarang)
+   *   monitor.css : probe .vprobe letter-spacing 9px (css lama = 'normal')
+   * Set utuh = hijau "SET FILE r10.4 OK"; campuran = MERAH menyebut file
+   * yang bukan r10.4 + notis merah — tidak bisa tertukar diam-diam lagi. */
+  var VER = 'r10.4', mix = [];
+  var htmlV = document.documentElement.getAttribute('data-monitorver');
+  if (htmlV !== VER) mix.push('index.html (' + (htmlV || 'tanpa tanda') + ')');
+  var probe = $('cssprobe');
+  var cssOk = false;
+  if (probe) {
+    cssOk = (getComputedStyle(probe).letterSpacing === '9px');
+    if (!cssOk) mix.push('monitor.css (lama/ter-cache)');
+  } else {
+    mix.push('index.html (tanpa probe css)');
   }
+  var setok = $('setok');
+  if (mix.length) {
+    if (setok) {
+      setok.textContent = 'SET FILE CAMPURAN — BUKAN r10.4 utuh: ' + mix.join(' · ') +
+        ' · monitor.js r10.4 SUDAH jalan — timpa 3 file satu set (index.html + monitor.js + monitor.css) lalu buka lagi halaman ini';
+      setok.className = 'setbad';
+    }
+    note('nt-e', 'octagon',
+      'SET FILE CAMPURAN: ' + mix.join(' · ') + ' BUKAN r10.4 — timpa SATU SET ' +
+      '(index.html · monitor.js · monitor.css) ke Android/data/com.db.local/server/monitor/ ' +
+      'SETELAH aplikasi jalan (boot extract APK lama bisa menimpa balik saat start), lalu reload');
+  } else if (setok) {
+    setok.textContent = 'SET FILE r10.4 OK — index.html · monitor.js · monitor.css satu rilis · TANPA KLIK · TANPA TAB';
+    setok.className = 'setok';
+  }
+
   document.body.classList.toggle('nowrap', !S.wrap);
   applyFs();
   syncErrToggle();
   paintIcons();
   wireToolbar();
-  wireChips();
   wireStream();
-  renderChips();
-  toggleStats(S.statsOpen); /* drawer ikut pulih dari localStorage */
+  paintCounts();
   setDot(S.auto ? 'ok' : 'idle', S.auto ? 'poll hidup' : 'poll dijeda');
   paintBanner();
   paintSilence();
+  /* STATUS LISTENER SELALU TERBUKA (r10.4) — /stats · /health · daftar arsip
+   * render apa adanya di bawah banner; refresh 5 dtk, NOL klik */
+  liveStatus();
+  setInterval(liveStatus, 5000);
   /* fakta hidup di-refresh tiap detik: jam diam footer + kapan tiap server
    * terakhir bicara di banner + notis diam server (r7) — semuanya hitung
    * ulang dari data yang SAMA */
