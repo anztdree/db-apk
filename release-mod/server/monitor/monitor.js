@@ -1,6 +1,30 @@
 /*
   DB LOCAL SERVER — monitor.js (file device: Android/data/com.db.local/server/monitor/monitor.js)
 
+  1.0.0 r10.3 — RINCIAN PENUH TANPA KLIK + FONT KECIL + BANNER JUDUL JELAS
+  (koreksi owner: "itu kenapa harus klik dlu bar muncul rinciannya. kan saya
+  dah bilang tulis lengkap di log !!" + "font kecil biar tulisannya rapii !!
+  enak dan mudah di baca" + "judul banner yg jelas !! ini kita ini buat untuk
+  diri sendiri ngapain di bikin sederhana"):
+    (1) AKAR KELUHAN KLIK: detailsOf() dulu cuma mengisi rincian untuk entri
+        yang punya reqPreview/respPreview/sub/extra — entri HTTP biasa TIDAK
+        dapat blok rincian sama sekali → tampil SATU BARIS saja dan field
+        NDJSON-nya (port/kind/path penuh dgn query/status/durMs/byte/sid/seq)
+        hanya terlihat setelah KLIK baris → inspektur JSON. Sekarang: blok
+        FIELD PENUH dirender OTOMATIS di rincian SETIAP entri (selalu
+        terbuka, tanpa klik) — field kenalan urut stabil + field tak-kenal
+        lain menyusul apa adanya (generik — tidak ada field yang bisa lolos
+        dari log). Inspektur JSON tetap ada untuk klik (nilai mentah penuh
+        dgn token tak dimask).
+    (2) FONT DEFAULT KECIL: S.fs default 1 → 0 (10px) — tulisan rapat,
+        rapi, muat lebih banyak log di layar; tombol Aa tetap ada
+        (kecil → sedang → besar), pilihan persist di localStorage.
+    (3) BANNER JUDUL JELAS: .b1 jadi judul BESAR terang (16px hijau, garis
+        pemisah) — #LOGGER 4000 : UP · MONITOR 1.0.0 r10.3 langsung
+        terbaca sekali lirik; baris aturan r10 tetap di bawahnya.
+    (4) cek satu-rilis data-monitorver ikut r10.3 (markup + JS wajib satu
+        set — campuran = notis merah).
+
   1.0.0 r10.2 — NAMA FILE BALIK KE BUKTI DEX (akar "log sampah" berulang
   ditemukan dari classes2.dex APK 1.0.0 yang TERPASANG — string rute di dex:
   "/monitor.js" · "/monitor.css" · monitorFile · index.html; rute "/app.js"
@@ -233,7 +257,9 @@ var S = {
   err: false,        // filter error/warn/config-salah saja
   chips: {},         // { 'SDK-SERVER': true, … } — kosong = semua server
   auto: true,        // poll jalan
-  fs: 1,             // ukuran huruf 0/1/2
+  fs: 0,             // ukuran huruf 0/1/2 — r10.3 DEFAULT KECIL (owner:
+                     // "font kecil biar tulisannya rapii!! enak dan mudah
+                     // di baca") — pilihan tetap persist di localStorage
   wrap: true,        // wrap baris panjang
   statsOpen: false   // drawer status terbuka
 };
@@ -594,6 +620,39 @@ function detailsOf(e) {
   /* stack mentah hanya untuk entri BUKAN [ERR] — [ERR] sudah dibedah mesin
    * eruda (bagian 6) dan menampilkan frame-nya satu per satu */
   if (e.stack && !isErr(e)) out.push('stack: ' + e.stack);
+
+  /* r10.3 — BLOK FIELD PENUH, TANPA KLIK (koreksi owner: "kan saya dah
+   * bilang tulis lengkap di log!!"): akar keluhan — entri HTTP biasa dulu
+   * TIDAK punya rincian (reqPreview/respPreview/sub/extra kosong) → satu
+   * baris saja dan field NDJSON-nya baru terlihat setelah klik inspektur.
+   * Sekarang SETIAP entri selalu mendapat blok field penuh di rincian:
+   * field kenalan urut stabil (port/bagian/kind/seq/ts/sid/method/path
+   * PENUH dgn query/status/durMs/reqLen/respLen) + field tak-kenal lain
+   * menyusul apa adanya — generik, tidak ada field yang bisa lolos.
+   * Field yang memang sudah dibedah di atas (reqPreview/respPreview/sub/
+   * extra/error/stack-bukan-ERR) tidak dicetak dua kali; msg & time & icon
+   * & level juga sudah ada di baris utama. */
+  var FLD = ['port', 'bagian', 'kind', 'seq', 'ts', 'sid',
+             'method', 'path', 'status', 'durMs', 'reqLen', 'respLen'];
+  var SHOWN = { icon: 1, time: 1, level: 1, msg: 1,
+                reqPreview: 1, respPreview: 1, sub: 1, extra: 1, error: 1 };
+  if (!isErr(e)) SHOWN.stack = 1;   /* stack bukan-[ERR] sudah dicetak di atas */
+  var SEEN = {}, fk, fv, fk2, fv2;
+  for (i = 0; i < FLD.length; i++) {
+    fk = FLD[i]; fv = e[fk];
+    if (fv === undefined || fv === null || fv === '') continue;
+    SEEN[fk] = 1;
+    out.push(fk + ': ' + maskTok('' + fv));
+  }
+  for (fk2 in e) {
+    if (SHOWN[fk2] || SEEN[fk2]) continue;
+    fv2 = e[fk2];
+    if (fv2 === undefined || fv2 === null || fv2 === '') continue;
+    if (typeof fv2 === 'object') {
+      try { fv2 = JSON.stringify(fv2); } catch (e3) { fv2 = '' + fv2; }
+    }
+    out.push(fk2 + ': ' + maskTok('' + fv2));
+  }
 
   return out;
 }
@@ -2008,13 +2067,14 @@ function init() {
    * 4001 bila fallback), sama konvensi v4 "#LOGGER 4000 : UP" */
   var b1 = $('b1');
   /* r10.2 — banner menyebut versi monitor yang SEDANG JALAN: satu lihat,
-   * ketahuan file mana yang aktif (tidak bisa tertukar lagi). */
-  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r10.2';
+   * ketahuan file mana yang aktif (tidak bisa tertukar lagi). r10.3 — judul
+   * dibuat BESAR terang di CSS (owner: "judul banner yg jelas!!"). */
+  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r10.3';
   /* r10.2 — markup index.html wajib satu rilis dengan monitor.js ini;
    * kalau campuran, format baris bisa tampil bentuk lama lagi. */
-  if (document.documentElement.getAttribute('data-monitorver') !== 'r10.2') {
+  if (document.documentElement.getAttribute('data-monitorver') !== 'r10.3') {
     note('nt-e', 'octagon',
-      'index.html BUKAN r10.2 — timpa index.html dari rilis yang sama dengan monitor.js ini (3 file satu set), lalu reload');
+      'index.html BUKAN r10.3 — timpa index.html dari rilis yang sama dengan monitor.js ini (3 file satu set), lalu reload');
   }
   document.body.classList.toggle('nowrap', !S.wrap);
   applyFs();
