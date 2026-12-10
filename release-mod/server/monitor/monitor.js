@@ -1,6 +1,27 @@
 /*
   DB LOCAL SERVER — monitor.js (file device: Android/data/com.db.local/server/monitor/monitor.js)
 
+  1.0.0 r10.5 — BANNER PENDek + BARIS PER-SERVER DIBUANG + APK MEMBAWA RILIS
+  (koreksi owner: "itu lagi teks sampah di masukin!!! tab sistem, error,
+  login, main, ituu juga sampah!!! dan kenapa masih ada klik lagi untuk
+  detail!!!" + "gak ada perubahan"):
+    (1) BANNER = DUA BARIS SAJA — b1 judul besar + SATU baris pendek hasil
+        cek set file (#setok). TEMBOK TEKS fitur di b2 DIBUANG (dulu tampil
+        tiap hari di atas log = "teks sampah").
+    (2) ENAM BARIS "#SISTEM/#SDK-SERVER/…" + baris sid DIHAPUS (owner:
+        "tab sampah") — paintBanner() + slot bl-, bc-, bsid tidak ada lagi;
+        status server tetap hidup di STATUS LISTENER (/stats, selalu
+        terbuka) + notis diam server (checkQuiet). CHIP_ORDER kini hanya
+        untuk notis diam + pemetaan warna baris.
+    (3) NOL KLIK — dilanjutkan r10.4: tidak ada keterangan di balik klik;
+        klik baris tidak melakukan apa pun; rincian selalu tercetak di
+        barisnya.
+    (4) AKAR "gak ada perubahan" KETEMU — APK terpasang = build r10.2 yang
+        boot-extract-nya memasang monitor r10.2 TIAP START aplikasi →
+        timpaan manual selalu kembali jadi r10.2. APK baru berisi monitor
+        r10.5 di assets/server_root/monitor → pasang APK sekali, selesai;
+        b1 menyebut "MONITOR 1.0.0 r10.5" sebagai penanda.
+
   1.0.0 r10.4 — TANPA KLIK · TANPA TAB · SEMUA TULISAN LENGKAP DI LOG
   (koreksi owner: "udah di timpa sama aja .. di klik muncul keterangan..
   itu bikin mata sepet !!! apalagi banyak tab malah bikin gak jelss !!!"):
@@ -356,13 +377,10 @@ var BG = {
   'DUNGEON-SERVER': '#f2994a'
 };
 
-/* r10.4: chip/tab DIHAPUS — CHIP_ORDER kini hanya urutan baris banner +
- * notis diam server; hitungan tampil di baris banner masing-masing */
+/* r10.4: chip/tab DIHAPUS; r10.5: baris banner per-server juga DIHAPUS —
+ * CHIP_ORDER kini hanya untuk NOTIS DIAM SERVER + pemetaan warna baris */
 var CHIP_ORDER = ['SISTEM', 'SDK-SERVER', 'LOGIN-SERVER',
                   'MAIN-SERVER', 'CHAT-SERVER', 'DUNGEON-SERVER'];
-
-/* urutan baris banner = urutan chip; tiap baris punya slot status hidup */
-var BANNER_ORDER = CHIP_ORDER;
 
 function bagOf(e) { return e.bagian ? e.bagian : bagianOf(e); }
 
@@ -1518,7 +1536,6 @@ function append(list) {
 
   applyFilter();
   paintCounts();
-  paintBanner();
   paintSilence();
   /* pesan kilat (salin/bersih/unduh) dilindungi — jangan ditimpa saat poll baru masuk */
   if (LASTSUM && Date.now() >= FLASH_UNTIL) $('sum').innerHTML = '<b>terakhir:</b> ' + esc(LASTSUM);
@@ -1534,27 +1551,13 @@ function pushEntry(e, emit) {
 }
 
 /* ======================================================================
- * 10. FAKTA HIDUP: BANNER (kapan tiap server terakhir bicara + sid) DAN
- *     FOOTER (jam diam) + NOTIS DIAM SERVER (r7) — keluhan owner
- *     "loading lama sementara log cuma diam" → diam harus TERLIHAT,
+ * 10. FAKTA HIDUP: FOOTER (jam diam) + NOTIS DIAM SERVER (r7) — keluhan
+ *     owner "loading lama sementara log cuma diam" → diam harus TERLIHAT,
  *     sebagai fakta ukur dari entri nyata, NOL baris karangan.
+ *     (r10.5: paintBanner + slot bl- dan bsid DIHAPUS — banner dua baris;
+ *     kapan-terakhir-bicara per server tetap terlihat di STATUS LISTENER
+ *     /stats dan notis diam server di bawah.)
  * ==================================================================== */
-
-function paintBanner() {
-  var now = Date.now();
-  for (var i = 0; i < BANNER_ORDER.length; i++) {
-    var b = BANNER_ORDER[i];
-    var el = $('bl-' + b);
-    if (!el) continue;
-    var rec = LASTPORT[b];
-    if (!rec) { el.textContent = 'terakhir —'; el.className = 'bstat'; continue; }
-    var s = Math.max(0, Math.round((now - rec.ms) / 1000));
-    el.textContent = 'terakhir ' + rec.label + ' · ' + s + ' s';
-    el.className = 'bstat ' + (s <= 10 ? 'f' : s <= 60 ? 'w' : 's');
-  }
-  var sidEl = $('bsid');
-  if (sidEl) sidEl.textContent = SIDS || '—';
-}
 
 function paintSilence() {
   var el = $('sil');
@@ -1650,9 +1653,8 @@ function scheduleRerender() {
   RERENDER_T = setTimeout(function () { RERENDER_T = null; rerenderAll(); }, 120);
 }
 
-/* hitungan per bagian + error → DITULIS di baris banner (r10.4 — pengganti
- * tab chip yang dihapus; angka = fakta entri yang sedang dimuat). Total
- * error ikut ke footer (#meta) — hitungan ERROR tetap terlihat tanpa tab. */
+/* hitungan ERROR untuk footer #meta (r10.5 — loop bc- per server DIHAPUS
+ * bareng baris banner; total error tetap terlihat di footer tanpa tab) */
 var CTERR = 0;
 function paintCounts() {
   var c = { __err: 0 };
@@ -1664,11 +1666,6 @@ function paintCounts() {
     if (isBad(e)) c.__err++;
   }
   CTERR = c.__err || 0;
-  for (var i = 0; i < CHIP_ORDER.length; i++) {
-    var bag = CHIP_ORDER[i];
-    var el = $('bc-' + bag);
-    if (el) el.textContent = '' + (c[bag] || 0);
-  }
 }
 
 function syncErrToggle() {
@@ -1945,7 +1942,7 @@ function wireToolbar() {
     ENT = {}; COPYL = {}; CLSO = {}; TG = false; ACKMAP = {}; OPENSID = {}; FRM = {};
     GSVSID = null; GSVNAME = null; UIDFACT = null; TPLSEEN = { hash: null, uid: null };
     LASTPORT = {}; SIDS = ''; LASTRECV = 0; QUIET = {};
-    paintCounts(); paintBanner(); paintSilence();
+    paintCounts(); paintSilence();
     $('meta').textContent = '0 baris · 0 error';
     flashSum('tampilan dibersihkan (' + n + ' baris) — arsip device tetap utuh');
   };
@@ -1998,23 +1995,21 @@ function init() {
   /* r10.2 — banner menyebut versi monitor yang SEDANG JALAN: satu lihat,
    * ketahuan file mana yang aktif (tidak bisa tertukar lagi). r10.3 — judul
    * dibuat BESAR terang di CSS (owner: "judul banner yg jelas!!"). */
-  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r10.4';
+  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r10.5';
 
-  /* r10.4 — BUKTI SET FILE PER FILE (akar "udah di timpa sama aja" bisa tiga
-   * macam: boot-extract APK menimpa balik · cache WebView · set tertukar)
-   * → tiap file diperiksa dan HASILNYA DITULIS di banner (#setok):
-   *   index.html  : data-monitorver === 'r10.4'
+  /* r10.5 — BUKTI SET FILE PER FILE tetap ada tapi SATU BARIS PENDEK (#setok):
+   *   index.html  : data-monitorver === 'r10.5'
    *   monitor.js  : file ini sendiri (yang jalan sekarang)
-   *   monitor.css : probe .vprobe letter-spacing 9px (css lama = 'normal')
-   * Set utuh = hijau "SET FILE r10.4 OK"; campuran = MERAH menyebut file
-   * yang bukan r10.4 + notis merah — tidak bisa tertukar diam-diam lagi. */
-  var VER = 'r10.4', mix = [];
+   *   monitor.css : probe .vprobe letter-spacing 10px (css lama = 'normal')
+   * Set utuh = hijau "SET FILE r10.5 OK"; campuran = MERAH menyebut file
+   * yang bukan r10.5. Teks panjang dilarang — banner bukan tempat essay. */
+  var VER = 'r10.5', mix = [];
   var htmlV = document.documentElement.getAttribute('data-monitorver');
   if (htmlV !== VER) mix.push('index.html (' + (htmlV || 'tanpa tanda') + ')');
   var probe = $('cssprobe');
   var cssOk = false;
   if (probe) {
-    cssOk = (getComputedStyle(probe).letterSpacing === '9px');
+    cssOk = (getComputedStyle(probe).letterSpacing === '10px');
     if (!cssOk) mix.push('monitor.css (lama/ter-cache)');
   } else {
     mix.push('index.html (tanpa probe css)');
@@ -2022,16 +2017,13 @@ function init() {
   var setok = $('setok');
   if (mix.length) {
     if (setok) {
-      setok.textContent = 'SET FILE CAMPURAN — BUKAN r10.4 utuh: ' + mix.join(' · ') +
-        ' · monitor.js r10.4 SUDAH jalan — timpa 3 file satu set (index.html + monitor.js + monitor.css) lalu buka lagi halaman ini';
+      setok.textContent = 'SET FILE CAMPURAN — bukan r10.5 utuh: ' + mix.join(' · ') + ' — timpa 3 file satu set lalu reload';
       setok.className = 'setbad';
     }
     note('nt-e', 'octagon',
-      'SET FILE CAMPURAN: ' + mix.join(' · ') + ' BUKAN r10.4 — timpa SATU SET ' +
-      '(index.html · monitor.js · monitor.css) ke Android/data/com.db.local/server/monitor/ ' +
-      'SETELAH aplikasi jalan (boot extract APK lama bisa menimpa balik saat start), lalu reload');
+      'SET FILE CAMPURAN: ' + mix.join(' · ') + ' bukan r10.5 — APK lama (r10.2) memasang ulang monitor lama TIAP START aplikasi; pasang APK baru yang membawa r10.5 (assets/server_root/monitor), bukan timpaan manual');
   } else if (setok) {
-    setok.textContent = 'SET FILE r10.4 OK — index.html · monitor.js · monitor.css satu rilis · TANPA KLIK · TANPA TAB';
+    setok.textContent = 'SET FILE r10.5 OK';
     setok.className = 'setok';
   }
 
@@ -2043,16 +2035,15 @@ function init() {
   wireStream();
   paintCounts();
   setDot(S.auto ? 'ok' : 'idle', S.auto ? 'poll hidup' : 'poll dijeda');
-  paintBanner();
   paintSilence();
   /* STATUS LISTENER SELALU TERBUKA (r10.4) — /stats · /health · daftar arsip
    * render apa adanya di bawah banner; refresh 5 dtk, NOL klik */
   liveStatus();
   setInterval(liveStatus, 5000);
-  /* fakta hidup di-refresh tiap detik: jam diam footer + kapan tiap server
-   * terakhir bicara di banner + notis diam server (r7) — semuanya hitung
-   * ulang dari data yang SAMA */
-  setInterval(function () { paintSilence(); paintBanner(); checkQuiet(); }, 1000);
+  /* fakta hidup di-refresh tiap detik: jam diam footer + notis diam server
+   * (r7) — semuanya hitung ulang dari data yang SAMA (r10.5: tanpa baris
+   * banner per-server — status server ada di STATUS LISTENER /stats) */
+  setInterval(function () { paintSilence(); checkQuiet(); }, 1000);
   pollLoop();
 }
 

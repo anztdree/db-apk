@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="id" data-monitorver='r10.4'><head>
+<!DOCTYPE html><html lang="id" data-monitorver='r10.5'><head>
 <!--
   DB LOCAL SERVER — monitor device
   Folder device : Android/data/com.db.local/server/monitor/
@@ -9,6 +9,30 @@
   di dex — klaim r7 "rute = /app.js + /style.css" SALAH dan itulah akar
   "log sampah" berulang: timpaan bernama app.js/style.css tidak pernah bisa
   jalan, yang tampil terus monitor v4 bawaan APK.
+
+  1.0.0 r10.5 — BANNER PENDek + BARIS PER-SERVER DIBUANG + APK MEMBAWA
+  RILIS INI (koreksi owner: "itu lagi teks sampah di masukin!!! tab sistem,
+  error, login, main, ituu juga sampah!!! dan kenapa masih ada klik lagi
+  untuk detail!!!"):
+    (1) BANNER = DUA BARIS SAJA: baris judul besar (b1) + SATU baris pendek
+        hasil cek set file (#setok). PARAGRAF FITUR DILARANG TAMPIL — dulu
+        b2 memuat tembok teks (format baris, aturan ERROR/WARN, daftar
+        port...) yang tiap hari tampil di atas log = teks sampah.
+    (2) ENAM BARIS "#SISTEM / #SDK-SERVER / ..." DI BANNER DIBUANG — dulu
+        tampil seperti tab/filter (owner: "tab sistem, error, login, main,
+        ituu juga sampah"). Hitungan & kapan-terakhir-bicara per server
+        tetap hidup di STATUS LISTENER (/stats) di bawah banner + notis
+        diam server — TANPA baris banner, TANPA tab, TANPA klik.
+    (3) NOL KLIK — dilanjutkan dari r10.4: tidak ada keterangan di balik
+        klik; rincian SELALU tercetak di barisnya; klik baris tidak
+        melakukan apa pun; tombol aksi (cari/error/salin/jeda/bersih/
+        unduh/wrap/font) adalah satu-satunya yang bisa diklik.
+    (4) APK MEMBAWA RILIS INI — akar "gak ada perubahan" KETEMU: APK
+        terpasang = build r10.2 yang boot-extract-nya MEMASANG KEMBALI
+        monitor r10.2 TIAP START aplikasi → timpaan manual selalu kembali
+        jadi r10.2. APK baru berisi monitor r10.5 di assets/server_root/
+        monitor → pasang APK sekali, selesai. Tanda di banner = judul b1
+        menyebut "MONITOR 1.0.0 r10.5".
 
   1.0.0 r10.4 — TANPA KLIK · TANPA TAB · SEMUA TULISAN LENGKAP DI LOG
   (koreksi owner: "udah di timpa sama aja .. di klik muncul keterangan..
@@ -108,7 +132,9 @@
     GET /download?latest=1   → unduh file arsip terbaru
 
   FILOSOFI (owner): ini alat REVERSE ENGINEERING server kita — yang ada
-  CUMA BUG dan SALAH CONFIG, dan SEMUA HARUS TERLIHAT DI LOG:
+  CUMA BUG dan SALAH CONFIG, dan SEMUA HARUS TERLIHAT DI LOG. UI cukup
+  TIGA unsur: judul pendek, aliran log penuh, footer ringkas — sisanya
+  karangan UI adalah sampah (r10.5):
     - salah config → ERROR yang MENYEBUT FIELDNYA (r10: baris MERAH per
       field — error _id/serverId/_nickName/heros/backpack + nilai asli +
       fakta korelasi sesi) + nilai kawat config live per baris lewat
@@ -122,24 +148,20 @@
       punya kata-kata bahasa Inggrisnya sendiri — jangan asal buat bahasa");
       isi apa adanya tanpa pemendekan dan tanpa byte size (owner r10).
     - loading lama sementara log diam → DIAM TERLIHAT: footer menghitung
-      "entri terakhir N s lalu", banner tiap server menunjukkan kapan
-      terakhir bicara, notis sekali per kejadian kalau satu server DIAM
-      >30 s sementara server lain masih bicara, dan request yang selesai
+      "entri terakhir N s lalu", notis sekali per kejadian kalau satu
+      server DIAM >30 s sementara server lain masih bicara, dan request
+      yang selesai
       LAMBAT (durMs ≥ 5 s) / KOSONG (200 tanpa byte) mendapat label WARN
       dari fakta ukurnya sendiri. Semuanya fakta ukur dari entri nyata —
       NOL baris karangan.
 
-  BANNER (## 96.3): TANPA nomor port internal 9527/9530 di kosakata banner
-  lama — baris banner memakai nama bagian (kosakata socket client) + slot
-  status hidup. Baris b1 diisi monitor.js dari location.port (fakta listener
-  4000/4001). Baris b2 diawali HASIL PEMERIKSAAN SET FILE (r10.4) —
-  kalau teks hijau "SET FILE r10.4 OK" tampil, berarti file baru yang
-  sedang jalan; kalau merah, file mana yang bukan r10.4 ditulis di situ.
-  Slot <span class=bstat id='bl-…'> diisi monitor.js dari FAKTA entri
-  nyata: kapan server itu terakhir bicara (jam entri + umur dalam detik).
-  Slot <span class=bcount id='bc-…'> = jumlah entri server itu di tampilan
-  (r10.4 — pengganti tab chip yang dihapus). Slot sid (#bsid) = sid socket
-  login run terkini, juga dari entri nyata.
+  BANNER (r10.5): DUA BARIS SAJA — baris judul besar (b1, diisi monitor.js
+  dari location.port — fakta listener 4000/4001) + SATU baris pendek hasil
+  pemeriksaan set file (#setok): hijau "SET FILE r10.5 OK" = satu set utuh;
+  merah = file mana yang bukan r10.5 ditulis di situ. TEMBOK TEKS fitur,
+  enam baris per-server ("#SISTEM : …" dst) dan baris sid DIBUANG SEMUA
+  (owner: teks sampah + tab sampah). Info status server tetap ada di
+  STATUS LISTENER (/stats) — selalu terbuka di bawah banner, NOL klik.
 
   FITUR (kata owner: "work penuh sempurna, gk mau minimalis"):
     - rincian SELALU TERBUKA tanpa klik: request/response penuh, sub[],
@@ -161,19 +183,18 @@
     - tombol salin per baris + salin semua baris lolos filter (format
       render = format salin, satu mesin — rincian ikut)
     - jeda/lanjut poll · bersihkan tampilan (lokal) · unduh arsip terbaru
-    - jam diam di footer + umur + hitungan per server di banner + notis
-      diam server (fakta ukur, tiap detik)
+    - jam diam di footer + notis diam server (fakta ukur, tiap detik)
     - ukuran huruf 3 langkah + wrap on/off — persist di localStorage
 -->
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
 <meta name='color-scheme' content='dark'>
 <title>DB LOCAL SERVER — server log</title>
-<link rel='stylesheet' href='/monitor.css?v=r10.4'>
+<link rel='stylesheet' href='/monitor.css?v=r10.5'>
 </head><body>
 
 <!-- probe versi css: monitor.js membaca letter-spacing elemen ini —
-     '9px' = monitor.css r10.4 aktif; 'normal' = css lama/cache -->
+     '10px' = monitor.css r10.5 aktif; 'normal' = css lama/cache -->
 <span id='cssprobe' class='vprobe' aria-hidden='true'></span>
 
 <!-- ================= HEADER: judul + toolbar ================= -->
@@ -182,7 +203,7 @@
     <span id='logo' data-ic='flame' aria-hidden='true'></span>
     <span id='dot' title='status koneksi poll'></span>
     <span id='title'>DB LOCAL SERVER</span>
-    <span id='ver'>1.0.0 r10.4</span>
+    <span id='ver'>1.0.0 r10.5</span>
     <span id='versub'>· com.db.local · TANPA KLIK · TANPA TAB</span>
     <span id='sp'></span>
 
@@ -211,24 +232,16 @@
 
 <!-- ================= ALIRAN LOG ================= -->
 <main id='stream'>
-  <!-- banner: identitas listener + BUKTI SET FILE + status & hitungan hidup
-       per server (nama bagian kosakata socket client — ## 96.3). b1 diisi
-       monitor.js; baris per-server = HITUNGAN + kapan terakhir bicara. -->
-  <div id='banner'><div class='b1' id='b1'>#LOGGER : UP</div><div class='b2'><span id='setok'>memeriksa set file…</span>
- · r10.4: TANPA KLIK · TANPA TAB — rincian SELALU terbuka di tiap baris (tidak ada keterangan di balik klik) · tidak ada navigasi/tab: satu halaman satu alur · STATUS LISTENER (/stats · /health · arsip) SELALU TERBUKA di bawah banner, auto 5 dtk · font default KECIL (Aa utk ganti) · LEVEL DI SETIAP BARIS: INFO / WARN / ERROR (dari fakta baris itu sendiri) · locator = kosakata game sendiri: login.User.GetServerList · main.user.enterGame · main.socket · client.error · system.http 404 · kawat ter-dekode: recv open/connect/event/ack · ack #id · ret · serverList per server penuh · todayLoginCount · data: JSON penuh — NOL pemendekan (raw tetap utuh di rincian + arsip) · enterGame template kosong = ERROR PER FIELD: _id="" · serverId=0 · _nickName="Player" · heros={"_heros":{}} · backpack=[] + baris bug · korelasi sesi: GetServerList had serverId · userId in enterGame · response identical for different uid · LoginAnnounce.json = {} · WS closed sesudahnya = ERROR · socket.io error = ERROR · request ≥ 5 s = WARN · respons 200 kosong = WARN · entri di luar alur server disembunyikan (arsip tetap utuh) · salin = persis render · arsip penuh logs/*.json · port 5050 CDN+config+MAIN · 5051 SDK · 5052 LOGIN · 5053 CHAT · 5054 DUNGEON
-#<span class='bt'>SISTEM</span> : <span class='bcount' id='bc-SISTEM'>0</span> entri · <span class='bstat' id='bl-SISTEM'>terakhir —</span>
-#<span class='bt'>SDK-SERVER</span> : <span class='bcount' id='bc-SDK-SERVER'>0</span> entri · <span class='bstat' id='bl-SDK-SERVER'>terakhir —</span>
-#<span class='bt'>LOGIN-SERVER</span> : <span class='bcount' id='bc-LOGIN-SERVER'>0</span> entri · <span class='bstat' id='bl-LOGIN-SERVER'>terakhir —</span>
-#<span class='bt'>MAIN-SERVER</span> : <span class='bcount' id='bc-MAIN-SERVER'>0</span> entri · <span class='bstat' id='bl-MAIN-SERVER'>terakhir —</span>
-#<span class='bt'>CHAT-SERVER</span> : <span class='bcount' id='bc-CHAT-SERVER'>0</span> entri · <span class='bstat' id='bl-CHAT-SERVER'>terakhir —</span>
-#<span class='bt'>DUNGEON-SERVER</span> : <span class='bcount' id='bc-DUNGEON-SERVER'>0</span> entri · <span class='bstat' id='bl-DUNGEON-SERVER'>terakhir —</span>
-<span class='bt'>sid</span> <span class='bp' id='bsid'>—</span></div></div>
+  <!-- banner r10.5: DUA BARIS SAJA — judul besar (b1, diisi monitor.js)
+       + satu baris pendek hasil cek set file (#setok). Tidak ada tembok
+       teks, tidak ada baris per-server, tidak ada sid — owner: sampah. -->
+  <div id='banner'><div class='b1' id='b1'>#LOGGER : UP</div><div class='b2'><span id='setok'>memeriksa set file…</span></div></div>
 
   <!-- STATUS LISTENER — SELALU TERBUKA (r10.4): /stats · /health · daftar
        arsip — render apa adanya, auto-refresh 5 dtk, NOL klik, NOL hidden.
        Pengganti drawer yang dulu harus dibuka dengan klik. -->
   <section id='live' aria-label='status listener — selalu terbuka'>
-    <div class='lv-h'>STATUS LISTENER — /stats · /health · daftar arsip — SELALU TERBUKA · auto 5 dtk · NOL klik</div>
+    <div class='lv-h'>STATUS LISTENER — /stats · /health · arsip — terbuka · auto 5 dtk</div>
     <div id='livebody' class='lv-b'>memuat…</div>
   </section>
 
@@ -243,5 +256,5 @@
   <span id='meta'>0 baris</span>
 </footer>
 
-<script src='/monitor.js?v=r10.4'></script>
+<script src='/monitor.js?v=r10.5'></script>
 </body></html>

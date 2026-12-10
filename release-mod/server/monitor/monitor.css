@@ -12,14 +12,12 @@
     - #live — STATUS LISTENER SELALU TERBUKA di bawah banner: /stats ·
       /health · daftar arsip render apa adanya, auto-refresh 5 dtk,
       pengganti drawer yang dulu harus diklik dulu.
-    - .vprobe — probe versi css (letter-spacing 9px): monitor.js membaca
+    - .vprobe — probe versi css (letter-spacing 10px): monitor.js membaca
       computed style elemen ini untuk BUKTI SET FILE di banner (#setok —
-      hijau = satu set r10.4, merah = campuran/lama/ter-cache). Akar
+      hijau = satu set r10.5, merah = campuran/lama/ter-cache). Akar
       "udah di timpa sama aja" tidak bisa tersembunyi lagi.
     - judul banner .b1 makin tegas: 18px/800 hijau + garis pemisah —
       sekali lirik langsung terbaca (owner: "judul banner yg jelas!!").
-    - .bcount — hitungan entri per server DI BARIS BANNER-nya sendiri
-      (pengganti tab chip: "#SDK-SERVER : 128 entri · terakhir 08:14:00 · 3 s").
     - font default tetap KECIL (fs0 = 10px) — rapat, rapi, mudah dibaca
       (owner: "font kecil biar tulisannya rapii!! enak dan mudah di baca").
 
@@ -55,7 +53,7 @@
   - sorot hasil cari <mark> · tombol aksi per baris (SALIN saja — r10.4) ·
     titik status koneksi (#dot) · ukuran huruf 3 langkah (body.fs0/1/2) ·
     wrap on/off (body.nowrap) · target sentuh ≥ 40px di layar sempit ·
-    safe-area iOS di footer · STATUS HIDUP: .bstat + .bcount di banner
+    safe-area iOS di footer · STATUS LISTENER selalu terbuka di bawah banner
     (kapan tiap server terakhir bicara + jumlah entri) + #sil di footer
     (jam diam) + notis diam server (.nt-w) + #live selalu terbuka —
     semuanya fakta ukur dari entri nyata.
@@ -105,14 +103,14 @@ body.nowrap .stsec {
   word-break: normal;
 }
 
-/* r10.4 — PROBE VERSI CSS: elemen tak terlihat; letter-spacing-nya dibaca
- * monitor.js sebagai bukti monitor.css r10.4 aktif ('9px') atau lama/
+/* r10.5 — PROBE VERSI CSS: elemen tak terlihat; letter-spacing-nya dibaca
+ * monitor.js sebagai bukti monitor.css r10.5 aktif ('10px') atau lama/
  * ter-cache ('normal') → hasilnya DITULIS di banner (#setok) */
 .vprobe {
   position: absolute;
   opacity: 0;
   pointer-events: none;
-  letter-spacing: 9px;
+  letter-spacing: 10px;
 }
 
 .ic { width: 14px; height: 14px; flex: none; display: inline-block; vertical-align: -2.5px; }
@@ -255,7 +253,9 @@ mark {
 /* r10.3/r10.4 — JUDUL BANNER HARUS JELAS (owner: "judul banner yg jelas!!
  * ini kita buat untuk diri sendiri ngapain di bikin sederhana"): b1 = judul
  * BESAR terang dengan garis pemisah dari baris di bawahnya — sekali lirik
- * langsung terbaca listener mana yang aktif dan file monitor versi berapa */
+ * langsung terbaca listener mana yang aktif dan file monitor versi berapa
+ * (r10.5: banner DUA BARIS SAJA — b1 judul + b2 satu baris pendek hasil
+ * cek set file; tembok teks fitur + baris per-server + sid DIBUANG) */
 #banner .b1 {
   font-weight: 800;
   font-size: 18px;
@@ -266,41 +266,32 @@ mark {
   margin-bottom: 8px;
   border-bottom: 2px solid #1f5c37;
 }
-#banner .b2 { color: #7f97ac; font-size: 10.5px; line-height: 1.75; }
-#banner .bt { color: #cfe0ef; }
+#banner .b2 { color: #7f97ac; font-size: 10.5px; line-height: 1.6; }
 
-/* r10.4 — BUKTI SET FILE di baris pertama b2: hijau = satu set r10.4 utuh,
- * merah = campuran/lama/ter-cache (file mana yang salah ditulis di situ) */
+/* r10.4/r10.5 — BUKTI SET FILE: satu baris pendek di b2. hijau = satu set
+ * r10.5 utuh, merah = campuran/lama/ter-cache (file mana yang salah ditulis
+ * di situ). Teks panjang DILARANG di banner (owner: "teks sampah"). */
 #banner .setok { color: #3ddc84; font-weight: 700; }
 #banner .setbad { color: #ff5d5d; font-weight: 700; background: rgba(255,93,93,.08); border-radius: 4px; padding: 0 4px; }
-
-/* status hidup tiap server di banner — warna = fakta umur sejak entri
- * terakhir server itu (f ≤10 s hijau · w ≤60 s kuning · s >60 s redup)
- * — semuanya dari entri nyata, bukan karangan */
-#banner .bstat { color: #55677a; }
-#banner .bstat.f { color: #3ddc84; }
-#banner .bstat.w { color: #e0b34d; }
-#banner .bstat.s { color: #8a6d3b; }
-
-/* r10.4 — hitungan entri per server DI BARIS BANNER-nya (pengganti tab
- * chip yang dihapus): "#SDK-SERVER : 128 entri · terakhir 08:14:00 · 3 s" */
-#banner .bcount {
-  color: #cfe0ef; font-weight: 700;
-  background: #060b12; border: 1px solid #1b2836; border-radius: 999px;
-  padding: 0 7px;
-}
 
 /* ================= 5. STATUS LISTENER SELALU TERBUKA (r10.4) ================= */
 
 /* pengganti drawer klik: /stats · /health · daftar arsip langsung DI
- * HALAMAN, di bawah banner — tidak ada hidden, tidak ada klik */
+ * HALAMAN, di bawah banner — tidak ada hidden, tidak ada klik.
+ * r10.5: tinggi DIBATASI (strip ringkas + scroll dalam) — log adalah
+ * isi utama halaman, status jangan mendorong log keluar layar. */
 #live {
   border: 1px solid #16222f;
   border-radius: 10px;
   background: rgba(8,14,22,.6);
   padding: 8px 12px 10px;
   margin: 0 0 10px;
+  max-height: 150px;
+  overflow-y: auto;
 }
+#live::-webkit-scrollbar { width: 8px; }
+#live::-webkit-scrollbar-thumb { background: #1b2836; border-radius: 8px; }
+#live::-webkit-scrollbar-track { background: transparent; }
 .lv-h {
   font-size: 10px;
   letter-spacing: 1.2px;
@@ -542,7 +533,7 @@ mark {
   #live    { padding: 7px 9px 8px; }
   #ftr     { padding: 8px 12px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
   #versub  { display: none; }
-  #sil     { display: none; }  /* layar sempit: umur per-server di banner (.bstat) sudah mewakili */
+  #sil     { display: none; }  /* layar sempit: umur entri terakhir di #meta sudah mewakili */
 
   /* target sentuh lebih besar */
   button.ib { width: 40px; height: 40px; }

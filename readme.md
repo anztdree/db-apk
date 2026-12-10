@@ -9989,3 +9989,105 @@ KALAU MASIH TAMPIL LAMA, SEKARANG KETAHUAN PENYEBABNYA DARI BANNER:
 - kalau halaman bahkan tidak punya banner r10.4 (misal tampilan lama
   total) = APK yang terpasang belum membaca file device (dex lama) —
   pakai APK 1.0.0 terbaru yang rutenya /monitor.js + /monitor.css.
+
+## 104 — MONITOR 1.0.0 r10.5: BANNER DUA BARIS + APK MEMBAWA RILIS INI (akar "gak ada perubahan" ketemu)
+
+### 104.1 — KELUHAN OWNER + BUKTI AKAR
+
+Owner (device masih menampilkan r10.2): "astagaaaaa gak ada perubahan......
+bisa gk sih ..." + paste banner `LOGGER 4000 : UP · MONITOR 1.0.0 r10.2`
+dengan TEMBOK TEKS fitur ("itu lagi teks sampah di masukin !!!") + enam
+baris `#SISTEM / #SDK-SERVER / ...` ("tab sistem, error, login, main, ituu
+juga sampah !!!") + "kenapa masih ada klik lagi untuk detail !!!".
+
+AKAR "gak ada perubahan" — BUKTI PER-BYTE:
+- APK yang terpasang = build r10.2 (sha256 `ed4421905099567356e466d837647aa28629b7752a125066ca220d6d63adb14c`,
+  201.793.937 B). Isi `assets/server_root/monitor/index.html` di APK itu
+  = `data-monitorver='r10.2'` (index.html 13.380 B · monitor.js 90.920 B ·
+  monitor.css 19.212 B — persis catatan Bagian r10.2).
+- Boot-extract APK 1.0.0 MEMASANG ULANG monitor bawaan TIAP START
+  aplikasi (dex: monitorFile → assets/server_root/monitor → folder
+  `Android/data/com.db.local/server/monitor/`). Timpaan manual r10.3/
+  r10.4 = mati begitu aplikasi restart — device balik ke r10.2 lagi,
+  lagi, dan lagi. r10.3/r10.4 TIDAK PERNAH sampai ke mata owner.
+
+### 104.2 — PERUBAHAN r10.5 (index.html + monitor.js + monitor.css)
+
+- BANNER = DUA BARIS SAJA. b1 = judul besar `#LOGGER 4000 : UP · MONITOR
+  1.0.0 r10.5` (18px/800 hijau). b2 = SATU baris pendek `SET FILE r10.5
+  OK`. TEMBOK TEKS fitur (aturan ERROR/WARN, daftar port 5050-5054,
+  penjelasan format baris) DIBUANG SEMUA — dulu tampil tiap hari di atas
+  log = "teks sampah". Penanda versi tetap ada: b1 menyebut versi yang
+  sedang jalan.
+- ENAM BARIS `#SISTEM/#SDK-SERVER/#LOGIN-SERVER/#MAIN-SERVER/#CHAT-SERVER/
+  #DUNGEON-SERVER` + baris `sid …` DIHAPUS dari banner (owner: "tab
+  sampah"). paintBanner() + slot `bl-*`/`bc-*`/`bsid` tidak ada lagi di
+  monitor.js. Info yang sama tetap hidup TANPA baris/tab:
+  STATUS LISTENER (selalu terbuka) + notis diam server + footer.
+- STATUS LISTENER DIBATASI TINGGINYA (max-height 150px + scroll di dalam,
+  scrollbar gelap 8px): log = isi utama halaman; /stats · /health ·
+  daftar arsip tetap TERLIHAT TANPA klik tapi tidak mendorong log keluar
+  layar. Judul seksi dipendekkan: `STATUS LISTENER — /stats · /health ·
+  arsip — terbuka · auto 5 dtk`.
+- NOL KLIK (lanjutan r10.4): tidak ada keterangan di balik klik; klik
+  baris = tidak melakukan apa pun; rincian tiap entri SELALU tercetak
+  (field NDJSON penuh: port/bagian/kind/seq/ts/method/path/status/durMs/
+  reqLen/respLen + send/recv/DECODED-XOR/error/stack). Font default tetap
+  KECIL fs0 = 10px mono. Tombol aksi tetap: cari · filter error · salin
+  · jeda · bersih · unduh · wrap · Aa.
+- CACHE-BUST `?v=r10.5` pada /monitor.css + /monitor.js; probe css
+  .vprobe letter-spacing 9px → 10px (tertulis di #setok kalau css lama).
+
+### 104.3 — APK BARU (3 entri monitor diganti, sisanya identik)
+
+- Base = APK terpasang sekarang (`ed442190…` r10.2). Prosedur persis
+  pola Bagian r10.2: buang 3 entri monitor + 3 entri META-INF dari ZIP,
+  masukkan monitor r10.5 (index.html 15.756 B · monitor.js 94.455 B ·
+  monitor.css 19.100 B — byte-identik dgn `release-mod/server/monitor/`
+  di repo), zipalign BUILT-IN + sign ulang `uber-apk-signer 1.3.0`
+  keystore `dblocalmod` SAMA (CN=DB Local Mod, O=Owner, C=ID, exp 2056).
+- HASIL: `release-mod/db-local(MOD-LOCALSERVER).apk` — **201.793.937 B**,
+  sha256 **`04357969cf21fb8870527f066d7b755e3d3ac908be3884268f719ad27c619103`**,
+  **6.422 entri** (= base), verifikasi entry-by-entry: **CRC+size
+  6.416 entri non-monitor byte-identik** (classes.dex airplane utuh ·
+  QHinfo utuh · seluruh server/bs utuh) · beda HANYA
+  `assets/server_root/monitor/{index.html,monitor.js,monitor.css}` (r10.5)
+  + `META-INF/{MANIFEST.MF,DBLOCALM.SF,DBLOCALM.RSA}` (signature baru) ·
+  **zipalign verified · signature verified [v1, v2, v3]** ·
+  LFS PUT HTTP 200 + verify HTTP 200, pointer dirotasi.
+- BOOT-EXTRACT SEKARANG MEMASANG MONITOR r10.5 SENDIRI TIAP START —
+  timpaan manual TIDAK diperlukan lagi, restart aplikasi TIDAK lagi
+  membalik ke r10.2/v4.
+
+### 104.4 — UJI (stub LoggerHandler 4000 + Chromium nyata)
+
+- Stub `.tests/stub-logger-4000.ts` (9 entri: HTTP 200 · HTTP 404 · WS
+  open+event+ack · [ERR] dgn stack · slow 5321 ms · respons kosong ·
+  enterGame template kosong · GetServerList ack · chat connect) di port
+  4000, dibuka dgn agent-browser (Chromium) 1366×900 + 412×850:
+  - banner = PERSIS 2 baris: `#LOGGER 4000 : UP · MONITOR 1.0.0 r10.5` +
+    `SET FILE r10.5 OK`; `#SISTEM`/`#SDK-SERVER`/tembok teks = TIDAK ADA
+    (eval: `sistem:false · sdk:false · teksWall:false`);
+  - 9 kartu → 9 blok rincian TERBUKA otomatis (allOpen:true) — field
+    penuh tercetak; klik baris → unchanged:true (tidak ada yang toggle);
+  - STATUS LISTENER strip 150px terlihat (liveVisible:true);
+  - font default fs0 10px mono · console bersih · footer
+    `9 baris · 5 error · seq 109` · screenshot desktop + mobile lolos;
+  - `node --check monitor.js` PASS.
+- CATATAN UJI: 6.422 entri ZIP dihitung SETELAH sign (3 monitor + 3
+  META-INF = 6 entri beda CRC, sisanya identik) — jumlah entri SAMA
+  dengan base (bukan 6.419, karena signature dirotasi pada nama file
+  yang sama, bukan dihapus-tanpa-pengganti).
+
+### 104.5 — PASANG (SEKALI INI SAJA, TANPA TIMPA MANUAL)
+
+1. Unduh APK baru: `release-mod/db-local(MOD-LOCALSERVER).apk`
+   (sha256 `04357969cf21fb88…` — cek dulu sebelum pasang).
+2. Pasang di atas APK lama (install-over, sertifikat SAMA — tanpa
+   uninstall; kalau device menolak, uninstall dulu lalu pasang).
+3. Jalankan aplikasinya → tunggu halaman game terbuka.
+4. Buka `127.0.0.1:4000` → banner WAJIB: `#LOGGER 4000 : UP · MONITOR
+   1.0.0 r10.5` + `SET FILE r10.5 OK` — tanpa tembok teks, tanpa baris
+   `#SISTEM…`, tanpa klik untuk rincian.
+5. Kalau banner masih bilang r10.2 = APK lama masih terpasang (belum
+   ganti APK), bukan file device.
