@@ -1,5 +1,19 @@
 /*
-  DB LOCAL SERVER — monitor.js (file device: Android/data/com.db.local/server/monitor/monitor.js)
+  DB LOCAL SERVER — monitor.js (file device: Android/data/com.db.local/server/sistem/dashboard/monitor.js)
+
+  1.0.0 r11 — RESTRUKTURISASI FOLDER SERVER (rebuild terakhir arahan
+  owner): bs/ → sistem/ · monitor/ → sistem/dashboard/ · logs/ →
+  sistem/logs/ (isi CUMA 1 jenis: json log) · sdk/ → sdk-server/.
+    (1) Folder device file ini kini sistem/dashboard/ — boot-extract APK
+        r11 memasangnya tiap start; URL kawat /bs/ TETAP jalan (rewrite
+        di dex), game tidak disentuh.
+    (2) Log disk kini log-<waktu-boot>.log.json + server.log.json — satu
+        jenis saja; status crash pindah ke cache aplikasi (bukan folder
+        log). /crash dashboard tetap baca — sumbernya ikut pindah.
+    (3) Banner b1 "MONITOR 1.0.0 r11" + "SET FILE r11 OK" sebagai
+        penanda; cache-bust ?v=r11.
+    (4) SEMUA engine r10.7 tidak tersentuh — analisis ERROR/WARN,
+        korelasi GetServerList, dedupe rincian, isi penuh tetap.
 
   1.0.0 r10.7 — ANALISIS DI SETIAP ERROR/WARN (koreksi owner: "itu error
   masih gk mau di analisis????"):
@@ -36,9 +50,9 @@
         per-field ERROR enterGame, serverList per server, no-ack, eruda
         stack, banner dua baris, STATUS LISTENER, salin = render — semua
         r10.6 tidak tersentuh.
-    (5) APK MEMBAWA RILIS INI (pola r10.5/r10.6) — boot-extract memasang
-        monitor r10.7 sendiri tiap start aplikasi; b1 "MONITOR 1.0.0
-        r10.7" + "SET FILE r10.7 OK" sebagai penanda.
+    (5) r10.6 membawa monitor r10.6 tiap start aplikasi; b1 "MONITOR
+        1.0.0 r10.6" + "SET FILE r10.6 OK" sebagai penanda. (r10.7
+        dirilis via timpa file, tanpa APK.)
 
   1.0.0 r10.6 — RINCIAN BERSIH: FIELD META NDJSON DIBUANG DARI RINCIAN
   (koreksi owner: "nah gitu benerrr .. tapi masih banyak teks sampah
@@ -2289,15 +2303,15 @@ function init() {
   /* r10.2 — banner menyebut versi monitor yang SEDANG JALAN: satu lihat,
    * ketahuan file mana yang aktif (tidak bisa tertukar lagi). r10.3 — judul
    * dibuat BESAR terang di CSS (owner: "judul banner yg jelas!!"). */
-  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r10.7';
+  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r11';
 
   /* r10.7 — BUKTI SET FILE PER FILE tetap ada tapi SATU BARIS PENDEK (#setok):
-   *   index.html  : data-monitorver === 'r10.7'
+   *   index.html  : data-monitorver === 'r11'
    *   monitor.js  : file ini sendiri (yang jalan sekarang)
    *   monitor.css : probe .vprobe letter-spacing 10px (css lama = 'normal')
-   * Set utuh = hijau "SET FILE r10.7 OK"; campuran = MERAH menyebut file
-   * yang bukan r10.7. Teks panjang dilarang — banner bukan tempat essay. */
-  var VER = 'r10.7', mix = [];
+   * Set utuh = hijau "SET FILE r11 OK"; campuran = MERAH menyebut file
+   * yang bukan r11. Teks panjang dilarang — banner bukan tempat essay. */
+  var VER = 'r11', mix = [];
   var htmlV = document.documentElement.getAttribute('data-monitorver');
   if (htmlV !== VER) mix.push('index.html (' + (htmlV || 'tanpa tanda') + ')');
   var probe = $('cssprobe');
@@ -2311,13 +2325,13 @@ function init() {
   var setok = $('setok');
   if (mix.length) {
     if (setok) {
-      setok.textContent = 'SET FILE CAMPURAN — bukan r10.7 utuh: ' + mix.join(' · ') + ' — timpa 3 file satu set lalu reload';
+      setok.textContent = 'SET FILE CAMPURAN — bukan r11 utuh: ' + mix.join(' · ') + ' — timpa 3 file satu set lalu reload';
       setok.className = 'setbad';
     }
     note('nt-e', 'octagon',
-      'SET FILE CAMPURAN: ' + mix.join(' · ') + ' bukan r10.7 — APK lama memasang ulang monitor lama TIAP START aplikasi; pasang APK baru yang membawa r10.7 (assets/server_root/monitor), bukan timpaan manual');
+      'SET FILE CAMPURAN: ' + mix.join(' · ') + ' bukan r11 — APK lama memasang ulang monitor lama TIAP START aplikasi; pasang APK r11 yang membawa r11 (assets/server_root/sistem/dashboard), bukan timpaan manual');
   } else if (setok) {
-    setok.textContent = 'SET FILE r10.7 OK';
+    setok.textContent = 'SET FILE r11 OK';
     setok.className = 'setok';
   }
 

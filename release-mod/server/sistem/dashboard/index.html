@@ -1,7 +1,7 @@
-<!DOCTYPE html><html lang="id" data-monitorver='r10.7'><head>
+<!DOCTYPE html><html lang="id" data-monitorver='r11'><head>
 <!--
   DB LOCAL SERVER — monitor device
-  Folder device : Android/data/com.db.local/server/monitor/
+  Folder device : Android/data/com.db.local/server/sistem/dashboard/
   Tiga file     : index.html (markup + banner) · monitor.js (logika) · monitor.css (tampilan)
   Nama file WAJIB persis ini — BUKTI classes2.dex APK 1.0.0 terpasang:
   rute monitor di dex = /monitor.js + /monitor.css + index.html (monitorFile;
@@ -9,6 +9,17 @@
   di dex — klaim r7 "rute = /app.js + /style.css" SALAH dan itulah akar
   "log sampah" berulang: timpaan bernama app.js/style.css tidak pernah bisa
   jalan, yang tampil terus monitor v4 bawaan APK.
+
+  1.0.0 r11 — RESTRUKTURISASI FOLDER SERVER (rebuild terakhir arahan
+  owner): bs/ → sistem/ · monitor/ → sistem/dashboard/ · logs/ →
+  sistem/logs/ (isi CUMA 1 jenis: json log) · sdk/ → sdk-server/.
+    (1) Folder device file ini kini sistem/dashboard/ — boot-extract APK
+        r11 memasangnya tiap start; URL kawat /bs/ TETAP jalan (rewrite
+        di dex), game tidak disentuh.
+    (2) Log disk kini log-<waktu-boot>.log.json + server.log.json —
+        satu jenis saja; status crash pindah ke cache aplikasi.
+    (3) Banner b1 "MONITOR 1.0.0 r11" + "SET FILE r11 OK"; cache-bust
+        ?v=r11.
 
   1.0.0 r10.7 — ANALISIS DI SETIAP ERROR/WARN (koreksi owner: "itu error
   masih gk mau di analisis????"):
@@ -23,9 +34,9 @@
         terjawab di sesi yang sama).
     (3) RINCIAN KEMBAR DIBUANG — isi sama di satu entri dicetak sekali
         ('raw: X' = 'X'); frame noop engine.io '6' benar nama-nya.
-    (4) APK MEMBAWA RILIS INI (pola r10.5/r10.6) — boot-extract memasang
-        monitor r10.7 sendiri tiap start aplikasi; b1 "MONITOR 1.0.0
-        r10.7" + "SET FILE r10.7 OK" sebagai penanda; cache-bust ?v=r10.7.
+    (4) APK r10.6 membawa monitor r10.6 tiap start aplikasi; b1 "MONITOR
+        1.0.0 r10.6" + "SET FILE r10.6 OK" sebagai penanda; cache-bust
+        ?v=r10.6. (r10.7 dirilis via timpa file, tanpa APK).
 
   1.0.0 r10.6 — RINCIAN BERSIH: FIELD META NDJSON DIBUANG DARI RINCIAN
   (koreksi owner: "nah gitu benerrr .. tapi masih banyak teks sampah
@@ -161,11 +172,11 @@
     - arsip disk     : server/logs/*.json (isi tetap satu JSON per baris)
 
   Endpoints yang dilayani LoggerHandler 1.0.0 (listener 4000, fallback 4001):
-    GET /                    → monitor/index.html (file ini)
+    GET /                    → sistem/dashboard/index.html (file ini)
     GET /monitor.js /monitor.css → file monitor
     GET /logs?mode=all&limit=N&since=SEQ → entri kronologis naik, INCREMENTAL
     GET /stats  /health      → status listener (render generik, apa adanya)
-    GET /download            → daftar arsip logs/*.json
+    GET /download            → daftar arsip sistem/logs/*.log.json
     GET /download?latest=1   → unduh file arsip terbaru
 
   FILOSOFI (owner): ini alat REVERSE ENGINEERING server kita — yang ada
@@ -228,11 +239,11 @@
 <meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
 <meta name='color-scheme' content='dark'>
 <title>DB LOCAL SERVER — server log</title>
-<link rel='stylesheet' href='/monitor.css?v=r10.7'>
+<link rel='stylesheet' href='/monitor.css?v=r11'>
 </head><body>
 
 <!-- probe versi css: monitor.js membaca letter-spacing elemen ini —
-     '10px' = monitor.css r10.7 aktif; 'normal' = css lama/cache -->
+     '10px' = monitor.css r11 aktif; 'normal' = css lama/cache -->
 <span id='cssprobe' class='vprobe' aria-hidden='true'></span>
 
 <!-- ================= HEADER: judul + toolbar ================= -->
@@ -241,7 +252,7 @@
     <span id='logo' data-ic='flame' aria-hidden='true'></span>
     <span id='dot' title='status koneksi poll'></span>
     <span id='title'>DB LOCAL SERVER</span>
-    <span id='ver'>1.0.0 r10.7</span>
+    <span id='ver'>1.0.0 r11</span>
     <span id='versub'>· com.db.local · TANPA KLIK · TANPA TAB</span>
     <span id='sp'></span>
 
@@ -294,5 +305,5 @@
   <span id='meta'>0 baris</span>
 </footer>
 
-<script src='/monitor.js?v=r10.7'></script>
+<script src='/monitor.js?v=r11'></script>
 </body></html>

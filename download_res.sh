@@ -45,8 +45,10 @@
 #            (yang di-mirror APK — bukan server uji lain)
 # Manifest : default.res.json + default.res-en.json (folder manifest)
 #            + EXTRA: gameEui.json · default.thm.json · manifest itu sendiri
-# Hasil    : ./bs/resource/assets/... — folder dibuat otomatis
-#            PERSIS sesuai path di manifest.
+# Hasil    : ./sistem/resource/assets/... — folder dibuat otomatis
+#            PERSIS sesuai path di manifest. (Folder device kini
+#            sistem/ — rebuild r11; URL CDN asli tetap /bs/, kawat
+#            game tidak berubah.)
 #
 # MENU:
 #   1 Download lengkap  : belum ada = download · ada & utuh = SKIP
@@ -70,7 +72,7 @@
 #   bash download_res.sh
 # Opsi (opsional):
 #   --base URL    ganti server (default web asli di atas)
-#   --out DIR     folder hasil  (default: ./bs)
+#   --out DIR     folder hasil  (default: ./sistem)
 #   --workers N   paralel      (default: 8)
 #   --limit N     tes kecil N file pertama
 #   --manifest f1 f2 ...   nama manifest lain
@@ -78,7 +80,7 @@
 
 VERSION="v3.3"
 BASE="https://dragonh5cdn.popoh5.com/bs/"
-OUT="bs"
+OUT="sistem"
 MDIR="."
 WORKERS=8
 LIMIT=0
@@ -638,7 +640,7 @@ menu() {
             5) action_status ;;
             6) menu_settings ;;
             0|q|Q) echo "Selesai. Hasil tetap ada di: $PWD/$OUT/resource/"
-                   echo "Pindahkan/gabungkan folder bs ke Android/data/com.db.local/server/ lalu start ulang game."
+                   echo "Pindahkan/gabungkan folder sistem ke Android/data/com.db.local/server/ lalu start ulang game."
                    wake_off
                    return ;;
             *) echo "Pilihan tidak ada: '$ch' — pilih angka di daftar." ;;

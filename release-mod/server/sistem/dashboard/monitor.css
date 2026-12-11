@@ -1,5 +1,8 @@
 /*
-  DB LOCAL SERVER — monitor.css (file device: Android/data/com.db.local/server/monitor/monitor.css)
+  DB LOCAL SERVER — monitor.css (file device: Android/data/com.db.local/server/sistem/dashboard/monitor.css)
+
+  1.0.0 r11 — RESTRUKTURISASI FOLDER SERVER: folder device file ini kini
+  sistem/dashboard/; isi style tidak diubah — engine tampilan r10.x tetap.
 
   1.0.0 r10.4 — TANPA KLIK · TANPA TAB · SEMUA TULISAN LENGKAP DI LOG
   (koreksi owner: "udah di timpa sama aja .. di klik muncul keterangan..
@@ -103,8 +106,8 @@ body.nowrap .stsec {
   word-break: normal;
 }
 
-/* r10.7 — PROBE VERSI CSS: elemen tak terlihat; letter-spacing-nya dibaca
- * monitor.js sebagai bukti monitor.css r10.7 aktif ('10px') atau lama/
+/* r10.7/r11 — PROBE VERSI CSS: elemen tak terlihat; letter-spacing-nya dibaca
+ * monitor.js sebagai bukti monitor.css r11 aktif ('10px') atau lama/
  * ter-cache ('normal') → hasilnya DITULIS di banner (#setok) */
 .vprobe {
   position: absolute;

@@ -10193,3 +10193,215 @@ sampah. r10.6: rincian = ISI SAJA.
 - RETRAK APK (koreksi owner: "STOP STOP.. ANDA INI KENAPA SIH SELALU REBUILD TIAP BUG .. APK INI DI DESAIN 1x REBUILD!!! BUG ERROR YG SALAH CONIFG SETERUSNYA YAA REPLACE !!!"): r10.7 TIDAK dibundel ke APK — pointer LFS APK DIKEMBALIKAN ke build r10.6 yang SUDAH terpasang di device (sha256 006bfd797786d4b2c56c5d144cb8d0d5e84db170ad4976dad8537ff711db7c9f, 201.798.033 B). ATURAN PERMANEN: APK FROZEN — TIDAK ADA rebuild lagi untuk bug manapun; SEMUA perbaikan berikutnya (3 file monitor, config server, file bs/, file json) = REPLACE FILE di device. tools/rebuild_r107.py tinggal alat historis — JANGAN dipakai lagi.
 - PASANG r10.7 = REPLACE FILE (tanpa sentuh APK, 4 langkah): (1) JALANKAN aplikasi dulu (boot-extract berjalan di awal start); (2) timpa SATU SET 3 file di Android/data/com.db.local/server/monitor/ dgn isi release-mod/server/monitor/ dari repo: index.html 18.231 B · monitor.js 110.671 B · monitor.css 19.100 B (cek ukuran file utk yakin satu set r10.7); (3) buka http://127.0.0.1:4000 — banner wajib "#LOGGER 4000 : UP · MONITOR 1.0.0 r10.7" + hijau "SET FILE r10.7 OK" (merah "SET FILE CAMPURAN" = ada file yang belum tertimpa — timpa ulang satu set lalu reload); (4) ingat: setiap restart aplikasi boot-extract bisa memasang ulang monitor bawaan APK (r10.6) — kalau banner balik ke r10.6, timpa ulang 3 file-nya (30 detik, prosedur sama).
 - BUG SALAH CONFIG SETERUSNYA = REPLACE JUGA (bukan rebuild): 404 ikon/latar bs/* → taruh file persis path-nya di server/bs/ (PNG transparan 1×1 cukup); LoginAnnounce kosong → isi server/LoginAnnounce.json; template enterGame → berkas data server di server/ — semuanya replace file, APK tidak disentuh.
+
+## 107 — REBUILD TERAKHIR: RESTRUKTURISASI FOLDER SERVER (arahan owner 2026-12-11: "saya ingin ada beberapa penyesuaian di folder server. artinya ada rebuild terakhir" + "SAYA BILANG APA LOG CUMAA 1 JENIS NGAPAIN ADA LOG.JSON DAN CRASHHANDLED.JSON !!")
+
+- Bagian 106 menetapkan APK FROZEN utk bug — ATURAN ITU TETAP. Rebuild ini
+  BUKAN perbaikan bug: ini penyesuaian STRUKTUR folder server yang
+  disetujui owner secara eksplisit sebagai REBUILD TERAKHIR. Setelah ini
+  APK beku lagi; salah config / bug berikutnya = REPLACE FILE di device
+  (pola Bagian 106).
+
+### 107.1 — Jawaban duplikat `server/bs` vs `files/game/http/` (owner: "kok filenya sama .. duplikat dong jadinya")
+
+- BUKAN duplikat yang perlu dibersihkan:
+  - `server/bs/` = SUMBER — ekstraksi assets APK tiap boot, CDN lokal
+    pengganti `dragonh5cdn.popoh5.com` (Bagian 17.4).
+  - `files/game/http/127.0.0.1#0A9528/bs/` = cache HTTP Egret/WebView —
+    DIBUAT OLEH GAME CLIENT sendiri saat memuat `http://127.0.0.1/bs/…`
+    (host kawat `127.0.0.1`, port `#0A9528`). Server TIDAK PERNAH menulis
+    ke `files/`.
+  - Jadi isinya mirip karena client men-cache file dari server. Tanpa
+    tindakan — jangan dibersihkan, akan di-cache ulang oleh game.
+- Bagian ini hanya JAWABAN — tidak ada perubahan kode untuk ini.
+
+### 107.2 — STRUKTUR BARU (2 putaran revisi, disetujui owner)
+
+Arahan owner: nama `bs` ganti `sistem` · `monitor` jadi `dashboard` dan
+BERADA DI DALAM `sistem` · folder log masuk ke dalam `sistem` · isi log
+CUMA 1 JENIS (json log, `.ndjson` → `.log.json`) · nama `sdk` jadi
+`sdk-server`. Revisi ke-2 (TEGASAN owner): folder log DILARANG ada file
+lain selain log json — TIDAK ADA `crash-handled.json` di dalam log!
+
+```
+server/                     (Android/data/com.db.local/server/)
+├── sistem/                 ← ex bs/ — 2750 file, byte TIDAK disentuh
+│   ├── db/  js/  resource/  upgrade/
+│   ├── index-native.html  manifest.json  serversetting.json
+│   │   clientversion.json  base.version
+│   ├── dashboard/          ← ex monitor/ — index.html · monitor.js ·
+│   │                          monitor.css (r11)
+│   └── logs/               ← CUMA 1 JENIS FILE: json log
+│       ├── server.log.json       (arsip berjalan — DiskWriter append)
+│       └── log-<waktu-boot>.log.json   (legacy hasil migrasi, kalau ada)
+├── sdk-server/             ← ex sdk/ — profile.json · init.json ·
+│   │                          ckRegVistor.json · fallback.json ·
+│   │                          errors.json · QHinfo
+│   └── data/db.sqlite      (ikut pindah — akun TIDAK hilang)
+└── login-server/           (nama TETAP)
+    ├── config.json · serverlist.json · announce.json · history.json ·
+    │   profile.json · errors.json · README.txt · notes.md
+    ├── captures/
+    └── data/
+```
+
+- URL KAWAT `/bs/...` TIDAK BERUBAH — kode game (main.min.js) tidak
+  disentuh sama sekali. Yang diganti CUMA path di DISK; StaticHandler
+  men-rewrite `bs/…` → `sistem/…` saat membaca disk (107.4).
+- Status crash (crash-*.txt + crash-handled.list) KELUAR dari folder
+  server sepenuhnya → cache aplikasi
+  `Android/data/com.db.local/cache/crash/` — bukan log (bukan json log),
+  bukan data server. Dashboard `/crash` tetap berfungsi — sumbernya ikut
+  pindah (LoggerHandler.crashJson baca cache yang sama).
+- `sdk/` di APK TIDAK ADA (self-seeding, Bagian 59) — rename sdk hanya
+  di DEVICE via migrasi boot pertama (107.5).
+
+### 107.3 — Titik sentuh rebuild (10)
+
+| # | Lokasi | Lama | Baru |
+|---|--------|------|------|
+| 1 | APK assets | `server_root/bs/` (2750) | `server_root/sistem/` — isi byte-identik |
+| 2 | APK assets | `server_root/monitor/` (3) | `server_root/sistem/dashboard/` (3, isi r11) |
+| 3 | StaticHandler | disk `bs` | disk `sistem` + rewrite URL kawat `bs/` |
+| 4 | LocalServerStarter | js-latch `bs`, asset `server_root/bs/`, logdir `logs` | `sistem`, `server_root/sistem/`, `sistem/logs` |
+| 5 | LoggerHandler | disk `bs` ×2, dashboard `monitor`, crash `logs` | `sistem`, `sistem/dashboard`, cache/crash |
+| 6 | CrashHook | `logs` ×4 (handledSet/mark/report/unhandled) | cache aplikasi `crash/` |
+| 7 | ExitInfo + DiskWriter | `logs`, `server.ndjson`, `.ndjson` | `sistem/logs`, `server.log.json`, `.log.json` |
+| 8 | SdkConfig + Db | `sdk` | `sdk-server` |
+| 9 | StaleSweep | — (hanya prune js) | + `migrate()` boot pertama (107.5) |
+| 10 | LoggerHandler fallback | teks `android/data/server/monitor/` ×3 | `android/data/server/sistem/dashboard/` |
+
+### 107.4 — Patch dex (smali → classes2.dex, baksmali/smali 2.5.2)
+
+- `StaticHandler.resolve()`: SEBELUM `new File(docroot, p1)` disisip
+  rewrite — bila `p1` mulai `bs/` → `p1 = "sistem/" + p1.substring(3)`.
+  URL kawat game tetap `/bs/…`, disk membaca `sistem/…`.
+- `StaticHandler.normalizeServersettingBoot` + js-latch
+  LocalServerStarter + LoggerHandler (setting_BS_Android.bin,
+  properties): disk `bs` → `sistem`.
+- `LocalServerStarter.lambda$start$1`: path asset
+  `server_root/bs/` → `server_root/sistem/` (loader js-latch).
+- `LocalServerStarter`: logdir DiskWriter `logs` → `sistem/logs`; +
+  panggil `StaleSweep.migrate(serverRoot)` tepat setelah serverRootPath
+  terpasang.
+- `LoggerHandler`: folder dashboard `monitor` → `sistem/dashboard`
+  (File(String,String) menerima subpath); `crashJson()` baca dari cache
+  aplikasi (`getCacheDir()` + `crash`).
+- `CrashHook` (4 titik: handledSet · markCrashHandled · report ·
+  unhandledCrashFiles): folder `logs` → cache aplikasi `crash/` —
+  crash-*.txt + crash-handled.list TIDAK PERNAH ada di folder log lagi.
+- `ExitInfo`: logdir `logs` → `sistem/logs`; nama `server.ndjson` →
+  `server.log.json`.
+- `DiskWriter`: `server.ndjson` → `server.log.json` (×6 — semua pemakaian
+  nama arsip), suffix `.ndjson` → `.log.json` (validator fileByName:
+  `log-*.log.json` + `server.log.json`).
+- `SdkConfig` + `Db`: folder sdk `sdk` → `sdk-server`.
+- `StaleSweep`: method BARU `migrate(File)` + helper `migrateRm(File)`
+  (107.5); method `prune` lama TIDAK disentuh (tetap hanya varian js
+  mati via manifest.json).
+- Fallback embedded LoggerHandler: 3 teks path `android/data/server/
+  monitor/` → `android/data/server/sistem/dashboard/`.
+- Kontrak dex hasil: `MOD-LOCALSERVER` tepat 3 (natural, tanpa penanda
+  versi) · `server.ndjson` 0 · `.ndjson` tepat 1 (hanya di migrasi) ·
+  ada `sistem/logs` `sistem/dashboard` `sdk-server` `server.log.json`
+  `server_root/sistem/` `getCacheDir`. classes2.dex 253.200 B (lama
+  252.316 B). classes.dex airplane TIDAK disentuh (byte-identik v19).
+
+### 107.5 — Migrasi boot pertama (`StaleSweep.migrate`, jalan TIAP boot, try-catch penuh)
+
+Dipanggil LocalServerStarter sebelum ekstraksi — idempoten, aman bila
+folder lama sudah tidak ada:
+1. `sistem/logs/` dibuat (mkdirs).
+2. `logs/` LAMA (kalau ada): file `*.ndjson` di-RENAME ke
+   `sistem/logs/` dgn suffix baru (`log-<ts>.ndjson` →
+   `log-<ts>.log.json`, `server.ndjson` → `server.log.json` — isi arsip
+   nyambung, DiskWriter append); file LAIN DI LOG LAMA DIHAPUS — termasuk
+   `crash-handled.json` (teguran owner: log CUMA 1 jenis); folder
+   `logs/` lama dihapus.
+3. `sdk/` → `sdk-server/` (rename utuh — `data/db.sqlite` ikut, akun
+   tetap); kalau `sdk-server/` sudah ada → `sdk/` lama dihapus.
+4. `bs/` lama dihapus (ekstraksi r11 menulis `sistem/` — nol duplikat).
+5. `monitor/` lama dihapus (dashboard kini `sistem/dashboard/`).
+6. `login-server/logs/` dihapus (log login-server kini satu alur di
+   `sistem/logs/`).
+- Aman dari ekstraksi: ekstraksi = copy per-file (APK TIDAK punya entri
+  logs) — `sistem/logs/` TIDAK PERNAH disentuh boot-extract; `prune()`
+  hanya menyapu varian js mati di `sistem/js/` via manifest.json.
+
+### 107.6 — Dashboard r11 (MONITOR 1.0.0 r11)
+
+- Dikirim di repo: `release-mod/server/sistem/dashboard/` (ex
+  `release-mod/server/logger/` — di-rename ikut struktur baru; 3 file
+  byte sama r10.7 + bump versi + path baru).
+- Perubahan isi (engine r10.7 UTUH — analisis ERROR/WARN, korelasi
+  GetServerList, dedupe rincian, filter meta — tidak ada yang dikurangi):
+  - `index.html`: `data-monitorver='r11'` · cache-bust `?v=r11` (css +
+    js) · `#ver` = `1.0.0 r11` · komentar folder device =
+    `sistem/dashboard/` · endpoint `/download` menyebut
+    `sistem/logs/*.log.json`.
+  - `monitor.js`: banner b1 `#LOGGER 4000 : UP · MONITOR 1.0.0 r11` ·
+    `var VER = 'r11'` · `SET FILE r11 OK` / `SET FILE CAMPURAN — bukan
+    r11 utuh` · notis campuran menyebut APK r11 +
+    `assets/server_root/sistem/dashboard`.
+  - `monitor.css`: probe `.vprobe letter-spacing: 10px` tetap (kontrak
+    bukti set file).
+- Fallback embedded di dex tetap ada bila file disk hilang (banner
+  natural MOD-LOCALSERVER, tanpa versi).
+
+### 107.7 — APK r11: build + sign + verifikasi
+
+- Base = APK r10.6 signed yang SUDAH terpasang di device (sha256
+  `006bfd797786d4b2…`, 201.798.033 B, 6.422 entri) — pola raw-copy
+  `tools/rebuild_r11.py` (repo): 2750 entri bs di-RENAME ke sistem (isi
+  byte-identik), 3 entri monitor di-rename + diganti isi r11, classes2.dex
+  diganti, META-INF signature lama dibuang; 6.415 entri lain
+  byte-identik terverifikasi entry-by-entry; `resources.arsc` STORED
+  utuh; QHinfo + classes.dex airplane v19 proven.
+- Sign `uber-apk-signer 1.3.0` + keystore `dblocalmod` SAMA →
+  `release-mod/db-local(MOD-LOCALSERVER).apk` — **201.825.444 B**,
+  sha256 **`f286583eac6c772d4ff2f2365cf504f3d50444dd3999f252a0d8594354d536a3`**,
+  **6.422 entri**, **zipalign verified · signature verified [v1, v2,
+  v3]** CN=DB Local Mod O=Owner C=ID exp 2056 (install-over OK), LFS PUT
+  HTTP 200 + verify HTTP 200, pointer dirotasi.
+- Cek akhir APK: 0 entri `server_root/bs/` · 0 entri
+  `server_root/monitor/` · 2750 entri `server_root/sistem/` · 3 entri
+  `server_root/sistem/dashboard/` · dex kontrak 107.4 lolos semua.
+- `download_res.sh` ikut disesuaikan: folder hasil mirror kini
+  `./sistem` (URL CDN asli tetap `/bs/` — kawat tidak berubah); teks
+  pindahkan folder menyebut `sistem`.
+
+### 107.8 — PASANG (install-over, sekali ini saja)
+
+1. Unduh APK baru: `release-mod/db-local(MOD-LOCALSERVER).apk`
+   (sha256 `f286583eac6c772d…` — cek dulu sebelum pasang).
+2. Pasang DI ATAS APK r10.6 yang terpasang (install-over, sertifikat
+   SAMA — tanpa uninstall; data app tidak hilang).
+3. Jalankan aplikasinya → boot pertama:
+   - `StaleSweep.migrate` merapikan folder lama (107.5) — log lama
+     pindah ke `sistem/logs/`, sdk jadi `sdk-server/` (db.sqlite utuh),
+     `bs/`+`monitor/`+`logs/` lama dihapus.
+   - boot-extract menulis `sistem/` (2750 file) + `sistem/dashboard/`
+     (3 file r11) + `sistem/logs/server.log.json` mulai diisi.
+4. Struktur device setelah boot pertama = diagram 107.2 — cek dengan
+   file manager: `Android/data/com.db.local/server/` berisi CUMA
+   `sistem/` + `sdk-server/` + `login-server/`.
+5. Buka `127.0.0.1:4000` → banner WAJIB: `#LOGGER 4000 : UP · MONITOR
+   1.0.0 r11` + hijau `SET FILE r11 OK`; tab server di file manager:
+   log CUMA json (`.log.json`), tanpa `crash-handled.json`, tanpa
+   crash-*.txt (status crash kini di `cache/crash/`).
+6. Game dijalankan seperti biasa — URL kawat `/bs/…` tetap jalan
+   (rewrite di dex); game TIDAK di-update sama sekali.
+
+### 107.9 — Pasca-rebuild: aturan tetap berlaku
+
+- APK BEKU LAGI — ini rebuild terakhir utk struktur. Bug / salah config
+  berikutnya = REPLACE FILE di device (pola Bagian 106): file bs kini
+  taruh di `server/sistem/…`, dashboard di
+  `server/sistem/dashboard/`, log dibaca di `server/sistem/logs/`.
+- Dashboard rilis berikutnya = timpa 3 file
+  `release-mod/server/sistem/dashboard/` (folder repo mengikuti
+  struktur device — `release-mod/server/logger/` dihapus).
+- Dok: `server/bs` pada bagian lama = `server/sistem` sekarang;
+  `server/monitor` = `server/sistem/dashboard`; `server/logs` =
+  `server/sistem/logs`; `server/sdk` = `server/sdk-server` (sejajar
+  `sistem/`, di dalam `server/`).
