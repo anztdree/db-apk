@@ -10501,3 +10501,89 @@ folder lama sudah tidak ada:
   file bs → `server/sistem/…`, dashboard → `server/sistem/dashboard/`,
   log dibaca di `server/sistem/logs/`.
 - `tools/rebuild_r11b.py` = alat historis r11b (jangan dipakai ulang).
+
+## 109 — MONITOR r12: SEMUA TEKS ANALISIS DIBUANG DARI LOG (laporan owner 2026-12-12: "BUAT APA ADA DAMPAK , PENYEBAB DAN LAINNYA ITU EMANG BAHASA GAME ADA ERROR GITU !!!!! DASAR SAMPAH" + "padahal saya suruh perbaikan pada errornya jelasin apa yg terjadi gimana solusinya!!! bukan malah munculkan teks sampah pada log") — APK r11c
+
+### 109.1 — Akar keluhan (dashboard, bukan game, bukan dex)
+
+- Engine analisis r10.7 (`analysisOf`) menempel blok `analysis: PENYEBAB —
+  DAMPAK — LANGKAH` di rincian SETIAP entri ERROR/WARN; audit enterGame r10
+  (`fieldErrLines` + `bugLine`) menulis baris sintetis `ERROR
+  main.user.enterGame._id — _id empty · account not bound` dst; `appendNoAck`
+  menulis `ERROR login.User.LoginAnnounce — … empty announce file · no reply`;
+  `classify()` me-relabel baris `EVENT (no ack)` dan `.json empty {}` jadi
+  ERROR. SEMUA-nya teks buatan dashboard — logger dex TIDAK pernah menulis
+  itu. Semua ada di `sistem/dashboard/monitor.js` (bukan di dex, bukan di game).
+- Fakta error yang owner tanyakan (jawaban, bukan teks log):
+  1) 404 `bs/denglujiemianxuanzhejiemiannew21_png` · `bs/Instagram_png` ·
+     `bs/Telegram_png` · `bs/Discord_png` · `bs/Logo18+Full_png` — file TIDAK
+     ADA di CDN ASLI pun (dicek 2026-12-12: `https://dragonh5cdn.popoh5.com/bs/…`
+     → 404 semua). Game online asli juga 404 untuk file-file ini (ikon/latar
+     kosong di versi resmi juga). Mirror `sistem/` SETIA ke CDN — tidak ada
+     yang bisa/perlu ditambahkan; 404 = perilaku asli, game lanjut normal.
+  2) `LoginAnnounce.json = {}` → login-server tidak membalas = KONTRAK
+     (announce kosong = tidak ada banner pengumuman). Bukan kegagalan koneksi.
+  3) `enterGame` balasan template akun baru (`ret 0`, `_id=""`, heros `{}`) —
+     server lokal tidak menyimpan state akun; game memperlakukannya sebagai
+     akun baru dan jalan normal. Bukan data hilang, bukan crash.
+- Label ERROR pada 404 berasal dari LOGGER dex sendiri (`LoggerCore$Entry`:
+  status ≥ 400 → `"level":"ERROR"`) — itu kata logger asli, dipertahankan.
+
+### 109.2 — Yang dibuang dari `monitor.js` (r12)
+
+- `analysisOf` + `errTriggerOf` + `bsNameOf` + `BSNAME` + panggilannya di
+  `detailsOf` — blok `analysis: PENYEBAB — DAMPAK — LANGKAH` tidak ada lagi.
+- `fieldErrLines` + `bugLine` + `isTemplateObj` + `EMPTY_FIELDS` + cabang
+  audit di `dataDesc` — enterGame tampil apa adanya (fakta per field + raw).
+- `appendNoAck` + `noAckDesc` — sub-baris sintetis `ERROR login.User.… — …
+  empty announce file · no reply` tidak dibuat lagi; catatan no-ack tetap
+  tampil apa adanya di rincian (extra logger).
+- `preTrack` + `CLSO`/`TG`/`CLSW`/`hasRet0`/`isTemplateAck` + relabel
+  `EVENT (no ack)` → ERROR + pemicu `\.json empty` di `CFGW` + var
+  `GSVSID`/`GSVNAME`/`UIDFACT`/`TPLSEEN` — label kembali = level logger (dex)
+  + fakta baris saja; kontrak no reply kembali INFO.
+- Dekorasi `no reply`→`empty announce file` dihapus (teks logger mentah).
+- Marker r12: banner `MONITOR 1.0.0 r12` + `SET FILE r12 OK`; probe css
+  letter-spacing 11px; `data-monitorver='r12'`; cache-bust `?v=r12`.
+- TIDAK tersentuh: decode kawat r8-r11, dedupe rincian, eruda stack,
+  serverList per server, arsip disk, STATUS LISTENER, semua rute dex.
+
+### 109.3 — APK r11c (dashboard r12 WAJIB lewat APK)
+
+- `copyAsset` (LocalServerStarter, dex r11b) menulis ulang SEMUA file
+  extract TIAP start aplikasi (`.extracting.tmp` + `renameTo`, tanpa cek
+  ada/tidaknya) → timpaan manual monitor di device SELALU kembali jadi r11
+  (bukti historis r10.4 "udah di timpa sama aja"). Perbaikan dashboard
+  = harus dibawa APK (pola r10.5/r10.6).
+- Pola raw-copy `tools/rebuild_r11c.py`: base r11b signed
+  (sha `c37d1601…`), ganti HANYA 3 entri
+  `assets/server_root/sistem/dashboard/{index.html,monitor.css,monitor.js}`
+  → set r12; **dex TIDAK disentuh** (classes.dex airplane v19 + classes2.dex
+  r11b `6eae0635…` utuh, migrate non-destruktif tetap); 6416 entri lain
+  byte-identik entry-by-entry; `resources.arsc` STORED.
+- Sign uber-apk-signer 1.3.0 (`--ksAlias dblocalmod --ksPass/--ksKeyPass
+  dblocalmod123`) → zipalign verified + signature v1+v2+v3, sertifikat SAMA
+  CN=DB Local Mod exp 2056 (install-over OK, tanpa uninstall).
+- APK r11c: 201.821.348 B, sha256
+  `c109e11c96a51dcfdc8ce823bf9df635a2bebed254b9959181f73ac458dd4637`,
+  6.419 entri, LFS PUT 200 + verify 200, pointer `release-mod/db-local(
+  MOD-LOCALSERVER).apk` dirotasi.
+- Uji: `node --check` monitor.js OK; smoke r12 (404 / LoginAnnounce no-ack /
+  enterGame template dari paste owner) → label benar (ERROR/INFO), NOL baris
+  analisis/audit/sintetis.
+
+### 109.4 — PASANG r11c (install-over, tanpa uninstall)
+
+1. Unduh APK r11c terbaru dari `release-mod/db-local(MOD-LOCALSERVER).apk`
+   (LFS) → pasang di atas APK r11b yang terpasang (SAMA keystore — langsung
+   update, data tidak hilang).
+2. Buka dashboard `:4000` → banner `MONITOR 1.0.0 r12` + hijau
+   `SET FILE r12 OK` = set r12 aktif (boot-extract memasang sendiri tiap
+   start aplikasi).
+3. Log kini: baris 404 tetap ADA (kata logger asli, merah) TAPI TANPA blok
+   `analysis: PENYEBAB…`; `LoginAnnounce.json empty {} — no reply` kembali
+   INFO (kontrak normal); `enterGame` tampil isi apa adanya tanpa baris
+   `ERROR main.user.enterGame._id…` / `bug — empty template`.
+4. Setelah ini APK beku lagi — perbaikan berikutnya = REPLACE FILE (Bagian
+   106) kecuali menyentuh dex.
+

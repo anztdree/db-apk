@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="id" data-monitorver='r11'><head>
+<!DOCTYPE html><html lang="id" data-monitorver='r12'><head>
 <!--
   DB LOCAL SERVER — monitor device
   Folder device : Android/data/com.db.local/server/sistem/dashboard/
@@ -9,6 +9,15 @@
   di dex — klaim r7 "rute = /app.js + /style.css" SALAH dan itulah akar
   "log sampah" berulang: timpaan bernama app.js/style.css tidak pernah bisa
   jalan, yang tampil terus monitor v4 bawaan APK.
+
+  1.0.0 r12 — SEMUA TEKS ANALISIS DIBUANG DARI LOG (koreksi owner:
+  "BUAT APA ADA DAMPAK , PENYEBAB DAN LAINNYA … DASAR SAMPAH" + "bukan
+  malah munculkan teks sampah pada log") — blok "analysis: PENYEBAB —
+  DAMPAK — LANGKAH", baris audit enterGame per-field, baris bug
+  sintetis, dan relabel palsu dihapus total; log = kata logger + kata
+  protokol saja. Banner b1 "MONITOR 1.0.0 r12" + "SET FILE r12 OK";
+  cache-bust ?v=r12; probe css letter-spacing 11px. APK r11c membawa
+  set ini — boot-extract memasang tiap start aplikasi.
 
   1.0.0 r11 — RESTRUKTURISASI FOLDER SERVER (rebuild terakhir arahan
   owner): bs/ → sistem/ · monitor/ → sistem/dashboard/ · logs/ →
@@ -239,11 +248,11 @@
 <meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
 <meta name='color-scheme' content='dark'>
 <title>DB LOCAL SERVER — server log</title>
-<link rel='stylesheet' href='/monitor.css?v=r11'>
+<link rel='stylesheet' href='/monitor.css?v=r12'>
 </head><body>
 
 <!-- probe versi css: monitor.js membaca letter-spacing elemen ini —
-     '10px' = monitor.css r11 aktif; 'normal' = css lama/cache -->
+     '11px' = monitor.css r12 aktif; 'normal' = css lama/cache -->
 <span id='cssprobe' class='vprobe' aria-hidden='true'></span>
 
 <!-- ================= HEADER: judul + toolbar ================= -->
@@ -252,7 +261,7 @@
     <span id='logo' data-ic='flame' aria-hidden='true'></span>
     <span id='dot' title='status koneksi poll'></span>
     <span id='title'>DB LOCAL SERVER</span>
-    <span id='ver'>1.0.0 r11</span>
+    <span id='ver'>1.0.0 r12</span>
     <span id='versub'>· com.db.local · TANPA KLIK · TANPA TAB</span>
     <span id='sp'></span>
 
@@ -305,5 +314,5 @@
   <span id='meta'>0 baris</span>
 </footer>
 
-<script src='/monitor.js?v=r11'></script>
+<script src='/monitor.js?v=r12'></script>
 </body></html>

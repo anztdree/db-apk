@@ -1,6 +1,11 @@
 /*
   DB LOCAL SERVER — monitor.css (file device: Android/data/com.db.local/server/sistem/dashboard/monitor.css)
 
+  1.0.0 r12 — SEMUA TEKS ANALISIS DIBUANG DARI LOG (koreksi owner:
+  "BUAT APA ADA DAMPAK , PENYEBAB DAN LAINNYA … DASAR SAMPAH"): isi
+  style tidak diubah — hanya probe versi css naik (letter-spacing
+  11px) sebagai bukti set r12; banner menyebut r12.
+
   1.0.0 r11 — RESTRUKTURISASI FOLDER SERVER: folder device file ini kini
   sistem/dashboard/; isi style tidak diubah — engine tampilan r10.x tetap.
 
@@ -106,14 +111,14 @@ body.nowrap .stsec {
   word-break: normal;
 }
 
-/* r10.7/r11 — PROBE VERSI CSS: elemen tak terlihat; letter-spacing-nya dibaca
- * monitor.js sebagai bukti monitor.css r11 aktif ('10px') atau lama/
+/* r12 — PROBE VERSI CSS: elemen tak terlihat; letter-spacing-nya dibaca
+ * monitor.js sebagai bukti monitor.css r12 aktif ('11px') atau lama/
  * ter-cache ('normal') → hasilnya DITULIS di banner (#setok) */
 .vprobe {
   position: absolute;
   opacity: 0;
   pointer-events: none;
-  letter-spacing: 10px;
+  letter-spacing: 11px;
 }
 
 .ic { width: 14px; height: 14px; flex: none; display: inline-block; vertical-align: -2.5px; }

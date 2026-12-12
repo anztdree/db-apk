@@ -1,6 +1,32 @@
 /*
   DB LOCAL SERVER — monitor.js (file device: Android/data/com.db.local/server/sistem/dashboard/monitor.js)
 
+  1.0.0 r12 — SEMUA TEKS ANALISIS DIBUANG DARI LOG (koreksi owner:
+  "BUAT APA ADA DAMPAK , PENYEBAB DAN LAINNYA ITU EMANG BAHASA GAME ADA
+  ERROR GITU !!!!! DASAR SAMPAH" + "bukan malah munculkan teks sampah
+  pada log"):
+    (1) ENGINE ANALISIS r10.7 MATI TOTAL — blok "analysis: PENYEBAB —
+        DAMPAK — LANGKAH" tidak pernah dicetak lagi; analysisOf/
+        errTriggerOf/bsNameOf/BSNAME dihapus. Log = kata logger + kata
+        protokol saja.
+    (2) AUDIT enterGame PER-FIELD MATI — baris sintetis "ERROR
+        main.user.enterGame._id — _id empty · account not bound" dst +
+        baris "bug — empty template" DIHAPUS (fieldErrLines/bugLine/
+        isTemplateObj). Balasan enterGame tampil apa adanya.
+    (3) RELABEL PALSU DIBUANG — yang menjadikan baris ERROR padahal
+        logger TIDAK menandai ERROR: "EVENT (no ack)" (file announce
+        kosong = kontrak normal no reply), ".json empty {}" (kontrak no
+        reply), enterGame template + WS close (preTrack). Label kembali
+        = level logger (dex) + fakta baris saja.
+    (4) SUB-BARIS SINTETIS no-ack MATI — "ERROR login.User.LoginAnnounce
+        — … empty announce file · no reply" tidak dibuat lagi; catatan
+        no-ack tetap tampil apa adanya di rincian (extra logger).
+    (5) Banner "MONITOR 1.0.0 r12" + "SET FILE r12 OK"; probe css
+        letter-spacing 11px; cache-bust ?v=r12. APK r11c membawa set
+        ini — boot-extract memasang tiap start aplikasi.
+    (6) SEMUA LAIN TIDAK TERSentuh — decode kawat r8-r11, dedupe,
+        eruda stack, serverList, arsip disk, STATUS LISTENER.
+
   1.0.0 r11 — RESTRUKTURISASI FOLDER SERVER (rebuild terakhir arahan
   owner): bs/ → sistem/ · monitor/ → sistem/dashboard/ · logs/ →
   sistem/logs/ (isi CUMA 1 jenis: json log) · sdk/ → sdk-server/.
@@ -570,30 +596,6 @@ function fullLine(o) { return o.loc ? o.loc + o.rest : o.rest; }
  * + isi verbatim. Kata close/closed/ended = kata logger sendiri. */
 var WSWORD = /^WS[ \u00B7]*(closed?|ended)\b[ \u00B7]*—?[ \u00B7]*([\s\S]*)$/;
 
-/* noAckDesc — alasan no-ack logger ditata dari KATA LOGGER SENDIRI:
- * 'X.json empty {} — no reply' → 'X.json = {} · empty announce file · no reply'
- * (deterministik dari teks logger — bukan karangan). Selain itu → verbatim. */
-function noAckDesc(reason) {
-  var s = ('' + reason).trim();
-  var m = /^((?:login-server: )?)(\S+\.json) empty (\{\}) — no reply$/.exec(s);
-  if (m) return m[1] + m[2] + ' = {} · empty announce file · no reply';
-  return s;
-}
-
-/* appendNoAck — catatan no-ack logger (extra) jadi baris ERROR di baris
- * utama: nama event dari frame di dalamnya, alasan dari teks logger. */
-function appendNoAck(e, out) {
-  var m = NOACK.exec('' + (e.extra || ''));
-  if (!m) return;
-  var loc = null;
-  try {
-    var d = decodeFrame(m[1], 'send', ackKey(e), e);
-    if (d && d.name) loc = flowPfx(e) + '.' + d.name;
-  } catch (errNA) { loc = null; }
-  if (!loc) loc = flowPfx(e) + '.socket';
-  out.push({ loc: 'ERROR ' + loc, rest: ' — ' + noAckDesc(m[2]), err: true });
-}
-
 /* transportLine — baris transport socket.io (GET/POST polling) — path mentah
  * apa adanya (aturan r8: kawat socket.io tidak dibersihkan), tanpa byte size;
  * long-poll membawa teks logger verbatim di ekornya. */
@@ -628,14 +630,12 @@ function mainLinesOf(e) {
       else out.push({ loc: flow + '.socket',
                       rest: ' — ' + stripByteMarks(('' + (e.msg || '')).replace(/^WS[ \u00B7]*/, '')) });
     }
-    appendNoAck(e, out);
     return out;
   }
 
   if (isSockio(e)) {
     var fr2 = framesOf(e), out2 = fr2 ? fr2.slice() : [];
     out2.push(transportLine(e, flow));
-    appendNoAck(e, out2);
     return out2;
   }
 
@@ -756,182 +756,9 @@ function detailsOf(e) {
     out.push(fk2 + ': ' + maskTok('' + fv2));
   }
 
-  /* r10.7 — ANALISIS di ujung rincian utk SETIAP entri ERROR/WARN: tiga
-   * baris PENYEBAB — DAMPAK — LANGKAH dari fakta barisnya sendiri (owner:
-   * "itu error masih gk mau di analisis????"). INFO tetap tanpa analisis —
-   * log tetap bersih. */
-  var clsA = classify(e);
-  if (clsA) out = out.concat(analysisOf(e, clsA));
-
-  /* r10.7 — rincian kembar dibuang (isi sama dicetak sekali saja) */
+  /* r12 — TANPA blok analisis (owner: teks sampah pada log) — rincian =
+   * isi logger saja. Rincian kembar tetap dibuang (dicetak sekali). */
   return dedupeDetails(out);
-}
-
-/* ======================================================================
- * 5b. ANALISIS TIAP ERROR/WARN (r10.7) + DEDUPE RINCIAN
- *     Owner: "itu error masih gk mau di analisis????" — setiap entri
- *     berlabel ERROR/WARN membawa blok ANALISIS di ujung rinciannya:
- *     PENYEBAB — DAMPAK — LANGKAH. Semua disusun dari FAKTA BARIS ITU
- *     SENDIRI (teks logger, field NDJSON, frame ter-decode) + kamus file
- *     UI bs/ yang dikenal — NOL karangan. INFO tetap tanpa analisis.
- * ==================================================================== */
-
-/* kamus file UI bs/ yang dikenal — nama resource Egret <nama>_png = file
- * gambar UI; yang sering 404 di local server disebut artinya apa */
-var BSNAME = {
-  'denglujiemianxuanzhejiemiannew21_png':
-    'latar "pilih layar login" (denglujiemianxuanzhejiemian = 登录界面选择界面 — new21)',
-  'Instagram_png': 'ikon Instagram (panel login/about)',
-  'Telegram_png': 'ikon Telegram (panel login/about)',
-  'Discord_png': 'ikon Discord (panel login/about)',
-  'Logo18+Full_png': 'logo rating usia 18+ (layar login)'
-};
-
-function bsNameOf(file) {
-  var m = /^bs\/(\S+)$/.exec('' + file);
-  if (!m) return null;
-  return BSNAME[m[1]] || ('sprite UI folder bs/ (' + m[1] + ')');
-}
-
-/* errTriggerOf — SATU kalimat faktual kenapa baris ini berlabel ERROR
- * (urutan mengikuti classify(), jadi selalu konsisten dgn labelnya) */
-function errTriggerOf(e) {
-  if ((e.level || '') === 'ERROR') return 'level ERROR dari logger device';
-  if (/\[ERR\]/.test('' + (e.msg || '')) || /\[ERR\]/.test('' + (e.extra || '')))
-    return 'console.error [ERR] client';
-  if ((e.status || 0) >= 400) return 'status HTTP ' + e.status;
-  var t = factText(e);
-  if (CFGW.test(t)) return 'config/file kosong atau korup (.json/.bin empty · missing · corrupted)';
-  if (t.indexOf('EVENT (no ack)') >= 0) return 'event tanpa balasan (EVENT no ack)';
-  if (retNonZero(t)) return 'ret ≠ 0 di payload';
-  if ((e.error || '').length) return 'field error logger';
-  if ((e.stack || '').length) return 'stack error';
-  if (ERRW.test(t)) return 'kata gagal di isi baris (FAILED/MISSING/not found/…)';
-  var fr = framesOf(e);
-  if (fr) {
-    for (var i = 0; i < fr.length; i++)
-      if (fr[i].level === 'ERROR' || fr[i].err) return 'baris decode berlabel ERROR';
-  }
-  return 'fakta barisnya sendiri';
-}
-
-function analysisOf(e, cls) {
-  var out = [];
-  function A(c, i, l) {
-    out.push('analysis: PENYEBAB — ' + c);
-    out.push('          DAMPAK  — ' + i);
-    out.push('          LANGKAH — ' + l);
-  }
-  var msg = '' + (e.msg || ''), extra = '' + (e.extra || ''),
-      err = '' + (e.error || ''), st = e.status || 0,
-      file = normQ(e.path), flow = flowPfx(e);
-
-  /* 1 — EXITINFO: catatan AKHIR SESI SEBELUMNYA, direkam wrapper lalu
-   *      direplay sekali di awal sesi baru. Bukan error sesi sekarang. */
-  if (e.method === 'EXITINFO' || /previous session ended/.test(msg)) {
-    var rm = /reason=(\S+)/.exec(msg), tm = /time=(\d{4}-\d{2}-\d{2}[ T][\d:.]+)/.exec(msg);
-    var reason = rm ? rm[1] : '?', when = tm ? tm[1] : '?';
-    var what = reason === 'CRASH'
-      ? 'mati ABNORMAL (uncaught error — proses berakhir tanpa shutdown bersih)'
-      : reason === 'SIGNALED'
-      ? 'DIHENTIKAN sinyal kill dari luar (SIGKILL/SIGTERM — bukan bug kode)'
-      : 'berakhir dengan reason=' + reason;
-    A('sesi device SEBELUMNYA ' + what + ' pada ' + when +
-      ' — EXITINFO direkam wrapper dan direplay SEKALI di awal sesi baru',
-      'historis — bukan error sesi sekarang; sesi ini mulai bersih',
-      'tidak ada yang harus diperbaiki utk sesi ini; kalau reason=' + reason +
-      ' muncul lagi di jam yang sama tiap start, catat jamnya lalu cocokkan dgn apa yang berjalan saat itu');
-    return out;
-  }
-
-  /* 2 — EVENT (no ack): file json kosong (kontrak no reply) / event
-   *      tanpa balasan sama sekali. */
-  var na = NOACK.exec(extra);
-  if (na) {
-    var naReason = ('' + na[2]).trim();
-    var jf = /(\S+\.json) empty \{\}/.exec(naReason);
-    if (jf) {
-      A('client minta isi ' + jf[1] + ' dan file itu KOSONG ({}) di device — kontrak logger 1.0.0: file announce kosong = TIDAK ADA balasan',
-        'tidak ada konten utk bagian itu di game (announce kosong = tidak ada banner pengumuman) — perilaku normal local server, BUKAN kegagalan koneksi',
-        'kalau mau bagian itu berisi: taruh konten di server/' + jf[1] + ' di device; kalau tidak — baris ini aman diabaikan');
-      return out;
-    }
-    A('event ' + na[1] + ' dikirim TANPA ack id dan tidak dibalas server — catatan logger: ' + naReason,
-      'event tanpa balasan = fitur yang menunggu event itu tidak jalan',
-      'cek file/handler server utk event ini; kalau event-nya opsional (announce dsb), baris ini aman diabaikan');
-    return out;
-  }
-
-  /* 3 — enterGame template kosong: balasan canned server lokal, bukan
-   *      data hilang (owner perlu tahu bedanya). */
-  if (isTemplateAck(msg) || isTemplateAck(extra)) {
-    A('main-server menjawab enterGame dgn TEMPLATE akun baru yang canned (ret 0): _id="" · serverId 0 · _nickName "Player" · heros {} · backpack [] — server lokal TIDAK menyimpan state akun, jadi balasan selalu template yang sama',
-      'game memperlakukannya sbg akun baru dan jalan normal — baris ERROR per field di atas = daftar field template yang kosong, bukan data hilang dan bukan crash',
-      'tidak perlu apa-apa di sisi game; kalau mau akun persisten (hero/backpack tersimpan antar sesi), main-server harus menyimpan state user per userId — itu fitur baru, bukan perbaikan bug');
-    return out;
-  }
-
-  /* 4 — HTTP ≥ 400: 404 file UI kosmetik (kamus bs/) / 404 umum / HTTP
-   *      lain (5xx dsb). */
-  if (st >= 400) {
-    var arti = bsNameOf(file);
-    if (st === 404 && arti) {
-      A(arti + ' diminta client tapi file-nya TIDAK ADA — bukan di server_root maupun di APK assets',
-        'kosmetik saja — ikon/latar tampil kosong, request dibalas 404 dan game lanjut normal (bukan file data/gameplay)',
-        'kalau mau 404-nya hilang: taruh file persis dgn path-nya di server/ (mis. server/' + file + ' — PNG transparan 1×1 pun cukup); kalau tidak, biarkan — aman');
-      return out;
-    }
-    if (st === 404) {
-      A('file ' + file + ' tidak ada di server_root dan bukan bagian APK assets',
-        'tergantung file-nya: aset UI = tampilan kosong; file config/data = fitur yang memakainya tidak jalan',
-        'cocokkan dgn mirror hasil download_res.sh (server/) atau ekstrak dari APK assets; kalau memang tidak dibutuhkan game lokal, biarkan');
-      return out;
-    }
-    A('server membalas HTTP ' + st + ' utk ' + file,
-      'request gagal — bagian game yang memakai path ini tidak jalan',
-      'cocokkan jam ini dgn isi error:/response: di atas + status server bagian ' + flow);
-    return out;
-  }
-
-  /* 5 — console.error [ERR]: headline (mesin eruda, atau baris [ERR] apa
-   *      adanya bila headline tidak mulai dgn TypeError/Exception) + tunjuk
-   *      stack, arahkan salin. Gate = [ERR] di msg (bukan sekadar level
-   *      ERROR — CFGW/dll tetap masuk fallback generik). */
-  var ep = errParts(e);
-  if (/\[ERR\]/.test(msg) && (ep.hd || ep.ctx.length || ep.frames.length)) {
-    var hdA = ep.hd ||
-      (ep.ctx.length ? ep.ctx[ep.ctx.length - 1].replace(/^\[ERR\]\s*/, '') : '');
-    A('error runtime di sisi client — headline: ' + hdA + '; frame stack di atas menunjuk file:baris persisnya',
-      'tergantung lokasinya — frame di game (main.min/…) = logika game, di engine (egret/…) = engine, di monitor = dashboard ini',
-      'salin baris ini (tombol salin) dan tempel ke chat dev — arsip disk menyimpan stack penuh');
-    return out;
-  }
-
-  /* 6 — WARN: fakta ukur LAMBAT / KOSONG (r7) dijelaskan juga */
-  if (cls === 'WARN') {
-    if (isReqKind(e) && (e.durMs || 0) >= SLOW_MS && !isLongPoll(e)) {
-      A('request ' + (e.method || 'GET') + ' ' + file + ' selesai dalam ' + (e.durMs || 0) + ' ms (≥ ' + SLOW_MS + ' ms)',
-        'bagian game yang menunggu request ini terasa lama',
-        'kalau berulang di path yang sama → server lambat menjawab path itu — cek file/handler-nya (long-poll socket.io tidak masuk sini)');
-      return out;
-    }
-    if (EMPTY_2XX_WARN && isReqKind(e) && st >= 200 && st < 300 && (e.respLen || 0) === 0) {
-      A('server membalas ' + st + ' tapi respLen 0 — jawaban tanpa byte utk ' + (e.method || 'GET') + ' ' + file,
-        'client dapat jawaban kosong — kalau ini file config/aset, bagian yang memakainya gagal senyap',
-        'cek apakah path ini seharusnya ada isinya di server/ atau handler-nya memang balik kosong');
-      return out;
-    }
-    A('berlabel WARN dari fakta ukur barisnya sendiri',
-      'lihat isi baris utk detailnya',
-      'kalau berulang dan mengganggu, salin baris ini ke chat dev');
-    return out;
-  }
-
-  /* 7 — fallback generik ERROR: MENYEBUT pemicunya (bukan vage "ada error") */
-  A('berlabel ERROR — pemicu: ' + errTriggerOf(e),
-    err ? 'isi field error: ' + err : 'isi barisnya sendiri (lihat error:/raw: di rincian)',
-    'kalau perlu tindak lanjut: salin baris ini (tombol salin) dan tempel ke chat dev — arsip disk menyimpan entri penuh');
-  return out;
 }
 
 /* dedupeLines — baris utama kembar (loc+rest persis sama) dicetak sekali */
@@ -1032,7 +859,7 @@ function frameHtml(t) {
  * ==================================================================== */
 
 var ERRW = /FAILED|failed|corrupted|\bcorrupt\b|MISSING|not found|not responding|never sent|not started the WS probe|— FAIL|login-server error|connection failed|seed failed|open failed|start failed|write failed|bind FAILED/;
-var CFGW = /SDK-CONFIG (corrupted|write failed)|dataFile missing\/corrupt|❓ login|\.json empty|\.bin empty|no file to answer|file missing/;
+var CFGW = /SDK-CONFIG (corrupted|write failed)|dataFile missing\/corrupt|❓ login|\.bin empty|no file to answer|file missing/;
 
 function rowText(e) {
   return (e.msg != null && e.msg !== '') ? ('' + e.msg)
@@ -1051,11 +878,6 @@ function retNonZero(t) {
   return false;
 }
 
-/* v4 — dari paste owner 17:48 ("ini error server yg config salah"):
- * enterGame TEMPLATE KOSONG = ERROR (r10: menyebut fieldnya satu per satu,
- * baris MERAH) · WS close sesudahnya = ERROR · entri boot luar alur = hidden. */
-var CLSO = {}, TG = false;
-var CLSW = /WS[ \u00B7]*(close|closed|ended)/;
 var HIDE = /CrashHook installed|default uncaught handler replaced/;
 
 /* hidden — entri DI LUAR ALUR SERVER tidak dirender & tidak ikut disalin:
@@ -1067,25 +889,6 @@ function hidden(e) {
   if (('' + (e.path || '')).indexOf('CrashHook') === 0) return true;
   return HIDE.test('' + (e.msg || '')) || HIDE.test('' + (e.path || '')) ||
          HIDE.test('' + (e.extra || ''));
-}
-
-function hasRet0(s) { return s.indexOf('"ret":0') >= 0 || s.indexOf('ret 0') >= 0; }
-
-function isTemplateAck(t) {
-  if (('' + t).indexOf('enterGame') < 0) return false;
-  var s = ('' + t).replace(/\\/g, '');
-  if (!hasRet0(s)) return false;
-  return s.indexOf('_id":""') >= 0
-    && s.indexOf('_nickName":"Player"') >= 0
-    && s.indexOf('"serverId":0') >= 0
-    && s.indexOf('"heros":{"_heros":{}}') >= 0
-    && s.indexOf('"backpack":[]') >= 0;
-}
-
-function preTrack(e) {
-  var t = factText(e);
-  if (isTemplateAck(t)) { TG = true; CLSO[e.seq] = 'ERROR'; return; }
-  if (TG && CLSW.test(t)) { TG = false; CLSO[e.seq] = 'ERROR'; }
 }
 
 /* v7 — fakta ukur request/response (semua dari field baris itu sendiri):
@@ -1115,17 +918,15 @@ function isCapturePath(e) {
 var SLOW_MS = 5000;        // request ≥ 5 s = WARN LAMBAT
 var EMPTY_2XX_WARN = true; // respons 2xx tanpa byte = WARN KOSONG
 
-/* r10 — SEMUA jenis salah config = ERROR (label 'CONFIG-SALAH' dihapus per
- * owner: "jangan pakai bahasa lu config salah!!") + SEGALA JENIS ERROR wajib
- * tercetak jelas — label HANYA dari fakta baris itu sendiri:
+/* r10 — label HANYA dari fakta baris itu sendiri (r12: label palsu buatan
+ * dashboard dibuang — "EVENT (no ack)" dan ".json empty {}" = kontrak
+ * normal no reply, kembali INFO; enterGame template = tampil apa adanya):
  *   level ERROR/WARN logger · status ≥ 400 · ret ≠ 0 · socket.io error frame ·
- *   field salah di payload (baris err hasil decode) · CFGW (.json/.bin empty,
- *   file missing, config corrupted) · EVENT (no ack) · result:false ·
- *   field error · stack · watchdog not responding · console.error · ERRW.
+ *   CFGW (config/bin korup-hilang) · result:false · field error · stack ·
+ *   watchdog not responding · console.error · ERRW.
  * WARN: request ≥ 5 s (bukan long-poll) · respons 200 kosong · CLIENT
  * longtask/EXCESSIVE/warn. NOL tafsiran di luar fakta itu. */
 function classify(e) {
-  var pre = CLSO[e.seq]; if (pre) return pre;
   if ((e.level || '') === 'ERROR') return 'ERROR';
   if ((e.level || '') === 'WARN') return 'WARN';
   /* r10.1 — [ERR] APAPUN = ERROR (verifikasi ulang: tanpa ini, [ERR] dgn
@@ -1139,7 +940,6 @@ function classify(e) {
       (e.respLen || 0) === 0 && !isSockio(e) && !isCapturePath(e)) return 'WARN';
   var t = factText(e);
   if (CFGW.test(t)) return 'ERROR';
-  if (t.indexOf('EVENT (no ack)') >= 0) return 'ERROR';
   if (retNonZero(t)) return 'ERROR';
   if (t.indexOf('"result":false') >= 0 && t.indexOf('"note"') < 0 &&
       bagOf(e) === 'SDK-SERVER') return 'ERROR';
@@ -1186,11 +986,6 @@ var EIO_KINDS = 'EIO=3 packets: 0 open · 1 close · 2 ping · 3 pong · 4 messa
 var ACKMAP = {};    /* key → { id: 'user.enterGame' } — event yang menunggu ack */
 var OPENSID = {};   /* bagian → sid hasil decode frame open (fallback korelasi) */
 var ACKCAP = 64;
-/* r10 — fakta sesi utk baris error (fakta dari frame, bukan karangan): */
-var GSVSID = null;                        /* serverId dari ack GetServerList */
-var GSVNAME = null;                       /* nama server #N dari ack GetServerList */
-var UIDFACT = null;                       /* userId/accountToken dari args event */
-var TPLSEEN = { hash: null, uid: null };  /* template enterGame — deteksi 'response identical for different uid' */
 
 function ackKey(e) {
   var sd = sidOf(e);
@@ -1293,92 +1088,13 @@ function parseSioJson(payload) {
 }
 
 /* dataDesc — fakta dari isi data balasan (sudah di-JSON.parse dari string
- * ganda socket.io: data:"{\"serverList\":…}"). Satu baris per fakta.
- * Validator field = kontrak data game — dipakai isTemplateObj + fieldErrLines. */
-var EMPTY_FIELDS = [
-  ['user._id ""',             function (d) { return d.user && d.user._id === ''; }],
-  ['user._nickName "Player"', function (d) { return d.user && d.user._nickName === 'Player'; }],
-  ['serverId 0',              function (d) { return d.serverId === 0; }],
-  ['heros._heros {}',         function (d) { return d.heros && d.heros._heros && Object.keys(d.heros._heros).length === 0; }],
-  ['backpack []',             function (d) { return Array.isArray(d.backpack) && d.backpack.length === 0; }]
-];
-
-function isTemplateObj(d) {
-  var n = 0;
-  for (var i = 0; i < EMPTY_FIELDS.length; i++) {
-    try { if (EMPTY_FIELDS[i][1](d)) n++; } catch (e) { /* field aneh — bukan fakta ini */ }
-  }
-  return n === EMPTY_FIELDS.length;
-}
-
-/* r10 — fieldErrLines: salah config MENYEBUT FIELDNYA, dari ISI payload
- * enterGame itu sendiri (owner: "ada salah config jelas error _id atau error
- * apa jelas!!"). Satu baris ERROR per field yang salah — field persisnya +
- * nilai asli + fakta korelasi sesi (userId dari args, serverId+nama dari ack
- * GetServerList) + akibatnya. Partial: hanya field yang salah ditulis —
- * field yang benar TIDAK dituduh. Baris dirender MERAH di stream. */
-function fieldErrLines(d, evLoc) {
-  var out = [], u = d.user || {};
-  function fe(loc, facts, tag) {
-    out.push({ loc: 'ERROR ' + loc, rest: ' — ' + facts, err: true, tag: tag });
-  }
-
-  var uidFact = UIDFACT != null ? ' · userId ' + UIDFACT + ' in enterGame' : '';
-  if (u._id === undefined) fe(evLoc + '._id', '_id missing' + uidFact + ' · account not bound', '_id missing');
-  else if (u._id === '') fe(evLoc + '._id', '_id="" · _id empty' + uidFact + ' · account not bound', '_id empty');
-
-  var sidFact = GSVSID != null
-    ? ' · GetServerList had serverId=' + GSVSID + (GSVNAME ? ' "' + GSVNAME + '"' : '')
-    : ' · GetServerList not seen';
-  if (d.serverId === undefined) fe(evLoc + '.serverId', 'serverId missing' + sidFact + ' · serverId mismatch', 'serverId mismatch');
-  else if (d.serverId === 0) fe(evLoc + '.serverId', 'serverId=0' + sidFact + ' · serverId mismatch', 'serverId mismatch');
-
-  if (u._nickName === undefined) fe(evLoc + '._nickName', '_nickName missing · account nickname missing', 'nickname missing');
-  else if (u._nickName === 'Player') fe(evLoc + '._nickName', '_nickName="Player" · placeholder value · account nickname missing', 'nickname missing');
-  else if (u._nickName === '') fe(evLoc + '._nickName', '_nickName="" · _nickName empty · account nickname missing', 'nickname missing');
-
-  if (d.heros && d.heros._heros && Object.keys(d.heros._heros).length === 0)
-    fe(evLoc + '.heros._heros', 'heros=' + kvShort(d.heros) + ' · heros empty · account state empty', 'heros empty');
-  if (Array.isArray(d.backpack) && d.backpack.length === 0)
-    fe(evLoc + '.backpack', 'backpack=' + kvShort(d.backpack) + ' · backpack empty · account state empty', 'backpack empty');
-  return out;
-}
-
-/* r10 — bugLine: baris bug enterGame (owner: "bug ya bug" — bug harus jelas
- * muncul, bukan menyamar). Template penuh → 'empty template · account data
- * not used in enterGame response' (+ ' · response identical for different
- * uid' bila template yang SAMA terlihat lagi dengan uid berbeda — fakta
- * sesi). Partial → 'enterGame response incomplete · <fakta field yang salah>'. */
-function bugLine(d, evLoc, errs) {
-  var out = [];
-  function be(facts) {
-    out.push({ loc: 'ERROR ' + evLoc + ' bug', rest: ' — ' + facts, err: true });
-  }
-  if (isTemplateObj(d)) {
-    var facts = 'empty template · account data not used in enterGame response';
-    var h = null;
-    try { h = JSON.stringify(d); } catch (eJ) { h = null; }
-    if (h != null && TPLSEEN.hash === h) {
-      if (TPLSEEN.uid != null && UIDFACT != null && TPLSEEN.uid !== UIDFACT)
-        facts += ' · response identical for different uid';
-      else facts += ' · response identical';
-    }
-    if (h != null) TPLSEEN = { hash: h, uid: UIDFACT };
-    be(facts);
-  } else if (errs.length) {
-    var tags = [];
-    for (var i = 0; i < errs.length; i++) tags.push(errs[i].tag);
-    be('enterGame response incomplete · ' + tags.join(' · '));
-  }
-  return out;
-}
-
-/* r10 — dataDesc: isi balasan APA ADANYA (owner: "muncul isinya biar jelas
+ * ganda socket.io: data:"{\"serverList\":…}"). Satu baris per fakta —
+ * r12: TANPA validator field, TANPA baris sintetis (owner: teks sampah). */
+/* r12 — dataDesc: isi balasan APA ADANYA (owner: "muncul isinya biar jelas
  * kosong ya kosong isi ya isi" + "tidak ada log yg disingkat"):
  *  - serverList → per server, SEMUA field-nya berurutan (bukan pilihan)
- *  - enterGame salah config → 'data: <JSON penuh>' + baris ERROR per field
- *    + baris bug (sisa kunci sudah ada di JSON penuh — tidak diduplikasi)
- *  - enterGame sehat → fakta per field + sisa kunci apa adanya */
+ *  - enterGame → fakta per field + sisa kunci apa adanya — TANPA audit
+ *    per-field, TANPA baris bug sintetis (r12: teks analisis dibuang) */
 var DKEYS = { serverList: 1, history: 1, todayLoginCount: 1, user: 1 };
 
 function dataDesc(d, evLoc) {
@@ -1391,10 +1107,6 @@ function dataDesc(d, evLoc) {
               (d.serverList.length === 1 ? ' server' : ' servers') });
     for (i = 0; i < d.serverList.length; i++) {
       var s2 = d.serverList[i] || {}, bits = [];
-      if (s2.serverId != null) {
-        GSVSID = '' + s2.serverId;
-        GSVNAME = s2.name != null ? '' + s2.name : null;
-      }
       /* '#1 Nama' satu bit — id dan nama rapat, sisa field berurutan */
       if (s2.name) bits.push((s2.serverId != null ? '#' + s2.serverId + ' ' : '') + maskTok('' + s2.name));
       else if (s2.serverId != null) bits.push('#' + s2.serverId);
@@ -1412,16 +1124,6 @@ function dataDesc(d, evLoc) {
     out.push({ loc: null, rest: 'todayLoginCount ' + d.todayLoginCount });
 
   if (d.user && typeof d.user === 'object') {
-    var errs = [];
-    try { errs = fieldErrLines(d, evLoc); } catch (eFE) { errs = []; }
-    if (errs.length) {
-      var jf = null;
-      try { jf = JSON.stringify(d); } catch (eJ2) { jf = null; }
-      out.push({ loc: null, rest: 'data: ' + (jf != null ? jf : kvShort(d)) });
-      out = out.concat(errs);
-      out = out.concat(bugLine(d, evLoc, errs));
-      return out;   /* sisa kunci sudah ada di JSON penuh — tidak duplikasi */
-    }
     var u = d.user;
     out.push({ loc: null, rest: 'user — _id ' + kvShort(u._id) + ' · _nickName ' + kvShort(u._nickName) });
     if (d.serverId !== undefined) out.push({ loc: null, rest: 'serverId ' + kvShort(d.serverId) });
@@ -1465,9 +1167,6 @@ function sioMsg(rest, dir, key, e) {
       var a = ev[1];
       if (wire === 'handler.process' && a && typeof a === 'object' && !Array.isArray(a)) {
         body = argsBody(a);
-        /* fakta sesi: userId utk baris error _id (korelasi, bukan karangan) */
-        if (a.userId != null) UIDFACT = '' + a.userId;
-        else if (a.accountToken != null) UIDFACT = '' + a.accountToken;
       } else body = argsDesc(a);
     }
     if (id != null && dir === 'send' && ev && name) ackRemember(key, id, name);
@@ -1585,12 +1284,10 @@ function decodeWsMsg(msg, e) {
   return out;
 }
 
-/* framesOf — SEMUA frame ter-decode satu entri (cache per seq; decode juga
- * mengisi fakta sesi: OPENSID/ACKMAP/GSVSID/GSVNAME/UIDFACT/TPLSEEN).
- * r10.7 — polling GET/POST yang sub-nya kosong kini di-decode JUGA dari
- * request/response preview (body len-prefixed) — ack GetServerList lewat
- * polling selalu mengisi GSVSID/GSVNAME/UIDFACT; baris error enterGame
- * menyebut 'GetServerList had serverId=…', bukan 'not seen' yang salah. */
+/* framesOf — SEMUA frame ter-decode satu entri (cache per seq; decode
+ * mengisi OPENSID/ACKMAP utk korelasi ack). r10.7 — polling GET/POST yang
+ * sub-nya kosong di-decode JUGA dari request/response preview (body
+ * len-prefixed) — ack GetServerList lewat polling tetap ter-decode. */
 var FRM = {};
 /* mergeUnique — gabung baris decode, yang persis sama (loc+rest) dilewati:
  * sub dan preview bisa memuat frame yang sama — jangan dicetak dua kali. */
@@ -1817,7 +1514,6 @@ function append(list) {
     var e = list[i];
     if (hidden(e)) continue;          /* entri luar alur tidak dirender; NDJSON disk tetap utuh */
     ENT[e.seq] = e;
-    preTrack(e);                      /* v4 — enterGame template → WS close tracking */
 
     /* fakta hidup: kapan entri ini diterima, per bagian; sid terkini */
     var bag = bagOf(e);
@@ -2247,8 +1943,7 @@ function wireToolbar() {
   $('clearbtn').onclick = function () {
     var tb = $('tb'), n = tb.children.length;
     while (tb.firstChild) tb.removeChild(tb.firstChild);
-    ENT = {}; COPYL = {}; CLSO = {}; TG = false; ACKMAP = {}; OPENSID = {}; FRM = {};
-    GSVSID = null; GSVNAME = null; UIDFACT = null; TPLSEEN = { hash: null, uid: null };
+    ENT = {}; COPYL = {}; ACKMAP = {}; OPENSID = {}; FRM = {};
     LASTPORT = {}; SIDS = ''; LASTRECV = 0; QUIET = {};
     paintCounts(); paintSilence();
     $('meta').textContent = '0 baris · 0 error';
@@ -2303,21 +1998,21 @@ function init() {
   /* r10.2 — banner menyebut versi monitor yang SEDANG JALAN: satu lihat,
    * ketahuan file mana yang aktif (tidak bisa tertukar lagi). r10.3 — judul
    * dibuat BESAR terang di CSS (owner: "judul banner yg jelas!!"). */
-  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r11';
+  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r12';
 
   /* r10.7 — BUKTI SET FILE PER FILE tetap ada tapi SATU BARIS PENDEK (#setok):
-   *   index.html  : data-monitorver === 'r11'
+   *   index.html  : data-monitorver === 'r12'
    *   monitor.js  : file ini sendiri (yang jalan sekarang)
-   *   monitor.css : probe .vprobe letter-spacing 10px (css lama = 'normal')
-   * Set utuh = hijau "SET FILE r11 OK"; campuran = MERAH menyebut file
-   * yang bukan r11. Teks panjang dilarang — banner bukan tempat essay. */
-  var VER = 'r11', mix = [];
+   *   monitor.css : probe .vprobe letter-spacing 11px (css lama = 'normal')
+   * Set utuh = hijau "SET FILE r12 OK"; campuran = MERAH menyebut file
+   * yang bukan r12. Teks panjang dilarang — banner bukan tempat essay. */
+  var VER = 'r12', mix = [];
   var htmlV = document.documentElement.getAttribute('data-monitorver');
   if (htmlV !== VER) mix.push('index.html (' + (htmlV || 'tanpa tanda') + ')');
   var probe = $('cssprobe');
   var cssOk = false;
   if (probe) {
-    cssOk = (getComputedStyle(probe).letterSpacing === '10px');
+    cssOk = (getComputedStyle(probe).letterSpacing === '11px');
     if (!cssOk) mix.push('monitor.css (lama/ter-cache)');
   } else {
     mix.push('index.html (tanpa probe css)');
@@ -2325,13 +2020,13 @@ function init() {
   var setok = $('setok');
   if (mix.length) {
     if (setok) {
-      setok.textContent = 'SET FILE CAMPURAN — bukan r11 utuh: ' + mix.join(' · ') + ' — timpa 3 file satu set lalu reload';
+      setok.textContent = 'SET FILE CAMPURAN — bukan r12 utuh: ' + mix.join(' · ') + ' — timpa 3 file satu set lalu reload';
       setok.className = 'setbad';
     }
     note('nt-e', 'octagon',
-      'SET FILE CAMPURAN: ' + mix.join(' · ') + ' bukan r11 — APK lama memasang ulang monitor lama TIAP START aplikasi; pasang APK r11 yang membawa r11 (assets/server_root/sistem/dashboard), bukan timpaan manual');
+      'SET FILE CAMPURAN: ' + mix.join(' · ') + ' bukan r12 — APK lama memasang ulang monitor lama TIAP START aplikasi; pasang APK r11c yang membawa r12 (assets/server_root/sistem/dashboard), bukan timpaan manual');
   } else if (setok) {
-    setok.textContent = 'SET FILE r11 OK';
+    setok.textContent = 'SET FILE r12 OK';
     setok.className = 'setok';
   }
 
