@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="id" data-monitorver='r12'><head>
+<!DOCTYPE html><html lang="id" data-monitorver='r13'><head>
 <!--
   DB LOCAL SERVER — monitor device
   Folder device : Android/data/com.db.local/server/sistem/dashboard/
@@ -9,6 +9,20 @@
   di dex — klaim r7 "rute = /app.js + /style.css" SALAH dan itulah akar
   "log sampah" berulang: timpaan bernama app.js/style.css tidak pernah bisa
   jalan, yang tampil terus monitor v4 bawaan APK.
+
+  1.0.0 r13 — ERROR enterGame PER-FIELD + WS-CLOSE DIPULIHKAN (koreksi
+  owner: "apakah anda waras!! itu merupakan error asli kalau di buang bug
+  error salah config mau terbaca lewat apa" + "PERBAIKI REVISI YG BENER
+  LALU NAMA SERVER YG BENAR ; LOCAL 1") — baris audit enterGame per-field
+  itu error asli gaya eruda, BUKAN teks sampah: ERROR per field (_id,
+  serverId, _nickName, heros, backpack) + baris bug 'empty template' +
+  korelasi WS close sesudah template kosong kembali (r10 persis, semua
+  FAKTA payload + sesi). NOL PENYEBAB/DAMPAK/LANGKAH — tetap mati.
+  NAMA SERVER benar = "LOCAL 1" — file login-server/GetServerList.json
+  kini dibawa APK (file menang atas embedded fallback 'DragonBall
+  Local'). Banner b1 "MONITOR 1.0.0 r13" + "SET FILE r13 OK";
+  cache-bust ?v=r13; probe css tetap 11px (css tidak berubah sejak r12).
+  APK r11d membawa set ini — boot-extract memasang tiap start aplikasi.
 
   1.0.0 r12 — SEMUA TEKS ANALISIS DIBUANG DARI LOG (koreksi owner:
   "BUAT APA ADA DAMPAK , PENYEBAB DAN LAINNYA … DASAR SAMPAH" + "bukan
@@ -248,11 +262,11 @@
 <meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>
 <meta name='color-scheme' content='dark'>
 <title>DB LOCAL SERVER — server log</title>
-<link rel='stylesheet' href='/monitor.css?v=r12'>
+<link rel='stylesheet' href='/monitor.css?v=r13'>
 </head><body>
 
 <!-- probe versi css: monitor.js membaca letter-spacing elemen ini —
-     '11px' = monitor.css r12 aktif; 'normal' = css lama/cache -->
+     '11px' = monitor.css r12+ aktif (isi tidak berubah sejak r12); 'normal' = css lama/cache -->
 <span id='cssprobe' class='vprobe' aria-hidden='true'></span>
 
 <!-- ================= HEADER: judul + toolbar ================= -->
@@ -261,7 +275,7 @@
     <span id='logo' data-ic='flame' aria-hidden='true'></span>
     <span id='dot' title='status koneksi poll'></span>
     <span id='title'>DB LOCAL SERVER</span>
-    <span id='ver'>1.0.0 r12</span>
+    <span id='ver'>1.0.0 r13</span>
     <span id='versub'>· com.db.local · TANPA KLIK · TANPA TAB</span>
     <span id='sp'></span>
 
@@ -314,5 +328,5 @@
   <span id='meta'>0 baris</span>
 </footer>
 
-<script src='/monitor.js?v=r12'></script>
+<script src='/monitor.js?v=r13'></script>
 </body></html>

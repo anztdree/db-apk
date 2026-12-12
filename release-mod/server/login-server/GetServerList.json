@@ -1,0 +1,26 @@
+{
+  "serverList": [
+    {
+      "serverId": "1",
+      "url": "http://127.0.0.1:5052",
+      "new": true,
+      "hot": false,
+      "name": "LOCAL 1",
+      "online": true,
+      "openDate": "2026-11-26T00:00:00.000Z",
+      "offlineReason": "",
+      "merge": false,
+      "mergeTo": "",
+      "chaturl": "http://127.0.0.1:5053",
+      "dungeonurl": "http://127.0.0.1:5054",
+      "worldRoomId": "",
+      "guildRoomId": "",
+      "teamChatRoomId": "",
+      "teamDungeonChatRoom": ""
+    }
+  ],
+  "history": [],
+  "historyMode": "auto",
+  "offlineReason": "",
+  "language": ""
+}

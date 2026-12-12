@@ -10587,3 +10587,85 @@ folder lama sudah tidak ada:
 4. Setelah ini APK beku lagi — perbaikan berikutnya = REPLACE FILE (Bagian
    106) kecuali menyentuh dex.
 
+
+## 110 — MONITOR r13: ERROR enterGame PER-FIELD DIPULIHKAN + NAMA SERVER "LOCAL 1" (laporan owner 2026-12-12: "apakah anda waras!! itu merupakan error asli kalau di buang bug error salah config mau terbaca lewat apa" + "YAAA PERBAIKI REVISI YG BENER LALU NAMA SERVER YG BENAR ; LOCAL 1") — APK r11d
+
+### 110.1 — Koreksi r12: pembuangan berlebihan
+
+- r12 membuang DUA hal yang berbeda dalam satu sapuan: (a) teks analisis
+  `PENYEBAB — DAMPAK — LANGKAH` — memang sampah per perintah owner dan TETAP
+  MATI; (b) baris audit enterGame per-field r10 (`fieldErrLines` + `bugLine`)
+  — itu BUKAN teks sampah; itu error asli gaya eruda (error_id + rincian
+  dari payload). Tanpa (b), config salah TIDAK terbaca sebagai ERROR —
+  enterGame cuma tampil INFO polos `user — _id ""` (koreksi owner benar).
+- r13 mengembalikan PERSIS kode r10 (bukan baris baru, bukan karangan):
+  `ERROR main.user.enterGame._id — _id="" · _id empty · userId <uid> in
+  enterGame · account not bound` · `…serverId — serverId=0 · GetServerList
+  had serverId=1 "LOCAL 1" · serverId mismatch` · `…_nickName —
+  _nickName="Player" · placeholder value · account nickname missing` ·
+  `…heros._heros — heros={"_heros":{}} · heros empty · account state empty` ·
+  `…backpack — backpack=[] · backpack empty · account state empty` ·
+  `ERROR main.user.enterGame bug — empty template · account data not used in
+  enterGame response`. Semua FAKTA payload + korelasi sesi (userId dari args
+  event, serverId+nama dari ack GetServerList — echo, bukan teks statis).
+- Korelasi WS-close sesudah template kosong kembali (`preTrack` +
+  `isTemplateAck` → `CLSO`): template enterGame (ret 0 + 5 field kosong)
+  diikuti `WS closed` = ERROR — korelasi r10.
+- Runtime BEBAS teks analisis: assert rebuild membuktikan `PENYEBAB`/
+  `DAMPAK`/`LANGKAH` NOL di kode jalan (yang tersisa cuma komentar riwayat,
+  tidak pernah tercetak). Engine analisis r10.7 (`analysisOf`) tetap mati.
+
+### 110.2 — Nama server benar "LOCAL 1" — file menang atas embedded (bukti baksmali)
+
+- Bukti baksmali 2.5.2 (classes2.dex): `LoginServerConfig.eventRaw` membaca
+  `<serverRoot>/login-server/<action>.json` DULU — file ada + `mapTop` parse
+  = FILE MENANG; file hilang/korup → `defaultOf` = embedded fallback
+  `"name": "DragonBall Local"` (const-string di dex — TIDAK diubah).
+- Perbaikan TANPA sentuh dex: entri BARU
+  `assets/server_root/login-server/GetServerList.json` (581 B, `"name":
+  "LOCAL 1"`, struktur persis canned dex) dibawa APK r11d — boot-extract
+  (`extractRec("server_root")` → `copyAsset` menulis ulang SEMUA file tiap
+  start, bukti r11c) memasangnya di device; baris serverId mismatch kini
+  otomatis menyebut `GetServerList had serverId=1 "LOCAL 1"` (echo ack).
+- File juga tersimpan di repo: `release-mod/server/login-server/
+  GetServerList.json` (follow delivery convention — semua perbaikan lewat
+  release-mod/server).
+
+### 110.3 — APK r11d (pola raw-copy r11c + 1 entri baru)
+
+- Base r11c signed `c109e11c…` → ganti entri dashboard `index.html` +
+  `monitor.js` (r13); `monitor.css` byte-identik (isi tidak berubah sejak
+  r12); TAMBAH entri `GetServerList.json`; 6417 entri lain byte-identik
+  entry-by-entry; `resources.arsc` STORED; dex utuh (classes2.dex r11b
+  `6eae0635…`, classes.dex airplane v19 — dipertahankan).
+- Rebuild r11d (pola raw-copy r11c + tambah entri) dengan kontrak assert:
+  `fieldErrLines`/`bugLine`/
+  `preTrack` ADA; `analysisOf`/`appendNoAck` TIDAK; PENYEBAB/DAMPAK/LANGKAH
+  NOL di runtime; nama server `LOCAL 1`; dex sha proven.
+- Sign uber-apk-signer 1.3.0 (`--ksAlias dblocalmod --ksPass/--ksKeyPass
+  dblocalmod123`) → zipalign verified + signature v1+v2+v3, sertifikat SAMA
+  CN=DB Local Mod exp 2056 (install-over OK, tanpa uninstall).
+- APK r11d: 201.825.540 B, sha256
+  `73037563de1ffbcb8dc5987fa8bafe40ddaf14730ff9921e1c7f1ff5f12a7df3`,
+  6.423 entri, LFS PUT 200 + verify 200, pointer `release-mod/db-local(
+  MOD-LOCALSERVER).apk` dirotasi.
+- Uji: `node --check` monitor.js OK; smoke r13 24 PASS / 0 FAIL
+  (ack GetServerList LOCAL 1 → echo GSVSID/GSVNAME; enterGame template →
+  6 baris ERROR dgn userId + `had serverId=1 "LOCAL 1"`; enterGame sehat →
+  TANPA ERROR; preTrack template → WS closed = ERROR; WS closed tanpa
+  template = tidak ERROR; NOL PENYEBAB/DAMPAK/LANGKAH).
+
+### 110.4 — PASANG r11d (install-over, tanpa uninstall)
+
+1. Unduh APK r11d terbaru dari `release-mod/db-local(MOD-LOCALSERVER).apk`
+   (LFS) → pasang di atas APK r11c yang terpasang (SAMA keystore — langsung
+   update, data tidak hilang).
+2. Buka dashboard `:4000` → banner `MONITOR 1.0.0 r13` + hijau
+   `SET FILE r13 OK` = set r13 aktif (boot-extract memasang sendiri tiap
+   start aplikasi).
+3. Log kini kembali: baris ERROR per field enterGame (merah, gaya eruda)
+   + `bug — empty template`; WS close sesudah template kosong = ERROR;
+   nama server **LOCAL 1** tampil di game (layar pilih server) dan di baris
+   log serverId mismatch. Teks `PENYEBAB/DAMPAK/LANGKAH` tidak ada.
+4. Setelah ini APK beku lagi — perbaikan berikutnya = REPLACE FILE (Bagian
+   106) kecuali menyentuh dex.

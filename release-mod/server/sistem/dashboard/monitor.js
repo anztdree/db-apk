@@ -1,6 +1,29 @@
 /*
   DB LOCAL SERVER — monitor.js (file device: Android/data/com.db.local/server/sistem/dashboard/monitor.js)
 
+  1.0.0 r13 — ERROR enterGame PER-FIELD + WS-CLOSE DIPULIHKAN (koreksi
+  owner: "apakah anda waras!! itu merupakan error asli kalau di buang bug
+  error salah config mau terbaca lewat apa" + "PERBAIKI REVISI YG BENER
+  LALU NAMA SERVER YG BENAR ; LOCAL 1"):
+    (1) r12 membuang berlebihan — baris audit enterGame per-field itu
+        BUKAN teks sampah; itu error asli gaya eruda (error_id + rincian
+        dari payload). Tanpa itu, config salah tidak terbaca di log.
+        r13 mengembalikan PERSIS kode r10: ERROR per field (_id, serverId,
+        _nickName, heros, backpack) + baris bug 'empty template' — semua
+        FAKTA payload + korelasi sesi (userId dari args event, serverId+
+        nama dari ack GetServerList). NOL baris PENYEBAB/DAMPAK/LANGKAH
+        — engine analisis r10.7 tetap mati.
+    (2) WS closed sesudah template kosong kembali ERROR (preTrack
+        isTemplateAck → CLSO) — korelasi r10, bukan karangan.
+    (3) NAMA SERVER benar = "LOCAL 1" — file login-server/
+        GetServerList.json kini dibawa APK (assets/server_root/login-
+        server/); eventRaw dex membaca file itu dulu (file menang atas
+        embedded fallback 'DragonBall Local'), boot-extract memasangnya
+        tiap start. Baris serverId mismatch otomatis menyebut "LOCAL 1"
+        (echo ack, bukan teks statis).
+    (4) Banner "MONITOR 1.0.0 r13" + "SET FILE r13 OK"; cache-bust
+        ?v=r13; probe css tetap 11px (isi css tidak berubah sejak r12).
+
   1.0.0 r12 — SEMUA TEKS ANALISIS DIBUANG DARI LOG (koreksi owner:
   "BUAT APA ADA DAMPAK , PENYEBAB DAN LAINNYA ITU EMANG BAHASA GAME ADA
   ERROR GITU !!!!! DASAR SAMPAH" + "bukan malah munculkan teks sampah
@@ -918,15 +941,49 @@ function isCapturePath(e) {
 var SLOW_MS = 5000;        // request ≥ 5 s = WARN LAMBAT
 var EMPTY_2XX_WARN = true; // respons 2xx tanpa byte = WARN KOSONG
 
+/* r13 — KORELASI SESI DIPULIHKAN dari r10 (fakta, bukan karangan):
+ * CLSO  : seq → label ERROR hasil preTrack (enterGame template → WS close)
+ * TG    : template kosong terlihat — WS close sesudahnya = ERROR
+ * GSVSID/GSVNAME : serverId + nama dari ack GetServerList (echo ack)
+ * UIDFACT  : userId/accountToken dari args event handler.process
+ * TPLSEEN  : template enterGame — 'response identical for different uid' */
+var CLSO = {}, TG = false;
+var CLSW = /WS[ \u00B7]*(close|closed|ended)/;
+var GSVSID = null, GSVNAME = null, UIDFACT = null;
+var TPLSEEN = { hash: null, uid: null };
+
+function hasRet0(s) { return s.indexOf('"ret":0') >= 0 || s.indexOf('ret 0') >= 0; }
+
+/* r13 — template enterGame canned (ret 0 + 5 field kosong) — dipulihkan
+ * utk korelasi WS-close (preTrack). */
+function isTemplateAck(t) {
+  if (('' + t).indexOf('enterGame') < 0) return false;
+  var s = ('' + t).replace(/\\/g, '');
+  if (!hasRet0(s)) return false;
+  return s.indexOf('_id":""') >= 0
+    && s.indexOf('_nickName":"Player"') >= 0
+    && s.indexOf('"serverId":0') >= 0
+    && s.indexOf('"heros":{"_heros":{}}') >= 0
+    && s.indexOf('"backpack":[]') >= 0;
+}
+
+function preTrack(e) {
+  var t = factText(e);
+  if (isTemplateAck(t)) { TG = true; CLSO[e.seq] = 'ERROR'; return; }
+  if (TG && CLSW.test(t)) { TG = false; CLSO[e.seq] = 'ERROR'; }
+}
+
 /* r10 — label HANYA dari fakta baris itu sendiri (r12: label palsu buatan
  * dashboard dibuang — "EVENT (no ack)" dan ".json empty {}" = kontrak
- * normal no reply, kembali INFO; enterGame template = tampil apa adanya):
+ * normal no reply, kembali INFO; r13: enterGame per-field kembali ERROR
+ * karena itu error asli — owner: "salah config mau terbaca lewat apa?"):
  *   level ERROR/WARN logger · status ≥ 400 · ret ≠ 0 · socket.io error frame ·
  *   CFGW (config/bin korup-hilang) · result:false · field error · stack ·
  *   watchdog not responding · console.error · ERRW.
  * WARN: request ≥ 5 s (bukan long-poll) · respons 200 kosong · CLIENT
  * longtask/EXCESSIVE/warn. NOL tafsiran di luar fakta itu. */
 function classify(e) {
+  var pre = CLSO[e.seq]; if (pre) return pre;   /* r13 — preTrack: WS close sesudah template kosong */
   if ((e.level || '') === 'ERROR') return 'ERROR';
   if ((e.level || '') === 'WARN') return 'WARN';
   /* r10.1 — [ERR] APAPUN = ERROR (verifikasi ulang: tanpa ini, [ERR] dgn
@@ -1088,13 +1145,98 @@ function parseSioJson(payload) {
 }
 
 /* dataDesc — fakta dari isi data balasan (sudah di-JSON.parse dari string
- * ganda socket.io: data:"{\"serverList\":…}"). Satu baris per fakta —
- * r12: TANPA validator field, TANPA baris sintetis (owner: teks sampah). */
-/* r12 — dataDesc: isi balasan APA ADANYA (owner: "muncul isinya biar jelas
- * kosong ya kosong isi ya isi" + "tidak ada log yg disingkat"):
+ * ganda socket.io: data:"{\"serverList\":…}"). Satu baris per fakta.
+ * r13 — dataDesc: isi balasan APA ADANYA + audit enterGame per-field
+ * KEMBALI (owner: "itu merupakan error asli kalau di buang bug error
+ * salah config mau terbaca lewat apa"):
  *  - serverList → per server, SEMUA field-nya berurutan (bukan pilihan)
- *  - enterGame → fakta per field + sisa kunci apa adanya — TANPA audit
- *    per-field, TANPA baris bug sintetis (r12: teks analisis dibuang) */
+ *    + mengisi GSVSID/GSVNAME (echo ack — korelasi sesi, bukan karangan)
+ *  - enterGame salah config → 'data: <JSON penuh>' + baris ERROR per
+ *    field + baris bug (r10 persis; TANPA PENYEBAB/DAMPAK/LANGKAH)
+ *  - enterGame sehat → fakta per field + sisa kunci apa adanya */
+
+/* r13 — validator field = kontrak data game (dipulihkan dari r10). */
+var EMPTY_FIELDS = [
+  ['user._id ""',             function (d) { return d.user && d.user._id === ''; }],
+  ['user._nickName "Player"', function (d) { return d.user && d.user._nickName === 'Player'; }],
+  ['serverId 0',              function (d) { return d.serverId === 0; }],
+  ['heros._heros {}',         function (d) { return d.heros && d.heros._heros && Object.keys(d.heros._heros).length === 0; }],
+  ['backpack []',             function (d) { return Array.isArray(d.backpack) && d.backpack.length === 0; }]
+];
+
+function isTemplateObj(d) {
+  var n = 0;
+  for (var i = 0; i < EMPTY_FIELDS.length; i++) {
+    try { if (EMPTY_FIELDS[i][1](d)) n++; } catch (e) { /* field aneh — bukan fakta ini */ }
+  }
+  return n === EMPTY_FIELDS.length;
+}
+
+/* r13 — fieldErrLines: salah config MENYEBUT FIELDNYA, dari ISI payload
+ * enterGame itu sendiri (owner: "ada salah config jelas error _id atau
+ * error apa jelas!!"). Satu baris ERROR per field yang salah — field
+ * persisnya + nilai asli + fakta korelasi sesi (userId dari args,
+ * serverId+nama dari ack GetServerList) + akibatnya. Partial: hanya
+ * field yang salah ditulis — field yang benar TIDAK dituduh. Baris
+ * dirender MERAH di stream. Ini error asli gaya eruda, bukan teks
+ * analisis PENYEBAB/DAMPAK/LANGKAH (itu tetap mati). */
+function fieldErrLines(d, evLoc) {
+  var out = [], u = d.user || {};
+  function fe(loc, facts, tag) {
+    out.push({ loc: 'ERROR ' + loc, rest: ' — ' + facts, err: true, tag: tag });
+  }
+
+  var uidFact = UIDFACT != null ? ' · userId ' + UIDFACT + ' in enterGame' : '';
+  if (u._id === undefined) fe(evLoc + '._id', '_id missing' + uidFact + ' · account not bound', '_id missing');
+  else if (u._id === '') fe(evLoc + '._id', '_id="" · _id empty' + uidFact + ' · account not bound', '_id empty');
+
+  var sidFact = GSVSID != null
+    ? ' · GetServerList had serverId=' + GSVSID + (GSVNAME ? ' "' + GSVNAME + '"' : '')
+    : ' · GetServerList not seen';
+  if (d.serverId === undefined) fe(evLoc + '.serverId', 'serverId missing' + sidFact + ' · serverId mismatch', 'serverId mismatch');
+  else if (d.serverId === 0) fe(evLoc + '.serverId', 'serverId=0' + sidFact + ' · serverId mismatch', 'serverId mismatch');
+
+  if (u._nickName === undefined) fe(evLoc + '._nickName', '_nickName missing · account nickname missing', 'nickname missing');
+  else if (u._nickName === 'Player') fe(evLoc + '._nickName', '_nickName="Player" · placeholder value · account nickname missing', 'nickname missing');
+  else if (u._nickName === '') fe(evLoc + '._nickName', '_nickName="" · _nickName empty · account nickname missing', 'nickname missing');
+
+  if (d.heros && d.heros._heros && Object.keys(d.heros._heros).length === 0)
+    fe(evLoc + '.heros._heros', 'heros=' + kvShort(d.heros) + ' · heros empty · account state empty', 'heros empty');
+  if (Array.isArray(d.backpack) && d.backpack.length === 0)
+    fe(evLoc + '.backpack', 'backpack=' + kvShort(d.backpack) + ' · backpack empty · account state empty', 'backpack empty');
+  return out;
+}
+
+/* r13 — bugLine: baris bug enterGame dipulihkan (owner: "bug ya bug" —
+ * bug harus jelas muncul, bukan menyamar). Template penuh → 'empty
+ * template · account data not used in enterGame response' (+ ' ·
+ * response identical for different uid' bila template yang SAMA terlihat
+ * lagi dengan uid berbeda — fakta sesi). Partial → 'enterGame response
+ * incomplete · <fakta field yang salah>'. */
+function bugLine(d, evLoc, errs) {
+  var out = [];
+  function be(facts) {
+    out.push({ loc: 'ERROR ' + evLoc + ' bug', rest: ' — ' + facts, err: true });
+  }
+  if (isTemplateObj(d)) {
+    var facts = 'empty template · account data not used in enterGame response';
+    var h = null;
+    try { h = JSON.stringify(d); } catch (eJ) { h = null; }
+    if (h != null && TPLSEEN.hash === h) {
+      if (TPLSEEN.uid != null && UIDFACT != null && TPLSEEN.uid !== UIDFACT)
+        facts += ' · response identical for different uid';
+      else facts += ' · response identical';
+    }
+    if (h != null) TPLSEEN = { hash: h, uid: UIDFACT };
+    be(facts);
+  } else if (errs.length) {
+    var tags = [];
+    for (var i = 0; i < errs.length; i++) tags.push(errs[i].tag);
+    be('enterGame response incomplete · ' + tags.join(' · '));
+  }
+  return out;
+}
+
 var DKEYS = { serverList: 1, history: 1, todayLoginCount: 1, user: 1 };
 
 function dataDesc(d, evLoc) {
@@ -1107,6 +1249,11 @@ function dataDesc(d, evLoc) {
               (d.serverList.length === 1 ? ' server' : ' servers') });
     for (i = 0; i < d.serverList.length; i++) {
       var s2 = d.serverList[i] || {}, bits = [];
+      /* r13 — echo ack: serverId + nama utk korelasi enterGame (fakta) */
+      if (s2.serverId != null) {
+        GSVSID = '' + s2.serverId;
+        GSVNAME = s2.name != null ? '' + s2.name : null;
+      }
       /* '#1 Nama' satu bit — id dan nama rapat, sisa field berurutan */
       if (s2.name) bits.push((s2.serverId != null ? '#' + s2.serverId + ' ' : '') + maskTok('' + s2.name));
       else if (s2.serverId != null) bits.push('#' + s2.serverId);
@@ -1124,6 +1271,19 @@ function dataDesc(d, evLoc) {
     out.push({ loc: null, rest: 'todayLoginCount ' + d.todayLoginCount });
 
   if (d.user && typeof d.user === 'object') {
+    /* r13 — audit enterGame per-field KEMBALI (error asli, bukan teks
+     * sampah): salah config → data: JSON penuh + baris ERROR per field
+     * + baris bug; sehat → fakta per field apa adanya. */
+    var errs = [];
+    try { errs = fieldErrLines(d, evLoc); } catch (eFE) { errs = []; }
+    if (errs.length) {
+      var jf = null;
+      try { jf = JSON.stringify(d); } catch (eJ2) { jf = null; }
+      out.push({ loc: null, rest: 'data: ' + (jf != null ? jf : kvShort(d)) });
+      out = out.concat(errs);
+      out = out.concat(bugLine(d, evLoc, errs));
+      return out;   /* sisa kunci sudah ada di JSON penuh — tidak duplikasi */
+    }
     var u = d.user;
     out.push({ loc: null, rest: 'user — _id ' + kvShort(u._id) + ' · _nickName ' + kvShort(u._nickName) });
     if (d.serverId !== undefined) out.push({ loc: null, rest: 'serverId ' + kvShort(d.serverId) });
@@ -1167,6 +1327,10 @@ function sioMsg(rest, dir, key, e) {
       var a = ev[1];
       if (wire === 'handler.process' && a && typeof a === 'object' && !Array.isArray(a)) {
         body = argsBody(a);
+        /* r13 — fakta sesi: userId utk baris error _id (korelasi, bukan
+         * karangan) — dipulihkan dari r10 */
+        if (a.userId != null) UIDFACT = '' + a.userId;
+        else if (a.accountToken != null) UIDFACT = '' + a.accountToken;
       } else body = argsDesc(a);
     }
     if (id != null && dir === 'send' && ev && name) ackRemember(key, id, name);
@@ -1514,6 +1678,7 @@ function append(list) {
     var e = list[i];
     if (hidden(e)) continue;          /* entri luar alur tidak dirender; NDJSON disk tetap utuh */
     ENT[e.seq] = e;
+    preTrack(e);                      /* r13 — enterGame template → WS close tracking */
 
     /* fakta hidup: kapan entri ini diterima, per bagian; sid terkini */
     var bag = bagOf(e);
@@ -1944,6 +2109,7 @@ function wireToolbar() {
     var tb = $('tb'), n = tb.children.length;
     while (tb.firstChild) tb.removeChild(tb.firstChild);
     ENT = {}; COPYL = {}; ACKMAP = {}; OPENSID = {}; FRM = {};
+    CLSO = {}; TG = false; GSVSID = null; GSVNAME = null; UIDFACT = null; TPLSEEN = { hash: null, uid: null };
     LASTPORT = {}; SIDS = ''; LASTRECV = 0; QUIET = {};
     paintCounts(); paintSilence();
     $('meta').textContent = '0 baris · 0 error';
@@ -1998,15 +2164,15 @@ function init() {
   /* r10.2 — banner menyebut versi monitor yang SEDANG JALAN: satu lihat,
    * ketahuan file mana yang aktif (tidak bisa tertukar lagi). r10.3 — judul
    * dibuat BESAR terang di CSS (owner: "judul banner yg jelas!!"). */
-  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r12';
+  if (b1) b1.textContent = '#LOGGER ' + location.port + ' : UP · MONITOR 1.0.0 r13';
 
   /* r10.7 — BUKTI SET FILE PER FILE tetap ada tapi SATU BARIS PENDEK (#setok):
-   *   index.html  : data-monitorver === 'r12'
+   *   index.html  : data-monitorver === 'r13'
    *   monitor.js  : file ini sendiri (yang jalan sekarang)
    *   monitor.css : probe .vprobe letter-spacing 11px (css lama = 'normal')
-   * Set utuh = hijau "SET FILE r12 OK"; campuran = MERAH menyebut file
-   * yang bukan r12. Teks panjang dilarang — banner bukan tempat essay. */
-  var VER = 'r12', mix = [];
+   * Set utuh = hijau "SET FILE r13 OK"; campuran = MERAH menyebut file
+   * yang bukan r13. Teks panjang dilarang — banner bukan tempat essay. */
+  var VER = 'r13', mix = [];
   var htmlV = document.documentElement.getAttribute('data-monitorver');
   if (htmlV !== VER) mix.push('index.html (' + (htmlV || 'tanpa tanda') + ')');
   var probe = $('cssprobe');
@@ -2020,13 +2186,13 @@ function init() {
   var setok = $('setok');
   if (mix.length) {
     if (setok) {
-      setok.textContent = 'SET FILE CAMPURAN — bukan r12 utuh: ' + mix.join(' · ') + ' — timpa 3 file satu set lalu reload';
+      setok.textContent = 'SET FILE CAMPURAN — bukan r13 utuh: ' + mix.join(' · ') + ' — timpa 3 file satu set lalu reload';
       setok.className = 'setbad';
     }
     note('nt-e', 'octagon',
-      'SET FILE CAMPURAN: ' + mix.join(' · ') + ' bukan r12 — APK lama memasang ulang monitor lama TIAP START aplikasi; pasang APK r11c yang membawa r12 (assets/server_root/sistem/dashboard), bukan timpaan manual');
+      'SET FILE CAMPURAN: ' + mix.join(' · ') + ' bukan r13 — APK lama memasang ulang monitor lama TIAP START aplikasi; pasang APK r11d yang membawa r13 (assets/server_root/sistem/dashboard), bukan timpaan manual');
   } else if (setok) {
-    setok.textContent = 'SET FILE r12 OK';
+    setok.textContent = 'SET FILE r13 OK';
     setok.className = 'setok';
   }
 
