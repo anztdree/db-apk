@@ -10405,3 +10405,99 @@ folder lama sudah tidak ada:
   `server/monitor` = `server/sistem/dashboard`; `server/logs` =
   `server/sistem/logs`; `server/sdk` = `server/sdk-server` (sejajar
   `sistem/`, di dalam `server/`).
+
+## 108 — FIX "error network" AKIBAT MIGRASI DESTRUKTIF r11 (laporan owner 2026-12-12: "tadi gk muncul error network sekarang malah muncul") — APK r11b
+
+- STRUKTUR TIDAK BERUBAH — diagram 107.2 (bs→sistem · monitor→sistem/
+  dashboard · log 1 jenis .log.json · sdk→sdk-server) TETAP yang sah.
+  Yang dibener CUMA CARA migrasinya.
+
+### 108.1 — Akar "error network" (fakta dex r10.6 vs r11, diff baksmali 2.5.2)
+
+- `StaleSweep.migrate()` r11 **MENGHAPUS** `server/bs/` (2750 file) DI AWAL
+  boot, lalu baru menunggu thread ekstraksi APK menulis ulang `sistem/`
+  (2753 file) — sementara server sudah UP dan game sudah jalan.
+- Sejak 1.0.0 ekstraksi memang menimpa file tiap boot, tapi **disk TIDAK
+  PERNAH kosong** karena folder lama tidak pernah dihapus. r11 adalah
+  PERTAMA KALINYA disk dibuang dulu → kalau ekstraksi lambat/terputus,
+  file game (index-native.html · js · resource) tidak ada di disk dan
+  fallback asset APK tidak selalu menyelamatkan → koneksi/refresh gagal →
+  **error network**.
+- Konfirmasi: seluruh patch lain r11 (resolve `bs/`→`sistem/`, fallback
+  asset `server_root/sistem/`, fast-path bin, rank js-latch, urutan bind
+  port, split query `?rnd=`, serversetting 5051) DIVERIFIKASI BENAR
+  line-by-line — satu-satunya vektor rusak = jendela kosong migrasi.
+
+### 108.2 — Perbaikan r11b: migrasi NON-DESTRUKTIF (rename, tanpa jendela kosong)
+
+`StaleSweep.migrate()` baru (urutan):
+1. `sistem/logs/` mkdirs; **penanda** = `sistem/index-native.html`.
+2. `logs/` lama: `*.ndjson` → `sistem/logs/*.log.json` (CUMA 1 jenis
+   json log); file lain (crash-handled.json dll) dihapus; folder dihapus.
+3. `sdk/` → `sdk-server/` (rename utuh, `data/db.sqlite` ikut; kalau
+   `sdk-server/` sudah ada → isi `sdk/` lama dihapus).
+4. **`bs/` → `sistem/`: ISI bs/ DI-RENAME ke `sistem/` SEKETIKA** (bukan
+   dihapus!): db/ · js/ · resource/ · upgrade/ · index-native.html ·
+   manifest.json · base.version — **disk langsung lengkap dalam hitungan
+   detik, NOL jendela kosong**; folder bs kosong dihapus. Kalau penanda
+   sudah ada (sistem sudah lengkap) → bs lama dihapus.
+5. `monitor/` → `sistem/dashboard/` (isi pindah; ekstraksi APK sesudahnya
+   menimpa 3 file dengan r11); kalau dashboard sudah ada → monitor lama
+   dihapus.
+6. `login-server/logs/` → `sistem/logs/` (ndjson di-rename .log.json,
+   file lain dihapus) — log 1 alur, 1 jenis.
+- Ekstraksi APK tetap jalan SETELAH migrasi: menimpa file byte-identik +
+  menulis `sistem/dashboard/` r11 — disk tidak pernah bolong lagi.
+- `migrateRm` dipakai ulang (sama semantik dgn `rm` versi kompilan —
+  exists → isDirectory → rekursif → delete, try-catch penuh).
+
+### 108.3 — Dex r11b
+
+- HANYA `StaleSweep.migrate()` berubah (splice hasil ECJ 3.33.0 + D8
+  8.3.37 → baksmali 2.5.2 → smali assemble; roundtrip baksmali ulang =
+  identik). classes2.dex **253.628 B** (r11: 253.200 B).
+- Kontrak lolos: `MOD-LOCALSERVER` tepat 3 · `server.ndjson` 0 ·
+  `.ndjson` tepat 1 (hanya migrasi) · ada `sistem/logs` `sistem/dashboard`
+  `sdk-server` `server.log.json` `server_root/sistem/` `getCacheDir` ·
+  marker `index-native.html` ×2 (resolve + migrasi r11b).
+- classes.dex airplane v19 byte-identik (sha 62803bb1…); QHinfo utuh;
+  URL kawat `/bs/…` TETAP (main.min.js tidak disentuh).
+
+### 108.4 — APK r11b: build + sign + verifikasi
+
+- Base = APK r10.6 signed terpasang di device (sha256 `006bfd79…`) —
+  `tools/rebuild_r11b.py` (repo): 2750 entri bs → sistem (byte-identik),
+  3 entri monitor → sistem/dashboard (isi r11), classes2.dex diganti,
+  META-INF lama dibuang; **6.415 entri lain byte-identik** terverifikasi
+  entry-by-entry; resources.arsc STORED utuh.
+- Sign uber-apk-signer 1.3.0 + keystore `dblocalmod` SAMA → zipalign
+  verified + signature verified **[v1, v2, v3]** CN=DB Local Mod O=Owner
+  C=ID exp 2056 (install-over OK).
+- `release-mod/db-local(MOD-LOCALSERVER).apk` — **201.825.444 B**,
+  sha256 **`c37d1601ab391f8e7a6a66e8366af47073d114bd262a31362d6f27a2ef634b6b`**,
+  **6.422 entri** (0 bs · 0 monitor · 2.753 sistem termasuk 3 dashboard),
+  LFS PUT HTTP 200 + verify HTTP 200, pointer dirotasi.
+
+### 108.5 — PASANG r11b (install-over, tanpa uninstall)
+
+1. Unduh APK `release-mod/db-local(MOD-LOCALSERVER).apk` baru — sha256
+   `c37d1601ab391f8e…` (cek dulu sebelum pasang).
+2. Install-over di atas APK r11/r10.6 yang terpasang (sertifikat SAMA,
+   data app utuh).
+3. Jalankan aplikasi → migrasi r11b mengisi `sistem/` SEKETIKA dari isi
+   folder lama (rename), lalu ekstraksi melengkapi/menimpa — **disk
+   tidak pernah kosong**, game langsung jalan seperti r10.6.
+4. Kalau device sempat kena r11 (bs/ hilang, sistem/ mungkin belum
+   tuntas): migrasi r11b membiarkan sistem/ yang ada, ekstraksi
+   menuntaskan file yang kurang — boot berikutnya pasti tuntas.
+5. Cek: game masuk TANPA error network; monitor `127.0.0.1:4000` banner
+   `MONITOR 1.0.0 r11` + `SET FILE r11 OK`; struktur device = diagram
+   107.2 (sistem/ + sdk-server/ + login-server/, log CUMA .log.json).
+
+### 108.6 — Aturan tetap
+
+- APK BEKU — r11b = perbaikan bug akibat rebuild r11, bukan fitur baru.
+  Bug/salah config berikutnya = REPLACE FILE di device (pola Bagian 106):
+  file bs → `server/sistem/…`, dashboard → `server/sistem/dashboard/`,
+  log dibaca di `server/sistem/logs/`.
+- `tools/rebuild_r11b.py` = alat historis r11b (jangan dipakai ulang).
