@@ -1,8 +1,8 @@
 # db-apk — Proyek Mod Rebuild DragonBall H5 (Super Fighter Idle)
 
 > **Peran dokumen ini**: rencana kerja AI developer + knowledge base teknis proyek.
-> **Status**: v2.3 (15 Des 2026) — **penamaan komponen = nama persis soket di `main.min.js`** (diverifikasi grep) + **Bagian 3.7: rantai eksekusi 1:1 TERURUT dari APK dibuka** (tanpa celah) + desain tanpa-PC (semua via browser HP).
-> Semua temuan di bawah sudah **diverifikasi langsung** dari APK terdekompilasi, aset terdekripsi, dan probe ke server live (bukan tebakan).
+> **Status**: v2.4 (15 Des 2026) — **AUDIT KEDUA**: seluruh bukti diuji ulang independen (APK 104 MB dari LFS + arsip CDN + probe live) — 12 cek ✅ + 4 koreksi faktual (**Bagian 2.11**). Insiden hari ini: 3 folder terhapus di GitHub → telah dipulihkan utuh (SHA-256 objek LFS tervalidasi).
+> Semua temuan di bawah **diverifikasi langsung** dari APK terdekompilasi, aset terdekripsi, dan probe ke server live (bukan tebakan) — diuji 2× pada 15 Des 2026 (pagi & malam WIB).
 
 ---
 
@@ -11,8 +11,8 @@
 1. Game = **DragonBall H5** (publikasi barat: *Super Fighter Idle*), engine **Egret (HTML5/JS)** — semua logika game ada di JavaScript, tidak ada native game yang perlu dibedah.
 2. **Seluruh kripto game sudah dipecahkan DAN terbukti**: handshake `verify` XXTEA buatan kita **diterima game server live** (`ret: 0`), format bundel onepiece bisa didekrip total, setting bootstrap tinggal XOR `"DragonBall"`.
 3. **Server asli masih hidup semua** (per 15 Des 2026): bootstrap, CDN, login server, dan **2115 game server online** (server terbaru #2115 dibuka 11 Des 2026). Jendela pengarsipan masih terbuka.
-4. Protokol terpetakan penuh: **socket.io (EIO=3)**, RPC tunggal `handler.process` berformat `{type, action, ...param, version:"1.0"}`, respons `{ret, data(string JSON), compress}`, push via `Notify`. **522 endpoint dari 63 modul** sudah diekstraksi dari `main.min.js` live v11391.
-5. Desain mod (**v2.3**, Bagian 3): APK = **MESIN** saja (Egret asli + `libnode.so` + Service — boleh tersembunyi). **OTAK** di `Android/data/com.db.local/server/` bersebelahan folder client `files/`. **Enam komponen dinamai persis seperti `main.min.js` memanggilnya** (grep tervalidasi): `debug-server` :4000 (panel monitor), `cdn-server` :9000, `login-server` :9001, `main-server` :9002, `chat-server` :9003, `dungeon-server` :9004. Alur lengkap dari APK dibuka: **Bagian 3.7**.
+4. Protokol terpetakan penuh: **socket.io (EIO=3)**, RPC tunggal `handler.process` berformat `{type, action, ...param, version:"1.0"}`, respons `{ret, data(string JSON), compress}`, push via `Notify`. **522 endpoint dari 63 modul** sudah diekstraksi dari `main.min.js` (v11391; berkas identik di v11390 — lihat 2.10).
+5. Desain mod (**v2.4**, Bagian 3): APK = **MESIN** saja (Egret asli + `libnode.so` + Service — boleh tersembunyi). **OTAK** di `Android/data/com.db.local/server/` bersebelahan folder client `files/`. **Enam komponen dinamai persis seperti `main.min.js` memanggilnya** (grep tervalidasi): `debug-server` :4000 (panel monitor), `cdn-server` :9000, `login-server` :9001, `main-server` :9002, `chat-server` :9003, `dungeon-server` :9004. Alur lengkap dari APK dibuka: **Bagian 3.7**.
 
 ---
 
@@ -34,11 +34,14 @@
 | File | `db-local(Original-DO NOT DELETE!).apk` (di repo ini, via Git LFS) |
 | SHA-256 | `b308c44de6ec082a70c39e388a2cef4e9cdc1cee30b38c14a30bef86a7bc2218` |
 | Paket | `com.db.local`, versi 1.0.1 (versionCode 1), nama tampil "DB - Local" |
+| Manifest | minSdk 21, targetSdk 30; Application `com.zhuhuan.game.Application`; `usesCleartextTraffic=true` + `networkSecurityConfig` → `res/xml/network_security_config.xml` berisi **`cleartextTrafficPermitted="true"` global**; `requestLegacyExternalStorage=true`; 12 permission (INTERNET, BILLING, storage, wifi/system, dsb.) |
 | Aktivitas utama | `com.zhuhuan.game.LaunchActivity` → `MainActivity` |
-| Engine | Egret HTML5: `libegret.so` (arm64 + v7a) + `assets/runtime-dex.jar` (DexClassLoader) |
-| SDK di dex | QuickGame (t4game.com), Google Play Billing, Facebook, Adjust/AppsFlyer |
-| Dibangun | 16 Des 2021 (bundle APK), konten live terakhir 8 Des 2026 |
-| Kanal | **BS** — `LaunchActivity` hard-code `sdkName="BS"` → file config `assets/config_BS.properties` |
+| Engine | Egret HTML5: `libegret.so` (arm64 + v7a) + `assets/runtime-dex.jar` dimuat `DexClassLoader` (string `runtime-dex.jar` & `runtime-dex.jar_temp` di classes.dex) |
+| Proteksi | `libgavesec.so` (arm64 + v7a) — tidak disentuh saat rebuild |
+| SDK di dex/manifest | QuickGame (t4game.com — `assets/QHinfo` = `http://qsdk.t4game.com`), Google Play Billing, Facebook, Huawei Pay (HW*), Adjust/AppsFlyer |
+| Dibangun | 16 Des 2021 17:41 (timestamp entry APK), konten live terakhir 8 Des 2026 |
+| Kanal | **BS** — `LaunchActivity` memilih `config_%s.properties` via `sdkName` (string `"BS"` di dex) → `assets/config_BS.properties` |
+| Config bootstrap | `EntryPoint1` **+ pasangan `EntryPoint1_debug`**, `EntryPoint2` **+ `EntryPoint2_debug`** (base64 — terdekrip = URL di 2.2); `assets/config.properties` = channel default lain (tidak dipakai) |
 
 ### 2.2 Status infrastruktur asli (uji langsung 15 Des 2026)
 
@@ -49,20 +52,22 @@
 | Versi klien | `bs/resource/properties/clientversion.json` = `20261208_184404-EN` | Di-update 8 Des 2026 |
 | Login server | `https://login.popoh5.com:610` (socket.io EIO=3) | **HIDUP** — tanpa handshake verify |
 | Game server | `https://s{1..2115}-bs.popoh5.com:8xxx` | **HIDUP** — 2115/2115 online, server #2115 dibuka 11 Des 2026, dengan handshake verify |
-| Battle log | `http://log.sjflaregame.com:10000/error/battle/client` | (dipakai klien untuk laporan) |
-| QH SDK | `http://qsdk.t4game.com` | Hidup |
+| Battle log | `http://log.sjflaregame.com:10000/error/battle/client` | dipakai klien utk laporan (sumber: script di `index-native.html`) |
+| QH SDK | `http://qsdk.t4game.com` | sumber: file `assets/QHinfo` di APK |
 
 Fakta penting: game asli masih membuka **server baru setiap pekan**. "Segera mati" = kabar komunitas; infrastruktur belum mati. → **Manfaatkan jendela ini untuk arsip + capture.**
+
+Semua baris status di atas diuji ulang 15 Des 2026 (malam WIB): bootstrap 200/711 B di kedua EntryPoint, CDN 200, login & **2115 game server online**, verify `ret:0` — tabel lengkap di **2.11**.
 
 ### 2.3 Peta domain & endpoint
 
 ```
 APK asli
- ├─ assets/config_BS.properties        → EntryPoint1/2 (base64)
+ ├─ assets/config_BS.properties        → EntryPoint1/2 (+ pasangan *_debug) (base64)
  │    ├─ https://configus.sjmobilegame.com/bs/db/android           (bootstrap utama)
  │    └─ https://configus-1257066086.cos.na-siliconvalley.myqcloud.com/bs/db/android (mirror)
  │         ├─ setting_BS_Android.bin   (XOR "DragonBall") ← pengaturan utama
- │         └─ com_db_local.bin         (channel khusus; kini 404 → jatuh ke mirror)
+ │         └─ com_db_local.bin         (channel khusus; 404 dicek ulang 15 Des → klien lanjut EntryPoint berikutnya)
  ├─ CDN dragonh5cdn.popoh5.com/bs/
  │    ├─ index-native.html?v=...        (entry game)
  │    ├─ upgrade/{base.version, resource.version, all.zip, base.zip, upgrade.json, size.json, NNNN_MMMM.zip}
@@ -91,9 +96,9 @@ Isi `serversetting.json` (yang dibaca JS game):
 ### 2.4 Rantai bootstrap 1:1 (dari LaunchActivity)
 
 1. `sdkName = "BS"` → baca `assets/config_BS.properties` → decode Base64 EntryPoint1/2.
-2. GET `{EntryPoint}/setting_BS_Android.bin?rnd=<random>` → dekrip **XOR berulang kunci `"DragonBall"`** → JSON. Cari key `"Android{versionCode}"` (APK ini: `Android1`).
+2. GET `{EntryPoint}/setting_BS_Android.bin?rnd=<random>` → dekrip **XOR berulang kunci `"DragonBall"`** → JSON. Kunci `"Android{versionCode}"` dicari (`Android1` ada di dex) — tidak ada di setting live → nilai dibaca dari root JSON. (Uji ulang v2.4: unduh live → XOR → **byte-identik** `referensi/setting_BS_Android.json`.)
 3. GET `{EntryPoint}/{paket-dengan-titik→garis-bawah}.bin` (`com_db_local.bin`) → info channel (kini 404; klien lanjut ke EntryPoint berikutnya).
-4. Filter IP per negara bila diaktifkan (`IsFilterIP` — di setting live: mati).
+4. Filter IP per negara bila diaktifkan (`IsFilterIP` — kunci tidak ada di setting live: mati).
 5. Bandingkan versi: `assets/game/base.version` (110) dan `resource.version` (11220) vs versi di `{update}/base.version` dan `{update}/resource.version` (live: 110 / 11391).
 6. Unduh zip sesuai kondisi → ekstrak ke storage app → rename aset via peta `vvcc.bin` / `vvcc_tc.bin`.
 7. `MainActivity` → `EgretNativeAndroid.initialize(index-native.html)` → `runtime-dex.jar` dimuat via `DexClassLoader` → game JS jalan.
@@ -106,15 +111,17 @@ Isi `serversetting.json` (yang dibaca JS game):
 | `upgrade/resource.version` | Versi resource (live: 11391) |
 | `upgrade/upgrade.json` | Peta `{versiLokal: "versiLokal_versiBaru.zip"}` + `"all": "all.zip"` |
 | `upgrade/size.json` | Ukuran tiap paket (`base`, `all`, per-versi) |
-| `upgrade/all.zip` | Paket penuh (19,4 MB, 652 file: seluruh js/ + resource json) |
-| `upgrade/base.zip` | Paket dasar (31 MB, 2616 file: aset gambar **nama asli** tidak teracak) |
-| `upgrade/NNNN_MMMM.zip` | Patch antar versi (mis. `11390_11391.zip`, 252 KB) |
+| `upgrade/all.zip` | Paket penuh **v11390** (19.385.105 B, 652 file: seluruh js/ + resource json — `resource.version` di dalamnya = 11390) |
+| `upgrade/base.zip` | Paket dasar (31.015.076 B, 2616 file: 1764 gambar **nama asli** + js inti 2019) |
+| `upgrade/NNNN_MMMM.zip` | Patch antar versi (mis. `11390_11391.zip` = 252.569 B, hanya resource json) |
+
+Jalur klien bundle 11220 → tanpa entri patch di `upgrade.json` → unduh `all.zip` (v11390) → patch `11390_11391.zip` → v11391; `main.min_777039fc.js` tidak berubah di v11391 (patch tak memuat js).
 
 Mekanisme inilah yang dipakai untuk update konten mod **tanpa rebuild APK** (unduhan berasal dari `cdn-server` :9000 = localhost).
 
 ### 2.6 Kriptografi — 4 skema, semuanya sudah bisa direproduksi
 
-**(a) Bundel onepiece (XXTEA varian Egret)** — untuk `vvcc.bin`, `vvcc_tc.bin`, `pschent_full_tired.bin` (bundle JS 9,4 MB), `voyage_fancy_radius.bin` (preload 1,2 MB):
+**(a) Bundel onepiece (XXTEA varian Egret)** — untuk `vvcc.bin` (183 KB → peta rename aset), `vvcc_tc.bin` (11 KB → peta tekstur), `pschent_full_tired.bin` (9,4 MB → **ZIP 741 file** js/*, teruji ulang v2.4), `voyage_fancy_radius.bin` (preload 1,2 MB):
 ```
 [0:16]   header bebas
 [16:32]  magic ASCII "onepieceencrypts"
@@ -124,7 +131,7 @@ MX(sum,z,y,p,e,k) = ((z^sum) + (y ^ k[(p&3)^e])) ^ ((y>>>5 ^ z<<2) + (y<<4 ^ z>>
 ```
 Dekriptor siap pakai: `tools/onepiece_decrypt.py` (sudah teruji: menghasilkan peta aset JSON + ZIP kode JS).
 
-**(b) Setting bootstrap** = JSON XOR `"DragonBall"` berulang. (c) **Handshake verify** = XXTEA gaya JS klasik + Base64, kunci `"verification"` (12 byte → `k[3]` kosong, berperilaku 0 — detail penting!):
+**(b) Setting bootstrap** = JSON XOR `"DragonBall"` berulang (uji ulang v2.4: byte-identik `referensi/setting_BS_Android.json`). (c) **Handshake verify** = XXTEA gaya JS klasik + Base64, kunci `"verification"` (12 byte → `k[3]` kosong, berperilaku 0 — detail penting; persis implementasi `TEA.encrypt` di main.min):
 ```
 MX = ((z>>>5 ^ y<<2) + (y>>>3 ^ z<<4)) ^ ((sum^y) + (key[(p&3)^e] ^ z))
 delta=0x9E3779B9, rounds=6+floor(52/n)
@@ -135,7 +142,7 @@ delta=0x9E3779B9, rounds=6+floor(52/n)
 
 ### 2.7 Protokol socket.io 1:1
 
-- **Transport**: socket.io **EIO=3** (= socket.io 1.x/2.x; server mod: `socket.io@2.5.x` di Node.js).
+- **Transport**: socket.io **EIO=3** — klien di bundle `socket.io.min_57ea9db7.js` = **v2.1.2**; server mod: `socket.io@2.5.x` di Node.js (sama-sama EIO=3).
 - **Nama soket PERSIS di main.min.js** (grep 15 Des 2026, file `main.min_777039fc.js` live v11391):
   ```
   new TSSocketClient("login-server",!1)   ← login, TANPA verify
@@ -144,12 +151,13 @@ delta=0x9E3779B9, rounds=6+floor(52/n)
   new TSSocketClient("dungeon-server",!0)← dungeon, DENGAN verify
   ```
   → Komponen mod dinamai persis begitu (Bagian 3.3).
-- **Heartbeat**: `pingInterval: 25000`, `pingTimeout: 5000`.
+- **Heartbeat**: `pingInterval 25000` / `pingTimeout 5000` = **default engine.io socket.io@2.x sisi server** — klien menerima nilainya dari handshake; server mod memakai default yang sama → identik tanpa konfigurasi.
 - **RPC tunggal**: `socket.emit("handler.process", pesan, callbackAck)`.
 - **Format permintaan**: `{ type, action, ...parameter, version: "1.0" }`.
 - **Format respons**: `{ ret: 0, data: "<string JSON>", compress: <bool> }` — `ret` = hasil level socket; **kode bisnis ada di dalam `data`** (mis. `errorCode: 103` dengan `ret: 0`).
 - **Push server**: event `"Notify"` → `{ret:"SUCCESS", data, compress}` — di dalamnya ada `action` (contoh terverifikasi: `"Kickout"`).
-- **Reconnect**: `reconnectionAttempts: 10`; > 600 detik gagal total → balik ke layar login.
+- **Reconnect**: `reconnectionAttempts: 10` + batas total `maxReconnectWaitTime = 6e5` ms = 600 dtk (grep TSSocketClient) → habis = balik ke layar login.
+- **Argumen ke-2 `TSSocketClient` = `verifyEnable`** (grep: `this.verifyEnable=t`) — itulah arti `!1`/`!0` di atas; alur verify persis: `socket.on("verify", n => emit("verify", (new TEA).encrypt(n, "verification"), ack => 0 == ack.ret ? lanjut : error))` (grep).
 
 ### 2.8 Alur penuh start → masuk dunia → chat → dungeon (dengan bukti grep)
 
@@ -159,7 +167,7 @@ delta=0x9E3779B9, rounds=6+floor(52/n)
    (Server asli menolak channel "game_origin" → errorCode 103; server MOD tanpa pembatasan.)
 2. [login-server] User.GetServerList {userId, subChannel, channel}
    → data: {serverList: [{serverId, url, urlInner, chatInner, name, online, openDate, merge, mergeTo, hot, new, offlineReason}]}
-   (TERCAPTUR LIVE: 2115 server; urlInner="http://127.0.0.1:PORT" — pola localhost sudah ada di desain asli)
+   (TERCAPTUR LIVE: 2115 server; urlInner="http://127.0.0.1:PORT" — pola localhost memang ada di desain asli; port inner = port publik + 10 pada 2115/2115 server, mis. 8261→8271)
 3. [main-server, verify] user.enterGame {loginToken, userId, serverId, version, language, gameVersion}
    → data: seluruh state user (LZString) + myTeamServerSocketUrl
    GREP main.min: e.myTeamServerSocketUrl && (ts.loginInfo.serverItem.dungeonurl = e.myTeamServerSocketUrl)
@@ -174,17 +182,44 @@ Sumber URL login (grep): `RES.getResByUrl(o+"resource/properties/serversetting.j
 
 ### 2.9 Permukaan API
 
-**522 endpoint / 63 modul** diekstraksi dari `main.min.js` live v11391 → `referensi/api_endpoints.json`. Modul terbesar: `activity` (103), `guild` (34), `teamDungeonGame` (19), `hero` (20), `topBattle` (18), `war` (12), `expedition` (12), `friend` (16), `user` (13), `chat` (5), dst. Prioritas: `User`/`user` (login, enterGame, registChat) → `hero`/`equip`/`summon`/`hangup`/`mail`/`checkin` → sisanya bertahap (endpoint belum diimplementasi dibalas respons sah kosong, jangan error).
+**522 endpoint / 63 modul** diekstraksi dari `main.min.js` v11391 (identik v11390) → `referensi/api_endpoints.json` (ekstraksi ulang v2.4: hasil identik). Modul terbesar: `activity` (103), `guild` (34), `teamDungeonGame` (19), `hero` (20), `topBattle` (18), `war` (12), `expedition` (12), `friend` (16), `user` (13), `chat` (5), dst. Prioritas: `User`/`user` (login, enterGame, registChat) → `hero`/`equip`/`summon`/`hangup`/`mail`/`checkin` → sisanya bertahap (endpoint belum diimplementasi dibalas respons sah kosong, jangan error).
 
 ### 2.10 Versi konten
 
 | Sumber | Versi | Isi |
 |---|---|---|
 | Bundle dalam APK | base 110 / resource 11220 | JS + aset teracak nama (peta vvcc) |
-| all.zip (live) | resource **11391** | Seluruh js/ + resource json (nama file ber-hash) |
+| all.zip (arsip) | resource **11390** | Seluruh js/ + resource json (nama ber-hash); v11391 = patch resource saja → `main.min` tetap `777039fc` |
 | base.zip (live) | base 110 | Aset gambar nama asli (tidak teracak) |
 
 File inti identik 2021↔2026 (egret.min, eui, socket.io, lz-string, md5, game.min); yang berubah: `main.min.js` + `battlelogic.min.js` + tambahan `ThinkingAnalyticsSDK`.
+
+### 2.11 AUDIT KEDUA (15 Des 2026) — verifikasi ulang independen + 4 koreksi
+
+Semua cek dijalankan ulang dari nol (tanpa memakai hasil AI sebelumnya): unduh ulang APK & arsip dari Git LFS, parse AXML, jalankan script di `tools/`, probe live, grep `main.min_777039fc.js`.
+
+| # | Cek | Metode | Hasil |
+|---|---|---|---|
+| 1 | SHA-256 APK vs pointer LFS | unduh ulang + `sha256sum` | identik `b308c44d…2218` |
+| 2 | Manifest (paket, versi, aktivitas, SDK target, permission, cleartext) | parse AXML | ✅ + **temuan: `network_security_config.xml` bawaan sudah `cleartextTrafficPermitted="true"` global** |
+| 3 | `config_BS.properties` | decode base64 | ✅ URL persis 2.2 (+ ternyata ada pasangan `*_debug`) |
+| 4 | Bundle APK: `base.version` 110 / `resource.version` 11220; tanggal 2021-12-16 17:41 | baca file + timestamp zip | ✅ |
+| 5 | Kripto onepiece | jalankan `tools/onepiece_decrypt.py` | ✅ `vvcc.bin`+`vvcc_tc.bin` = JSON peta aset; `pschent_full_tired.bin` = ZIP 741 file js |
+| 6 | Setting bootstrap live | unduh + XOR `"DragonBall"` | ✅ byte-identik `referensi/setting_BS_Android.json` |
+| 7 | Login server live + GetServerList | `tools/probe_login.js` | ✅ hidup, tanpa verify, ditolak `errorCode 103`, **2115 server** |
+| 8 | Handshake verify ke #2115 | `tools/probe_verify.js` | ✅ `ret: 0` |
+| 9 | 522 endpoint / 63 modul | `tools/extract_api.py` ulang | ✅ hasil identik |
+| 10 | Nama soket + alur URL di `main.min.js` | grep ulang | ✅ TSSocketClient ×4, serversetting→loginserver, myTeamServerSocketUrl→dungeonurl, _chatServerUrl→chaturl, Kickout, 6e5 |
+| 11 | HTTP bootstrap/CDN | curl ulang | ✅ 200; `com_db_local.bin` tetap 404; live `resource.version`=11391, `base.version`=110 |
+| 12 | Pola port `urlInner` | hitung 2115 entri | ✅ inner = publik + 10 (2115/2115) |
+
+**Koreksi atas v2.3:**
+1. **§3.9 poin 2 dibatalkan** — patch `networkSecurityConfig` tidak perlu: APK asli sudah membawa `res/xml/network_security_config.xml` berisi `<base-config cleartextTrafficPermitted="true"/>` → HTTP `127.0.0.1` langsung sah tanpa patch.
+2. **§2.5/§2.10** — `all.zip` arsip = **v11390** (bukan 11391); v11391 hanya patch resource, `main.min` tidak berubah.
+3. **§2.7** — heartbeat 25000/5000 adalah default engine.io sisi server (bukan nilai tertulis di klien).
+4. **§3.9 poin 1** — patch `config_BS.properties` wajib menyertakan **`EntryPoint1_debug`** (ada 2 varian per EntryPoint).
+
+**Insiden & pemulihan 15 Des 2026**: `arsip-cdn/`, `referensi/`, `tools/` terhapus di GitHub (commit 887fc57..42cae1d, saat sesi berjalan) → dikonfirmasi owner → dipulihkan utuh dari clone lokal; pointer LFS identik, `base.zip` = SHA-256 `31dedf27…c6259a` tervalidasi (2616 file).
 
 ---
 
@@ -233,9 +268,10 @@ Lokasi otak (keputusan owner): **bersebelahan dengan folder client** — client 
 APK (com.db.local)
 ├── lib/arm64-v8a/
 │   ├── libegret.so                    ← asli, TIDAK disentuh
+│   ├── libgavesec.so                  ← asli, TIDAK disentuh
 │   └── libnode.so                     ← [BARU] runtime Node (nodejs-mobile)
 ├── assets/
-│   ├── config_BS.properties           ← [PATCH] EntryPoint = http://127.0.0.1:9000/bs/db/android/
+│   ├── config_BS.properties           ← [PATCH] EntryPoint1 & EntryPoint1_debug = http://127.0.0.1:9000/bs/db/android/ (EntryPoint2 dibiarkan = failover CDN asli)
 │   ├── modseed.zip                    ← [BARU] OTAK versi awal — sekali ekstrak ke Android/data/.../server/
 │   └── (game bundle, runtime-dex.jar, dll — asli, TIDAK disentuh)
 └── ModServerService (proses :modserver) ← [BARU] murni penggerak, tanpa logika
@@ -371,11 +407,11 @@ Setiap langkah: **klien melakukan apa → server asli (yang digantikan) → serv
 - Tanpa native DB di v0 (kode server tetap JS murni, hot-updatable). SQLite opsional belakangan.
 
 ### 3.9 Patch APK (rebuild) — hanya untuk MESIN, file per file
-1. `assets/config_BS.properties`: EntryPoint1 → `http://127.0.0.1:9000/bs/db/android/`
-2. `AndroidManifest.xml`: + `<service android:name="com.zhuhuan.game.mod.ModServerService" android:process=":modserver">`; + `networkSecurityConfig` cleartext **khusus** `127.0.0.1` (wajib — targetSdk ≥ 28 memblokir HTTP polos)
+1. `assets/config_BS.properties`: EntryPoint1 **dan EntryPoint1_debug** → `http://127.0.0.1:9000/bs/db/android/` — EntryPoint2/2_debug dibiarkan menunjuk CDN asli (failover alami bila modserver mati: klien otomatis jatuh ke EntryPoint berikutnya)
+2. `AndroidManifest.xml`: + `<service android:name="com.zhuhuan.game.mod.ModServerService" android:process=":modserver"/>` — **tanpa patch networkSecurityConfig**: APK asli sudah cleartext global (audit 2.11, koreksi #1)
 3. + `lib/arm64-v8a/libnode.so` (±40–60 MB, angka final dikunci di M1)
 4. + `assets/modseed.zip` = otak versi awal (config.json + code/ + cdn v11391 ≈ 51 MB) — hanya sumber ekstrak pertama
-5. **TIDAK disentuh**: `libegret.so`, `runtime-dex.jar`, mekanisme Egret/launcher, bundle game, folder `files/` — klien 100% asli
+5. **TIDAK disentuh**: `libegret.so`, `libgavesec.so`, `runtime-dex.jar`, mekanisme Egret/launcher, bundle game, folder `files/` — klien 100% asli
 6. zipalign + sign keystore sendiri — **dikerjakan AI di sandbox** (owner hanya install APK hasilnya; tidak butuh PC)
 
 ### 3.10 Update tanpa rebuild + akses
@@ -416,6 +452,7 @@ Setiap langkah: **klien melakukan apa → server asli (yang digantikan) → serv
 - [x] Arsip setting/serversetting/clientversion/index-native.html (`referensi/`)
 - [x] Probe login live + GetServerList (2115 server) + verify BERHASIL
 - [x] Verifikasi nama soket + aliran URL di main.min.js (grep — lihat 2.7, 2.8)
+- [x] **Audit penuh kedua (v2.4)** — 12 cek ✅ + 4 koreksi + pemulihan folder terhapus (Bagian 2.11)
 - [ ] **P1: Capture login sungguhan dari perangkat pemain** (butuh owner). Sambil menunggu: format direkonstruksi dari kode klien
 - [ ] Ulang arsip berkala sampai hari-H (script siap: `tools/`)
 
@@ -454,10 +491,10 @@ db-apk/
 ├── README.md                        ← dokumen ini
 ├── .gitattributes                   ← LFS: *.apk, *.zip
 ├── db-local(Original-DO NOT DELETE!).apk   ← APK asli (LFS)
-├── arsip-cdn/                       ← snapshot konten live 15 Des 2026 (LFS)
-│   ├── all.zip          (19,4 MB — paket penuh v11391: seluruh js + resource json)
-│   ├── base.zip         (31 MB — paket dasar: aset gambar nama asli)
-│   └── 11390_11391.zip  (252 KB — patch terakhir)
+├── arsip-cdn/                       ← snapshot konten live 15 Des 2026 (LFS; pulih utuh setelah insiden hapus)
+│   ├── all.zip          (19,4 MB — paket penuh v11390: seluruh js + resource json)
+│   ├── base.zip         (31 MB, 2616 file — paket dasar: aset gambar nama asli)
+│   └── 11390_11391.zip  (252 KB — patch terakhir, hanya resource)
 ├── referensi/                       ← file kecil hasil analisis
 │   ├── api_endpoints.json      (522 endpoint / 63 modul)
 │   ├── setting_BS_Android.json  (setting bootstrap live, terdekrip)
@@ -488,5 +525,7 @@ git lfs pull && python3 tools/onepiece_decrypt.py && node tools/extract_api.py &
 - 15 Des 2026 — v2.1 (koreksi owner): port berurut 9000–9004 dari config; prinsip MESIN vs OTAK; config.json pusat kendali; milestone M1–M6.
 - 15 Des 2026 — v2.2 (koreksi owner): otak ke `Android/data/<pkg>/server/` bersebelahan client; port 4000 panel monitor; komponen jadi 6.
 - 15 Des 2026 — **v2.3 (koreksi owner ke-3)**: (1) **penamaan komponen diganti persis mengikuti main.min.js** — grep tervalidasi: `login-server`, `main-server`, `chat-server`, `dungeon-server` (empat `TSSocketClient`) + `cdn-server` (pengganti configus+dragonh5cdn) + `debug-server`; folder komponen self-contained (`server.js` + `handlers/`); (2) **aliran URL di main.min.js terverifikasi** (serversetting→loginserver→connectToServer; enterGame→myTeamServerSocketUrl→dungeonurl; registChat→_chatServerUrl→chaturl); (3) **Bagian 3.7 baru: rantai eksekusi 1:1 TERURUT dari APK dibuka** — 22 langkah tanpa celah, tiap langkah: klien → asli → mod → arsip 1:1; laporan owner kini memakai urutan ini; (4) desain tanpa-PC: semua pengelolaan via browser HP di panel :4000, build APK dikerjakan AI di sandbox.
+- 15 Des 2026 — **v2.4 (audit kedua)**: 12 cek verifikasi ulang independen ✅ (tabel 2.11) — APK & arsip diunduh ulang dari LFS, script tools dijalankan ulang, probe live diulang, AXML diparse, grep diulang. **4 koreksi**: networkSecurityConfig ternyata sudah cleartext global di APK asli (patch 3.9-2 dibatalkan); all.zip = v11390 (main.min tak berubah di 11391); heartbeat = default engine.io server; patch config_BS wajib sertakan EntryPoint1_debug. **Temuan baru**: pola `urlInner = port publik + 10` (2115/2115), `libgavesec.so`, pasangan `EntryPoint*_debug`, `config_%s.properties`, `runtime-dex.jar_temp`, pschent = ZIP 741 file js (uji dekripsi ulang), size.json eksak (base 31.015.076 / all 19.385.105 / patch 252.569).
+- 15 Des 2026 — (insiden) `arsip-cdn/` + `referensi/` + `tools/` terhapus dari GitHub saat sesi berjalan (commit 887fc57..42cae1d) → dikonfirmasi owner → **dipulihkan utuh**; SHA-256 LFS tervalidasi (APK `b308c44d…`, base.zip `31dedf27…`).
 - 15 Des 2026 — (ops) repo lokal terhapus daur ulang sandbox → clone ulang dari GitHub + `git lfs pull`; semua artefak utuh (APK 105 MB + 3 zip + referensi + tools).
 - Token akses repo TIDAK disimpan di repo/workspace; hanya dipakai clone/push. Saran: rotasi setelah proyek stabil.
