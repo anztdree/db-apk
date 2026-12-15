@@ -1,7 +1,7 @@
 # db-apk — Proyek Mod Rebuild DragonBall H5 (Super Fighter Idle)
 
 > **Peran dokumen ini**: rencana kerja AI developer + knowledge base teknis proyek.
-> **Status**: v2.1 (15 Des 2026) — desain server final + **prinsip MESIN vs OTAK** + struktur folder penuh + port berurut 9000–9004 + rencana kerja per-milestone.
+> **Status**: v2.2 (15 Des 2026) — otak pindah ke **`Android/data/<pkg>/server/` bersebelahan dengan folder client `files/`** + **port 4000: panel monitor/debug web** + port game 9000–9004.
 > Semua temuan di bawah sudah **diverifikasi langsung** dari APK terdekompilasi, aset terdekripsi, dan probe ke server live (bukan tebakan).
 
 ---
@@ -12,7 +12,7 @@
 2. **Seluruh kripto game sudah dipecahkan DAN terbukti**: handshake `verify` XXTEA buatan kita **diterima game server live** (`ret: 0`), format bundel onepiece bisa didekrip total, setting bootstrap tinggal XOR `"DragonBall"`.
 3. **Server asli masih hidup semua** (per 15 Des 2026): bootstrap, CDN, login server, dan **2115 game server online** (server terbaru #2115 dibuka 11 Des 2026 — game masih buka server baru tiap pekan). Jendela pengarsipan masih terbuka.
 4. Protokol terpetakan penuh: **socket.io (EIO=3)**, RPC tunggal `handler.process` berformat `{type, action, ...param, version:"1.0"}`, respons `{ret, data(string JSON), compress}`, push via `Notify`. **522 endpoint dari 63 modul** sudah diekstraksi.
-5. Desain mod (**v2.1**, Bagian 3): APK = **MESIN** saja (Egret asli + `libnode.so` + Service — boleh tersembunyi, hanya berubah via rebuild). **OTAK** (config, kode server, konten, DB) ada di `files/mod/` — selalu bisa diakses/diedit/di-push **TANPA rebuild**. Lima port **berurut dari config**: 9000 http, 9001 login, 9002 game, 9003 chat, 9004 dungeon.
+5. Desain mod (**v2.2**, Bagian 3): APK = **MESIN** saja (Egret asli + `libnode.so` + Service — boleh tersembunyi, hanya berubah via rebuild). **OTAK** (config, kode server, konten, DB) ada di **`Android/data/com.db.local/server/` — bersebelahan dengan folder client `files/`**, bebas diakses/diedit/di-push **TANPA rebuild**. Enam port dari config: **4000** panel monitor/debug web; **9000** http, **9001** login, **9002** game, **9003** chat, **9004** dungeon.
 
 ---
 
@@ -192,28 +192,29 @@ Alasan (alternatif kalah di ketiganya):
 
 > *"Mesin boleh tersembunyi; config yang menggerakkan mesin tidak boleh disembunyikan."*
 
-| | MESIN (dalam APK — tertutup, jarang berubah, ganti = rebuild) | OTAK (di `files/mod/` — terbuka, berubah kapan pun, TANPA rebuild) |
+| | MESIN (dalam APK — tertutup, jarang berubah, ganti = rebuild) | OTAK (di `Android/data/com.db.local/server/` — terbuka, berubah kapan pun, TANPA rebuild) |
 |---|---|---|
-| Isi | `libnode.so`, Egret asli (`libegret.so`, `runtime-dex.jar`), `ModServerService` | `config.json`, `server/*.js`, `cdn/*`, `db/*` |
-| Aturan | Service **dilarang** mengandung logika apa pun (port/URL/versi/fitur) — tugasnya hanya: ekstrak seed bila perlu → baca `config.json` → jalankan `main.js` | SEMUA tingkah laku ditentukan di sini; mengganti/mengedit = cukup push file + restart app |
+| Isi | `libnode.so`, Egret asli (`libegret.so`, `runtime-dex.jar`), `ModServerService` | `config.json`, `code/*.js`, `cdn/*`, `db/*`, `logs/*` |
+| Aturan | Service **dilarang** mengandung logika apa pun (port/URL/versi/fitur) — tugasnya hanya: siapkan folder server → ekstrak seed bila perlu → baca `config.json` → jalankan `main.js` | SEMUA tingkah laku ditentukan di sini; mengganti/mengedit = cukup push file + restart app |
 
-Konsekuensi: tidak ada lagi "bolak-balik rebuild APK" untuk perubahan apa pun selain ganti mesin.
+Lokasi otak (keputusan owner): **bersebelahan dengan folder client**. Client (hasil ekstrak launcher asli) ada di `Android/data/com.db.local/files/` → otak di `Android/data/com.db.local/server/`. Dua folder itu tetangga, wilayah jelas: `files/` milik launcher asli (tidak disentuh), `server/` milik kita (bebas diubah).
 
-### 3.3 Anatomi: SATU proses Node, LIMA komponen, port BERURUT dari config
+### 3.3 Anatomi: SATU proses Node, ENAM komponen, port dari config
 
-| Port (`127.0.0.1`) | Komponen | Pengganti asli | Isi |
+| Port | Komponen | Pengganti asli | Isi |
 |---|---|---|---|
+| **:4000** | HTTP **DEBUG/MONITOR** (web) | — (milik kita, tidak ada padanan asli) | Panel web: log live semua yang terjadi di APK, status komponen, counter endpoint, akun, config aktif (detail 3.6) |
 | **:9000** | HTTP bootstrap+CDN | configus.sjmobilegame.com + dragonh5cdn.popoh5.com | `setting_BS_Android.bin` (XOR "DragonBall"), `index-native.html`, `js/`, `resource/`, `upgrade/*` |
 | **:9001** | socket.io **LOGIN** | login.popoh5.com:610 | `User.loginGame`, `User.GetServerList` — **tanpa verify** (1:1 dengan asli) |
 | **:9002** | socket.io **GAME** | s{ID}-bs.popoh5.com:8xxx | verify XXTEA + `user.enterGame` + `user.registChat` + seluruh modul game |
 | **:9003** | socket.io **CHAT** | chaturl (diberikan lewat respons `registChat`) | verify + `chat.*` |
 | **:9004** | socket.io **DUNGEON** | dungeonurl (diberikan lewat `myTeamServerSocketUrl` di data enterGame) | verify + `teamDungeon*` |
 
-- Semua nomor port dibaca dari `config.json` (di atas cuma default). Ganti port = edit config + restart app — bukan rebuild.
+- Rationale port: **4000 = satu blok sendiri untuk memantau** (bukan jalur game); jalur game berurut **9000–9004**. Semua nomor dibaca dari `config.json` — ganti port = edit config + restart, bukan rebuild.
+- Bind: port game default `127.0.0.1` (config `bind`); panel :4000 default `0.0.0.0` (config `debug.bind`) supaya bisa dibuka dari PC di WiFi yang sama.
 - **Semua URL yang disodorkan ke klien diturunkan dari config yang sama** (satu sumber kebenaran): `setting_BS_Android.bin` → `loginServer: 127.0.0.1`, `loginPort: 9001`; `serversetting.json` → `loginserver: http://127.0.0.1:9001`; `GetServerList` → `url: http://127.0.0.1:9002`; `registChat` → `_chatServerUrl: http://127.0.0.1:9003`; data enterGame → `myTeamServerSocketUrl: http://127.0.0.1:9004`.
-- Penempatan kripto: `verify` = middleware pada komponen GAME/CHAT/DUNGEON; LOGIN tanpa verify (fakta kode klien `new TSSocketClient("login-server",!1)` + probe live). Implementasi XXTEA = `server/crypto/xxtea.js` — kode yang sama dengan `tools/probe_verify.js` yang diterima server asli.
+- Penempatan kripto: `verify` = middleware pada komponen GAME/CHAT/DUNGEON; LOGIN tanpa verify (fakta kode klien `new TSSocketClient("login-server",!1)` + probe live). Implementasi XXTEA = `code/crypto/xxtea.js` — kode yang sama dengan `tools/probe_verify.js` yang diterima server asli.
 - Pola URL localhost = preseden resmi: server asli memang mengirim `urlInner: "http://127.0.0.1:PORT"` di server list live.
-- Akses jaringan: default bind `127.0.0.1`; config bisa diganti `"0.0.0.0"` untuk membuka akses dari PC di WiFi yang sama (debugging langsung dari PC tanpa adb).
 
 ### 3.4 Struktur folder lengkap
 
@@ -225,33 +226,42 @@ APK (com.db.local)
 │   └── libnode.so                     ← [BARU] runtime Node (nodejs-mobile)
 ├── assets/
 │   ├── config_BS.properties           ← [PATCH] EntryPoint = http://127.0.0.1:9000/bs/db/android/
-│   ├── modseed.zip                    ← [BARU] OTAK versi awal — HANYA sumber ekstrak pertama ke files/mod/
+│   ├── modseed.zip                    ← [BARU] OTAK versi awal — HANYA sumber ekstrak pertama ke Android/data/.../server/
 │   └── (game bundle, runtime-dex.jar, dll — asli, TIDAK disentuh)
 └── ModServerService (proses :modserver) ← [BARU] murni penggerak, tanpa logika
 ```
 
-**B. Di storage app — OTAK (`/data/data/com.db.local/files/mod/`, berubah tanpa rebuild):**
+**B. Di storage — CLIENT + OTAK bersebelahan (keputusan owner):**
 ```
-files/mod/
-├── config.json          ← "nginx.conf"-nya proyek: port, bind, serverList, flag fitur, ops/remote — PUSAT KENDALI
-├── server/              ← kode server (JS) — hot-swappable
-│   ├── main.js          ← entry: baca config → naikkan 5 komponen
-│   ├── crypto/xxtea.js  ← verify (sama dgn tools/probe_verify.js)
-│   ├── http/            ← :9000 bootstrap+CDN (setting, index, js, resource, upgrade)
-│   ├── login/           ← :9001 loginGame, GetServerList
-│   ├── game/            ← :9002 verify, enterGame, registChat, router 63 modul
-│   ├── chat/            ← :9003 chat.*
-│   ├── dungeon/         ← :9004 teamDungeon*
-│   └── modules/         ← implementasi endpoint per modul (mengikuti referensi/api_endpoints.json)
-├── cdn/                 ← konten game v11391 (index-native.html, js/, resource/, upgrade/)
-└── db/                  ← akun + state (accounts/{userId}.json)
+/storage/emulated/0/Android/data/com.db.local/
+├── files/                    ← CLIENT — wilayah launcher asli, TIDAK disentuh
+│   └── (konten game hasil ekstrak/hot-update launcher asli)
+└── server/                   ← SERVER/OTAK — wilayah kita, bebas diakses & diubah [BARU]
+    ├── config.json           ← "nginx.conf"-nya proyek: port, bind, serverList, flag, ops — PUSAT KENDALI
+    ├── code/                 ← kode server JS — hot-swappable
+    │   ├── main.js           ← entry: baca config → naikkan 6 komponen
+    │   ├── crypto/xxtea.js   ← verify (sama dgn tools/probe_verify.js)
+    │   ├── http/             ← :9000 bootstrap+CDN (setting, index, js, resource, upgrade)
+    │   ├── login/            ← :9001 loginGame, GetServerList
+    │   ├── game/             ← :9002 verify, enterGame, registChat, router 63 modul
+    │   ├── chat/             ← :9003 chat.*
+    │   ├── dungeon/          ← :9004 teamDungeon*
+    │   ├── debug/            ← :4000 panel monitor (halaman web + stream log)
+    │   └── modules/          ← implementasi endpoint per modul (mengikuti referensi/api_endpoints.json)
+    ├── cdn/                  ← konten game v11391 (index-native.html, js/, resource/, upgrade/)
+    ├── db/                   ← akun + state (accounts/{userId}.json)
+    └── logs/                 ← log rolling harian (tampil juga di panel :4000)
 ```
+
+Akses ke folder otak: file manager langsung di HP (Android ≤ 9); `adb pull/push` dari PC (semua versi Android); atau lewat panel :4000 (lihat 3.6). Semua perubahan otak = edit/push file + restart app, **APK tidak disentuh**.
+
+**Fallback lokasi** (bila varian Android tertentu memblokir pembuatan folder di sebelahan `files/`): otak pindah otomatis ke `Android/data/com.db.local/files/server/` (tetap satu pohon yang sama, tetap di samping konten klien). Resolusi dilakukan sekali oleh Service, hasilnya ditulis ke marker; jalur fallback ini diuji di M2.
 
 **C. Di repo (sumber kerja → menghasilkan A dan B):**
 ```
 rebuild-mod/
 ├── engine/              ← patch APK: AndroidManifest, ModServerService, networkSecurityConfig, config_BS.properties
-├── brain/               ← isi otak: config.json, server/, cdn/ → di-zip jadi assets/modseed.zip
+├── brain/               ← isi otak: config.json, code/, cdn/ → di-zip jadi assets/modseed.zip
 ├── build.sh            ← rebuild APK + zipalign + sign → out/
 └── out/                ← APK jadi
 ```
@@ -260,9 +270,13 @@ rebuild-mod/
 
 ```json
 {
-  "version": "2026-12-15.1",
+  "version": "2026-12-15.2",
   "bind": "127.0.0.1",
-  "ports": { "http": 9000, "login": 9001, "game": 9002, "chat": 9003, "dungeon": 9004 },
+  "ports": {
+    "debug": 4000,
+    "http": 9000, "login": 9001, "game": 9002, "chat": 9003, "dungeon": 9004
+  },
+  "debug": { "enabled": true, "bind": "0.0.0.0", "token": "" },
   "contentVersion": "11391",
   "serverList": [
     { "serverId": "1", "name": "Server Lokal", "new": true, "hot": true, "online": true }
@@ -273,47 +287,59 @@ rebuild-mod/
 }
 ```
 
-Yang dikendalikan file ini: nomor port, bind (127.0.0.1 vs 0.0.0.0), daftar "server" (slot akun) yang tampil di layar pilih server, versi konten, on/off akses remote. Semua URL yang diberikan ke klien diturunkan dari sini (lihat 3.3) — jadi mengubah config otomatis mengubah seluruh rantai.
+Yang dikendalikan file ini: nomor semua port, bind port game vs bind panel debug, daftar "server" (slot akun) yang tampil di layar pilih server, versi konten, on/off akses remote. Semua URL yang diberikan ke klien diturunkan dari sini (lihat 3.3) — jadi mengubah config otomatis mengubah seluruh rantai.
 
-Cara mengubah otak TANPA rebuild: `adb push` file baru ke `files/mod/` + restart app; atau dari PC di WiFi sama (bind 0.0.0.0); atau lewat kanal update remote; atau nanti panel admin in-app.
+### 3.6 Panel monitor :4000 — "apa yang terjadi di APK" (keputusan owner)
 
-### 3.6 Lifecycle boot (dari tombol power sampai masuk dunia)
+Website dibuka dari browser HP (`http://127.0.0.1:4000`) atau dari PC di WiFi yang sama (`http://<IP-HP>:4000`). Isinya:
+
+1. **Log live** — stream semua kejadian via socket.io ke browser: setiap HTTP request (path, status, durasi), koneksi socket.io per komponen (connect/disconnect), setiap RPC `handler.process` (`{type}.{action}` → ret, durasi), handshake verify, error + stack trace.
+2. **Status komponen** — 6 komponen hidup/mati, uptime, pemakaian memori, versi otak (`version` di config).
+3. **Counter endpoint** — jumlah panggilan per `{type}.{action}`; endpoint yang diminta klien tetapi masih stub langsung kelihatan = **peta kerja prioritas untuk M6** (apa yang klien butuhkan berikutnya).
+4. **Akun** — daftar akun terdaftar + yang sedang online (dari `db/`).
+5. **Config aktif** — render `config.json` yang sedang berjalan.
+6. **Perintah** — restart proses Node, reload config, bersihkan log (dari halaman web, tanpa adb).
+
+Log yang sama juga ditulis ke `server/logs/` (rolling harian). Panel bisa dipassword via `debug.token` (opsional; default terbuka di jaringan lokal).
+
+### 3.7 Lifecycle boot (dari tombol power sampai masuk dunia)
 1. Android `Application.onCreate` → start `ModServerService` (proses `:modserver`)
-2. Service (mesin, tanpa logika): bila `files/mod/` kosong/corrupt → ekstrak `assets/modseed.zip` → `files/mod/`
-3. Service → JNI → `libnode.so` jalankan `files/mod/server/main.js`
-4. `main.js` (otak): baca `config.json` → bind 5 port SESUAI CONFIG → load `cdn/` → load `db/` → tulis flag ready
+2. Service (mesin, tanpa logika): pastikan folder otak ada (`Android/data/com.db.local/server/`; fallback `files/server/` bila diblokir) → bila kosong/corrupt → ekstrak `assets/modseed.zip` ke sana
+3. Service → JNI → `libnode.so` jalankan `<otak>/code/main.js`
+4. `main.js` (otak): baca `config.json` → bind 6 port SESUAI CONFIG → load `cdn/` → load `db/` → tulis flag ready
 5. `MainActivity` jalan → launcher baca `config_BS.properties` → EntryPoint = `http://127.0.0.1:9000/bs/db/android/`
 6. Launcher ASLI (tanpa modifikasi) ambil setting → Egret init `index-native.html` dari :9000
 7. JS game ambil `serversetting.json` (dibuat server dengan port dari config) → `loginserver = http://127.0.0.1:9001`
 8. `loginGame` → `GetServerList` (entri dari config) → verify → `enterGame` → `registChat` → masuk dunia
-9. Cold start Node ±1–2 detik — tertutup oleh retry EntryPoint bawaan launcher asli
+9. Seluruh proses di atas terlihat live di panel :4000; cold start Node ±1–2 detik — tertutup oleh retry EntryPoint bawaan launcher asli
 
-### 3.7 Storage
-- Akun & state per-modul: `files/mod/db/accounts/{userId}.json` (atomic write + rolling backup, schema berversi + migrasi)
-- Konten game: `files/mod/cdn/`
-- Tanpa native module DB di v0 — demi build sederhana dan server-bundle tetap JS murni (hot-updatable). SQLite belakangan bila perlu — opsional.
+### 3.8 Storage
+- Akun & state per-modul: `server/db/accounts/{userId}.json` (atomic write + rolling backup, schema berversi + migrasi)
+- Konten game: `server/cdn/`
+- Log: `server/logs/` (rolling harian, tampil di :4000)
+- Tanpa native module DB di v0 — demi build sederhana dan kode server tetap JS murni (hot-updatable). SQLite belakangan bila perlu — opsional.
 
-### 3.8 Patch APK (rebuild) — hanya untuk MESIN, file per file
+### 3.9 Patch APK (rebuild) — hanya untuk MESIN, file per file
 1. `assets/config_BS.properties`: EntryPoint1 → `http://127.0.0.1:9000/bs/db/android/`
 2. `AndroidManifest.xml`: + `<service android:name="com.zhuhuan.game.mod.ModServerService" android:process=":modserver">`; + `networkSecurityConfig` cleartext **khusus** `127.0.0.1` (wajib — targetSdk ≥ 28 memblokir HTTP polos)
 3. + `lib/arm64-v8a/libnode.so` (±40–60 MB, angka final dikunci di M1; armeabi-v7a via split-ABI bila perlu)
-4. + `assets/modseed.zip` = otak versi awal (config.json + server/ + cdn v11391 ≈ 51 MB) — **hanya sumber ekstrak pertama**; setelah boot pertama, semua perubahan lewat `files/mod/`, bukan lewat APK
-5. **TIDAK disentuh**: `libegret.so`, `runtime-dex.jar`, seluruh mekanisme Egret/launcher, bundle game — klien tetap 100% asli
+4. + `assets/modseed.zip` = otak versi awal (config.json + code/ + cdn v11391 ≈ 51 MB) — **hanya sumber ekstrak pertama**; setelah boot pertama, semua perubahan lewat `Android/data/.../server/`, bukan lewat APK
+5. **TIDAK disentuh**: `libegret.so`, `runtime-dex.jar`, seluruh mekanisme Egret/launcher, bundle game, folder `files/` (client) — klien tetap 100% asli
 6. zipalign + sign keystore sendiri (apksigner)
 
-### 3.9 Dua jalur update tanpa rebuild + akses untuk kita
+### 3.10 Dua jalur update tanpa rebuild + akses untuk kita
 
 | Yang berubah | Caranya | Rebuild APK? |
 |---|---|---|
-| Konten game (js/resource) | ganti `files/mod/cdn/` + naikkan `resource.version` → launcher asli sendiri yang unduh & pasang (mekanisme upgrade asli) | **TIDAK** |
-| Kode server (server/*.js) | push file baru ke `files/mod/server/` + restart | **TIDAK** |
-| Port / serverList / bind / flag | edit `files/mod/config.json` + restart | **TIDAK** |
-| Akun & data | `files/mod/db/` | **TIDAK** |
+| Konten game (js/resource) | ganti `server/cdn/` + naikkan `resource.version` → launcher asli sendiri yang unduh & pasang (mekanisme upgrade asli) | **TIDAK** |
+| Kode server (code/*.js) | push file baru ke `server/code/` + restart | **TIDAK** |
+| Port / serverList / bind / flag | edit `server/config.json` + restart | **TIDAK** |
+| Akun & data | `server/db/` | **TIDAK** |
 | Runtime Node / Service / manifest / keystore | rebuild APK | YA |
 
-Akses untuk kita (opsional, dari config): server membuka koneksi WebSocket **keluar** ke ops-endpoint (log realtime, perintah, trigger update) + bind `0.0.0.0` untuk debugging dari PC di WiFi yang sama. Tidak ada port inbound yang terbuka ke internet.
+Akses untuk kita: panel :4000 dari PC di WiFi yang sama (log, status, perintah); `adb pull/push` ke folder server; opsional admin bridge WebSocket **keluar** ke ops-endpoint untuk pantauan lewat internet (tidak ada port inbound yang terbuka).
 
-### 3.10 Kenapa bukan alternatif ini
+### 3.11 Kenapa bukan alternatif ini
 | Alternatif | Kenapa ditolak |
 |---|---|
 | Python + python-socketio | Dukungan EIO=3 rapuh; embed di Android jauh lebih sulit; tidak 1:1 dengan klien |
@@ -321,14 +347,16 @@ Akses untuk kita (opsional, dari config): server membuka koneksi WebSocket **kel
 | VPS remote tanpa embed | Melanggar syarat owner (server harus embed dalam APK); mati total tanpa internet |
 | Logika di dalam Service (Java) | Melanggar prinsip mesin/otak — tiap perubahan = rebuild APK |
 
-### 3.11 Risiko fondasi & mitigasi
+### 3.12 Risiko fondasi & mitigasi
 | Risiko | Mitigasi |
 |---|---|
 | Build chain nodejs-mobile | Dijadikan **milestone pertama (M1)** — kalau gagal, tahu di hari pertama, bukan setelah bangun semuanya |
+| Folder sebelahan `Android/data/<pkg>/server/` diblokir varian Android tertentu | Fallback otomatis ke `Android/data/<pkg>/files/server/` (tetap sebelahan konten klien); diuji di M2 |
 | Ukuran APK ±200 MB | Mod sideload, bukan Play Store — acceptable; opsi split-ABI |
 | Cold start Node ±1–2 dtk | Retry EntryPoint bawaan launcher asli |
 | Node crash | Proses `:modserver` terpisah + watchdog restart otomatis |
-| Seed di APK basi | Seed hanya otak AWAL; versi berjalan selalu `files/mod/` (bisa di-update kapan pun) |
+| Panel :4000 terbuka di jaringan | Default bind hanya jaringan lokal; opsi `debug.token` untuk password; bisa dimatikan dari config |
+| Seed di APK basi | Seed hanya otak AWAL; versi berjalan selalu di `server/` (bisa di-update kapan pun) |
 
 ---
 
@@ -347,10 +375,10 @@ Akses untuk kita (opsional, dari config): server membuka koneksi WebSocket **kel
 - Uji lulus bila: log "modserver ready" muncul; service restart otomatis setelah sengaja di-crash
 - Mengapa pertama: semua langkah berikut bergantung runtime ini
 
-### M2 — OTAK: config.json + server HTTP :9000 dari files/mod
-- Kerja: susun `brain/` (config.json + server/ + cdn v11391) → `modseed.zip`; Service ekstrak seed bila `files/mod/` kosong; `main.js` baca config → bind port sesuai config
+### M2 — OTAK: folder server/ bersebelahan + config + HTTP :9000 + panel :4000
+- Kerja: susun `brain/` (config.json + code/ + cdn v11391) → `modseed.zip`; Service: buat folder `Android/data/.../server/` (uji fallback) + ekstrak seed; `main.js` baca config → bind 6 port; panel :4000 (halaman log live + status)
 - Artefak: modseed v0.1 + APK uji M2
-- Uji lulus bila: (1) browser HP membuka `http://127.0.0.1:9000/bs/index-native.html` — konten termuat; (2) **ubah port di `config.json` → restart app → port baru aktif — bukti config di luar APK bekerja**
+- Uji lulus bila: (1) folder `server/` terisi di sebelahan `files/` (atau fallback teruji & tercatat); (2) browser HP membuka `http://127.0.0.1:9000/bs/index-native.html` — konten termuat; (3) **ubah port di `config.json` → restart app → port baru aktif** — bukti config di luar APK bekerja; (4) dari PC di WiFi sama buka `http://<IP-HP>:4000` → log live terlihat
 
 ### M3 — UJI KOMPATIBILITAS PALING KERAS: APK asli menyala
 - Kerja: APK uji M3 = APK **asli** + SATU file diubah (`config_BS.properties` → EntryPoint 127.0.0.1:9000) + sign ulang
@@ -361,11 +389,11 @@ Akses untuk kita (opsional, dari config): server membuka koneksi WebSocket **kel
 - Uji lulus bila: APK uji M3 → login → pilih server → masuk dunia → UI jalan → chat lokal nyala
 
 ### M5 — APK MOD FINAL: mandiri offline
-- Kerja: gabung M1+M2 (seed lengkap) + patch penuh (Bagian 3.8) + zipalign + sign
+- Kerja: gabung M1+M2 (seed lengkap) + patch penuh (Bagian 3.9) + zipalign + sign
 - Uji lulus bila: airplane mode → install → masuk dunia **tanpa internet sedetik pun**
 
 ### M6 — ISI FITUR + AKSES REMOTE (berulang, selalu tanpa rebuild)
-- Kerja: implementasi modul gameplay bertahap (hero/equip/summon/hangup/mail/checkin → guild/arena/tower/expedition/teamDungeon); admin bridge WebSocket keluar + ops panel
+- Kerja: implementasi modul gameplay bertahap (hero/equip/summon/hangup/mail/checkin → guild/arena/tower/expedition/teamDungeon); urutan implementasi ditentukan dari **counter endpoint di panel :4000** (apa yang diminta klien, itu yang dikerjakan); admin bridge WebSocket keluar + ops panel
 - Uji lulus bila: setiap fitur jalan di APK final via push otak — **TANPA rebuild APK**
 
 ---
@@ -414,5 +442,6 @@ node tools/probe_verify.js          # uji verify ke server live (selama masih hi
 
 - 15 Des 2026 — v1 draft: analisis penuh selesai, kripto tervalidasi ke server live, arsip dipush. Perbaikan `.gitattributes` (LFS repo sebelumnya rusak — clone biasa hanya dapat pointer 134 byte; tanpa perbaikan, `git add -A` akan menyeret blob 105 MB ke riwayat).
 - 15 Des 2026 — v2: desain server ditetapkan (Node.js embed via nodejs-mobile, proses `:modserver`, 5 komponen, lifecycle, storage, patch APK, 2 jalur update).
-- 15 Des 2026 — **v2.1 (koreksi owner diterapkan)**: (1) port berurut mudah **9000–9004** dan semuanya dibaca dari config; (2) prinsip **MESIN vs OTAK** — mesin (libnode/Egret/Service) tertutup dalam APK, otak (`config.json`, `server/`, `cdn/`, `db/`) WAJIB terbuka di `files/mod/` agar tidak ada bolak-balik rebuild; Service dilarang mengandung logika; (3) struktur folder penuh 3 sisi (APK / files/mod / repo); (4) `config.json` pusat kendali (port, bind, serverList, ops, update); (5) rencana kerja dirombak jadi milestone M1–M6 dengan kriteria uji eksplisit.
+- 15 Des 2026 — v2.1 (koreksi owner): port berurut 9000–9004 dari config; prinsip MESIN vs OTAK; struktur folder 3 sisi; config.json pusat kendali; milestone M1–M6.
+- 15 Des 2026 — **v2.2 (koreksi owner ke-2)**: (1) **otak pindah ke `Android/data/com.db.local/server/` — bersebelahan dengan folder client `files/`** (client = wilayah launcher asli tak disentuh; server = wilayah kita; fallback `files/server/` bila OS blokir folder sebelahan, diuji M2); (2) **port 4000 = panel monitor/debug web** — log live semua yang terjadi di APK, status 6 komponen, counter endpoint per `{type}.{action}` (jadi peta kerja M6), akun, config aktif, tombol restart/reload; bind 0.0.0.0 default supaya bisa dipantau dari PC di WiFi sama; (3) komponen jadi 6 (debug + 5 jalur game), kode server pindah ke `server/code/`, log ke `server/logs/`.
 - Token akses repo TIDAK disimpan di repo/workspace mana pun; hanya dipakai untuk clone/push. Saran: rotasi token setelah proyek stabil.
