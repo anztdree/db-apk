@@ -1,7 +1,7 @@
 # db-apk — Proyek Mod Rebuild DragonBall H5 (Super Fighter Idle)
 
 > **Peran dokumen ini**: rencana kerja AI developer + knowledge base teknis proyek.
-> **Status**: DRAFT v1 (15 Des 2026) — menunggu koreksi owner di Bagian 1.
+> **Status**: v2 (15 Des 2026) — **desain server FINAL ada di Bagian 3** (keputusan teknis sudah DIAMBIL, bukan menunggu persetujuan). Bagian 1 hanya berisi 3 hal yang benar-benar butuh owner.
 > Semua temuan di bawah sudah **diverifikasi langsung** dari APK terdekompilasi, aset terdekripsi, dan probe ke server live (bukan tebakan).
 
 ---
@@ -12,24 +12,17 @@
 2. **Seluruh kripto game sudah dipecahkan DAN terbukti**: handshake `verify` XXTEA buatan kita **diterima game server live** (`ret: 0`), format bundel onepiece bisa didekrip total, setting bootstrap tinggal XOR `"DragonBall"`.
 3. **Server asli masih hidup semua** (per 15 Des 2026): bootstrap, CDN, login server, dan **2115 game server online** (server terbaru #2115 dibuka 11 Des 2026 — game masih buka server baru tiap pekan). Jendela pengarsipan masih terbuka.
 4. Protokol terpetakan penuh: **socket.io (EIO=3)**, RPC tunggal `handler.process` berformat `{type, action, ...param, version:"1.0"}`, respons `{ret, data(string JSON), compress}`, push via `Notify`. **522 endpoint dari 63 modul** sudah diekstraksi.
-5. Rencana mod: APK shell (Egret runtime) + **server embed di dalam APK** (HTTP bootstrap/CDN + socket.io game server di `127.0.0.1` — pola URL localhost ini ternyata sudah ada di desain asli via field `urlInner`) + **jalur update remote** agar bug bisa diperbaiki tanpa rebuild. Detail di Bagian 3–4.
+5. Desain mod (**FINAL**, detail di Bagian 3): **satu proses Node.js tertanam dalam APK** (nodejs-mobile, proses Android `:modserver`) menyediakan **5 komponen di `127.0.0.1`** — HTTP bootstrap+CDN :9080, login :9610, game :9261, chat :9262, dungeon :9263 — pengganti 1:1 seluruh infrastruktur asli. Klien game 100% tanpa modifikasi; dua jalur update tanpa rebuild APK.
 
 ---
 
-## 1. KEPUTUSAN YANG MENUNGGU KOREKSI OWNER
+## 1. YANG MASIH DIBUTUHKAN DARI OWNER (hanya 3 — semua keputusan teknis lain sudah diputuskan, lihat Bagian 3)
 
-Silakan jawab per nomor (contoh: "D1 ok, D2 ganti jadi X").
-
-| # | Keputusan | Rekomendasi saya | Alternatif |
-|---|-----------|------------------|------------|
-| D1 | **Arsitektur mod** | Hybrid: server embed di APK (fallback offline) + sumber utama dari server remote milik kita (lihat Bagian 3) | Full embed saja (tanpa remote), atau full remote saja (tanpa embed) |
-| D2 | **Basis konten** | Pakai versi live **v11391** (all.zip, terbaru, sudah diarsipkan) | Pakai v11220 dari APK (lebih tua 171 rilis) |
-| D3 | **Bahasa server mod** | **Node.js + socket.io v2.5** (library sama persis dengan klien, protokol EIO=3 dijamin cocok; server code juga JS = bisa di-hot-update lewat CDN) | Python (python-socketio, perlu hati-hati versi protokol) |
-| D4 | **Sistem login mod** | Login lokal bebas (userId + password apa pun, tanpa pembatasan channel seperti server asli errorCode 103) | Tiru alur channel BS penuh |
-| D5 | **SDK pihak ketiga** (Google Play Billing, Facebook, QuickGame/t4game) | Stub / dinonaktifkan di APK rebuild (tidak relevan untuk mod) | Dipertahankan sebagian |
-| D6 | **Server list mod** | 1 server lokal (`127.0.0.1`) + bisa multi-slot save (server list dipalsukan jadi banyak "server" = banyak slot akun, seperti aslinya) | 1 server 1 akun |
-| D7 | **Arsip ke repo ini** | Ya: 3 zip CDN (~51 MB, via LFS) + hasil dekripsi + script sudah saya push ke repo ini sebagai backup permanen (sandbox saya bisa didaur ulang) | Repo dipakai APK saja |
-| D8 | **Penangkapan trafik asli** | Owner lakukan capture login sungguhan dari perangkat pemain **sebelum server mati** (satu-satunya data yang tidak bisa saya dapatkan sendiri — akun channel BS ditolak untuk probe saya) | Tanpa capture, tebak format dari kode klien saja (risiko naik) |
+| # | Kebutuhan | Default bila tidak dijawab |
+|---|-----------|----------------------------|
+| P1 | **Capture login sungguhan dari perangkat pemain, sebelum server asli mati** (akun channel BS — probe saya ditolak `errorCode 103`). Rekaman `handler.process` login→enterGame = acuan format respons penuh. Tanpa ini proyek tetap jalan (format direkonstruksi dari kode klien), risiko hanya naik sedikit | Lanjut dari pembacaan kode klien |
+| P2 | SDK pihak ketiga (Google Billing/Facebook/QuickGame) dinonaktifkan di APK rebuild | Dinonaktifkan (stub) |
+| P3 | Seed konten: (a) dibakar penuh ke APK ±200 MB = offline sejak install, atau (b) APK ramping + unduh konten saat boot pertama | (a) dibakar penuh |
 
 ---
 
@@ -186,46 +179,72 @@ File inti identik 2021↔2026 (egret.min, eui, socket.io, lz-string, md5, game.m
 
 ---
 
-## 3. ARSITEKTUR MOD YANG DIREKOMENDASIKAN (menunggu D1)
+## 3. DESAIN SERVER FINAL — PONDASI (keputusan teknis, bukan usulan)
 
-### 3.1 Prinsip
-1. **Jangan menciptakan mekanisme baru** — rantai bootstrap/hot update/socket asli sudah menyediakan semua yang dibutuhkan; kita hanya mengganti sumber datanya.
-2. APK = shell (Egret runtime + server embed). Semua yang bisa berubah (JS game, konfigurasi, bahkan **kode server** yang juga JS) = konten yang bisa di-hot-update.
-3. Server mod wajib menjawab **1:1** (format pesan Bagian 2.7–2.8) supaya klien asli tanpa modifikasi pun bisa dipakai untuk uji.
+### 3.1 Keputusan inti
+Runtime server = **Node.js tertanam dalam APK** (`libnode.so` via nodejs-mobile), berjalan sebagai **proses Android terpisah** `:modserver` — crash Node tidak membunuh UI game, dan sebaliknya.
 
-### 3.2 Komponen
+Alasan (alternatif kalah di ketiganya):
+1. Klien = socket.io **EIO=3**. Satu-satunya jaminan kompatibilitas 100% = server pakai **socket.io versi yang sama** → Node.js.
+2. **Kode server = JavaScript** = konten hot-updatable seperti konten game; bug server diperbaiki tanpa rebuild APK.
+3. Semua kripto (XXTEA verify — implementasi kita SUDAH diterima server live, XOR setting, LZString) = modul JS murni, tanpa native module tambahan.
 
-```
-┌── APK MOD (rebuild dari APK asli) ─────────────────────────────┐
-│ com.db.local + Egret runtime (utuh dari APK asli)              │
-│ + [BARU] Service embed: Node.js kecil (mis. libnode /          │
-│   alternatif: implement ringan di Java) yang menyediakan:      │
-│   (a) HTTP bootstrap+CDN di 127.0.0.1:PORT-A                   │
-│       - setting_BS_Android.bin (XOR DragonBall, arahkan        │
-│         "update" & "loginServer" ke 127.0.0.1 / server mod)    │
-│       - index-native.html + js/ + resource/ + upgrade/*        │
-│   (b) socket.io server (EIO=3) di 127.0.0.1:PORT-B:            │
-│       login + game + chat + dungeon (verify + handler.process) │
-│ + konfigurasi tertanam: alamat server remote mod (fallback     │
-│   utama bila embed bermasalah, sekaligus sumber update)        │
-└────────────────────────────────────────────────────────────────┘
-          │ saat boot: cek server remote mod
-          ▼
-┌── SERVER REMOTE MOD (milik kita) ──────────────────────────────┐
-│ - Repo konten versi terbaru (js + aset + kode server JS)       │
-│ - Endpoint update (upgrade.json/version) = pola CDN asli      │
-│ - Panel admin sederhana + log + uji protokol                    │
-└────────────────────────────────────────────────────────────────┘
-```
+### 3.2 Anatomi: SATU proses Node, LIMA komponen, port tetap
 
-### 3.3 Update tanpa rebuild (poin utama owner)
-- Ubah JS game → naikkan `resource.version` di server remote → klien otomatis unduh. (Kanal resmi game asli, 1:1.)
-- Bug di server embed → perbaiki kode server JS → dorong ke remote → APK menarik versi baru saat boot.
-- APK baru hanya perlu dibangun ulang bila: bug di wrapper Java/native, atau ganti sertifikat/alamat inti.
+| Port (`127.0.0.1`) | Komponen | Pengganti asli | Isi |
+|---|---|---|---|
+| **:9080** | HTTP bootstrap+CDN | configus.sjmobilegame.com + dragonh5cdn.popoh5.com | `setting_BS_Android.bin` (XOR "DragonBall"), `index-native.html`, `js/`, `resource/`, `upgrade/*` |
+| **:9610** | socket.io **LOGIN** | login.popoh5.com:610 | `User.loginGame`, `User.GetServerList` — **tanpa verify** (1:1 dengan asli) |
+| **:9261** | socket.io **GAME** | s{ID}-bs.popoh5.com:8xxx | verify XXTEA + `user.enterGame` + `user.registChat` + seluruh modul game |
+| **:9262** | socket.io **CHAT** | chaturl (diberikan lewat respons `registChat`) | verify + `chat.*` |
+| **:9263** | socket.io **DUNGEON** | dungeonurl (diberikan lewat `myTeamServerSocketUrl` di data enterGame) | verify + `teamDungeon*` |
 
-### 3.4 Akses oleh kita (opsi, untuk D1)
-- Embedded server membaca konfigurasi remote saat boot (JSON kecil: versi + URL + flag).
-- Koneksi admin keluar dari APK (mis. WebSocket ke panel kita) untuk log & perintah — hati-hati jangan jadi pintu masuk pihak lain; autentikasi wajib.
+Penempatan kripto — "XXTEA jalan di mana": `verify` = middleware pada komponen GAME/CHAT/DUNGEON; LOGIN tanpa verify (fakta dari kode klien `new TSSocketClient("login-server",!1)` + probe live). Implementasi XXTEA = modul `crypto/xxtea.js` di server-bundle — kode yang sama dengan `tools/probe_verify.js` yang diterima server asli.
+
+Semua port bind `127.0.0.1` saja. Pola URL localhost = preseden resmi: server asli memang mengirim `urlInner: "http://127.0.0.1:PORT"` di server list live.
+
+### 3.3 Lifecycle boot (dari tombol power sampai masuk dunia)
+1. Android `Application.onCreate` → start `ModServerService` (proses `:modserver`)
+2. Service → JNI → `libnode.so` menjalankan `main.js` dari `files/mod/server-bundle/` (fallback: seed di `assets/modseed/`)
+3. `main.js`: bind 5 port → load konten (`files/mod/cdn/`) → load DB (`files/mod/db/`) → tulis flag ready
+4. `MainActivity` jalan → `config_BS.properties` EntryPoint = `http://127.0.0.1:9080/bs/db/android/`
+5. Launcher ASLI (tanpa modifikasi) ambil setting → Egret init `index-native.html` dari :9080
+6. JS game ambil `serversetting.json` → `loginserver = http://127.0.0.1:9610`
+7. `loginGame` → `GetServerList` (balas 1 entri: `http://127.0.0.1:9261`) → verify → `enterGame` → `registChat` (`_chatServerUrl = http://127.0.0.1:9262`) → masuk dunia
+8. Cold start Node ±1–2 detik ditutup oleh retry EntryPoint bawaan launcher asli
+
+### 3.4 Storage (tanpa native module — demi hot-update & build sederhana)
+- Akun & state per-modul: `files/mod/db/accounts/{userId}.json` (atomic write + rolling backup, schema berversi + migrasi)
+- Konten game: `files/mod/cdn/` (hasil ekstrak seed atau unduhan update)
+- Upgrade ke SQLite belakangan bila data tumbuh — opsional, bukan kebutuhan
+
+### 3.5 Patch APK (rebuild) — konkret, file per file
+1. `assets/config_BS.properties`: EntryPoint1 → `http://127.0.0.1:9080/bs/db/android/`
+2. `AndroidManifest.xml`: + `<service android:name="com.zhuhuan.game.mod.ModServerService" android:process=":modserver">`; + `networkSecurityConfig` yang mengizinkan cleartext **khusus** `127.0.0.1` (wajib — targetSdk ≥ 28 memblokir HTTP polos)
+3. + `lib/arm64-v8a/libnode.so` (±40–60 MB, angka final dikunci di Fase 1.0; armeabi-v7a via split-ABI bila perlu)
+4. + `assets/modseed/` = server-bundle + konten penuh v11391 (APK jadi ±200 MB — konsekuensi disengaja demi offline penuh, lihat P3)
+5. **TIDAK disentuh**: `libegret.so`, `runtime-dex.jar`, seluruh mekanisme Egret/launcher, bundle game v11391 — klien tetap 100% asli
+6. Sign keystore sendiri (zipalign + apksigner)
+
+### 3.6 Dua jalur update tanpa rebuild + akses untuk kita
+- **Konten game (js/resource)**: mekanisme upgrade ASLI launcher — naikkan `resource.version` + sediakan zip di `:9080/upgrade/` → launcher sendiri yang unduh & pasang.
+- **Kode server (server-bundle)**: manifest versi sendiri; saat boot cek remote → unduh → atomic swap → restart proses Node.
+- **Akses kita**: server membuat koneksi WebSocket **keluar** ke ops-endpoint (log realtime, perintah, trigger update). Tidak ada port inbound terbuka ke internet = bukan pintu masuk pihak lain.
+
+### 3.7 Kenapa bukan alternatif ini
+| Alternatif | Kenapa ditolak |
+|---|---|
+| Python + python-socketio | Dukungan EIO=3 rapuh; embed di Android jauh lebih sulit; tidak 1:1 dengan klien |
+| Server di Java dalam APK | socket.io EIO=3 harus ditulis manual dari nol = sumber risiko kompatibilitas terbesar proyek |
+| VPS remote tanpa embed | Melanggar syarat owner (server harus embed dalam APK); mati total tanpa internet |
+
+### 3.8 Risiko fondasi & mitigasi
+| Risiko | Mitigasi |
+|---|---|
+| Build chain nodejs-mobile | Fase 1.0 = eksperimen PERTAMA sebelum semuanya (hello-world di perangkat nyata) |
+| Ukuran APK ±200 MB | Mod sideload, bukan Play Store — acceptable; opsi split-ABI |
+| Cold start Node ±1–2 dtk | Retry EntryPoint bawaan launcher asli |
+| Node crash | Proses `:modserver` terpisah + watchdog restart otomatis di Service |
 
 ---
 
@@ -235,13 +254,15 @@ File inti identik 2021↔2026 (egret.min, eui, socket.io, lz-string, md5, game.m
 - [x] Arsip all.zip + base.zip + 11390_11391.zip (di `arsip-cdn/`, sudah dipush)
 - [x] Arsip setting/serversetting/clientversion/index-native.html (`referensi/`)
 - [x] Probe login live + GetServerList (2115 server) + verify BERHASIL
-- [ ] **Capture login sungguhan dari perangkat pemain** (butuh owner — akun channel BS) → simpan rekaman `handler.process` masuk-dunia + `enterGame` response penuh sebagai acuan format
+- [ ] **P1: Capture login sungguhan dari perangkat pemain** (butuh owner — akun channel BS) → simpan rekaman `handler.process` masuk-dunia + `enterGame` response penuh sebagai acuan format. Sambil menunggu: format direkonstruksi dari kode klien (sudah terpetakan di Bagian 2.8)
 - [ ] Ulang arsip berkala sampai hari-H (script siap: `tools/`)
 
-### Fase 1 — Fondasi (server HTTP statis 1:1)
-- [ ] Server Node kecil yang menyajikan `bs/` (bootstrap + CDN) persis seperti asli (statik dari `arsip-cdn/`)
-- [ ] Uji: APK **asli tanpa modifikasi** + hosts/redirect ke server ini → harus sampai layar login game
-- Kriteria selesai: APK asli menampilkan layar server list dari server kita.
+### Fase 1 — Fondasi: runtime dulu, baru protokol
+- [ ] **1.0 Setup build nodejs-mobile** (libnode.so arm64) + hello-world berjalan di perangkat Android nyata — GERBANG seluruh proyek
+- [ ] 1.1 server-bundle v0: proses Node dengan HTTP :9080 statis 1:1 dari `arsip-cdn/` (setting → index → js → resource → upgrade)
+- [ ] 1.2 Uji kompat maksimal: APK **asli tanpa modifikasi** + arahkan EntryPoint ke 127.0.0.1:9080 → harus sampai layar login game
+- [ ] 1.3 Masukkan server-bundle v0 ke dalam APK (modseed + ModServerService, patch Bagian 3.5) → APK rebuild v1 jalan mandiri sampai layar login
+- Kriteria selesai: 1.2 = layar server list muncul dari server kita; 1.3 = berjalan **tanpa koneksi internet sama sekali**
 
 ### Fase 2 — Server game minimal
 - [ ] socket.io@2 server: `verify` (XXTEA "verification") + `handler.process` router `{type}/{action}`
@@ -249,11 +270,11 @@ File inti identik 2021↔2026 (egret.min, eui, socket.io, lz-string, md5, game.m
 - [ ] Stub semua modul lain dengan respons sah kosong (tanpa error parse di klien)
 - Kriteria selesai: APK asli masuk dunia, bisa jalan-jalan UI, chat lokal nyala.
 
-### Fase 3 — Embed ke APK + tanda tangan
-- [ ] Bangun service embed (lihat Bagian 3.2) → arahkan `config_BS.properties`/setting ke 127.0.0.1
+### Fase 3 — APK mod final + tanda tangan
+- [ ] Gabungkan hasil Fase 2 ke embed: modseed berisi server-bundle lengkap (patch APK lengkap sesuai Bagian 3.5)
 - [ ] rebuild + zipalign + sign (apksigner) + uji di perangkat nyata
-- [ ] Uji fallback: mode offline penuh & mode remote-first
-- Kriteria selesai: APK mod mandiri terpasang, bisa masuk dunia tanpa server remote.
+- [ ] Uji mode: offline penuh (airplane mode) & remote-first (admin bridge aktif)
+- Kriteria selesai: APK mod mandiri terpasang, masuk dunia tanpa koneksi apa pun.
 
 ### Fase 4 — Pengisian fitur (bertahap, sesuai prioritas gameplay)
 - [ ] hero / equip / summon / hangup (idle) / mail / checkin / shop
@@ -305,4 +326,5 @@ node tools/probe_verify.js          # uji verify ke server live (selama masih hi
 ## 6. CATATAN & LOG
 
 - 15 Des 2026 — v1 draft: analisis penuh selesai, kripto tervalidasi ke server live, arsip dipush. Perbaikan `.gitattributes` (LFS repo sebelumnya rusak — clone biasa hanya dapat pointer 134 byte; tanpa perbaikan, `git add -A` akan menyeret blob 105 MB ke riwayat).
+- 15 Des 2026 — v2: **desain server FINAL ditetapkan** (Bagian 3): Node.js embed via nodejs-mobile, 1 proses `:modserver`, 5 komponen dengan port tetap, lifecycle boot, storage JSON, patch APK file-per-file, 2 jalur update tanpa rebuild, admin bridge outbound. Tabel D1–D8 dihapus — keputusan teknis diambil langsung; tersisa 3 kebutuhan owner (P1–P3). Fase 1 diurut ulang: runtime (nodejs-mobile) dulu, baru protokol.
 - Token akses repo TIDAK disimpan di repo/workspace mana pun; hanya dipakai untuk clone/push. Saran: rotasi token setelah proyek stabil.
