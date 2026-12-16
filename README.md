@@ -505,7 +505,7 @@ Setiap langkah: **klien melakukan apa → server asli (yang digantikan) → serv
 | Risiko | Mitigasi |
 |---|---|
 | Build chain nodejs-mobile | Milestone pertama (M1) — gagal = tahu di hari pertama |
-| Folder otak diblokir varian Android | Fallback otomatis `files/modserver/`; diuji M2 |
+| Folder otak diblokir varian Android | Fallback otomatis penyimpanan internal `files/server/` (tersembunyi); diuji M2 |
 | Ukuran APK ±200 MB | Sideload, bukan Play Store; opsi split-ABI |
 | Cold start Node ±1–2 dtk | Retry EntryPoint bawaan launcher |
 | Node crash | Proses `:modserver` terpisah + watchdog |
