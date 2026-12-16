@@ -1,7 +1,7 @@
 # db-apk — Proyek Mod Rebuild DragonBall H5 (Super Fighter Idle)
 
 > **Peran dokumen ini**: rencana kerja AI developer + knowledge base teknis proyek.
-> **Status**: v2.8 (16 Des 2026) — **REBUILD APK MOD v1.0.0 SELESAI** (folder `rebuild-apk/`, owner): APK `DB-Mod-v1.0.0.apk` (SHA-256 `0af44a69…acb59d`, ±210 MB, sign v1+v2+v3; **versi DIKUNCI 1.0.0 — revisi = ganti file, tanpa naik versi**). MESIN: libnode.so nodejs-mobile v18.20.4 (arm64+v7a) + jembatan JNI `libmodserver.so` (dlsym `node::Start`) + `ModServerService` proses `:modserver` (watchdog 2 dtk, ekstrak seed) via classes2.dex (multidex). OTAK: 8 komponen hidup — boot :9000 statis 1:1 CDN, login :9001 tanpa verify, main :9002 verify XXTEA + enterGame/registChat + dispatcher 499 stub, chat :9003, dungeon :9004, log :9005, debug :4000, sdk pintu menyusul; seed 1169 file. **UJI END-TO-END SANDBOX HIJAU** (Bagian 4, M4): setting.bin XOR ✅ → loginGame ✅ → GetServerList ✅ → verify ret=0 ✅ → enterGame (hero 1205, gold 10000 — config asli; newUser) ✅ → registChat ✅ → stub sah ✅. Klien 100% asli: libegret/libgavesec/runtime-dex.jar/resources.arsc byte-identik APK asli. Plus v2.7: verifikasi alur depan #0–#15 ✅ + celah arsip all.zip ditembak. Plus v2.6: ganti nama folder otak `sistem/` → `server/`, `bs/` → `server/sistem/` (URL klien tetap `/bs/...` 1:1 CDN asli). **TSSocketClient.js = MODUL BERSAMA, BUKAN config utama — socket ditangani masing-masing server.** Bukti v2.4 (audit kedua, 12 cek ✅) tetap berlaku.
+> **Status**: v2.9 (16 Des 2026) — **KOREKSI STRUKTUR OWNER KE-6 + REBUILD APK v1.0.0 (pengganti file)**: **di sebelah `files/` hanya ada SATU folder `server/` — SEMUA komponen (debug, login-server, main-server, chat-server, dungeon-server, log-server, sdk) DAN boot/config/modul/sistem/data/log DI DALAM `server/`** (dulu tersebar di sebelah `files/` — melenceng dari kesepakatan, kini dibetulkan); **mesin `modserver/` (deps+shim+pointer) pindah ke penyimpanan INTERNAL app (`/data/data/…/files/modserver`) — TERSEMBUNYI, tidak pernah muncul di Android/data**; `pointer.js` ditulis Service saat runtime (path otak absolut). APK pengganti `DB-Mod-v1.0.0.apk` SHA-256 `af1817eb…2446f4` (versi TETAP 1.0.0): **install baru otomatis MEMBERSIHKAN sisa folder lama** (chat-server/, debug/, modserver/, dll. yang tersebar). Bug `:4000` mati ditembak dua akar: (1) `pasangDeps` memakai `require.resolve` yang tidak lewat hook shim → crash-loop; (2) ekstraksi seed tanpa validasi CRC + penanda versi di dalam otak. Uji simulasi Service eksak + uji end-to-end sandbox SEMUA HIJAU (setting XOR ✅, loginGame ✅, GetServerList ✅, verify ret=0 ✅, enterGame hero 1205/gold 10000 ✅, registChat ✅, chat verify+login ✅, log-server ✅, panel :4000 ✅). Klien 100% asli (byte-identik APK asli). Rincian: Bagian 3.4 + changelog v2.9.
 > Semua temuan di bawah **diverifikasi langsung** dari APK terdekompilasi, aset terdekripsi, dan probe ke server live (bukan tebakan) — diuji 2× pada 15 Des 2026 (pagi & malam WIB).
 
 ---
@@ -277,13 +277,19 @@ APK (com.db.local)
 │   └── libnode.so                     ← [BARU] runtime Node — "nodejs" yang dimaksud owner (nodejs-mobile)
 ├── assets/
 │   ├── config_BS.properties           ← [PATCH] EntryPoint1 & EntryPoint1_debug = http://127.0.0.1:9000/bs/db/android/ (EntryPoint2 dibiarkan = failover CDN asli)
-│   ├── modserver/                     ← [BARU] bundel MESIN (tersembunyi, hukum #6):
+│   ├── modserver/                     ← [BARU] bundel MESIN di APK; salinan runtime ke penyimpanan INTERNAL app (TERSEMBUNYI, hukum #6):
 │   │   ├── deps.js                    ←     socket.io 2.x + lz-string dilebur esbuild (node_modules tidak ada di otak)
 │   │   ├── shim.js                    ←     hook Module._load: require('socket.io'/'lz-string') → deps.js
-│   │   └── pointer                    ←     SATU baris: require("<otak>/server/index-native.js")
-│   ├── modseed.zip                    ← [BARU] OTAK versi awal — sekali ekstrak ke Android/data/com.db.local/
+│   │   └── pointer.template           ←     template: require("__OTAK__/server/index-native.js") — Service menulis
+│   │                                        pointer.js (mengganti __OTAK__ = path absolut) ke penyimpanan INTERNAL,
+│   │                                        BUKAN ke Android/data (folder modserver TIDAK muncul di sebelah files/)
+│   ├── modseed.zip                    ← [BARU] OTAK versi awal — akar zip SATU folder server/ (semua komponen
+│   │                                        DI DALAM server/); ekstrak ke Android/data/com.db.local/
 │   └── (game bundle, runtime-dex.jar, dll — asli, TIDAK disentuh)
-└── ModServerService (proses :modserver) ← [BARU] murni penggerak libnode, tanpa logika
+└── ModServerService (proses :modserver) ← [BARU] murni penggerak libnode, tanpa logika —
+        ekstrak mesin → INTERNAL files/modserver/; tulis pointer.js; VALIDASI CRC seed penuh
+        sebelum ekstrak; bersihkan sisa folder lama (nama kenalian saja); cwd node = files/
+        (console.log → files/modserver/console.log — tersembunyi); status → <otak>/server/log/modserver.txt
 ```
 
 **B. Di storage — CLIENT + OTAK bersebelahan (keputusan owner):**
@@ -325,16 +331,22 @@ APK (com.db.local)
 │   │                            upgrade.json, size.json, all.zip, base.zip,
 │   │                            11390_11391.zip (semua = arsip-cdn/)
 │   ├── data/                 ← akun + state (userData/{userId}.json)
-│   └── log/                  ← log rolling (Log_Clean=false — tidak pernah dibersihkan)
-├── debug/                    ← :4000 index.js + debug.html (alat utama)
-├── login-server/             ← :9001 index.js + User/ 6 action + serverItem.js + history.js
-├── main-server/              ← :9002 index.js + 59 folder type (499 action 1:1 kamus)
-├── chat-server/              ← :9003 index.js + chat/ 5 action
-├── dungeon-server/           ← :9004 index.js + teamDungeonTeam/ 12 action
-├── log-server/               ← :9005 index.js
-└── sdk/                      ← index.js — SDK server, BERSEBELAHAN 4 server utama
-                                 (owner 16 Des): tanpa SDK tidak ada login/Register
+│   ├── log/                  ← log rolling (Log_Clean=false — tidak pernah dibersihkan)
+│   │                            + modserver.txt (status mesin — bisa dibaca tanpa PC)
+│   ├── debug/                ← :4000 index.js + debug.html (alat utama)
+│   ├── login-server/         ← :9001 index.js + User/ 6 action + serverItem.js + history.js
+│   ├── main-server/          ← :9002 index.js + 59 folder type (499 action 1:1 kamus)
+│   ├── chat-server/          ← :9003 index.js + chat/ 5 action
+│   ├── dungeon-server/       ← :9004 index.js + teamDungeonTeam/ 12 action
+│   ├── log-server/           ← :9005 index.js
+│   └── sdk/                  ← index.js — SDK server, satu level dengan 4 server utama
+│                                (owner 16 Des): tanpa SDK tidak ada login/Register
+└── (TIDAK ADA folder lain di level ini — kesepakatan owner koreksi ke-6 v2.9:
+    di sebelah files/ hanya server/; folder modserver TIDAK muncul di sini —
+    mesin hidup di penyimpanan INTERNAL app, tersembunyi)
 ```
+
+**Koreksi struktur (owner 16 Des, v2.9 — koreksi ke-6)**: dulu `debug/`, `login-server/`, `main-server/`, `chat-server/`, `dungeon-server/`, `log-server/`, `sdk/` ditumpuk SEBELAH `files/` (sejajar `server/`) dan mesin membuat folder `modserver/` di sana juga — **melenceng dari kesepakatan awal owner** ("bersebelahan files/, lalu server/, baru isi struktur di dalamnya"). Kini SEMUA komponen DI DALAM `server/` dan mesin pindah ke penyimpanan internal. APK v1.0.0 pengganti otomatis membersihkan sisa folder lama saat pertama jalan (nama kenalian saja: chat-server, debug, dungeon-server, log-server, login-server, main-server, modserver, sdk — `files/` dan `server/` tidak disentuh).
 
 Tiap komponen **self-contained** (folder = nama kamus + `index.js` = entry + folder type berisi file action) — luasnya login-server atau main-server nanti tidak merusak kerapian yang lain. 522 endpoint hidup sebagai file action di folder server masing-masing.
 
@@ -342,26 +354,34 @@ Catatan nama (owner 16 Des 2026 — koreksi ke-5): folder otak `sistem/` dulu �
 
 Akses otak (tanpa PC): **panel :4000 = alat utama** (editor config, editor file, restart, backup); file manager HP di varian Android yang mengizinkan; adb bila suatu saat tersedia.
 
-**Fallback lokasi** (bila varian Android memblokir folder di sebelahan `files/`): otak otomatis ke `Android/data/com.db.local/files/modserver/` — tetap di wilayah klien, diuji di M2.
+**Fallback lokasi** (bila varian Android memblokir folder di sebelahan `files/`): otak otomatis ke penyimpanan internal `files/server/` (tersembunyi — tetap TANPA folder terlihat di sebelah klien); diuji di M2.
 
-**C. Di workspace sandbox (sumber kerja → menghasilkan A dan B) — folder `rebuild-apk/` (owner 16 Des: "taruh di folder rebuild-apk/"):**
+**C. Di workspace sandbox (sumber kerja → menghasilkan A dan B) — folder `rebuild-apk/` (owner 16 Des: "taruh di folder rebuild-apk/") — diperbarui v2.9:**
 ```
 rebuild-apk/
-├── DB-Mod-v1.0.0.apk    ← APK MOD FINAL v1.0.0 (±210 MB, SHA-256 0af44a69…, sign v1+v2+v3)
+├── DB-Mod-v1.0.0.apk    ← APK MOD FINAL v1.0.0 (±210 MB, SHA-256 af1817eb…2446f4, sign v1+v2+v3)
 │                            VERSI DIKUNCI — revisi = ganti file, tanpa naik versi
 ├── out/                 ← salinan APK jadi (hasil build.sh)
-├── engine/              ← patch APK: pohon build apk_full/, modserver/ (deps.js+shim.js+
-│                            pointer.js), classes2.dex (ModServerService+NodeRunner —
-│                            multidex native API 21+), lib/{arm64-v8a,armeabi-v7a}/
-│                            {libmodserver.so}, modbridge.c (JNI → node::Start),
-│                            java/ (sumber + stub), modseed.zip
-├── brain/               ← penunjuk sumber otak (kebenaran = Android/data/com.db.local/)
-├── tools/               ← apktool 2.9.3, ecj, build-tools r34 (apksigner/zipalign/d8),
-│                            nodejs-mobile v18.20.4 libnode.so (arm64+v7a)
-├── build.sh            ← pipeline reproduksibel (seed → build → merge → align → sign)
-└── work/               ← pohon build + keystore mod.keystore (pass di NOTES lokal)
+├── brain/
+│   └── server/          ← SATU POHON = persis pohon B di atas (semua komponen DI DALAM
+│                           server/) → scripts/rakit_seed.py → modseed.zip (akar zip: server/ saja)
+├── engine/
+│   ├── modserver/       ← deps.js + shim.js + pointer.template (mesin; pointer.js DITULIS
+│   │                        Service saat runtime ke penyimpanan internal — path otak absolut)
+│   ├── java/            ← ModServerService (struktur baru v2.9: mesin internal, validasi CRC
+│   │                        seed, bersih-sisa, status → server/log/modserver.txt) + NodeRunner
+│   ├── lib/{arm64-v8a,armeabi-v7a}/ ← libnode.so (nodejs-mobile v18.20.4) + libmodserver.so (JNI)
+│   ├── modbridge.c      ← dlsym node::Start (_ZN4node5StartEiPPc, readelf tervalidasi)
+│   ├── classes2.dex     ← hasil ecj→d8 (multidex native API 21+)
+│   └── modseed.zip      ← hasil rakit_seed.py (ikut APK)
+├── tools/               ← apktool 2.9.3, ecj, build-tools r34 (apksigner/zipalign/d8)
+├── build.sh             ← build SURGICAL (zip-presisi): ganti HANYA modseed.zip + modserver/*
+│                           + classes2.dex dari work/base-v2.8.apk — semua byte klien lain 1:1;
+│                           zipalign + apksigner v1+v2+v3 → out/ (versi TETAP 1.0.0)
+└── work/               ← base-v2.8.apk (APK mod pertama lengkap = dasar surgical)
+                           + keystore mod.keystore (pass di NOTES lokal)
 ```
-Catatan teknis rebuild v1.0.0: Node dinyalakan via `libmodserver.so` → dlsym `_ZN4node5StartEiPPc` (node::Start — simbol GLOBAL terverifikasi readelf libnode.so nodejs-mobile v18.20.4). Service + NodeRunner = Java → ecj → d8 → **classes2.dex**; classes.dex asli hanya +2 baris suntikan `ensureStarted` di `Application.onCreate` (smali). Manifest: + service `:modserver` — tanpa patch networkSecurityConfig (asli sudah cleartext global). `config_BS.properties`: EntryPoint1 + EntryPoint1_debug → `http://127.0.0.1:9000/bs/db/android/` (EP2/2_debug tetap CDN asli = failover alami). versionName 1.0.0 / versionCode 1.
+Catatan teknis rebuild v1.0.0 (diperbarui v2.9): Node dinyalakan via `libmodserver.so` → dlsym `_ZN4node5StartEiPPc` (node::Start — simbol GLOBAL terverifikasi readelf libnode.so nodejs-mobile v18.20.4). Service + NodeRunner = Java → ecj → d8 → **classes2.dex**; classes.dex asli hanya +2 baris suntikan `ensureStarted` di `Application.onCreate` (smali). Manifest: + service `:modserver` — tanpa patch networkSecurityConfig (asli sudah cleartext global). `config_BS.properties`: EntryPoint1 + EntryPoint1_debug → `http://127.0.0.1:9000/bs/db/android/` (EP2/2_debug tetap CDN asli = failover alami). versionName 1.0.0 / versionCode 1. **Metode build kini SURGICAL** (zip-presisi dari APK pertama yang lengkap — pohon apktool ternyata kehilangan berkas kecil saat daur ulang sandbox; metode zip menjaga byte klien 1:1 tanpa apktool).
 
 ### 3.5 server/config.json — pusat kendali (isi nyata saat ini)
 
@@ -523,7 +543,7 @@ Setiap langkah: **klien melakukan apa → server asli (yang digantikan) → serv
 - Uji penuh di HP (masuk dunia lewat UI) menunggu owner install
 
 ### M5 — APK MOD FINAL: mandiri offline — ✅ DIRAKIT (uji HP menyusul)
-- Kerja (terlaksana): M1+M2 digabung (seed lengkap) + patch penuh (3.9) + zipalign + sign v1+v2+v3 — hasil `rebuild-apk/DB-Mod-v1.0.0.apk` (SHA-256 `0af44a69…`, ±210 MB, versionName 1.0.0 DIKUNCI)
+- Kerja (terlaksana, diperbarui v2.9): M1+M2 digabung (seed lengkap) + patch penuh (3.9) + zipalign + sign v1+v2+v3 — hasil `rebuild-apk/DB-Mod-v1.0.0.apk` (SHA-256 `af1817eb…2446f4`, ±210 MB, versionName 1.0.0 DIKUNCI; struktur 3.4-B baru + mesin internal + bersih-sisa otomatis)
 - Uji lulus (menunggu owner): airplane mode → install → masuk dunia **tanpa internet sedetik pun**
 
 ### M6 — ISI FITUR + AKSES REMOTE (berulang, tanpa rebuild)
@@ -586,6 +606,7 @@ python3 tools/onepiece_decrypt.py && node tools/extract_api.py && node tools/pro
 - 15 Des 2026 — (ops) repo lokal terhapus daur ulang sandbox → clone ulang dari GitHub + `git lfs pull`; semua artefak utuh (APK 105 MB + 3 zip + referensi + tools).
 - 16 Des 2026 — **v2.5 (koreksi owner ke-4 — struktur otak)**: (1) **salinan file klien pakai nama asli di tempat aslinya** — `serversetting.json` + `clientversion.json` pindah ke `sistem/bs/resource/properties/` (jalur persis yang diminta klien `resource/properties/...json` @73014/@802018); config port otak berhenti memakai nama itu → **`sistem/config.json`**; (2) **entry semua komponen jadi `index.js`** (owner: "login-server.js dan lainnya mending jadi nama index.js") — folder tetap membawa nama kamus; 529 file header diperbarui; (3) **`sdk/` dibuat bersebelahan 4 server utama** (owner: "sdk itu jelas-jelas bersebelahan") — bukti: `initSDKDe` @150711, `getSdkLoginInfo` @1457414, QHinfo qsdk.t4game.com; pintu/port = TODO (jangan mengarang); (4) **`sistem/VersionController.js` DIHAPUS** — VersionController adalah kelas klien (@153302) untuk versi resource; tugas menyajikan root bs/ = tugas inti boot `index-native.js` (padanan nginx); (5) **varian dipindah ke tempat sahnya** — `window["debug"]=true`, `window["Log_Clean"]=false`, `reportBattlleLog`→127.0.0.1:9005 di salinan `sistem/bs/index-native.html` (mekanisme asli: window global dibaca `TSBrowser.getVariantValue` @7991); (6) `log-server` :9005 resmi masuk config (pengganti log.sjflaregame.com:10000).
 - 16 Des 2026 — **v2.6 (koreksi owner ke-5 — ganti nama folder)**: (1) **folder otak `sistem/` → `server/`** — boot, config, modul, data, log kini semuanya di `server/` (`server/index-native.js`, `server/config.json`, `server/TSSocketClient.js`, `server/data/`, `server/log/`); (2) **folder konten klien `bs/` → `server/sistem/`** — shell klien + js/sdk + resource/properties + db/android + upgrade pindah nama; **URL yang dilihat klien TETAP `/bs/...` persis CDN asli (protokol 1:1, klien tidak disentuh)** — nama folder disk hanya organisasi otak; boot :9000 yang memetakan URL `/bs/*` → folder `server/sistem/*`; EntryPoint patch tetap `http://127.0.0.1:9000/bs/db/android/`; (3) **TSSocketClient.js diposisikan ulang sebagai MODUL BERSAMA — BUKAN config utama** (owner: "socket ditangani di masing-masing server"): config utama = `server/config.json` + boot `server/index-native.js`; tiap `server/index.js` (login/main/chat/dungeon) membuat server socket.io-nya SENDIRI di port sendiri dan me-require modul bersama ini supaya wire 1:1 dengan kelas klien `TSSocketClient` @30514; (4) **kunci config boot `"sistem"` → `"server"`** (kunci = nama folder komponen); (5) 553 file header di pohon otak diperbarui ke path baru (sistem/… → server/…, sistem/bs/… → server/sistem/…).
+- 16 Des 2026 — **v2.9 (KOREKSI STRUKTUR OWNER KE-6 + rebuild pengganti — owner: "struktur folder di luar rencana… folder server/ malah tidak ada… semua ditumpuk bersebelahan dengan folder client… ada folder modserver siapa yang suruh… local web port 4000 tidak bisa diakses")**: (1) **STRUKTUR DIKEMBALIKAN KE KESEPAKATAN** — di sebelah `files/` hanya `server/`; `debug/ login-server/ main-server/ chat-server/ dungeon-server/ log-server/ sdk/` pindah KE DALAM `server/` (pohon 3.4-B ditulis ulang); **`modserver/` (mesin) tidak pernah muncul lagi di Android/data** — bundel di APK assets + salinan runtime di penyimpanan internal `files/modserver/` (tersembunyi), `pointer.js` ditulis Service saat runtime dari `pointer.template` (`__OTAK__` = path absolut; ditembakkan bug ganda `/server/server/` saat simulasi); (2) **AKAR `:4000` MATI DITEMBAK DUA** — (a) `pasangDeps` pakai `require.resolve` (tidak lewat hook `Module._load` shim) → throw → crash-loop; kini `require('socket.io')` langsung + env `MOD_DEPS` fallback; (b) ekstraksi seed dulu tanpa validasi & penanda `.seed_version` di dalam otak; kini CRC seluruh entri divalidasi dulu, penanda pindah ke internal, zip-slip guard, ekstraksi hanya buat `server/`; (3) **BERSIH-SISA OTOMATIS** — APK baru menghapus folder lama tersebar (chat-server, debug, dungeon-server, log-server, login-server, main-server, modserver, sdk) sekali saat pasang seed; `files/` & `server/` tak disentuh; (4) **diagnostik tanpa PC** — status mesin ditulis ke `server/log/modserver.txt` (pemilik bisa baca lewat file manager); console.log node → `files/modserver/console.log` (internal); (5) **REBUILD** — `DB-Mod-v1.0.0.apk` SHA-256 `af1817ebff7ba52f1a99a35fcbbe34aa23478e40d729d425d7a5ecc49d2446f4` (±210 MB, 3677 entri, sign v1+v2+v3, versionName TETAP 1.0.0) via **build surgical** (zip-presisi dari `work/base-v2.8.apk` = APK pertama yang lengkap — pohon apktool lama ternyata kehilangan berkas kecil saat daur ulang sandbox; klien 100% byte-identik terjaga); keystore & alias sama; (6) **UJI** — simulasi Service eksak (ekstraksi + bersih-sisa + pointer + boot, struktur hasil `files/ + server/` SAJA) + uji end-to-end: setting XOR ✅ serversetting ✅ com_db_local 404 ✅ loginGame ✅ GetServerList ✅ LoginAnnounce ✅ verify ret=0 ✅ enterGame (newUser, hero 1205, gold 10000) ✅ registChat ✅ stub sah ✅ chat verify+login ✅ log-server POST ✅ panel :4000 ✅; (7) tools build dipasang ulang (apktool 2.9.3, build-tools r34) — NDK tidak perlu (libmodserver.so dipakai ulang).
 - 16 Des 2026 — **v2.8 (REBUILD APK MOD v1.0.0 — owner: "kerjakan rebuild apk mod taruh di folder rebuild-apk/"; "versi 1.0.0, tidak akan naik versi, apk kita cuma akan 1")**: (1) **MESIN**: libnode.so nodejs-mobile v18.20.4 arm64+v7a (readelf: `node::Start` = `_ZN4node5StartEiPPc` GLOBAL) + jembatan JNI `libmodserver.so` (NDK r27c, ±7 KB, dlsym + dup2 console.log) + `ModServerService`/`NodeRunner` via ecj→d8→**classes2.dex** (multidex native; classes.dex asli hanya +2 baris `ensureStarted` di Application.onCreate smali) + manifest + service `:modserver`; (2) **OTAK**: boot `index-native.js` (deps fallback idempoten + 7 layanan + sdk), `rootserver.js` :9000 (URL /bs/* → server/sistem/*), `TSSocketClient.js` MODUL BERSAMA (factory buatServer: verify XXTEA per-socket + handler.process + Notify + bungkus {ret,data,compress} — ambang kompres 500 B), `logger.js` (ring 600 + berkas harian), `state.js` (state pemain baru dari constant.json: startHero "1205" lvl 3; thingsID: 101 diamond / 102 gold startNum 10000 / 104 player-level), login-server (6 User action; loginGame auto-Register TANPA pembatasan channel — asli errorCode 103), main-server (enterGame state lengkap + newUser sekali + myTeamServerSocketUrl; registChat kunci _success/_chatServerUrl/_worldRoomId/_guildRoomId/_teamDungeonChatRoom/_teamChatRoom; dispatcher 499 action — belum diimplementasi = respons sah kosong {errorCode:0}), chat-server (5 action + Notify lokal), dungeon-server (12 action), log-server :9005, debug :4000 (panel HTML status+counter+log+restart+editor config), sdk pintu menyusul, **22 jembatan SDK js/sdk/** (checkSDK/checkFromNative/getSdkLoginInfo {userId,sign,sdk:"BS"} dsb — alur klien grep: getSdkLoginInfo → GetServerList → enterGame; loginGame = jalur origin password "game_origin") + 22 script sdk disisipkan di salinan index-native.html sebelum blok <script> pertama; (3) **SEED**: modseed.zip 1169 file 66,4 MB (js 11 all.zip + 4 base.zip, resource 579, upgrade 7 file, manifest.json, setting.bin XOR lokal url/update/loginServer/loginPort → :9000/:9001, serversetting → 127.0.0.1:9001); (4) **UJI END-TO-END sandbox HIJAU** (scripts/uji_otak.js, akun baru): setting XOR ✅, serversetting ✅, com_db_local 404 ✅, index-native 200 ✅, loginGame ✅, GetServerList ✅, LoginAnnounce ✅, **verify ret=0 ✅**, enterGame newUser+hero 1205+gold 10000 ✅, registChat ✅, stub hero.levelUp ✅; (5) **PATCH APK**: config_BS EntryPoint1(+_debug) → 127.0.0.1:9000; versionName 1.0.0 (apktool.yml) DIKUNCI; klien byte-identik (libegret/libgavesec/runtime-dex.jar/resources.arsc dicek SHA-256 ✅); (6) **APK FINAL**: `rebuild-apk/DB-Mod-v1.0.0.apk` ±210 MB, SHA-256 `0af44a6952062440c28e3bd5fff6d6e6714a5027cd24c89f1deda1a55eacb59d`, zipalign + apksigner v1+v2+v3 (keystore work/mod.keystore alias dbmod), 3677 entri, `build.sh` reproduksibel; folder kerja kini **`rebuild-apk/`** (owner 16 Des) — Bagian 3.4-C ditulis ulang; milestone M1/M2/M4 ✅ sandbox, M5 dirakit, uji HP menunggu owner install (uninstall APK asli dulu — signature berbeda).
 - 16 Des 2026 — **v2.7 (verifikasi ulang alur depan #0–#15 + tembak celah arsip)**: seluruh rantai APK-dibuka→login-server diulang langsung dari artefak + CDN live — EntryPoint config_BS decode ✅, setting XOR `"DragonBall"` 711 B byte-identik ✅, `com_db_local.bin` 404 ✅, `Android1`/`IsFilterIP` absen ✅, versi lokal 110/11220 vs live 110/11391 ✅, `index-native.html` live identik referensi ✅, grep main.min (4 TSSocketClient, serversetting→loginserver, verify TEA `"verification"`, reconnect 10/6e5, payload loginGame/GetServerList/enterGame/registChat) ✅, probe login live (ret:0, errorCode 103, 2115 server, urlInner = port+10 2115/2115) ✅, kamus endpoint di disk vs referensi: **522 = 499 main-server + 6 login-server + 5 chat-server + 12 dungeon-server, 0 nama karangan** ✅, salinan klien otak (serversetting→9001, clientversion utuh, varian index-native.html) ✅. **1 celah ditemukan**: arsip all.zip ≠ live (CDN re-zip antara 15–16 Des — internal 11390→11391, ukuran 19.385.098→19.385.105 B = persis size.json; nama file & main.min identik) → arsip diganti (SHA-256 `222d2e18…`); 5 file kecil CDN belum diarsip → kini ada. **Koreksi teks**: jalur hot-update klien 11220 = all.zip langsung 11391 TANPA patch; komposisi js = 11 all.zip + 4 base.zip (tween/assetsmanager/dragonBones/default.thm); `resource/properties/` bukan bagian all.zip; **Bagian 5 ditulis ulang** sesuai keadaan repo sesungguhnya (GitHub hanya README + rebuild-mod per aturan owner commit 371cc97; arsip/referensi/tools = workspace sandbox lokal).
 - Token akses repo TIDAK disimpan di repo/workspace; hanya dipakai clone/push. Saran: rotasi setelah proyek stabil.
