@@ -1,7 +1,7 @@
 # db-apk — Proyek Mod Rebuild DragonBall H5 (Super Fighter Idle)
 
 > **Peran dokumen ini**: rencana kerja AI developer + knowledge base teknis proyek.
-> **Status**: v2.6 (16 Des 2026) — **GANTI NAMA FOLDER OTAK (owner)**: `sistem/` → `server/` dan `bs/` → `sistem/` — otak kini `server/` (boot + config + modul + data + log), konten klien kini `server/sistem/` (dilayani boot :9000 di URL `/bs/` — URL tetap 1:1 CDN asli, hanya nama folder disk yang ganti). **TSSocketClient.js = MODUL BERSAMA, BUKAN config utama — socket ditangani masing-masing server** (tiap server/index.js membuat server socket.io sendiri). Bukti v2.4 (audit kedua, 12 cek ✅) tetap berlaku.
+> **Status**: v2.7 (16 Des 2026) — **VERIFIKASI ULANG ALUR DEPAN #0–#15 (APK dibuka → login-server selesai): SEMUA ✅ 1:1** — rincian 13 cek di Bagian 2.11 baris 13. Satu celah ditemukan & ditembak: arsip `all.zip` ≠ live (CDN re-zip antara 15–16 Des: internal 11390→11391, 19.385.098→19.385.105 B = persis size.json) → arsip diganti; 5 file kecil CDN yang belum pernah diarsip (`manifest.json`, `upgrade.json`, `size.json`, `base.version`, `resource.version`) kini ada di `arsip-cdn/`. Plus v2.6: ganti nama folder otak `sistem/` → `server/`, `bs/` → `server/sistem/` — otak kini `server/` (boot + config + modul + data + log), konten klien kini `server/sistem/` (dilayani boot :9000 di URL `/bs/` — URL tetap 1:1 CDN asli, hanya nama folder disk yang ganti). **TSSocketClient.js = MODUL BERSAMA, BUKAN config utama — socket ditangani masing-masing server** (tiap server/index.js membuat server socket.io sendiri). Bukti v2.4 (audit kedua, 12 cek ✅) tetap berlaku.
 > Semua temuan di bawah **diverifikasi langsung** dari APK terdekompilasi, aset terdekripsi, dan probe ke server live (bukan tebakan) — diuji 2× pada 15 Des 2026 (pagi & malam WIB).
 
 ---
@@ -105,17 +105,18 @@ Isi `serversetting.json` (yang dibaca JS game):
 
 ### 2.5 Sistem hot update 1:1
 
-| File di CDN | Fungsi |
-|---|---|
-| `upgrade/base.version` | Versi paket dasar (live: 110) |
-| `upgrade/resource.version` | Versi resource (live: 11391) |
-| `upgrade/upgrade.json` | Peta `{versiLokal: "versiLokal_versiBaru.zip"}` + `"all": "all.zip"` |
-| `upgrade/size.json` | Ukuran tiap paket (`base`, `all`, per-versi) |
-| `upgrade/all.zip` | Paket penuh **v11390** (19.385.105 B, 652 file: seluruh js/ + resource json — `resource.version` di dalamnya = 11390) |
-| `upgrade/base.zip` | Paket dasar (31.015.076 B, 2616 file: 1764 gambar **nama asli** + js inti 2019) |
-| `upgrade/NNNN_MMMM.zip` | Patch antar versi (mis. `11390_11391.zip` = 252.569 B, hanya resource json) |
+| File di CDN | Fungsi | Status arsip (dicek ulang 16 Des 2026) |
+|---|---|---|
+| `manifest.json` (root `/bs/`) | Daftar 15 script yang di-xhr shell (`initial` 7 + `game` 8) | ✅ `arsip-cdn/manifest.json` (533 B) |
+| `upgrade/base.version` | Versi paket dasar | ✅ `arsip-cdn/base.version` (live: `110`) |
+| `upgrade/resource.version` | Versi resource | ✅ `arsip-cdn/resource.version` (live: `11391`) |
+| `upgrade/upgrade.json` | Peta `{versiLokal: "versiLokal_versiBaru.zip"}` + `"all": "all.zip"` — live hanya entri 11387–11390 | ✅ `arsip-cdn/upgrade.json` (130 B) |
+| `upgrade/size.json` | Ukuran paket: `base` 31.015.076 / `all` 19.385.105 / patch 252.569 | ✅ `arsip-cdn/size.json` (105 B) |
+| `upgrade/all.zip` | Paket penuh: **19.385.105 B = persis size.json**, 591 file + 61 folder-entry; `js/` 11 file versi baru + `resource/` 579 json; `resource.version` di dalamnya = **11391** (SHA-256 `222d2e18…5816e2`) | ✅ `arsip-cdn/all.zip` — **DIGANTI 16 Des** (arsip lama ≠ live) |
+| `upgrade/base.zip` | Paket dasar: 31.015.076 B, 2367 file + 249 folder-entry; 1764 gambar **nama asli** + js inti 2019 (15 file versi lama) | ✅ `arsip-cdn/base.zip` (identik live) |
+| `upgrade/NNNN_MMMM.zip` | Patch antar versi (mis. `11390_11391.zip` = 252.569 B, hanya resource) | ✅ `arsip-cdn/11390_11391.zip` (identik live) |
 
-Jalur klien bundle 11220 → tanpa entri patch di `upgrade.json` → unduh `all.zip` (v11390) → patch `11390_11391.zip` → v11391; `main.min_777039fc.js` tidak berubah di v11391 (patch tak memuat js).
+Jalur klien bundle 11220 (diperiksa ulang 16 Des): tidak ada entri `11220` di `upgrade.json` → unduh `all.zip` → isi internalnya kini **11391 langsung** (CDN re-zip antara 15–16 Des; nama 591 file & SHA-1 `main.min_777039fc` identik dengan arsip lama) → **selesai — TANPA patch tambahan**. Komposisi js klien = 11 dari all.zip (versi baru, termasuk `main.min_777039fc`) + 4 yang hanya ada di base.zip (`tween.min_6c5a88f9`, `assetsmanager.min_2ef412b7`, `dragonBones.min_6252b9c4`, `default.thm_4d02a3c6`) = 15 file sesuai `manifest.json`. **`resource/properties/` TIDAK ada di all.zip** — `serversetting.json`/`clientversion.json` = file CDN terpisah (salinan mod: `server/sistem/resource/properties/`).
 
 Mekanisme inilah yang dipakai untuk update konten mod **tanpa rebuild APK** (unduhan berasal dari root URL `/bs/` :9000 = localhost — URL 1:1 CDN asli; folder disk `server/sistem/`).
 
@@ -189,8 +190,8 @@ Sumber URL login (grep): `RES.getResByUrl(o+"resource/properties/serversetting.j
 | Sumber | Versi | Isi |
 |---|---|---|
 | Bundle dalam APK | base 110 / resource 11220 | JS + aset teracak nama (peta vvcc) |
-| all.zip (arsip) | resource **11390** | Seluruh js/ + resource json (nama ber-hash); v11391 = patch resource saja → `main.min` tetap `777039fc` |
-| base.zip (live) | base 110 | Aset gambar nama asli (tidak teracak) |
+| all.zip (arsip 16 Des) | resource **11391** (internal) | 11 js versi baru + 579 resource json; 15–16 Des CDN re-zip (11390→11391) tanpa ubah isi: nama file & `main.min 777039fc` identik |
+| base.zip (live) | base 110 | Aset gambar nama asli (tidak teracak) + js inti 2019 |
 
 File inti identik 2021↔2026 (egret.min, eui, socket.io, lz-string, md5, game.min); yang berubah: `main.min.js` + `battlelogic.min.js` + tambahan `ThinkingAnalyticsSDK`.
 
@@ -212,10 +213,11 @@ Semua cek dijalankan ulang dari nol (tanpa memakai hasil AI sebelumnya): unduh u
 | 10 | Nama soket + alur URL di `main.min.js` | grep ulang | ✅ TSSocketClient ×4, serversetting→loginserver, myTeamServerSocketUrl→dungeonurl, _chatServerUrl→chaturl, Kickout, 6e5 |
 | 11 | HTTP bootstrap/CDN | curl ulang | ✅ 200; `com_db_local.bin` tetap 404; live `resource.version`=11391, `base.version`=110 |
 | 12 | Pola port `urlInner` | hitung 2115 entri | ✅ inner = publik + 10 (2115/2115) |
+| 13 | **Verifikasi ulang alur depan #0–#15** (16 Des): EntryPoint decode, setting XOR live (711 B, byte-identik), `com_db_local.bin` 404, `Android1`/`IsFilterIP` absen, versi lokal 110/11220 vs live 110/11391, `index-native.html` live identik referensi, grep main.min (4 socket + verify + reconnect 10/6e5), payload loginGame/GetServerList/enterGame/registChat, probe login (ret:0, errorCode 103), kamus endpoint **522 = 499 main + 6 login + 5 chat + 12 dungeon** (0 nama karangan) | ulang SEMUA langsung dari APK + CDN live | ✅ SEMUA COCOK + **1 celah**: arsip `all.zip` (19.385.098 B, internal 11390) ≠ live (19.385.105 B, internal 11391, = size.json) → arsip diganti; `manifest.json`/`upgrade.json`/`size.json`/`base.version`/`resource.version` belum diarsip → **diarsipkan** |
 
 **Koreksi atas v2.3:**
 1. **§3.9 poin 2 dibatalkan** — patch `networkSecurityConfig` tidak perlu: APK asli sudah membawa `res/xml/network_security_config.xml` berisi `<base-config cleartextTrafficPermitted="true"/>` → HTTP `127.0.0.1` langsung sah tanpa patch.
-2. **§2.5/§2.10** — `all.zip` arsip = **v11390** (bukan 11391); v11391 hanya patch resource, `main.min` tidak berubah.
+2. **§2.5/§2.10** — `all.zip` arsip = **v11390** (bukan 11391); v11391 hanya patch resource, `main.min` tidak berubah. *(Catatan v2.7: per 16 Des CDN re-zip — all.zip live kini internal 11391, ukuran = persis size.json; arsip ikut diganti — kondisi terkini lihat 2.5)*
 3. **§2.7** — heartbeat 25000/5000 adalah default engine.io sisi server (bukan nilai tertulis di klien).
 4. **§3.9 poin 1** — patch `config_BS.properties` wajib menyertakan **`EntryPoint1_debug`** (ada 2 varian per EntryPoint).
 
@@ -319,7 +321,9 @@ APK (com.db.local)
 │   │   │                        @801817; clientversion → "20261208_184404-EN" @73014)
 │   │   ├── db/android/       ←   setting_BS_Android.bin (XOR "DragonBall"):
 │   │   │                        url/update/loginServer/loginPort → lokal
-│   │   └── upgrade/          ←   base.version, resource.version, all.zip, base.zip
+│   │   └── upgrade/          ←   base.version (110), resource.version (11391),
+│   │                            upgrade.json, size.json, all.zip, base.zip,
+│   │                            11390_11391.zip (semua = arsip-cdn/)
 │   ├── data/                 ← akun + state (userData/{userId}.json)
 │   └── log/                  ← log rolling (Log_Clean=false — tidak pernah dibersihkan)
 ├── debug/                    ← :4000 index.js + debug.html (alat utama)
@@ -521,15 +525,23 @@ Setiap langkah: **klien melakukan apa → server asli (yang digantikan) → serv
 
 ## 5. STRUKTUR REPO & ARTEFAK
 
+**Aturan owner (commit 371cc97, 15 Des 2026): repo GitHub hanya `README.md` + `rebuild-mod/` (nanti + APK jadi).** Arsip, referensi, tools, dan master APK disimpan di **workspace sandbox lokal** — byte asli tervalidasi SHA-256 (APK `b308c44d…2218`, base.zip `31dedf27…c6259a`). Selama CDN asli hidup, seluruh konten arsip bisa diunduh ulang dari live (jalur dicek 16 Des — lihat 2.5).
+
 ```
-db-apk/
+db-apk/  — REPO GITHUB (yang di-push)
 ├── README.md                        ← dokumen ini
-├── .gitattributes                   ← LFS: *.apk, *.zip
-├── db-local(Original-DO NOT DELETE!).apk   ← APK asli (LFS)
-├── arsip-cdn/                       ← snapshot konten live 15 Des 2026 (LFS; pulih utuh setelah insiden hapus)
-│   ├── all.zip          (19,4 MB — paket penuh v11390: seluruh js + resource json)
-│   ├── base.zip         (31 MB, 2616 file — paket dasar: aset gambar nama asli)
-│   └── 11390_11391.zip  (252 KB — patch terakhir, hanya resource)
+└── rebuild-mod/                     ← kerja mod (engine/ brain/ build.sh out/ — lihat 3.4-C); isi menyusul (APK jadi)
+
+db-apk/  — WORKSPACE SANDBOX LOKAL (cermin struktur, TIDAK di-push)
+├── db-local(Original-DO NOT DELETE!).apk   ← APK asli (SHA-256 b308c44d…)
+├── apk-orig.apk                     ← unduhan ulang (SHA-256 identik)
+├── .gitattributes                   ← LFS: *.apk, *.zip (siap bila suatu saat arsip kembali dipush)
+├── arsip-cdn/                       ← snapshot konten live (all.zip diganti 16 Des; file kecil ditambah 16 Des; sisanya 15 Des)
+│   ├── all.zip          (19.385.105 B — paket penuh, internal 11391, = size.json; SHA-256 222d2e18…)
+│   ├── base.zip         (31.015.076 B — paket dasar, identik live: gambar nama asli + js inti 2019)
+│   ├── 11390_11391.zip  (252.569 B — patch terakhir, identik live)
+│   ├── manifest.json    (533 B — daftar 15 script shell) + upgrade.json (130 B) + size.json (105 B)
+│   └── base.version (110) + resource.version (11391)
 ├── referensi/                       ← file kecil hasil analisis
 │   ├── api_endpoints.json      (522 endpoint / 63 modul)
 │   ├── setting_BS_Android.json  (setting bootstrap live, terdekrip)
@@ -539,16 +551,16 @@ db-apk/
 │   ├── probe_login.json         (rekaman probe login + GetServerList 2115 server)
 │   ├── probe_verify.json        (bukti handshake verify diterima server live)
 │   └── serverlist_live.json     (daftar 2115 server terformat)
-├── tools/                           ← script kerja (Python + Node)
-│   ├── onepiece_decrypt.py / extract_api.py / probe_login.js / probe_verify.js
-└── rebuild-mod/                    ← kerja mod (engine/ brain/ build.sh out/ — lihat 3.4-C)
+└── tools/                           ← script kerja (Python + Node)
+    └── onepiece_decrypt.py / extract_api.py / probe_login.js / probe_verify.js
 ```
 
-Workspace AI (di luar repo, dapat didaur ulang): APK terekstrak, jadx, bundle terdekripsi, ekstraksi all.zip. Semua diregenerasi dengan `tools/` + arsip repo — **repo = sumber kebenaran permanen.**
+Workspace lain (di luar `db-apk/`, dapat didaur ulang): APK terekstrak, jadx, bundle terdekripsi, ekstraksi all.zip. Regenerasi dari workspace + CDN live (selama hidup).
 
-Regenerasi:
+Regenerasi (dari workspace lokal):
 ```bash
-git lfs pull && python3 tools/onepiece_decrypt.py && node tools/extract_api.py && node tools/probe_verify.js
+python3 tools/onepiece_decrypt.py && node tools/extract_api.py && node tools/probe_verify.js
+# arsip: curl ulang dari dragonh5cdn.popoh5.com/bs/ per tabel 2.5, validasi SHA-256
 ```
 
 ---
@@ -565,4 +577,5 @@ git lfs pull && python3 tools/onepiece_decrypt.py && node tools/extract_api.py &
 - 15 Des 2026 — (ops) repo lokal terhapus daur ulang sandbox → clone ulang dari GitHub + `git lfs pull`; semua artefak utuh (APK 105 MB + 3 zip + referensi + tools).
 - 16 Des 2026 — **v2.5 (koreksi owner ke-4 — struktur otak)**: (1) **salinan file klien pakai nama asli di tempat aslinya** — `serversetting.json` + `clientversion.json` pindah ke `sistem/bs/resource/properties/` (jalur persis yang diminta klien `resource/properties/...json` @73014/@802018); config port otak berhenti memakai nama itu → **`sistem/config.json`**; (2) **entry semua komponen jadi `index.js`** (owner: "login-server.js dan lainnya mending jadi nama index.js") — folder tetap membawa nama kamus; 529 file header diperbarui; (3) **`sdk/` dibuat bersebelahan 4 server utama** (owner: "sdk itu jelas-jelas bersebelahan") — bukti: `initSDKDe` @150711, `getSdkLoginInfo` @1457414, QHinfo qsdk.t4game.com; pintu/port = TODO (jangan mengarang); (4) **`sistem/VersionController.js` DIHAPUS** — VersionController adalah kelas klien (@153302) untuk versi resource; tugas menyajikan root bs/ = tugas inti boot `index-native.js` (padanan nginx); (5) **varian dipindah ke tempat sahnya** — `window["debug"]=true`, `window["Log_Clean"]=false`, `reportBattlleLog`→127.0.0.1:9005 di salinan `sistem/bs/index-native.html` (mekanisme asli: window global dibaca `TSBrowser.getVariantValue` @7991); (6) `log-server` :9005 resmi masuk config (pengganti log.sjflaregame.com:10000).
 - 16 Des 2026 — **v2.6 (koreksi owner ke-5 — ganti nama folder)**: (1) **folder otak `sistem/` → `server/`** — boot, config, modul, data, log kini semuanya di `server/` (`server/index-native.js`, `server/config.json`, `server/TSSocketClient.js`, `server/data/`, `server/log/`); (2) **folder konten klien `bs/` → `server/sistem/`** — shell klien + js/sdk + resource/properties + db/android + upgrade pindah nama; **URL yang dilihat klien TETAP `/bs/...` persis CDN asli (protokol 1:1, klien tidak disentuh)** — nama folder disk hanya organisasi otak; boot :9000 yang memetakan URL `/bs/*` → folder `server/sistem/*`; EntryPoint patch tetap `http://127.0.0.1:9000/bs/db/android/`; (3) **TSSocketClient.js diposisikan ulang sebagai MODUL BERSAMA — BUKAN config utama** (owner: "socket ditangani di masing-masing server"): config utama = `server/config.json` + boot `server/index-native.js`; tiap `server/index.js` (login/main/chat/dungeon) membuat server socket.io-nya SENDIRI di port sendiri dan me-require modul bersama ini supaya wire 1:1 dengan kelas klien `TSSocketClient` @30514; (4) **kunci config boot `"sistem"` → `"server"`** (kunci = nama folder komponen); (5) 553 file header di pohon otak diperbarui ke path baru (sistem/… → server/…, sistem/bs/… → server/sistem/…).
+- 16 Des 2026 — **v2.7 (verifikasi ulang alur depan #0–#15 + tembak celah arsip)**: seluruh rantai APK-dibuka→login-server diulang langsung dari artefak + CDN live — EntryPoint config_BS decode ✅, setting XOR `"DragonBall"` 711 B byte-identik ✅, `com_db_local.bin` 404 ✅, `Android1`/`IsFilterIP` absen ✅, versi lokal 110/11220 vs live 110/11391 ✅, `index-native.html` live identik referensi ✅, grep main.min (4 TSSocketClient, serversetting→loginserver, verify TEA `"verification"`, reconnect 10/6e5, payload loginGame/GetServerList/enterGame/registChat) ✅, probe login live (ret:0, errorCode 103, 2115 server, urlInner = port+10 2115/2115) ✅, kamus endpoint di disk vs referensi: **522 = 499 main-server + 6 login-server + 5 chat-server + 12 dungeon-server, 0 nama karangan** ✅, salinan klien otak (serversetting→9001, clientversion utuh, varian index-native.html) ✅. **1 celah ditemukan**: arsip all.zip ≠ live (CDN re-zip antara 15–16 Des — internal 11390→11391, ukuran 19.385.098→19.385.105 B = persis size.json; nama file & main.min identik) → arsip diganti (SHA-256 `222d2e18…`); 5 file kecil CDN belum diarsip → kini ada. **Koreksi teks**: jalur hot-update klien 11220 = all.zip langsung 11391 TANPA patch; komposisi js = 11 all.zip + 4 base.zip (tween/assetsmanager/dragonBones/default.thm); `resource/properties/` bukan bagian all.zip; **Bagian 5 ditulis ulang** sesuai keadaan repo sesungguhnya (GitHub hanya README + rebuild-mod per aturan owner commit 371cc97; arsip/referensi/tools = workspace sandbox lokal).
 - Token akses repo TIDAK disimpan di repo/workspace; hanya dipakai clone/push. Saran: rotasi setelah proyek stabil.
