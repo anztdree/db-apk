@@ -628,6 +628,50 @@ Uji hidup 17 Des: boot bersih tanpa banner box; filter tab LOG lulus; rantai kli
 - **`REBULD-apk/DB-Mod-1.0.0-20261217-r6.apk`** — 163.034.841 B, sha256 `910095d12d92c573dff7d9957179ce03f2911d85bbdfb089070df9efe210a77b`.
 - Uji hidup: boot bersih **0 baris [ERROR]**; rantai klien penuh **27/27 PASS** (bootstrap → setting bin → verify SDK code:0 → loginGame → GetServerList → verify XXTEA main → enterGame → registChat → stub R15 → chat.login/joinRoom → dungeon HTTP-rpc bernama → laporan :9005); injeksi bug klien → muncul tab ERROR + error.log; noise analitik → diam diarsip; panel `/status` `/console` (tab/q/comp/raw) lulus; boot dari APK ter-sign (ekstraksi persis BootProvider) lulus 27/27 lagi.
 
+### 7.14 RONDE-7 — POPUP MODE PESAWAT DIBASMIKAN DI SMALI + LOG 3 LAPISAN + BAHASA LOG = BAHASA GAME (17 Des)
+
+**A. Laporan owner**: "mode pesawat masih error network… log anda tidak memunculkan error itu… bahasa log mohon sesuai bahasa game, jangan pakai bahasa anda sendiri!" — plus koreksi arsitektur: **klien HYBRID** (kelihatan PWA/WebView, setengah native Java) → log wajib menangkap **semua lapisan**, kalau tidak log hanya beban.
+
+**B. Akar sebenarnya (bedah dex ronde-7 — bukti, bukan tebakan)** — gerbang jaringan JAVA NATIVE yang berjalan SEBELUM byte pertama keluar ke loopback:
+
+| # | Lokasi (bukti smali) | Gerbang | Efek mode pesawat |
+|---|---|---|---|
+| 1 | `com.quickgame.android.sdk.feedtonight` → `hoboismrelationbelow()` (SDK init) | `getActiveNetworkInfo() != null && isConnected()` | null → AlertDialog `hw_network_dialog` ("Connection failed. Please check your network.") **tanpa mencoba loopback sedikit pun** |
+| 2 | `com.quickgame.android.sdk.activity.HWLoginActivity` | gerbang sama sebelum `bindService` | dialog sama saat login activity dibuka |
+
+- Popup lahir di Java **sebelum request apa pun** → log node pasti buta; konsisten 100% dengan keluhan owner ("log tidak memunculkan error itu").
+- Temuan tambahan: shell juga fetch `com_db_local.bin` (`getPackageName().replace('.','_')+".bin"`) → 404 di log (noise; jalur fetcher toleran `return true`); 2 helper popup LaunchActivity + dialog tips SDK tidak tercatat di log.
+
+**C. FIX — patch smali (apktool 2.9.3: baksmali → patch → smali), 9 titik, semua assert match-tepat-1x (anti patch diam):**
+
+| # | Titik | Patch |
+|---|---|---|
+| 1 | SDK init gate | force-connected + rpt `sdk init: network gate open (loopback mode)` |
+| 2 | HWLogin gate | force-connected + rpt `sdk login: network gate open (loopback mode)` |
+| 3 | dialog tips SDK (login-finished) | rpt isi pesan dialog |
+| 4 | `LaunchActivity.mesoamericanhochmagandies()` (popup dialog) | rpt teks popup |
+| 5 | `LaunchActivity.reweavingsiamesedpropertylessnesses()` (pesan) | rpt teks pesan |
+| 6 | `ModServerService` | + field `APP_CTX`, `setCtx()`, **`rpt()`** → append `server/debug/log/client-java.log` |
+| 7 | `BootProvider.onCreate` | pasang crash hook + setCtx + rpt `process start: java reporter + crash hook installed` |
+| 8 | `ModCrashHandler.smali` (kelas baru) | uncaughtException → rpt `[ERROR] uncaught crash in thread …` → handler lama / killProcess |
+| 9 | string BootProvider | `CRC failed:`, `already installed — extraction skipped` |
+
+- Verifikasi round-trip: baksmali ulang dex hasil rakit → **9/9 jejak patch ada** (rpt di feedtonight×2, HWLogin×1, LaunchActivity×2, BootProvider×1; ModCrashHandler + client-java.log ×2).
+
+**D. LOG 3 LAPISAN + BAHASA LOG = BAHASA GAME (English):**
+
+- **Lapisan Java native** → `client-java.log` (tag `[client-java]`, crash berprefiks `[ERROR]`) → digabung ke `mergedLines()`/`countAll()`/`lastError()` panel → tampil di aliran /console, bisa difilter per komponen `client-java`.
+- **Lapisan WebView JS** → hook `index-native.html` v2: `window.onerror` + `unhandledrejection` (r6) **+ `console.error`** **+ event `online`/`offline` browser** (`browser reports OFFLINE (airplane mode?)`) → `:9005`.
+- **Lapisan node** → sedia sejak r6.
+- **Bahasa**: klien adalah build **EN** (clientversion `20261208_184404-EN`, supportLang en/fr/kr, `language-en.json`; popup in-game: "Disconnected from Server" / "Connection failed, please check your network") → **semua string runtime** seed (boot/4 server/debug/sdk-server), panel :4000, `pointer.template`, dan string dex diterjemahkan ke English; scan otomatis `scan_id_runtime.py` = **0 sisa**; key config `aktif→active`, `catatan→note`; 404 `com_db_local.bin` → **200** (salinan setting bin, parser shell aman).
+
+**E. Build & bukti (semua dijalankan, bukan klaim):**
+
+- seed **v4.4.1-20261217**: 21.070.359 B, **563 entri** (log uji sandbox & userData smoketest **tidak dibawa** ke perangkat), sha256 `c226a29e…`.
+- APK zip-presisi: entri identik 3.672 byte-per-byte; **4 diganti**: `assets/modseed.zip`, `classes.dex`, `classes2.dex`, `assets/modserver/pointer.template`; 3 META-INF lama dibuang; 8 kunci non-patch verifikasi identik → sign **v1+v2+v3** `CN=DB Mod` (cert = ronde-5/6 → pasang-over TANPA uninstall), versionName 1.0.0 paten.
+- **`REBULD-apk/DB-Mod-1.0.0-20261217-r7.apk`** — 163.030.745 B, sha256 `15b30483601959368805a12bacb716c34c6b7b7646998d351a015cee7530b4b3`.
+- Uji hidup: boot bersih **7/7 port UP, 0 baris [ERROR]**; rantai klien penuh **27/27 PASS 0 FAIL**; simulasi 3 lapisan tampil di panel: `[client-java] sdk init: network gate open (loopback mode)` + `🐞 CLIENT BUG [onerror] TEST-SIM popup network @ main.min.js` + `[ERROR] uncaught crash in thread main` (dilarikan ke ERROR); `com_db_local.bin` 200; panel English dicek visual browser: desktop 1280px, mobile 390px, tab ALL, tab SETTING — **tanpa overflow horizontal**.
+
 ### 7.2 Update tanpa rebuild + akses
 
 | Yang berubah | Caranya | Rebuild? |
@@ -717,6 +761,8 @@ Workspace aktif: `/home/z/my-project/db-apk-work/` — APK asli (sha256 `b308c44
 ---
 
 ## 10. CATATAN & LOG
+
+- **17 Des 2026 — v1.0.0 build-ulang ke-6 (RONDE-7: popup mode pesawat dibasmi di smali + log 3 lapisan + bahasa log = bahasa game)**: laporan owner "mode pesawat masih error network + log tidak memunculkan error itu + bahasa log harus bahasa game" → bedah dex baru menemukan GERBANG JAVA NATIVE (quickgame SDK init + HWLoginActivity: `getActiveNetworkInfo().isConnected()` → dialog sebelum byte pertama ke loopback = panel buta) → 9 patch smali (apktool 2.9.3, assert 1x, round-trip 9/9): 2 gerbang force-connected + rpt, dialog tips/popup LaunchActivity di-rpt, `ModServerService.rpt()` → `client-java.log`, `ModCrashHandler` (uncaught → rpt → handler lama), string BootProvider; panel menggabung `client-java.log` (tag `[client-java]`) + hook JS v2 (console.error + online/offline) → **3 lapisan tampil satu aliran**; BAHASA LOG = BAHASA GAME (build EN → semua string runtime seed+panel+pointer+dex English, scan 0 sisa, key config `aktif→active/catatan→note`, `com_db_local.bin` 200); seed v4.4.1 (21.070.359 B, 563 entri, log sandbox tidak dibawa); APK r7 163.030.745 B sha `15b30483…b4b3` (cert = ronde-5/6, pasang-over); boot 7/7 port UP 0 [ERROR], smoke 27/27 PASS, panel desktop+mobile+ALL+SETTING dicek visual tanpa overflow; README 7.14.
 
 - **17 Des 2026 — v1.0.0 build-ulang ke-5 (RONDE-6: mode pesawat + log mega)**: audit jadx penuh memetakan **semua** sumber popup network shell (4: check_network/verify, base.version-resource.version 404, "Read Upgrade Config File Fail", unknown_error) — semuanya aman di mod (URL 100% loopback, kunci setting filter tidak ada → jalur HTTP dilewati, folder upgrade lengkap untuk bootstrap HP baru); **LOG MEGA v4.4.0** (console.error/warn/stderr + uncaught/rejection/warning/exit/sinyal + LOGE→error.log + engine.io connection_error + clientError + BUG KLIEN via hook JS klien → :9005 klasifikasi + panel v7: pencarian/filter komponen/filter level/UNDUH .log/statistik hidup/port ✓✗ — desktop+390px dicek browser, tanpa overflow); 3 bug kecil seed ditemukan & diperbaiki (bootlogV `ts`, http-rpc undefined.undefined, false-positive [ERROR] boot); keystore dipulihkan dari riwayat git → pasang-over tanpa uninstall; seed v4.4.0 21.071.198 B (sha `f9efadec…`), APK r6 `910095d1…0a77b` 163.034.841 B, sign v1+v2+v3 CN=DB Mod, rantai klien **27/27 PASS 0 error**; push `REBULD-apk/DB-Mod-1.0.0-20261217-r6.apk`.
 - **17 Des 2026 — v1.0.0 build-ulang ke-4 (AKAR POPUP DIBUKTIKAN DARI DEX)**: owner marah "log lancar tapi error, bongkar APK" → APK dibongkar sungguhan (jadx 1.5 + xref const-string buatan sendiri): loader tunggal `LaunchActivity.ironoriginhoblike` membaca `config_BS.properties` → bootstrap :9000 sukses → **verify SDK `loginchecknative` ke `loginServer:loginWebPort` = 127.0.0.1:510 (mock lama tidak mengubah loginWebPort — salinan 1:1 live!) → tidak ada server → popup `check_network`**; tambahan: socket.io 404 juga memicu popup sama. FIX: `loginWebPort→9001` (json+bin XOR DragonBall), handler HTTP `/loginchecknative→{"code":0}` sebelum `W.attach` (dukungan engine.io listener-forwarding terverifikasi di deps.js), baris :9005 → [V], request gate :9000 naik ke tab LOG, seed **v4.3.4-20261217**; uji hidup: verify 200 code:0 ✓, chain penuh LULUS 0 error ✓, tab LOG bersih ✓; sha256 `d136a1d7…d8a421`; versi tetap 1.0.0 paten. Detail penuh: Bagian 7.12.
