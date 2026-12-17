@@ -1,0 +1,17 @@
+{
+ "files": 572,
+ "modseed_zip": {
+  "bytes": 21053034,
+  "sha256": "23b255b3b6426a575b785e3ef425cb3c83ccbaf6e8edee8b6bbb7f7cb5be81e0"
+ },
+ "seed_version": "v4.0.0-20261216",
+ "endpoint": {
+  "total": 522,
+  "main": 499,
+  "login": 6,
+  "chat": 5,
+  "dungeon": 12,
+  "stub": 497
+ },
+ "modseed_zip_files": 563
+}
