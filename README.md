@@ -14,6 +14,8 @@
 4. Protokol terpetakan penuh: **socket.io EIO=3**, RPC tunggal `handler.process` berformat `{type, action, ...param, version:"1.0"}`, respons `{ret, data(string JSON), compress}`, push via `Notify`. **522 endpoint / 63 modul** diekstraksi ulang dari `main.min_777039fc.js` (4.914.149 B) — hasil **identik** dengan referensi lama.
 5. Desain mod: APK = **MESIN** (Egret asli + `libnode.so` + Service, tanpa logika), **OTAK** di `Android/data/com.db.local/server/` bersebelahan folder client `files/` — boleh diedit/ganti TANPA rebuild APK. Di sebelah `files/` **hanya** `server/` (semua komponen DI DALAM `server/`). Detail pohon + aturan tetap: **Bagian 2**.
 
+6. **Status ronde-6 (17 Des)**: mode pesawat **dibuktikan aman dari dex** (semua URL shell = loopback; 4 sumber popup terpetakan & ditutup — 7.13); **LOG MEGA v4.4.0** (uncaught/rejection/console.error/warning/error.log + bug JS klien via hook → :9005 + panel v7: pencarian, filter, unduh .log, statistik hidup); APK terbaru = `REBULD-apk/DB-Mod-1.0.0-20261217-r6.apk` (cert sama ronde-5 → pasang-over, tanpa uninstall).
+
 **Yang dibutuhkan dari owner (tetap 2):**
 | # | Kebutuhan | Default bila tidak dijawab |
 |---|-----------|----------------------------|
@@ -525,6 +527,53 @@ Build: mesin byte-identik v4.2.1 (`libnode`/`libmodserver`/`libc++_shared`), gam
 
 **Catatan pasang**: versi turun (42 → 1) — Android menolak pasang-di-atas; **uninstall dulu** APK lama (folder `Android/data/com.db.local/` ikut terhapus → seed diekstrak ulang bersih otomatis), lalu pasang v1.0.0.
 
+### 7.9 POPUP "NETWORK ERROR" — AKAR DITEMUKAN & DIPERBAIKI (17 Des, build ulang v1.0.0)
+
+**Gejala**: popup "network error" di dalam aplikasi saat owner mencoba v1.0.0.
+
+**Investigasi klien 1:1 (grep `js/main.min_777039fc.js`, 17 Des)**:
+- Klien mengambil alamat login dari bridge native `TSBrowser.executeFunction("getLoginServer")`, fallback `resource/properties/serversetting.json` (ada, → :9001) — aman.
+- Klien connect game ke **`ts.loginInfo.serverItem.url`** (bukan `urlInner`) → serverItem sudah benar (:9002). `urlInner` port+10 (:9012) tidak pernah dipakai klien — tetap dirapikan ke :9002.
+- Chat URL dari respons `user.registChat` (`_chatServerUrl`) → sudah benar (:9003).
+- Protokol socket.io klien bawaan = **v2.1.2, engine.io protocol 3** ↔ modul server 2.5.0 — kompatibel.
+- `window.serverList` whitelist tidak ada di index-native.html → filter no-op.
+- **AKAR SEBENARNYA**: v4.3.0 memindahkan `data/` → `sistem/data/` (perintah owner, benar) tetapi **11 berkas action masih `require('../../data/store.js')`** — termasuk `User.loginGame` (panggilan pertama klien), `user.enterGame`, dan seluruh `chat.*`. `require` melempar exception → dispatch crash → respons 500 → klien gagal → **popup network error**.
+
+**Perbaikan (seed v4.3.1-20261217; APK tetap v1.0.0 paten)**:
+1. 11 `require('…/data/store.js')` → `…/sistem/data/store.js` (semua komponen).
+2. `serverItem.urlInner` → `:9002` (bukan port+10 tanpa pendengar).
+3. **Waktu log**: semua berkas log kini menulis **`[HH:MM:SS]`** (bukan ISO 24 karakter) — node (4 komponen + debug + boot) dan Java (modserver.txt).
+4. **Panel v4 modern**: desain ulang (glass/gradient, status dot berdenyut, chip, tab segmented), dan **baris log TIDAK dilipat (no-wrap)** — baris panjang dibiarkan panjang, geser ke samping (`white-space: pre` + scroll horizontal), sesuai teguran owner.
+
+**Bukti (uji hidup, 17 Des — simulasi klien dengan `socket.io-client@2.5.0`, wire-protocol sama dengan 2.1.2 bawaan game)**: rantai PENUH lulus — `User.loginGame` → `User.GetServerList` (url :9002) → connect :9002 → `user.enterGame` → `user.registChat` (chaturl :9003) → connect :9003 → `chat.login` → `chat.joinRoom` — **semua ret=0, 0 baris [ERROR]**; data user tersimpan di `sistem/data/userData/`; log `[10:00:02]` HH:MM:SS, 0 baris ISO; panel: CONFIG editor 0, RESTART 0, `white-space:pre` terkonfirmasi. sha256 `4cc37fbe7c82cb9ce6ba81dc674bfa7c8d55f3e176fcbb38cf15032ce4cfd5b6`; versi APK tetap **1.0.0 paten** (versionCode=1 — pasang ulang di atas v1.0.0 sebelumnya: diizinkan Android, signature sama; kalau dari v4.2.1 uninstall dulu).
+
+### 7.10 RONDE-3 — 3 ERROR KRITIS OWNER: popup v2, panel tanpa COPY ALL/SETTING, tidak responsif (17 Des)
+
+**1) Popup masih muncul — owner menjalankan APK LAMA.** Log owner mencetak `seed extracted → … (v4.3.0-20261217)` — itu seed LAMA; perbaikan akar popup (11 `require` store rusak) baru masuk di seed v4.3.1 build ulang (7.9). Karena versionName dipatenkan 1.0.0, APK lama & baru tak bisa dibedakan dari ikon — kini **versi seed tercetak di log**: Java menulis `seed extracted (v4.3.2-20261217)` dan banner node menulis `seed v4.3.2-20261217`. **Verifikasi pasang: dua baris itu wajib menyebut v4.3.2.**
+Airplane mode: seluruh jalur login klien terbukti loopback (grep 1:1 klien 17 Des — `getLoginServer` bridge → :9001, fallback `serversetting.json` → :9001, `serverItem.url` → :9002, `chaturl` → :9003, laporan → :9005; tidak ada panggilan domain luar di jalur login; analitik/SDK sosial gagal diam tanpa popup) — mode pesawat aman selama engine hidup.
+
+**2) Panel v5 (permintaan owner):** tombol **📋 COPY ALL** (salin semua baris log ke clipboard — fallback execCommand untuk http LAN), tab **⚙️ SETTING**: form config.json per seksi (port, switch aktif, token, port-report) + **SIMPAN** (POST /config — ditolak bila port di luar 1024-65535 atau seksi wajib hilang: server/debug/login/main/chat/dungeon — anti config mati total) + **🔁 RESTART ENGINE** (POST /restart → node keluar 2 dtk → watchdog BootProvider menyalakan ulang otomatis, panel menyambung sendiri). Terbukti: port 80 ditolak 400, wrapper tanpa seksi wajib ditolak 400, config utuh setelahnya.
+
+**3) Responsif mobile:** layout app `100dvh` flex — **halaman TIDAK ikut scroll lagi**; area log/setting scroll internal dengan `overscroll-behavior:contain`; baris log tetap tidak dilipat (geser ke samping).
+
+**Log bermakna (bukan sekadar cantik):** tiap baris kini menjawab apa-siapa-hasil: `📡 rpc user.registChat · user=xxx → ret 0 · 1ms ✅`, `🔌 client connected sid=… ip=127.0.0.1 · online: 1 · verify ON (menunggu jawaban klien)`, `👋 client left · sesi 12 dtk · sisa online: 0`, `📭 type.action → stub (action file belum dibuat)`, boot menjelaskan tujuan tiap port (`:9001 — login + daftar server`, dst).
+
+**Sinkron zona waktu:** log owner memperlihatkan jam Java 11:36 vs jam node 18:36 (node UTC, perangkat GMT+7). BootProvider kini menyuntik offset perangkat (`__TZO__` → `process.env.MOD_TZOFF`) lewat pointer.js — jam log node = jam perangkat. Terbukti di uji (MOD_TZOFF=420 → jam bergeser +7 konsisten).
+
+Uji hidup 17 Des: rantai klien penuh (loginGame→GetServerList→enterGame→registChat→chat.login→joinRoom) LULUS 0 error; data user di `sistem/data/userData/`; 0 baris [ERROR]. sha256 APK `4528389f3fb756873e2c9fd0a3f1a961290547412120a59850730ef2f7745c94`; APK tetap **1.0.0 paten** (pasang ulang di atas 1.0.0 lama diizinkan; dari v4.2.1 uninstall dulu).
+
+### 7.11 RONDE-4 — AKAR YANG SEBENARNYA DITEMUKAN: seed baru TIDAK PERNAH EKSTRAK di HP (17 Des)
+
+**A. Akar popup yang bertahan: BootProvider membandingkan versi seed dengan KONSTANTA hardcoded `SEED_VERSION = "v4.3.0-20261217"`.** Pasang-over APK baru: berkas VERSION di HP masih berisi versi lama yang SAMA dengan konstanta → `needExtract = false` → **seed baru TIDAK DIEKSTRAK** — perbaikan popup ronde-2/3 tidak pernah mendarat di HP (owner melihat popup karena pohon seed di HP memang belum berisi perbaikan). Perbaikan permanen: versi dibaca dari `server/VERSION` **DI DALAM modseed.zip** (tanpa konstanta Java); bila beda → pohon lama dibersihkan penuh lalu diekstrak ulang (sistem/data/userData & debug/log dijaga); bila sama → dilewati dengan pesan jelas. Versi di log kini PASTI benar karena dibaca dari zip itu sendiri.
+
+**B. Waktu log = jam telepon (offset DIUKUR, bukan diasumsikan):** Java status() dulu pakai override UTC sedangkan node pakai jam lokal/offset → gap 7 jam di log owner (12:59 vs 19:59). Kini: Java mencetak jam perangkat (tanpa override UTC); BootProvider mengukur offset = jam perangkat − jam epoch dan menyuntiknya ke node (`__TZO__`) → jam log node = jam log Java = jam telepon. Uji sandbox: offset terukur 0 → semua baris konsisten.
+
+**C. Log dibersihkan dari "sampah" (permintaan owner):** banner box ASCII dihapus (1 baris), `sdk-server skipped`, `:4000 busy retry`, stub, rpc ✅, lifecycle Java (onCreate/onStartCommand/onDestroy), chatter pointer, dan request :9000 sukses → baris verbose `[V]` (masuk berkas, tidak tampil di tab LOG). Panel v6: tab **🧹 LOG** (bersih, default) / **📜 SEMUA** (penuh, untuk debugging) / **⚙️ SETTING**; COPY ALL mengikuti tab aktif.
+
+**D. Instrumentasi alur shell/game:** tiap request HTTP ke :9000 kini dicatat (`🌐 GET /bs/index-native.html → 200 · 3ms` di tab SEMUA; 404 tampil di LOG). Log owner berikutnya akan MENUNJUKKAN di tahap mana alur berhenti bila popup muncul lagi (log ronde-3 owner: engine hidup 100% tapi NOL koneksi klien — berarti alur berhenti di tahap shell sebelum game memuat; dengan instrumentasi ini penyebabnya terlihat, bukan ditebak).
+
+Uji hidup 17 Des: boot bersih tanpa banner box; filter tab LOG lulus; rantai klien penuh (loginGame→GetServerList→enterGame→registChat→chat.login→joinRoom) LULUS 0 error; settings + validasi port + RESTART ENGINE lulus. sha256 APK `f0f94518ac1545f398b91351f6c1e9ff4cf4b9d34e9639f581bd855086f7bb75`; versi tetap **1.0.0 paten**. Cara pasang yang BENAR: pasang-over dari 1.0.0 lama langsung bisa (ekstraksi kini dipaksa karena versi zip 4.3.3 ≠ 4.3.0 di HP); verifikasi di log: `seed extracted … (v4.3.3-20261217)` + banner `seed v4.3.3-20261217`.
+
 ### 7.12 RONDE-5 — AKAR POPUP DIBONGKAR DARI DEX (jadx + xref const-string) — BUKTI, BUKAN ASUMSI (17 Des)
 
 **Metode**: APK dibongkar sungguhan — `classes.dex` didecompile penuh (jadx 1.5.0, `--show-bad-code --comments-level debug`), xref const-string ditulis sendiri (`scripts/dex_xref2.py`: string `EntryPoint`/`config.properties`/`sdkName` hanya dirujuk method `LaunchActivity->ironoriginhoblike` — satu-satunya loader konfigurasi; `runtime-dex.jar` & `libgavesec.so` diperiksa kosong).
@@ -546,52 +595,38 @@ Build: mesin byte-identik v4.2.1 (`libnode`/`libmodserver`/`libc++_shared`), gam
 
 **Uji hidup 17 Des (rondé-5)**: verify URL PERSIS shell `http://127.0.0.1:9001/loginchecknative?osVersion=30&packageName=com.db.local&os=Android&sdk=BS` → **200 `{"code":0,"msg":""}`**; bootstrap dekrip → `loginWebPort: 9001` ✓; tab LOG bersih (0 `[V]`, 0 `:9005`) ✓; rantai klien penuh (loginGame→GetServerList→enterGame→registChat→chat.login→joinRoom) **LULUS 0 error** ✓; POST :9005 → 200 ✓; 0 baris [ERROR] ✓. sha256 APK `d136a1d7ad3e1ed4aaccac2236f80751e630ee3c7677cce9c52ee7edb4d8a421` (162.969.904 B), versionName **1.0.0 paten** (versionCode 1), seed `v4.3.4-20261217`.
 
-### 7.11 RONDE-4 — AKAR YANG SEBENARNYA DITEMUKAN: seed baru TIDAK PERNAH EKSTRAK di HP (17 Des)
+### 7.13 RONDE-6 — MODE PESAWAT DIBUKTIKAN DARI DEX (4 sumber popup terpetakan) + LOG MEGA v4.4.0 (17 Des)
 
-**A. Akar popup yang bertahan: BootProvider membandingkan versi seed dengan KONSTANTA hardcoded `SEED_VERSION = "v4.3.0-20261217"`.** Pasang-over APK baru: berkas VERSION di HP masih berisi versi lama yang SAMA dengan konstanta → `needExtract = false` → **seed baru TIDAK DIEKSTRAK** — perbaikan popup ronde-2/3 tidak pernah mendarat di HP (owner melihat popup karena pohon seed di HP memang belum berisi perbaikan). Perbaikan permanen: versi dibaca dari `server/VERSION` **DI DALAM modseed.zip** (tanpa konstanta Java); bila beda → pohon lama dibersihkan penuh lalu diekstrak ulang (sistem/data/userData & debug/log dijaga); bila sama → dilewati dengan pesan jelas. Versi di log kini PASTI benar karena dibaca dari zip itu sendiri.
+**A. Permintaan owner**: rebuild APK agar mode pesawat benar-benar aman + log megah-elegan-rinci yang menangkap APAPUN (aktivitas internal, error, bug). Keystore mod yang hilang saat sandbox daur ulang **dipulihkan dari riwayat git** (`0f5ade4:rebuild-mod/keystore/mod.keystore`, pass `dbmod2026`) — cert SHA256 `8ee0b9b3…368ca8` = cert APK ronde-5 → **APK baru bisa pasang-over TANPA uninstall**.
 
-**B. Waktu log = jam telepon (offset DIUKUR, bukan diasumsikan):** Java status() dulu pakai override UTC sedangkan node pakai jam lokal/offset → gap 7 jam di log owner (12:59 vs 19:59). Kini: Java mencetak jam perangkat (tanpa override UTC); BootProvider mengukur offset = jam perangkat − jam epoch dan menyuntiknya ke node (`__TZO__`) → jam log node = jam log Java = jam telepon. Uji sandbox: offset terukur 0 → semua baris konsisten.
+**B. Audit DEX penuh (jadx 1.5.0 — LaunchActivity 1.485 baris + MainActivity + classes2.dex) — SEMUA sumber popup network di shell:**
 
-**C. Log dibersihkan dari "sampah" (permintaan owner):** banner box ASCII dihapus (1 baris), `sdk-server skipped`, `:4000 busy retry`, stub, rpc ✅, lifecycle Java (onCreate/onStartCommand/onDestroy), chatter pointer, dan request :9000 sukses → baris verbose `[V]` (masuk berkas, tidak tampil di tab LOG). Panel v6: tab **🧹 LOG** (bersih, default) / **📜 SEMUA** (penuh, untuk debugging) / **⚙️ SETTING**; COPY ALL mengikuti tab aktif.
+| # | Popup | Lokasi (bukti) | Kondisi memicu | Status di mod |
+|---|---|---|---|---|
+| 1 | `check_network` | `LaunchActivity.java:601` (mode==0) | verify SDK `loginchecknative` gagal | ✅ FIX ronde-5 tetap: handler `:9001/loginchecknative` → `{"code":0}` — loopback, hidup di mode pesawat (uji: 200 code:0) |
+| 2 | `"Server base.version is Not Exist"` / `"Server resource.version is Not Exist"` | GameUpdateUtil `dishbesideshockey()` | HTTP update-check 404 | ✅ aman: kunci `update` di setting = `http://127.0.0.1:9000/bs/upgrade` + folder `sistem/upgrade/` LENGKAP (base.version 110, resource.version 11391, size.json, upgrade.json, all.zip 19.385.098 B, patch 11390_11391) — HP baru bootstrap konten via loopback |
+| 3 | `"Read Upgrade Config File Fail,Please Check NetWork！"` | catch(Exception) GameUpdateUtil | HTTP update exception | ✅ aman: semua URL update = 127.0.0.1:9000 — exception hanya bila engine benar-benar mati (popup jujur) |
+| 4 | `unknown_error` | boot LaunchActivity (setting bin) | unduh+parse setting gagal dua jalur | ✅ aman: `setting_BS_Android.bin` tersaji :9000; unduh gagal pun shell toleran (bArr null → return true, ronde-5) |
 
-**D. Instrumentasi alur shell/game:** tiap request HTTP ke :9000 kini dicatat (`🌐 GET /bs/index-native.html → 200 · 3ms` di tab SEMUA; 404 tampil di LOG). Log owner berikutnya akan MENUNJUKKAN di tahap mana alur berhenti bila popup muncul lagi (log ronde-3 owner: engine hidup 100% tapi NOL koneksi klien — berarti alur berhenti di tahap shell sebelum game memuat; dengan instrumentasi ini penyebabnya terlihat, bukan ditebak).
+- Kunci setting `currentNetIpUrl` / `blackWhiteLNetSegment` / `checkGoogleTicketUrl` **TIDAK ADA** di setting kita → jalur HTTP filter-IP/Google-ticket dilewati total (parser `LaunchActivity:1430–1456`) — nol panggilan domain luar.
+- `testMode:1` → jalur `tsUrl/tsLoginServer` tidak dipakai. SDK pihak-3 (quickgame/Facebook/Adjust/GMS) gagal diam saat offline — tanpa dialog saat boot.
+- **Kesimpulan mode pesawat: seluruh jalur shell + game = 127.0.0.1 (loopback) — tidak butuh radio sama sekali.**
 
-Uji hidup 17 Des: boot bersih tanpa banner box; filter tab LOG lulus; rantai klien penuh (loginGame→GetServerList→enterGame→registChat→chat.login→joinRoom) LULUS 0 error; settings + validasi port + RESTART ENGINE lulus. sha256 APK `f0f94518ac1545f398b91351f6c1e9ff4cf4b9d34e9639f581bd855086f7bb75`; versi tetap **1.0.0 paten**. Cara pasang yang BENAR: pasang-over dari 1.0.0 lama langsung bisa (ekstraksi kini dipaksa karena versi zip 4.3.3 ≠ 4.3.0 di HP); verifikasi di log: `seed extracted … (v4.3.3-20261217)` + banner `seed v4.3.3-20261217`.
+**C. LOG MEGA — seed v4.4.0 ("log apapun tertangkap baik aktivitas ataupun error bug"):**
 
-### 7.10 RONDE-3 — 3 ERROR KRITIS OWNER: popup v2, panel tanpa COPY ALL/SETTING, tidak responsif (17 Des)
+- **Boot (`index-native.js`)**: intercept `console.error` / `console.warn` / `stderr` → konsol gabungan; `uncaughtException` (stack penuh + arsip + keluar rapi → watchdog menyalakan ulang), `unhandledRejection`, `process warning` (⚠, bukan error), `exit` (code tercatat), SIGTERM/SIGINT; noise node (`(node:…)` DeprecationWarning) → verbose, BUKAN error.
+- **Komponen (login/main/chat/dungeon/debug)**: `LOGE()` error eksplisit + **arsip `debug/log/error.log`** (stack penuh); crash handler RPC kini membawa stack; **`engine.io connection_error` + `http clientError` ditangkap**; statistik hidup `global.MODSTATS` (rpc/rpcErr/http/httpErr/report/jserr/verify ok-fail/online/err/warn).
+- **Klien game**: **hook error JS** di salinan `index-native.html` (`window.onerror` + `unhandledrejection` → POST `:9005/js-error`; guard total — bila API tak ada, diam, tak pernah mengganggu game). :9005 klasifikasi: bug klien nyata → `[ERROR] 🐞 BUG KLIEN` + error.log; noise analitik (ThinkingAnalytics dll) → verbose saja.
+- **Panel v7 (:4000) — megah & elegan & rinci**: chip statistik hidup (uptime · mem · error · warn · rpc · http · report · online · port ✓/✗), 4 tab **LOG / SEMUA / ERROR / SETTING** ber-counter, **pencarian teks** (`q=`), **filter komponen**, **filter level ✅⚠️❗**, COPY (mengikuti tab+filter), **UNDUH .log penuh** (`fmt=raw`), PAUSE, LOAD/CLEAR/BOTTOM, kartu "error terakhir" di tab ERROR, jam hidup, header seed badge.
+- **Responsif mobile dicek dengan browser sungguhan (390px)**: chip port boleh melipat → **tanpa overflow horizontal** (terukur `scrollWidth ≤ 390`); desktop 1280px dicek screenshot (chip statistik, warna per komponen, baris WARN tersorot).
+- Bug kecil seed lama ditemukan & dibereskan di ronde ini: `bootlogV` referensi `ts` tak terdefinisi (baris [V] boot tak pernah masuk berkas), log `📡 http-rpc undefined.undefined` (kini bernama: `teamDungeonTeam.queryTodayMap`), false-positive `[ERROR]` pada pesan boot, duplikasi timestamp pada baris BUG KLIEN.
 
-**1) Popup masih muncul — owner menjalankan APK LAMA.** Log owner mencetak `seed extracted → … (v4.3.0-20261217)` — itu seed LAMA; perbaikan akar popup (11 `require` store rusak) baru masuk di seed v4.3.1 build ulang (7.9). Karena versionName dipatenkan 1.0.0, APK lama & baru tak bisa dibedakan dari ikon — kini **versi seed tercetak di log**: Java menulis `seed extracted (v4.3.2-20261217)` dan banner node menulis `seed v4.3.2-20261217`. **Verifikasi pasang: dua baris itu wajib menyebut v4.3.2.**
-Airplane mode: seluruh jalur login klien terbukti loopback (grep 1:1 klien 17 Des — `getLoginServer` bridge → :9001, fallback `serversetting.json` → :9001, `serverItem.url` → :9002, `chaturl` → :9003, laporan → :9005; tidak ada panggilan domain luar di jalur login; analitik/SDK sosial gagal diam tanpa popup) — mode pesawat aman selama engine hidup.
+**D. Build & bukti (semua dijalankan, bukan klaim):**
 
-**2) Panel v5 (permintaan owner):** tombol **📋 COPY ALL** (salin semua baris log ke clipboard — fallback execCommand untuk http LAN), tab **⚙️ SETTING**: form config.json per seksi (port, switch aktif, token, port-report) + **SIMPAN** (POST /config — ditolak bila port di luar 1024-65535 atau seksi wajib hilang: server/debug/login/main/chat/dungeon — anti config mati total) + **🔁 RESTART ENGINE** (POST /restart → node keluar 2 dtk → watchdog BootProvider menyalakan ulang otomatis, panel menyambung sendiri). Terbukti: port 80 ditolak 400, wrapper tanpa seksi wajib ditolak 400, config utuh setelahnya.
-
-**3) Responsif mobile:** layout app `100dvh` flex — **halaman TIDAK ikut scroll lagi**; area log/setting scroll internal dengan `overscroll-behavior:contain`; baris log tetap tidak dilipat (geser ke samping).
-
-**Log bermakna (bukan sekadar cantik):** tiap baris kini menjawab apa-siapa-hasil: `📡 rpc user.registChat · user=xxx → ret 0 · 1ms ✅`, `🔌 client connected sid=… ip=127.0.0.1 · online: 1 · verify ON (menunggu jawaban klien)`, `👋 client left · sesi 12 dtk · sisa online: 0`, `📭 type.action → stub (action file belum dibuat)`, boot menjelaskan tujuan tiap port (`:9001 — login + daftar server`, dst).
-
-**Sinkron zona waktu:** log owner memperlihatkan jam Java 11:36 vs jam node 18:36 (node UTC, perangkat GMT+7). BootProvider kini menyuntik offset perangkat (`__TZO__` → `process.env.MOD_TZOFF`) lewat pointer.js — jam log node = jam perangkat. Terbukti di uji (MOD_TZOFF=420 → jam bergeser +7 konsisten).
-
-Uji hidup 17 Des: rantai klien penuh (loginGame→GetServerList→enterGame→registChat→chat.login→joinRoom) LULUS 0 error; data user di `sistem/data/userData/`; 0 baris [ERROR]. sha256 APK `4528389f3fb756873e2c9fd0a3f1a961290547412120a59850730ef2f7745c94`; APK tetap **1.0.0 paten** (pasang ulang di atas 1.0.0 lama diizinkan; dari v4.2.1 uninstall dulu).
-
-### 7.9 POPUP "NETWORK ERROR" — AKAR DITEMUKAN & DIPERBAIKI (17 Des, build ulang v1.0.0)
-
-**Gejala**: popup "network error" di dalam aplikasi saat owner mencoba v1.0.0.
-
-**Investigasi klien 1:1 (grep `js/main.min_777039fc.js`, 17 Des)**:
-- Klien mengambil alamat login dari bridge native `TSBrowser.executeFunction("getLoginServer")`, fallback `resource/properties/serversetting.json` (ada, → :9001) — aman.
-- Klien connect game ke **`ts.loginInfo.serverItem.url`** (bukan `urlInner`) → serverItem sudah benar (:9002). `urlInner` port+10 (:9012) tidak pernah dipakai klien — tetap dirapikan ke :9002.
-- Chat URL dari respons `user.registChat` (`_chatServerUrl`) → sudah benar (:9003).
-- Protokol socket.io klien bawaan = **v2.1.2, engine.io protocol 3** ↔ modul server 2.5.0 — kompatibel.
-- `window.serverList` whitelist tidak ada di index-native.html → filter no-op.
-- **AKAR SEBENARNYA**: v4.3.0 memindahkan `data/` → `sistem/data/` (perintah owner, benar) tetapi **11 berkas action masih `require('../../data/store.js')`** — termasuk `User.loginGame` (panggilan pertama klien), `user.enterGame`, dan seluruh `chat.*`. `require` melempar exception → dispatch crash → respons 500 → klien gagal → **popup network error**.
-
-**Perbaikan (seed v4.3.1-20261217; APK tetap v1.0.0 paten)**:
-1. 11 `require('…/data/store.js')` → `…/sistem/data/store.js` (semua komponen).
-2. `serverItem.urlInner` → `:9002` (bukan port+10 tanpa pendengar).
-3. **Waktu log**: semua berkas log kini menulis **`[HH:MM:SS]`** (bukan ISO 24 karakter) — node (4 komponen + debug + boot) dan Java (modserver.txt).
-4. **Panel v4 modern**: desain ulang (glass/gradient, status dot berdenyut, chip, tab segmented), dan **baris log TIDAK dilipat (no-wrap)** — baris panjang dibiarkan panjang, geser ke samping (`white-space: pre` + scroll horizontal), sesuai teguran owner.
-
-**Bukti (uji hidup, 17 Des — simulasi klien dengan `socket.io-client@2.5.0`, wire-protocol sama dengan 2.1.2 bawaan game)**: rantai PENUH lulus — `User.loginGame` → `User.GetServerList` (url :9002) → connect :9002 → `user.enterGame` → `user.registChat` (chaturl :9003) → connect :9003 → `chat.login` → `chat.joinRoom` — **semua ret=0, 0 baris [ERROR]**; data user tersimpan di `sistem/data/userData/`; log `[10:00:02]` HH:MM:SS, 0 baris ISO; panel: CONFIG editor 0, RESTART 0, `white-space:pre` terkonfirmasi. sha256 `4cc37fbe7c82cb9ce6ba81dc674bfa7c8d55f3e176fcbb38cf15032ce4cfd5b6`; versi APK tetap **1.0.0 paten** (versionCode=1 — pasang ulang di atas v1.0.0 sebelumnya: diizinkan Android, signature sama; kalau dari v4.2.1 uninstall dulu).
+- seed **v4.4.0-20261217**: 21.071.198 B, 566 entri, sha256 `f9efadec…` (di dalam APK: cocok).
+- APK zip-presisi: **3.679 entri** (3.675 salin byte-per-byte — kunci `resources.arsc / classes.dex / classes2.dex / libegret / libnode / libgavesec / config_BS.properties / AndroidManifest.xml / modserver` = **9/9 IDENTIK** — + `assets/modseed.zip` diganti + 3 META-INF lama dibuang) → sign **v1+v2+v3** `CN=DB Mod` (cert = ronde-5 → pasang-over langsung), versionName **1.0.0 paten**.
+- **`REBULD-apk/DB-Mod-1.0.0-20261217-r6.apk`** — 163.034.841 B, sha256 `910095d12d92c573dff7d9957179ce03f2911d85bbdfb089070df9efe210a77b`.
+- Uji hidup: boot bersih **0 baris [ERROR]**; rantai klien penuh **27/27 PASS** (bootstrap → setting bin → verify SDK code:0 → loginGame → GetServerList → verify XXTEA main → enterGame → registChat → stub R15 → chat.login/joinRoom → dungeon HTTP-rpc bernama → laporan :9005); injeksi bug klien → muncul tab ERROR + error.log; noise analitik → diam diarsip; panel `/status` `/console` (tab/q/comp/raw) lulus; boot dari APK ter-sign (ekstraksi persis BootProvider) lulus 27/27 lagi.
 
 ### 7.2 Update tanpa rebuild + akses
 
@@ -683,6 +718,7 @@ Workspace aktif: `/home/z/my-project/db-apk-work/` — APK asli (sha256 `b308c44
 
 ## 10. CATATAN & LOG
 
+- **17 Des 2026 — v1.0.0 build-ulang ke-5 (RONDE-6: mode pesawat + log mega)**: audit jadx penuh memetakan **semua** sumber popup network shell (4: check_network/verify, base.version-resource.version 404, "Read Upgrade Config File Fail", unknown_error) — semuanya aman di mod (URL 100% loopback, kunci setting filter tidak ada → jalur HTTP dilewati, folder upgrade lengkap untuk bootstrap HP baru); **LOG MEGA v4.4.0** (console.error/warn/stderr + uncaught/rejection/warning/exit/sinyal + LOGE→error.log + engine.io connection_error + clientError + BUG KLIEN via hook JS klien → :9005 klasifikasi + panel v7: pencarian/filter komponen/filter level/UNDUH .log/statistik hidup/port ✓✗ — desktop+390px dicek browser, tanpa overflow); 3 bug kecil seed ditemukan & diperbaiki (bootlogV `ts`, http-rpc undefined.undefined, false-positive [ERROR] boot); keystore dipulihkan dari riwayat git → pasang-over tanpa uninstall; seed v4.4.0 21.071.198 B (sha `f9efadec…`), APK r6 `910095d1…0a77b` 163.034.841 B, sign v1+v2+v3 CN=DB Mod, rantai klien **27/27 PASS 0 error**; push `REBULD-apk/DB-Mod-1.0.0-20261217-r6.apk`.
 - **17 Des 2026 — v1.0.0 build-ulang ke-4 (AKAR POPUP DIBUKTIKAN DARI DEX)**: owner marah "log lancar tapi error, bongkar APK" → APK dibongkar sungguhan (jadx 1.5 + xref const-string buatan sendiri): loader tunggal `LaunchActivity.ironoriginhoblike` membaca `config_BS.properties` → bootstrap :9000 sukses → **verify SDK `loginchecknative` ke `loginServer:loginWebPort` = 127.0.0.1:510 (mock lama tidak mengubah loginWebPort — salinan 1:1 live!) → tidak ada server → popup `check_network`**; tambahan: socket.io 404 juga memicu popup sama. FIX: `loginWebPort→9001` (json+bin XOR DragonBall), handler HTTP `/loginchecknative→{"code":0}` sebelum `W.attach` (dukungan engine.io listener-forwarding terverifikasi di deps.js), baris :9005 → [V], request gate :9000 naik ke tab LOG, seed **v4.3.4-20261217**; uji hidup: verify 200 code:0 ✓, chain penuh LULUS 0 error ✓, tab LOG bersih ✓; sha256 `d136a1d7…d8a421`; versi tetap 1.0.0 paten. Detail penuh: Bagian 7.12.
 - **17 Des 2026 — v1.0.0 build-ulang ke-3 (akar sebenarnya)**: popup bertahan karena SEED_VERSION hardcoded di BootProvider → seed baru tak pernah diekstrak saat pasang-over (versi kini dibaca dari dalam zip + re-extract bersih menjaga userData/log); jam log = jam telepon (offset diukur Java, bukan diasumsikan); log dibersihkan (verbose [V], banner 1 baris, panel v6 tab LOG/SEMUA/SETTING); instrumentasi request :9000 (path+status+ms) agar log berikutnya menunjuk tahap alur yang berhenti; chain penuh LULUS 0 error; sha256 `f0f94518…b75`; APK disalurkan lewat unduhan (push APK ke-3 ditolak hook GitHub — batas ukuran/LFS; README tetap ter-push 5536dc8).
 - **17 Des 2026 — v1.0.0 build-ulang ke-2 (3 error kritis owner)**: (1) popup = owner masih jalankan APK lama (log: seed v4.3.0 — fix popup ada di v4.3.1+) → versi seed kini TERLIHAT di log Java & banner node (v4.3.2-20261217); jalur login terbukti 100% loopback (grep klien) — mode pesawat aman; (2) panel v5: **COPY ALL** + tab **SETTING** (form config.json + SIMPAN dengan validasi seksi wajib & port 1024-65535 + RESTART ENGINE via watchdog BootProvider) — aturan lama "tanpa /restart" DICABUT atas permintaan owner; (3) responsif mobile 100dvh (halaman tak ikut scroll; log scroll internal + overscroll contain; no-wrap dipertahankan); log bermakna (rpc +user+✅/⚠️, connect +ip/online, disconnect +durasi, stub terlihat, boot +tujuan port); sinkron TZ Java↔node via MOD_TZOFF (jam log owner 11:36 vs 18:36 = UTC vs GMT+7 → kini sama); uji: chain penuh LULUS 0 error, validasi config terbukti, restart terbukti; sha256 `4528389f…c94`; versi tetap 1.0.0 paten; push REBULD-apk.
