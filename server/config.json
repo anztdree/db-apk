@@ -1,0 +1,47 @@
+{
+  "debug": {
+    "aktif": true,
+    "port": 4000,
+    "host": "0.0.0.0",
+    "token": ""
+  },
+  "server": {
+    "aktif": true,
+    "port": 9000,
+    "host": "127.0.0.1"
+  },
+  "login-server": {
+    "aktif": true,
+    "port": 9001,
+    "host": "127.0.0.1",
+    "hotAction": true
+  },
+  "main-server": {
+    "aktif": true,
+    "port": 9002,
+    "host": "127.0.0.1",
+    "hotAction": true
+  },
+  "chat-server": {
+    "aktif": true,
+    "port": 9003,
+    "host": "127.0.0.1",
+    "hotAction": true
+  },
+  "dungeon-server": {
+    "aktif": true,
+    "port": 9004,
+    "host": "127.0.0.1",
+    "hotAction": true
+  },
+  "log-server": {
+    "aktif": true,
+    "port": 9005,
+    "host": "127.0.0.1"
+  },
+  "sdk-server": {
+    "aktif": true,
+    "port": null,
+    "catatan": "port asli belum ada bukti — jangan mengarang (R7)"
+  }
+}

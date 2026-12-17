@@ -9,8 +9,9 @@ rebuild-mod/
 ├── src/modserver/   ← MESIN: native-lib.cpp, 3 kelas Java, shim.js, pointer.template,
 │                      deps.js (socket.io@2.5.1 + lz-string@1.5.0 via esbuild),
 │                      compile_native.sh / compile_java.sh / build_deps.sh, libs/*.so (2 ABI)
-├── seed/            ← OTAK: build_seed.py + seed_templates.py + seed_actions.py +
+├── seed/            ← GENERATOR OTAK: build_seed.py + seed_templates.py + seed_actions.py +
 │                      smoke_test.js + api_endpoints.json (522 endpoint, basis 1:1)
+│                      (hasil jadi = folder server/ di akar repo — 565 file, bisa dilihat owner)
 ├── apk/             ← build_apk.py (zip-presisi), verify_apk.py (20 cek), build_dl.sh
 │                      (pengunduh toolchain), report.json + apk-verify.json (hasil build 17 Des)
 └── keystore/        ← mod.keystore — kunci sign mod (pass: dbmod2026, alias mod,

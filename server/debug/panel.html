@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Otak — db mod</title><style>
+body{font-family:monospace;background:#111;color:#ddd;margin:0;padding:12px}
+h1{font-size:16px;color:#9cf}pre{background:#000;border:1px solid #333;padding:8px;white-space:pre-wrap;max-height:45vh;overflow:auto;font-size:11px}
+button,select,textarea{font-family:monospace;background:#222;color:#ddd;border:1px solid #555;padding:6px;margin:2px}
+textarea{width:100%;height:40vh}a{color:#9cf}
+</style></head><body>
+<h1>Panel Otak — <span id="v"></span></h1>
+<button onclick="r(200)">Muat ulang log</button>
+<select id="lf" onchange="r(200)"></select>
+<button onclick="location='/status'">status</button>
+<button style="color:#f99" onclick="fetch('/restart',{method:'POST'}).then(_=>alert('restart dikirim'))">RESTART</button>
+<pre id="lg">…</pre>
+<h2>config.json (simpan lalu RESTART)</h2>
+<textarea id="cfg"></textarea><br>
+<button onclick="sv()">SIMPAN config</button> <a href="/status" target="_s">lihat status json</a>
+<script>
+document.getElementById('v').textContent='';
+fetch('/status').then(r=>r.json()).then(function(s){
+  document.getElementById('v').textContent = s.versiOtak + ' | uptime ' + s.uptimeDetik + 's | node ' + s.node;
+  var sel=document.getElementById('lf');
+  s.log.forEach(function(f){var o=document.createElement('option');o.value=f;o.textContent=f;sel.appendChild(o);});
+  document.getElementById('cfg').value = JSON.stringify(s.config,null,2);
+});
+function r(){ var f=document.getElementById('lf').value||'server.log';
+  fetch('/log?f='+f).then(r=>r.text()).then(function(t){document.getElementById('lg').textContent=t;});}
+function sv(){ fetch('/config',{method:'POST',body:document.getElementById('cfg').value})
+  .then(r=>r.json()).then(function(j){alert(j.pesan||j.ok);}); }
+r();
+</script></body></html>
