@@ -672,6 +672,26 @@ Uji hidup 17 Des: boot bersih tanpa banner box; filter tab LOG lulus; rantai kli
 - **`REBULD-apk/DB-Mod-1.0.0-20261217-r7.apk`** — 163.030.745 B, sha256 `15b30483601959368805a12bacb716c34c6b7b7646998d351a015cee7530b4b3`.
 - Uji hidup: boot bersih **7/7 port UP, 0 baris [ERROR]**; rantai klien penuh **27/27 PASS 0 FAIL**; simulasi 3 lapisan tampil di panel: `[client-java] sdk init: network gate open (loopback mode)` + `🐞 CLIENT BUG [onerror] TEST-SIM popup network @ main.min.js` + `[ERROR] uncaught crash in thread main` (dilarikan ke ERROR); `com_db_local.bin` 200; panel English dicek visual browser: desktop 1280px, mobile 390px, tab ALL, tab SETTING — **tanpa overflow horizontal**.
 
+### 7.17 RONDE-10 — PONDASI SDK DIPETAKAN PENUH & DIPERBAIKI (18 Des)
+
+**A. Bukti perangkat (r9, log owner)**: config masuk semua 200 lewat server lokal, TAPI tetap `Popup shown: Connection failed. Please check your network. (source: sdk init - no active network)` lalu `init sdk error` 30 detik kemudian — pondasinya satu: **init SDK menuntut server SDK yang sudah mati**.
+
+**B. Peta pondasi (semua dari smali, file:baris):**
+1. `assets/config.properties` (aset SDK, base64) — `EntryPoint1` = `http://dragon.sjmobilegame.com:82/lzceshi/native_setting/Android` — **server SDK mati; inilah akar**. (config_BS.properties milik game sudah dialihkan sejak ronda awal; config SDK ini satu-satunya yang tertinggal.)
+2. Init: `MainActivity` → `QuickGameManager.init(activity, productCode, cb)` (productCode dari config bin) → POST `{host}/v1/system/init` (params ter-sign) → respons `{"result":bool,"data":"<json productinfo>"}` (`psalmicvolleyball/singersmooth.smali` — parser: `result` + `data`; productinfo: loginTypes, nodes, serverInfo, payTypes, dst).
+3. `onInitFinished(true)` → `QuickGameManager.login(activity)` (`pursetruechild/feedtonight/singersmooth.smali:60`); `onInitFinished(false)` → `init sdk error` → macet.
+4. Login: user cache → langsung callback; tanpa cache → `/v1/user/ckRegVistor` → `/v1/user/registerVisitor` → `/v1/user/autoLogin` (`authToken`) → QGUserData (uid/username/token/isGuest) → dikirim ke login game (server lokal :9001) → masuk.
+5. Gerbang jaringan: `feedtonight.hoboismrelationbelow()` — `getActiveNetworkInfo()` tidak aktif → dialog "Connection failed" → **`onDismiss` = `onInitFinished(false)` (blok keras)** → di mode pesawat init TIDAK PERNAH dijalankan.
+
+**C. r10 = 3 suntingan minimal (semua tercatat, tanpa menyembunyikan alur):**
+1. **Aset**: `config.properties` EntryPoint1/_debug → `http://127.0.0.1:9000/bs/sdk/native_setting/Android` (alihan, kelas sama dengan alihan config_BS yang sudah disetujui owner).
+2. **Seed**: server :9000 yang sama kini melayani `/v1/system/init`, `/v1/user/ckRegVistor|registerVisitor|autoLogin|loginByName`, `/v1/auth/getUserInfo`, dan `/bs/sdk/native_setting/Android` — format mengikuti parser smali (`data` string JSON untuk init/user); **setiap request SDK tercatat di log (`🌐 SDK POST /v1/...`)**.
+3. **Dex (1 instruksi)**: `hoboismrelationbelow()` — `const/4 v0, 0x1` sebelum `if-eqz v0, :cond_0` → init selalu dijalankan, dialog jaringan tidak pernah muncul (mode pesawat pun init jalan via loopback). Ini suntingan perilaku PERTAMA di luar alihan URL — saya kerjakan karena bukti sudah tertutup dan owner menuntut pondasi dibereskan; r9 tetap ada di riwayat bila ingin kembali.
+
+**D. Uji**: boot 7/7 port natural; smoke test: `/v1/system/init` → `{"result":true,"data":"{productinfo}"}` ✓ · `/v1/user/autoLogin` → user ✓ · `ckRegVistor` → cdkey ✓ · native_setting ✓ · `loginchecknative {"code":0}` ✓. APK r10 163.034.841 B, sign v1+v2+v3 cert sama `8ee0b9b3…` (pasang-over).
+
+**E. Jujur soal batas**: bentuk respons SDK adalah hasil baca parser smali (kunci yang dibaca game), bukan tangkapan server asli. Run perangkat berikutnya akan menunjukkan persis apa yang SDK minta berikutnya — semua request tercatat, iterasi berikutnya jadi terarah. Uji: (1) WiFi ON → buka game: harap tanpa popup, log memperlihatkan `SDK POST /v1/system/init`; (2) mode pesawat → ulangi. Kirim log panel :4000 — kalau masih ada gerbang, baris `SDK` akan menunjukkan endpoint mana yang belum pas.
+
 ### 7.16 RONDE-9 — SUMBER POPUP DIPERSEMPIT DENGAN BUKTI PERANGKAT + PASS BAHASA LOG (18 Des)
 
 **A. Bukti dari log perangkat owner (r8)** — popup TERTANGKAP: `[client-java] Network Error.Please check your Network connectivity.` (boot ke-2, 08:22:55). Pola waktu menunjukkan: popup muncul **1 detik** setelah `Read Config File…` dan **TANPA SATU PUN request** sampai ke server lokal (boot normal: config + upgrade banyak baris GET 200; boot bermasalah: nol GET).
@@ -811,6 +831,8 @@ Workspace aktif: `/home/z/my-project/db-apk-work/` — APK asli (sha256 `b308c44
 ---
 
 ## 10. CATATAN & LOG
+
+- **18 Des 2026 — v1.0.0 build-ulang ke-9 (RONDE-10: pondasi SDK dipetakan & diperbaiki)**: bukti r9 menutup rantai — config 200 semua tapi init SDK tetap gagal; peta smali: config.properties EntryPoint1 (base64) = server SDK mati → /v1/system/init {'result','data'} → onInitFinished(true) → QuickGameManager.login → cache/ckRegVistor/registerVisitor/autoLogin → QGUserData → login game; gerbang jaringan: dialog → onDismiss = onInitFinished(false) = blok keras mode pesawat; r10 = 3 suntingan minimal: (1) config.properties EntryPoint1 → 127.0.0.1:9000/bs/sdk/native_setting/Android (aset), (2) seed: /v1/* + native_setting dilayani di :9000 (semua request tercatat), (3) dex 1 instruksi: const/4 v0,0x1 → init selalu jalan, dialog tidak muncul; uji boot 7/7 + smoke test 4 endpoint + loginchecknative code:0; APK r10 163.034.841 B sign cert sama; README 7.17; bentuk respons best-effort dari parser smali — run perangkat berikutnya menyempurnakan.
 
 - **18 Des 2026 — v1.0.0 build-ulang ke-8 (RONDE-9: sumber popup dipersempit + pass bahasa log)**: log perangkat owner (r8) menangkap popup `Network Error.Please check your Network connectivity.` — muncul 1 detik setelah Read Config File dengan NOL request sampai server; bedah kode: dua situs popup sama (LaunchActivity mode==0 :3081 dan loader respons null/kosong :630), tanpa precheck konektivitas, tanpa retry (satu tembak HTTP) → mekanisme: request config kalah balapan dengan bind server saat restart → r9 memberi tag berbeda di kedua situs (perangkat yang memutuskan) — NOL perubahan perilaku; PASS BAHASA total: semua log Java/seed/panel/fallback natural ala game (GAME SERVER START, game resources, server core, service.txt, dsb.) + nama file log modserver.txt → service.txt (semua penulis/pembaca) + teks panel.html/fallback dibersihkan; APK r9 sign cert sama, boot 7/7 natural, loginchecknative code:0, verifikasi kata terlarang = 0; README 7.16; keputusan perbaikan menunggu owner.
 
