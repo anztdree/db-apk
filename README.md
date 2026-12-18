@@ -672,6 +672,28 @@ Uji hidup 17 Des: boot bersih tanpa banner box; filter tab LOG lulus; rantai kli
 - **`REBULD-apk/DB-Mod-1.0.0-20261217-r7.apk`** — 163.030.745 B, sha256 `15b30483601959368805a12bacb716c34c6b7b7646998d351a015cee7530b4b3`.
 - Uji hidup: boot bersih **7/7 port UP, 0 baris [ERROR]**; rantai klien penuh **27/27 PASS 0 FAIL**; simulasi 3 lapisan tampil di panel: `[client-java] sdk init: network gate open (loopback mode)` + `🐞 CLIENT BUG [onerror] TEST-SIM popup network @ main.min.js` + `[ERROR] uncaught crash in thread main` (dilarikan ke ERROR); `com_db_local.bin` 200; panel English dicek visual browser: desktop 1280px, mobile 390px, tab ALL, tab SETTING — **tanpa overflow horizontal**.
 
+### 7.15 RONDE-8 — KOREKSI OWNER: BYPASS DICABUT TOTAL (NOL perubahan perilaku) + ALAT BUKTI DI PERANGKAT (18 Des)
+
+**A. Koreksi owner**: "siapa suruh bypass!! GAK BOLEH 1 PUN BYPASS!! BYPASS ITU JALAN PINTAS YANG MERUSAK!! cari masalah secara pasti, bukan asal nebak!" → **APK r7 (force-connected di 2 gerbang) DINYATAKAN TIDAK SAH dan dicabut**; r8 memulihkan kedua gerbang 100% ke kode asli dan hanya menambah ALAT PENGAMATAN.
+
+**B. Bukti r8 (semua dijalankan dan bisa dicek ulang, bukan klaim):**
+
+1. **REVERT gerbang**: SDK init (`feedtonight.hoboismrelationbelow`) + `HWLoginActivity` — pemeriksaan `getActiveNetworkInfo()` + `isConnected()` **kembali utuh**; string bypass = **0**.
+2. **Bukti DIFF vs r6 ASLI** (r6 diunduh dari LFS GitHub, sha256 cocok pointer `910095d1…` = asli): di seluruh pohon smali `com/quickgame` + `com/zhuhuan` + shell runnable, **hanya 4 file yang berbeda** — persis 4 lokasi sisipan rpt; sisanya byte-identik. Di 4 file itu bedanya hanya: (a) penamaan ulang label internal smali (konsekuensi teknis sisipan — setiap `if` tetap menunjuk blok yang sama), (b) baris rpt yang **hanya membaca** (`const-string` + `invoke-static`; tidak ada cabang, nilai, atau alur yang diubah).
+3. **3 titik observasi baru** — rpt hanya di cabang dialog/popup, jalur sukses tidak disentuh:
+   - dialog gate init muncul → `[client-java] POPUP: sdk init gate blocked - no active network (airplane mode?)`
+   - dialog gate login muncul → `[client-java] POPUP: sdk login gate blocked - no active network (airplane mode?)`
+   - shell menampilkan "Alert / init sdk error" → `[client-java] init sdk error`
+4. **Akar masalah — rantai kepastian dari kode** (file:baris, bukan tebakan):
+   `QuickGameManager` (fasad SDK, init) → `feedtonight.hoboismrelationbelow()` → mode pesawat: `getActiveNetworkInfo()` = null → AlertDialog **"Connection failed. Please check your network."** → onDismiss → **`onInitFinished(false)`** (`const/4 v0, 0x0` — `nationalcommunitymissing.smali:36-39`) → shell implementor `pursetruechild/feedtonight/singersmooth.smali`: false → AlertDialog **"Alert" / "init sdk error"** (+ cancel listener) → **`QuickGameManager.login()` tidak pernah dipanggil** → **0 byte ke loopback** → log node pasti buta. Rantai ini menjelaskan persis keluhan owner: popup muncul tapi log tidak memunculkan error itu.
+5. **APK r8**: seed **identik r7 per-entri** (563 entri, verifikasi sha256 per-entri); hanya classes.dex/classes2.dex berubah (+rpt); sign **v1+v2+v3** `CN=DB Mod` — cert `8ee0b9b3…` (keystore dipulihkan dari git `0f5ade4` pasca sandbox daur ulang) → pasang-over TANPA uninstall; boot uji **7/7 port UP, 0 baris [ERROR]**; 3 lapisan tampil satu aliran di panel; `loginchecknative` `{"code":0}`; `com_db_local.bin` 200.
+6. **`REBULD-apk/DB-Mod-1.0.0-20261218-r8.apk`** — 163.030.745 B, sha256 `81ea8cf240804c9f…` (r7 dihapus dari pohon, tetap di riwayat).
+
+**C. Langkah pembuktian di perangkat (owner, sekali, mode pesawat):**
+pasang r8 (pasang-over) → mode pesawat ON → buka game → bila popup muncul, tekan OK → buka panel :4000 → tab LOG/ERROR → baris **`[client-java]`** akan menyebut **persis** gerbang mana yang nge-popup (init gate / login gate / init sdk error). Baris itu = **BUKTI PASTI**; keputusan perbaikan berikutnya menunggu persetujuan owner (aturan #2).
+
+**D. Status jujur**: r8 **mengubah NOL perilaku** — popup (bila terjadi di mode pesawat) tetap muncul persis seperti APK asli; yang baru adalah popup/error kini **tercatat lengkap di panel**. Solusi akhir (apa pun pilihannya) = keputusan owner setelah bukti di tangan.
+
 ### 7.2 Update tanpa rebuild + akses
 
 | Yang berubah | Caranya | Rebuild? |
@@ -761,6 +783,8 @@ Workspace aktif: `/home/z/my-project/db-apk-work/` — APK asli (sha256 `b308c44
 ---
 
 ## 10. CATATAN & LOG
+
+- **18 Des 2026 — v1.0.0 build-ulang ke-7 (RONDE-8: koreksi owner — bypass dicabut total, r7 tidak sah)**: owner melarang keras bypass ("jalan pintas yang merusak") dan memerintahkan pencarian akar SECARA PASTI → r8 memulihkan kedua gerbang jaringan SDK 100% ke kode asli (bukti: diff smali vs r6 asli dari LFS — hanya 4 file berbeda = lokasi rpt, sisanya byte-identik; di 4 file itu hanya rename label internal + baris rpt pembaca); 3 titik rpt observasi baru di cabang dialog/popup (gate init, gate login, "init sdk error"); rantai akar dipetakan file:baris tanpa tebakan: gate init → onInitFinished(false) → "init sdk error" → login tak pernah dipanggil → 0 byte ke loopback (penjelasan panel buta); seed identik r7 per-entri (563); keystore dipulihkan lagi dari git (0f5ade4) pasca sandbox daur ulang; APK r8 163.030.745 B sha 81ea8cf2… (cert 8ee0b9b3…, pasang-over); boot 7/7 port 0 ERROR, loginchecknative code:0, 3 lapisan tampil di panel; r7 dihapus dari pohon repo (tetap di riwayat); README 7.15.
 
 - **17 Des 2026 — v1.0.0 build-ulang ke-6 (RONDE-7: popup mode pesawat dibasmi di smali + log 3 lapisan + bahasa log = bahasa game)**: laporan owner "mode pesawat masih error network + log tidak memunculkan error itu + bahasa log harus bahasa game" → bedah dex baru menemukan GERBANG JAVA NATIVE (quickgame SDK init + HWLoginActivity: `getActiveNetworkInfo().isConnected()` → dialog sebelum byte pertama ke loopback = panel buta) → 9 patch smali (apktool 2.9.3, assert 1x, round-trip 9/9): 2 gerbang force-connected + rpt, dialog tips/popup LaunchActivity di-rpt, `ModServerService.rpt()` → `client-java.log`, `ModCrashHandler` (uncaught → rpt → handler lama), string BootProvider; panel menggabung `client-java.log` (tag `[client-java]`) + hook JS v2 (console.error + online/offline) → **3 lapisan tampil satu aliran**; BAHASA LOG = BAHASA GAME (build EN → semua string runtime seed+panel+pointer+dex English, scan 0 sisa, key config `aktif→active/catatan→note`, `com_db_local.bin` 200); seed v4.4.1 (21.070.359 B, 563 entri, log sandbox tidak dibawa); APK r7 163.030.745 B sha `15b30483…b4b3` (cert = ronde-5/6, pasang-over); boot 7/7 port UP 0 [ERROR], smoke 27/27 PASS, panel desktop+mobile+ALL+SETTING dicek visual tanpa overflow; README 7.14.
 
