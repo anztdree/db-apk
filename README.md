@@ -672,6 +672,25 @@ Uji hidup 17 Des: boot bersih tanpa banner box; filter tab LOG lulus; rantai kli
 - **`REBULD-apk/DB-Mod-1.0.0-20261217-r7.apk`** — 163.030.745 B, sha256 `15b30483601959368805a12bacb716c34c6b7b7646998d351a015cee7530b4b3`.
 - Uji hidup: boot bersih **7/7 port UP, 0 baris [ERROR]**; rantai klien penuh **27/27 PASS 0 FAIL**; simulasi 3 lapisan tampil di panel: `[client-java] sdk init: network gate open (loopback mode)` + `🐞 CLIENT BUG [onerror] TEST-SIM popup network @ main.min.js` + `[ERROR] uncaught crash in thread main` (dilarikan ke ERROR); `com_db_local.bin` 200; panel English dicek visual browser: desktop 1280px, mobile 390px, tab ALL, tab SETTING — **tanpa overflow horizontal**.
 
+### 7.18 RONDE-11 — SDK-SERVER BENAR SECARA MENYELURUH & BYPASS r10 DIKEMBALIKAN (18 Des)
+
+**A. Dua popup = dua akar berbeda — keduanya kini tertutup bukti smali (file:metode):**
+1. `Network Error.Please check your Network connectivity. (source: launch - config mode 0)` — `LaunchActivity.dishbesideshockey()`: mode (`SdkParams.cointhreat`) default **0** (constructor tidak mengisinya); mode hanya terisi kalau `setting_BS_Android.bin` sukses diunduh + diurai (kunci `Android<versionCode>` / `testMode`=1 dari config_BS.properties → EntryPoint `/bs/db/android`). Log 10:45:03/10:45:18: fase "Read Config File…" berlari SEBELUM :9000 listen (BootProvider menyalakan node di thread belakang lalu langsung return) → 10 retry gagal instan (ECONNREFUSED, loopback) → mode tetap 0 → popup milik game sendiri. Boot 10:44 (server siap dulu): tanpa popup — membuktikan balapan, bukan konfigurasi.
+2. `Connection failed. Please check your network. (source: sdk init - no active network)` — `feedtonight.hoboismrelationbelow()`: gerbang `ConnectivityManager.getActiveNetworkInfo().isConnected()` (perangkat memang offline saat 09:29). Setelah gerbang: SDK POST `<ACCESS_URLS>/v1/system/init`; `ACCESS_URLS[0]` diisi `QuickGameManager.initThirdDataSDK` dari **asset `QHinfo` = `http://qsdk.t4game.com` (server SDK mati)** → init gagal → `init sdk error`. Inilah "sdk-server" yang benar-benar diminta game.
+
+**B. BYPASS r10 DIKEMBALIKAN (aturan owner: nol bypass)**: `const/4 v0, 0x1` dihapus — gerbang ConnectivityManager asli 100% dipulihkan. Perilaku jujur: WiFi/LAN aktif → gerbang lolos alami → init bicara ke server lokal; offline total → dialog milik game (perilaku asli, bukan bug).
+
+**C. r11 = 5 suntingan (semua tercatat):**
+1. **Dex — BootProvider.waitForServer()**: probe TCP `127.0.0.1:9000` (≤7 detik, log `⏳ waiting for game server…` / `✅ game server ready`) sebelum fase config diluncurkan — balapan hilang TANPA menyentuh logika game; unduhan config tetap jalan sungguhan.
+2. **Aset — QHinfo** → `http://127.0.0.1:9006`: `ACCESS_URLS[0]` kini lokal (inilah pintu /v1/* SDK).
+3. **Seed — sdk-server nyata di :9006** (config.json aktif; sebelumnya port null → "skipped (not needed)"): `/v1/system/init`, `/v1/user/ckRegVistor|registerVisitor|autoLogin|loginByName`, `/v1/auth/getUserInfo`, `/bs/sdk/native_setting/Android` — format = parser smali (`result` bool + `data` string JSON; productInfo: title/version/downloadUrl/payFast/otherpayType/productConfig/payTypes/loginTypes/nodes/serverInfo…). SEMUA request tercatat: `🌐 SDK POST /v1/... → 200 · Xms`.
+4. **Seed — index-native.js**: cabang sdkHandle sementara di :9000 (r10) dibersihkan — /v1/* milik sdk-server :9006.
+5. **Aset — config.properties** EntryPoint1/_debug → :9006 (konsistensi; file ini tidak dibaca kode — channel "BS" memakai config_BS.properties yang sudah benar sejak ronda awal).
+
+**D. Uji (seed diuji lokal)**: boot penuh + `POST /v1/system/init` → `{"result":true,"data":"{productinfo}"}` ✓ · `/v1/user/autoLogin` → user ✓ · native_setting ✓ · `setting_BS_Android.bin` 200 ✓ · `base.version` 200 ✓. APK r11 163.034.841 B sign v1+v2+v3 cert sama `8ee0b9b3…` (pasang-over).
+
+**E. Harapan run berikutnya**: (1) buka game (WiFi/LAN aktif): tanpa popup; log memperlihatkan `⏳ waiting for game server…` → `✅ game server ready` → `SDK POST /v1/system/init`; (2) kalau masih ada popup, baris `🌐 SDK` di panel menunjukkan endpoint mana yang belum pas — tinggal menyesuaikan respons sdk-server, bukan menebak lagi.
+
 ### 7.17 RONDE-10 — PONDASI SDK DIPETAKAN PENUH & DIPERBAIKI (18 Des)
 
 **A. Bukti perangkat (r9, log owner)**: config masuk semua 200 lewat server lokal, TAPI tetap `Popup shown: Connection failed. Please check your network. (source: sdk init - no active network)` lalu `init sdk error` 30 detik kemudian — pondasinya satu: **init SDK menuntut server SDK yang sudah mati**.
@@ -831,6 +850,8 @@ Workspace aktif: `/home/z/my-project/db-apk-work/` — APK asli (sha256 `b308c44
 ---
 
 ## 10. CATATAN & LOG
+
+- **18 Des 2026 — v1.0.0 build-ulang ke-10 (RONDE-11: sdk-server benar menyeluruh, bypass r10 dikembalikan)**: dua popup = dua akar, keduanya tertutup bukti smali — (a) "config mode 0" = LaunchActivity.dishbesideshockey dengan SdkParams.mode default 0 karena fase config berlari sebelum :9000 listen (balapan boot ulang; BootProvider menyalakan node di thread belakang lalu langsung return); (b) "sdk init - no active network" = gerbang ConnectivityManager asli + ACCESS_URLS[0] dari asset QHinfo = qsdk.t4game.com (server SDK mati) — /v1/* tak pernah sampai server lokal; r11 = 5 suntingan: (1) dex BootProvider.waitForServer — probe TCP :9000 ≤7s sebelum fase config (log alami), (2) QHinfo → 127.0.0.1:9006, (3) sdk-server nyata :9006 (config.json aktif) melayani /v1/system/init + /v1/user/* + /v1/auth/getUserInfo + native_setting sesuai parser smali, semua request tercatat, (4) index-native: sdkHandle sementara di :9000 dibersihkan, (5) config.properties EntryPoint → :9006 (konsistensi); BYPASS r10 (const/4 v0,0x1) DIHAPUS — gerbang ConnectivityManager asli dipulihkan; seed diuji lokal (init/autoLogin/native_setting/static 200); APK r11 163.034.841 B sign cert sama 8ee0b9b3… (pasang-over); README 7.18.
 
 - **18 Des 2026 — v1.0.0 build-ulang ke-9 (RONDE-10: pondasi SDK dipetakan & diperbaiki)**: bukti r9 menutup rantai — config 200 semua tapi init SDK tetap gagal; peta smali: config.properties EntryPoint1 (base64) = server SDK mati → /v1/system/init {'result','data'} → onInitFinished(true) → QuickGameManager.login → cache/ckRegVistor/registerVisitor/autoLogin → QGUserData → login game; gerbang jaringan: dialog → onDismiss = onInitFinished(false) = blok keras mode pesawat; r10 = 3 suntingan minimal: (1) config.properties EntryPoint1 → 127.0.0.1:9000/bs/sdk/native_setting/Android (aset), (2) seed: /v1/* + native_setting dilayani di :9000 (semua request tercatat), (3) dex 1 instruksi: const/4 v0,0x1 → init selalu jalan, dialog tidak muncul; uji boot 7/7 + smoke test 4 endpoint + loginchecknative code:0; APK r10 163.034.841 B sign cert sama; README 7.17; bentuk respons best-effort dari parser smali — run perangkat berikutnya menyempurnakan.
 
