@@ -14,7 +14,7 @@
 4. Protokol terpetakan penuh: **socket.io EIO=3**, RPC tunggal `handler.process` berformat `{type, action, ...param, version:"1.0"}`, respons `{ret, data(string JSON), compress}`, push via `Notify`. **522 endpoint / 63 modul** diekstraksi ulang dari `main.min_777039fc.js` (4.914.149 B) — hasil **identik** dengan referensi lama.
 5. Desain mod: APK = **MESIN** (Egret asli + `libnode.so` + Service, tanpa logika), **OTAK** di `Android/data/com.db.local/server/` bersebelahan folder client `files/` — boleh diedit/ganti TANPA rebuild APK. Di sebelah `files/` **hanya** `server/` (semua komponen DI DALAM `server/`). Detail pohon + aturan tetap: **Bagian 2**.
 
-6. **Status ronde-12 (18 Des)**: akar cacat layar ditemukan di kode game & ditutup (`debug=true` memicu `FIXED_WIDE` — detail 7.19); SDK getNotice/getUserInfo diperbaiki per parser smali; bahasa log tuntas (nama server `Server 1` pola live, nol kata terlarang); panel :4000 desain emas baris lega; APK terbaru = `REBULD-apk/DB-Mod-1.0.0-20261218-r12.apk` (cert sama `8ee0b9b3…` → pasang-over, tanpa uninstall).
+6. **Status ronde-13 (19 Des)**: **NOL ASUMSI — seluruh rantai SDK→login dipetakan dari kode** (dex + main.min.js + halaman) dan 3 bug akar ditutup: (1) `loginchecknative` kini balas `data.{sdk,nickname,userid,securityCode}` — respons inilah `thirdParams` yang menjadi identitas pemain di halaman (dulu `userId` kosong), (2) GetServerList +`history[]`+`offlineReason` — akar crash `selectNewServer` (`t.history.length` tanpa guard di main.min.js), (3) SaveHistory balas `loginToken`+`todayLoginCount` (token game untuk enterGame — bukti main.min.js @1452863); simulasi kode klien 4/4 PASS; 4 gambar 404 **terbukti perilaku original** (CDN asli juga 404 — diuji langsung); panel log tanpa wrap; APK terbaru = `REBULD-apk/DB-Mod-1.0.0-20261218-r13.apk` (cert sama `8ee0b9b3…` → pasang-over).
 
 **Yang dibutuhkan dari owner (tetap 2):**
 | # | Kebutuhan | Default bila tidak dijawab |
@@ -671,6 +671,30 @@ Uji hidup 17 Des: boot bersih tanpa banner box; filter tab LOG lulus; rantai kli
 - APK zip-presisi: entri identik 3.672 byte-per-byte; **4 diganti**: `assets/modseed.zip`, `classes.dex`, `classes2.dex`, `assets/modserver/pointer.template`; 3 META-INF lama dibuang; 8 kunci non-patch verifikasi identik → sign **v1+v2+v3** `CN=DB Mod` (cert = ronde-5/6 → pasang-over TANPA uninstall), versionName 1.0.0 paten.
 - **`REBULD-apk/DB-Mod-1.0.0-20261217-r7.apk`** — 163.030.745 B, sha256 `15b30483601959368805a12bacb716c34c6b7b7646998d351a015cee7530b4b3`.
 - Uji hidup: boot bersih **7/7 port UP, 0 baris [ERROR]**; rantai klien penuh **27/27 PASS 0 FAIL**; simulasi 3 lapisan tampil di panel: `[client-java] sdk init: network gate open (loopback mode)` + `🐞 CLIENT BUG [onerror] TEST-SIM popup network @ main.min.js` + `[ERROR] uncaught crash in thread main` (dilarikan ke ERROR); `com_db_local.bin` 200; panel English dicek visual browser: desktop 1280px, mobile 390px, tab ALL, tab SETTING — **tanpa overflow horizontal**.
+
+### 7.20 RONDE-13 — RANTAI SDK→LOGIN DIPETAKAN PENUH DARI KODE (NOL ASUMSI) + CRASH selectNewServer DITUTUP (19 Des)
+
+**A. RANTAI LOGIN LENGKAP — setiap tautan bukti kode, bukan tebakan:**
+1. dex `singersmooth.onLoginFinished` (QuickGameManager.SDKCallback): map `{uid, username, token, usermode}` ← QGUserData — datang dari `/v1/user/registerVisitor|autoLogin` (:9006, kita).
+2. dex `nationalcommunitymissing.run`: `GET <loginServer>/loginchecknative?uid=&username=&token=&usermode=&os=Android&sdk=&…device` — **respons body == SdkParams.thirdParams** (`pursetruechild = <body>`; `code!=0`/parse gagal → dialog error; `code==0` → lanjut).
+3. dex `MainActivity` startGame callback → halaman menerima `{thirdParams, loginServer, thirdChannel, clientParams, language, …}`.
+4. halaman (kode original index-native.html): `thirdParams=JSON.parse(…)`; `getSdkLoginInfo()` = `thirdParams.data.securityCode ? {sdk:.data.sdk, nickName:.data.nickname, userId:.data.userid, security:.data.securityCode} : thirdParams`.
+5. main.min.js `sdkLoginSuccess(o)` → `clientRequestServerList(o.userId, o.sdk)` → GetServerList → `selectNewServer(userInfo, response)` (catatan: `o.loginToken` memang tidak pernah diisi jembatan ini — by design token game datang dari SaveHistory).
+6. `selectNewServer`: `filterByWhiteList(t.serverList)` → `changeServerInfo(t)` (baca `t.offlineReason`) → **`t.history.length` TANPA GUARD** (akar TypeError) → `history[0]` = server auto-rejoin.
+7. `onLoginSuccess` → START → `SaveHistory {accountToken:userId, serverId,…}` → **respons `e.loginToken` = token game untuk enterGame** + `e.todayLoginCount` (4/6 memicu laporan khusus) → `clientEnterGame` enterGame{loginToken, userId, serverId} → main-server.
+
+**B. 3 BUG AKAR — ditemukan & diperbaiki (semua menjelaskan log run r12 di perangkat):**
+1. **`/loginchecknative` balas `{code:0,msg:''}` TANPA `data`** → `thirdParams.data` undefined → `getSdkLoginInfo()` return `thirdParams` sendiri → `userId` kosong (log `user=-`). FIX: `{code:0, msg:'', osType:'Android', data:{sdk, nickname, userid, securityCode}}` — nilai dari query (uid/username/token/sdk) yang bersumber dari respons SDK lokal kita (lingkaran penuh).
+2. **GetServerList tanpa `history`** → `t.history.length` TypeError → crash `selectNewServer` (`Cannot read property 'length' of undefined` — persis log perangkat). FIX: `history: [serverId,…]` (terbaru dulu, dari store; kosong untuk pemain baru = pola original auto-pilih server pertama) + `offlineReason: ''`.
+3. **SaveHistory balas `{errorCode:0}` saja** → klien tak pernah menerima token game (`e.loginToken` undefined) → enterGame dengan token undefined. FIX: `{errorCode:0, loginToken: hex32, todayLoginCount: n}` + simpan history array (auto-rejoin server terakhir).
+
+**C. BUKTI 4 GAMBAR 404 = PERILAKU ORIGINAL**: CDN asli `dragonh5cdn.popoh5.com/bs/` diuji langsung 19 Des: `denglujiemianxuanzhejiemiannew21_png`, `Instagram_png`, `Discord_png`, `Telegram_png` → **404 semua** — game original juga gagal memuat 4 gambar ini (tombol sosial layar pilih server). Tidak ditambahkan apa pun = identik original (menambah file justru menyimpang).
+
+**D. UJI = SIMULASI KODE KLIEN PERSIS** (skrip menyalin fungsi halaman `getSdkLoginInfo` + main.min.js `selectNewServer/changeServerInfo/filterByWhiteList/matchServerUrl` lalu menjalankan rantai sungguhan ke server): (1) loginchecknative → identitas pemain utuh ✓; (2) GetServerList → selectNewServer **TIDAK crash**, auto-pilih Server 1 ✓; (3) SaveHistory → loginToken hex + todayLoginCount ✓; (4) GetServerList ulang → history=["1"] auto-rejoin ✓ — **4/4 PASS**. Boot 7/7 · scan kata terlarang string runtime = 0.
+
+**E. PANEL**: baris log TANPA wrap — memanjang ke samping (`white-space:pre`, scroll horizontal, zebra & kolom timestamp tetap) sesuai permintaan owner "biarkan panjang ke samping biar jelas".
+
+**F. Artefak**: seed **v4.5.1-20261218** (bump → ekstrak ulang otomatis di HP; `sistem/data/userData/**` + `debug/log/**` dijaga BootProvider); `REBULD-apk/DB-Mod-1.0.0-20261218-r13.apk` 163.038.937 B sha256 `d0566d9e…`, zip-presisi dari r11 (HANYA `assets/modseed.zip` berubah; manifest/classes.dex/classes2.dex/resources.arsc/libegret/libgavesec/libnode/libmodserver/libc++_shared SEMUA byte-identik), zipalign verified, sign v1+v2+v3 cert sama `8ee0b9b3…` (**pasang-over tanpa uninstall**); modseed.zip 21.075.605 B 563 entri identik strukturnya sha `c19b1f56…`.
 
 ### 7.19 RONDE-12 — AKAR CACAT LAYAR DITEMUKAN + SDK PER PARSER + BAHASA LOG TUNTAS + PANEL EMAS (18 Des)
 
