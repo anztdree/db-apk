@@ -1,7 +1,7 @@
 # db-apk — Proyek Mod Rebuild DragonBall H5 (Super Fighter Idle)
 
 > **Peran dokumen ini**: rencana kerja AI developer + knowledge base teknis proyek.
-> **Status**: v3.0 (16 Des 2026) — **AUDIT INDEPENDEN KE-3 + RESTORASI PENUH ARTEFAK**: seluruh ground truth dipulihkan dan diverifikasi ulang dari nol di sandbox aktif (APK asli via LFS — SHA-256 tervalidasi; dekripsi onepiece diulang; grep protokol diulang; probe live ke server asli diulang — handshake verify `ret:0`). **PONDASI & STRUKTUR FOLDER kini jadi pusat dokumen (Bagian 2)** — di atasnya ada **ATURAN TETAP (R1–R15)** supaya struktur tidak lagi bergeser seperti enam koreksi sebelumnya. **3 koreksi faktual** atas klaim lama: (1) `all.zip` live & arsip = **19.385.098 B, internal 11390, SHA `6b838206…`** — klaim v2.7 "re-zip 11391 / 19.385.105 B / SHA `222d2e18…`" **tidak terbukti**; `size.json` (19.385.105) memang tidak pernah cocok dengan file aktual — rantai update yang benar: 11220 → all.zip (11390) → patch `11390_11391.zip` → 11391; (2) `socket.io-client@2.1.2` tidak ada di npm (bundle klien *melaporkan dirinya* "2.1.2"; probe memakai 2.1.1 — EIO=3 sama, **diterima server asli**); (3) status "✅ SELESAI (sandbox)" M1/M2/M4/M5 dari sesi lama **tidak dapat direproduksi** — artefak build (APK mod v1.0.0, keystore, pohon `rebuild-apk/`) tidak ada di repo maupun sandbox aktif; status milestone ditulis ulang dengan jujur (Bagian 8).
+> **Status**: v3.0 (16 Des 2026) — **AUDIT INDEPENDEN KE-3 + RESTORASI PENUH ARTEFAK**: seluruh ground truth dipulihkan dan diverifikasi ulang dari nol di sandbox aktif (APK asli via LFS — SHA-256 tervalidasi; dekripsi onepiece diulang; grep protokol diulang; probe live ke server asli diulang — handshake verify `ret:0`). **PONDASI & STRUKTUR FOLDER kini jadi pusat dokumen (Bagian 2)** — di atasnya ada **ATURAN TETAP (R1–R16)** supaya struktur tidak lagi bergeser seperti enam koreksi sebelumnya. **3 koreksi faktual** atas klaim lama: (1) `all.zip` live & arsip = **19.385.098 B, internal 11390, SHA `6b838206…`** — klaim v2.7 "re-zip 11391 / 19.385.105 B / SHA `222d2e18…`" **tidak terbukti**; `size.json` (19.385.105) memang tidak pernah cocok dengan file aktual — rantai update yang benar: 11220 → all.zip (11390) → patch `11390_11391.zip` → 11391; (2) `socket.io-client@2.1.2` tidak ada di npm (bundle klien *melaporkan dirinya* "2.1.2"; probe memakai 2.1.1 — EIO=3 sama, **diterima server asli**); (3) status "✅ SELESAI (sandbox)" M1/M2/M4/M5 dari sesi lama **tidak dapat direproduksi** — artefak build (APK mod v1.0.0, keystore, pohon `rebuild-apk/`) tidak ada di repo maupun sandbox aktif; status milestone ditulis ulang dengan jujur (Bagian 8).
 > Semua temuan di bawah **diverifikasi langsung** dari APK asli terpulihkan, aset terdekripsi, dan probe ke server live (bukan tebakan). Audit mandiri terakhir: **16 Des 2026** (metode & hasil: Bagian 1).
 
 ---
@@ -14,7 +14,7 @@
 4. Protokol terpetakan penuh: **socket.io EIO=3**, RPC tunggal `handler.process` berformat `{type, action, ...param, version:"1.0"}`, respons `{ret, data(string JSON), compress}`, push via `Notify`. **522 endpoint / 63 modul** diekstraksi ulang dari `main.min_777039fc.js` (4.914.149 B) — hasil **identik** dengan referensi lama.
 5. Desain mod: APK = **MESIN** (Egret asli + `libnode.so` + Service, tanpa logika), **OTAK** di `Android/data/com.db.local/server/` bersebelahan folder client `files/` — boleh diedit/ganti TANPA rebuild APK. Di sebelah `files/` **hanya** `server/` (semua komponen DI DALAM `server/`). Detail pohon + aturan tetap: **Bagian 2**.
 
-6. **Status ronde-14 (20 Des)**: **enterGame PENUH per kontrak parser main.min.js** — crash `setUserInfo '_id' of undefined` tertutup: respons kini memuat SEMUA field yang dibaca tanpa guard (`user.{_id,_pwd,_nickName,_headImage,_lastLoginTime,_createTime,_bulletinVersions,_oriServerId}`, `hangup.*`, `summon.*`, `totalProps._items`, `scheduleInfo.*` 13 counter harian, `heros._heros`, `superSkill._skills`, `currency:"USD"` kunci currencyDisplay asli, `newUser` — plus persist state utuh per user); **simulasi parser klien PERSIS (fungsi disalin apa adanya) 6/6 PASS** termasuk verify XXTEA :9002 + registChat; `sound_click.mp3` = **file ASLI yang hilang dari seed** (CDN asli 200) → diunduh & ditambahkan; `Logo18+Full_png` = CDN asli 404 → perilaku original; panel: baris CLIENT BUG kini **2 baris nyambung** (sub-judul + keterangan di bawah, tanpa wrap); log RPC tampilkan `accountToken`; APK terbaru = `REBULD-apk/DB-Mod-1.0.0-20261218-r14.apk` (cert sama `8ee0b9b3…` → pasang-over).
+6. **Status ronde-15 (20 Des)**: **RESTRUKTURISASI MURNI — "1 panggilan klien = 1 file" (R16 baru, keputusan owner)**: helper `login-server/serverItem.js` + `history.js` DIHAPUS — logikanya dilipat INLINE ke `User/GetServerList.js` (daftar server + baca history) & `User/SaveHistory.js` (tulis history unshift/dedupe/max-10 + loginToken/todayLoginCount) → **0 file helper di seluruh pohon**; monolit `sdk-server/index.js` (8 endpoint inline, 141 baris) DIPECAH — **URL = path file** (`/v1/system/init` → `v1/system/init.js`), `index.js` tinggal router HTTP tipis; nilai jawaban SDK tetap utuh di `config.json` → `"sdk-server"."answer"`; **bukti nol perubahan perilaku**: chain test r14 TANPA DIUBAH SATU BARIS tetap **6/6 PASS** + uji baru 8 endpoint SDK + fallback **23/23 PASS**; `sistem/data/` TETAP (bukti grep: sdk-server 0 pemakai; login 4 + main 1 + chat 5 — data = DB akun bersama, bukan milik sdk-server; temuan `/bs/data/userData/*` dapat tersaji dari web-root :9000 → opsi pindah ke `server/data/` menunggu keputusan owner); APK terbaru = `REBULD-apk/DB-Mod-1.0.0-20261218-r15.apk` 163.043.033 B sha `d8c82f22…` (cert sama `8ee0b9b3…` → pasang-over). Rincian ronde-14 (enterGame penuh per kontrak parser) tersimpan di 7.21.
 
 **Yang dibutuhkan dari owner (tetap 2):**
 | # | Kebutuhan | Default bila tidak dijawab |
@@ -92,7 +92,7 @@ Runtime server = **Node.js tertanam dalam APK** (`libnode.so` via nodejs-mobile)
 
 Lokasi otak (keputusan owner): **bersebelahan dengan folder client** — client di `Android/data/com.db.local/files/` (wilayah launcher asli, tidak disentuh), otak di `Android/data/com.db.local/server/` (wilayah kita). **Owner tidak punya PC** — semua pengelolaan otak lewat browser HP di panel :4000; build APK dikerjakan AI di sandbox (hasil = file APK untuk di-install).
 
-### 2.3 ATURAN TETAP STRUKTUR (R1–R15) — tidak boleh bergeser lagi
+### 2.3 ATURAN TETAP STRUKTUR (R1–R16) — tidak boleh bergeser lagi
 
 Enam koreksi struktur (v2.2–v2.9) terjadi karena aturan hanya hidup di kepala/changelog. Mulai v3.0 aturan ini tertulis; **perubahan struktur = ubah daftar ini dulu, baru kode**.
 
@@ -111,6 +111,7 @@ Enam koreksi struktur (v2.2–v2.9) terjadi karena aturan hanya hidup di kepala/
 - **R13 — Data pemain = file JSON**: `server/sistem/data/userData/{userId}.json` (koreksi owner 17 Des: data di dalam `sistem/`) (atomic write + backup, schema berversi). Tanpa DB native di fondasi; SQLite opsional belakangan.
 - **R14 — Klien byte-identik**: patch APK HANYA pada daftar Bagian 7 — `libegret.so`, `libgavesec.so`, `runtime-dex.jar`, bundle game, `files/` tidak pernah disentuh.
 - **R15 — Stub yang sah**: endpoint 522 yang belum diimplementasi dibalas respons sah (mengikuti pola live: `ret:0`, `data` JSON berisi `errorCode:0`) — JANGAN pernah membalas error socket; klien crash bila format salah.
+- **R16 — Satu panggilan = satu file (NOL helper/monolit)** (keputusan owner 20 Des): setiap aksi socket = file `<type>/<action>.js` dengan logika INLINE; setiap endpoint HTTP = file dengan **path file = path URL** (`/v1/system/init` → `sdk-server/v1/system/init.js`); `index.js` komponen hanya plumbning (WIRE/router/log), tanpa logika bisnis. Helper lintas-aksi dilarang — satu-satunya logika bersama yang sah = lapisan data (`sistem/data/store.js`). Audit 20 Des: 0 file helper di seluruh pohon (dulu `serverItem.js`+`history.js` → dilipat ke aksinya; monolit sdk-server → 8 file endpoint).
 
 ### 2.4 Struktur folder lengkap (PONDASI FISIK)
 
@@ -161,11 +162,12 @@ APK (com.db.local)
     │   └── data/             ←   akun & state: userData/{userId}.json (R13) + store.js — koreksi owner
     ├── debug/                ← :4000 index.js + panel.html (SERVER CONSOLE: 2 tab ALL/ERROR, EN) + penerima laporan klien :9005
     │                            log/ = console.log — SATU konsol SEMUA komponen (emoji + banner, error=[ERROR]) + modserver.txt (mesin Java)
-    ├── login-server/         ← :9001 index.js (WIRE tanpa verify) + User/ (6 action) + serverItem.js + history.js
+    ├── login-server/         ← :9001 index.js (WIRE tanpa verify) + User/ (6 action — logika inline, NOL helper R16)
     ├── main-server/          ← :9002 index.js (WIRE verify) + 60 folder type (499 action — termasuk teamDungeonGame/)
     ├── chat-server/          ← :9003 index.js (WIRE verify) + chat/ (5 action)
     ├── dungeon-server/       ← :9004 index.js (WIRE verify + HTTP POST di port sama) + teamDungeonTeam/ (12 action)
-    └── sdk-server/           ← index.js — pintu SDK stub, satu level dengan 4 server utama (rename owner 16 Des)
+    └── sdk-server/           ← :9006 index.js (router HTTP tipis) + 8 file endpoint (URL = path file — R16):
+                                 v1/system/ · v1/user/ · v1/auth/ · bs/sdk/native_setting/; nilai di config.json "answer"
 ```
 Tiap komponen **self-contained**: folder = nama kamus + `index.js` + folder type berisi file action. Endpoint 522 hidup sebagai file action di folder server masing-masing — luasnya satu komponen tidak merusak yang lain.
 
@@ -202,7 +204,7 @@ Regenerasi penuh (selama CDN asli hidup): `bash scripts/refresh_cdn.sh` + `pytho
 | **:9003** | `chat-server/` | `index.js` | `TSSocketClient("chat-server",!0)` ← `chaturl` dari respons `registChat` | verify + `chat` 5 action |
 | **:9004** | `dungeon-server/` | `index.js` | `TSSocketClient("dungeon-server",!0)` ← `dungeonurl` dari `myTeamServerSocketUrl` + `teamServerHttpUrl` (enterGame) | verify + **socket.io DAN HTTP POST di port yang sama** — `teamDungeonTeam` 12 action (7 socket + 5 HTTP) |
 | **:9005** | `log-server/` | `index.js` | pengganti **log.sjflaregame.com:10000** (`reportBattlleLog` varian) | terima POST laporan log klien → `server/log/` |
-| (menyusul) | `sdk-server/` | `index.js` | pengganti SDK asli (`assets/QHinfo` = qsdk.t4game.com; `initSDKDe`/`getSdkLoginInfo` di main.min) | thirdParams/clientParams, accountLoginCallback — port ditentukan saat bukti terkumpul (jangan mengarang) |
+| **:9006** | `sdk-server/` | `index.js` | pengganti SDK asli (`assets/QHinfo` → 127.0.0.1:9006; `initSDKDe`/`getSdkLoginInfo` di main.min) | HTTP 8 endpoint per parser dex (v1/system/init+getNotice, v1/user/ckRegVistor+registerVisitor+loginByName+autoLogin, v1/auth/getUserInfo, bs/sdk/native_setting) — 1 endpoint = 1 file (R16) |
 
 - Semua nomor port dari `server/config.json` (R7). Bind: jalur game default `127.0.0.1`; `debug/` default `0.0.0.0` (HP lain di hotspot sama bisa buka panel).
 - **Semua URL yang disodorkan ke klien diturunkan dari config yang sama** (R8): `setting_BS_Android.bin` → `url`/`update`/`loginServer`/`loginPort`; salinan `serversetting.json` → `loginserver`; `GetServerList` → `url` (= :9002); `registChat` → `_chatServerUrl` (= :9003); `enterGame` → `myTeamServerSocketUrl` (= :9004). Satu sumber kebenaran — tidak ada URL ganda yang bisa saling meleset.
@@ -401,7 +403,7 @@ Tiap langkah: **klien melakukan apa → server asli (yang digantikan) → server
 |---|---|---|---|---|
 | 12 | socket.io EIO=3 connect ke `loginserver` | login.popoh5.com:610 | login-server :9001 | probe 16 Des ✅ |
 | 13 | `{type:"User",action:"loginGame",…}` | `{…errorCode:103…}` utk channel asing | login-server + `server/data/userData/` (akun baru otomatis; **tanpa** pembatasan channel) | 4.8 |
-| 14 | `{type:"User",action:"GetServerList"}` | 2115 entri | dari data lokal (`serverItem.js` + `history.js`) → `url = http://127.0.0.1:9002` | probe 16 Des ✅ |
+| 14 | `{type:"User",action:"GetServerList"}` | 2115 entri | dari data lokal (INLINE `User/GetServerList.js` — R16) → `url = http://127.0.0.1:9002` | probe 16 Des ✅ |
 | 15 | layar pilih server muncul | — | semua data dari :9001 | — |
 
 **FASE 3 — main-server :9002 — DENGAN verify**
@@ -671,6 +673,21 @@ Uji hidup 17 Des: boot bersih tanpa banner box; filter tab LOG lulus; rantai kli
 - APK zip-presisi: entri identik 3.672 byte-per-byte; **4 diganti**: `assets/modseed.zip`, `classes.dex`, `classes2.dex`, `assets/modserver/pointer.template`; 3 META-INF lama dibuang; 8 kunci non-patch verifikasi identik → sign **v1+v2+v3** `CN=DB Mod` (cert = ronde-5/6 → pasang-over TANPA uninstall), versionName 1.0.0 paten.
 - **`REBULD-apk/DB-Mod-1.0.0-20261217-r7.apk`** — 163.030.745 B, sha256 `15b30483601959368805a12bacb716c34c6b7b7646998d351a015cee7530b4b3`.
 - Uji hidup: boot bersih **7/7 port UP, 0 baris [ERROR]**; rantai klien penuh **27/27 PASS 0 FAIL**; simulasi 3 lapisan tampil di panel: `[client-java] sdk init: network gate open (loopback mode)` + `🐞 CLIENT BUG [onerror] TEST-SIM popup network @ main.min.js` + `[ERROR] uncaught crash in thread main` (dilarikan ke ERROR); `com_db_local.bin` 200; panel English dicek visual browser: desktop 1280px, mobile 390px, tab ALL, tab SETTING — **tanpa overflow horizontal**.
+
+### 7.22 RONDE-15 — RESTRUKTURISASI "1 PANGGILAN = 1 FILE" (NOL HELPER/MONOLIT) (20 Des)
+
+**A. KEPUTUSAN OWNER**: "semua file action handlers sudah punya tugas masing-masing sesuai main.min.js — kalau ada file lain dengan nama/tugas sendiri, itu sulit bagi kita" → audit pohon: hanya 2 file non-aksi di seluruh seed, keduanya ciptaan AI tanpa pasangan panggilan di klien — `login-server/serverItem.js` (dipakai 1 aksi) + `login-server/history.js` (dipakai 2 aksi). DILIPAT INLINE:
+- `User/GetServerList.js` ← daftar server (port main-server kini dari `ctx.allConfig`, bukan `require config.json`) + baca `history` langsung dari store;
+- `User/SaveHistory.js` ← tulis history INLINE (unshift/dedupe/max-10 — logika identik, kini satu load+save per aksi) + `loginToken` hex32 + `todayLoginCount` (roll harian).
+Hasil: 0 helper; setiap file di komponen = aksi nyata main.min.js (atau index.js plumbning).
+
+**B. sdk-server DIPECAH** (pertanyaan owner: "kompleks tapi cuma 1 index.js — config-nya ke mana?"): jawaban: SEMUA nilai jawaban memang sudah utuh di `server/config.json` → `"sdk-server"."answer"` (user/init/loginTypes/payTypes/notice/ckRegVistor/native_setting/userInfo) — yang monolit hanya KODE-nya. Kini **URL = path file**: `v1/system/init.js`, `v1/system/getNotice.js`, `v1/user/{ckRegVistor,registerVisitor,loginByName,autoLogin}.js`, `v1/auth/getUserInfo.js`, `bs/sdk/native_setting/Android.js` — tiap file membawa sendiri komentar bukti parser dex-nya. `index.js` baru = router tipis: URL→file (guard anti path-escape), hot-reload bila `hotAction`, endpoint tak dikenal → fallback `{result:true,data:{}}` + log 📭 (konvensi stub R15).
+
+**C. sistem/data TIDAK dipindah ke sdk-server** (usulan owner: "harusnya masuk sdk-server") — bukti grep menolak: pemakai `sistem/data/store.js` = login-server 4 aksi (SaveHistory/SaveLanguage/SaveUserEnterInfo/loginGame) + main-server 1 (user/enterGame) + chat-server 5 (login/joinRoom/leaveRoom/sendMsg/getRecord) + **sdk-server 0 (nol — sdk-server stateless, semua jawaban dari config.json)**. Data = database akun bersama antar layanan (setara DB asli yang satu untuk semua service); memindahkannya ke dalam sdk-server memaksa 3 komponen lain require dari dalam komponen sebelah. TEMUAN SAMPING (jujur): `sistem/` adalah web-root klien (disaji :9000 di `/bs/`) → `GET /bs/data/userData/<id>.json` kini BISA tersaji — data server di dalam root klien kurang rapi. Opsi menunggu keputusan owner: (1) tetap (R13 berlaku), atau (2) pindah ke `server/data/` di luar web-root (require `'../../sistem/data/store.js'` → `'../../data/store.js'` — kedalaman sama; SKIP_DIRS build-script ikut disesuaikan).
+
+**D. UJI = bukti regresi NOL**: chain test r14 dijalankan **TANPA DIUBAH SATU BARIS** setelah restrukturisasi → **6/6 PASS** (loginchecknative → GetServerList → SaveHistory → enterGame verify XXTEA :9002 → parser klien persis → registChat); uji BARU `scripts/ronde15_sdk_test.js` → 8 endpoint + fallback **23/23 PASS** (bentuk respons per fakta parser: init data=STRING + payTypes wajib + nodes object + payFast string + versionNo "0"; getNotice data="" = tanpa notice; ckRegVistor data=OBJECT; registerVisitor/loginByName/autoLogin authToken+userData.uid+isGuest"1" string; getUserInfo bentuk QGUserInfo; native_setting connect_url:9006; fallback tak dikenal → `{result:true,data:{}}`). Boot 7/7 port, 0 baris [ERROR].
+
+**E. INTEGRITAS BUILD**: modseed.zip r15 = **21.081.634 B · 570 entri** = baseline 563 + 9 tambah sah (8 file endpoint sdk + sound_click warisan r14) − 2 hapus sah (helper) — assertion himpunan PERSIS; VERSION seed **v4.6.1-20261220**. Bug build ditemukan & diperbaiki: `stage/` masih berisi APK ronde lama → `cand[0]` salah mengambil APK r14 (asersi modseed gagal) — kini stage dibersihkan dulu tiap build. APK r15 **163.043.033 B** sha256 `d8c82f22…`, zip-presisi dari r11 (HANYA `assets/modseed.zip` berubah; manifest/classes.dex/classes2.dex/resources.arsc/semua .so byte-identik), zipalign verified, sign v1+v2+v3 cert sama `8ee0b9b3…` (**pasang-over tanpa uninstall**).
 
 ### 7.21 RONDE-14 — enterGame PENUH PER KONTRAK PARSER + PANEL 2-BARIS NYAMBUNG + sound_click ASLI (20 Des)
 
