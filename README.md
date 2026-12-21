@@ -14,7 +14,7 @@
 4. Protokol terpetakan penuh: **socket.io EIO=3**, RPC tunggal `handler.process` berformat `{type, action, ...param, version:"1.0"}`, respons `{ret, data(string JSON), compress}`, push via `Notify`. **522 endpoint / 63 modul** diekstraksi ulang dari `main.min_777039fc.js` (4.914.149 B) — hasil **identik** dengan referensi lama.
 5. Desain mod: APK = **MESIN** (Egret asli + `libnode.so` + Service, tanpa logika), **OTAK** di `Android/data/com.db.local/server/` bersebelahan folder client `files/` — boleh diedit/ganti TANPA rebuild APK. Di sebelah `files/` **hanya** `server/` (semua komponen DI DALAM `server/`). Detail pohon + aturan tetap: **Bagian 2**.
 
-6. **Status ronde-16 (21 Des)**: **DATA USER PINDAH KE sdk-server** (keputusan owner: "data bagian dari user, user bagian dari sdk-server") — seluruh `sistem/data/` → `sdk-server/data/` (store.js + userData/ + file runtime utuh; history & state pemain kontinu — dibuktikan chain test), R13 diperbarui; 11 file aksi kini require `'../../sdk-server/data/store.js'`, nol referensi lama, `sistem/` kini **murni aset klien** (db · index-native.html · js · resource · upgrade); bonus keamanan: `GET /bs/data/userData/*` → 404 DAN celah traversal `/bs/../…` pada :9000 ditutup (segmen `..` ditolak, termasuk varian `%2e%2e` terenkode); **bukti regresi nol**: chain test r14 tanpa diubah 6/6 PASS + SDK 23/23 + boot 7/7 + web-root 4/4; daur ulang sandbox menghapus 63 file seed + clone kerja + dependensi uji — semuanya dipulihkan terverifikasi (7.23-E). APK terbaru = `REBULD-apk/DB-Mod-1.0.0-20261218-r16.apk` 163.043.033 B sha `e59e5fd5…` (cert sama `8ee0b9b3…` → pasang-over). Rincian ronde-15 (R16 "1 panggilan = 1 file") di 7.22.
+6. **Status ronde-17 (21 Des)**: **3 masalah owner dari log HP diselesaikan**: (1) **LOG 2 BARIS** — judul `[waktu] - [komponen]` + sub-judul pesan di SEMUA titik logging (boot + 6 komponen + panel; tag [V] dilepas, [ERROR]/[WARN] di judul; panel: 53/53 entri 2-baris, filter ERROR/WARN + komponen tetap jalan); (2) **debug + config.json → sistem/** — root server/ kini boot + VERSION + 5 layanan + sistem/; **log/ runtime TETAP** di server/debug/log (di-hardcode MESIN Java classes2.dex — sumber Java modern tak tersisa; jujur dicatat di R17b); **:9000 kini ALLOWLIST** (hanya aset klien) → config.json/debug/data semua 404 (uji web-root 8/8); (3) **FIX CRASH "Cannot read property 'max' of undefined"** — bedah main.min.js SUNGGUHAN: `setBackpack(e) → i=e.backpackLevel → heroBackPack=i → bagplus[i].max` — respons enterGame kini punya `backpackLevel` (1 = kunci awal tabel bagPlus.json ASLI, 90 slot) + `backpack/plus.js` ditulis ulang dari stub (klien HeroBagUpgrade butuh `_level` — stub {errorCode:0} crash di titik yang sama); simulasi VERBATIM jalur klien 4/4 PASS. Regresi nol: chain r14 tanpa diubah 6/6 + SDK 23/23. APK = `REBULD-apk/DB-Mod-1.0.0-20261218-r17.apk` 163.047.129 B sha `8f29eece…` (cert sama `8ee0b9b3…` → pasang-over). Rincian di 7.24; ronde-16 di 7.23.
 
 **Yang dibutuhkan dari owner (tetap 2):**
 | # | Kebutuhan | Default bila tidak dijawab |
@@ -112,6 +112,7 @@ Enam koreksi struktur (v2.2–v2.9) terjadi karena aturan hanya hidup di kepala/
 - **R14 — Klien byte-identik**: patch APK HANYA pada daftar Bagian 7 — `libegret.so`, `libgavesec.so`, `runtime-dex.jar`, bundle game, `files/` tidak pernah disentuh.
 - **R15 — Stub yang sah**: endpoint 522 yang belum diimplementasi dibalas respons sah (mengikuti pola live: `ret:0`, `data` JSON berisi `errorCode:0`) — JANGAN pernah membalas error socket; klien crash bila format salah.
 - **R16 — Satu panggilan = satu file (NOL helper/monolit)** (keputusan owner 20 Des): setiap aksi socket = file `<type>/<action>.js` dengan logika INLINE; setiap endpoint HTTP = file dengan **path file = path URL** (`/v1/system/init` → `sdk-server/v1/system/init.js`); `index.js` komponen hanya plumbning (WIRE/router/log), tanpa logika bisnis. Helper lintas-aksi dilarang — satu-satunya logika bersama yang sah = lapisan data (`sdk-server/data/store.js`, milik sdk-server — r16). Audit 20 Des: 0 file helper di seluruh pohon (dulu `serverItem.js`+`history.js` → dilipat ke aksinya; monolit sdk-server → 8 file endpoint).
+- **R17 — Log 2 baris + sistem/ rumah non-layanan + web-root allowlist + kontrak backpackLevel** (keputusan owner 21 Des, dari log HP): (a) SETIAP entri log = 2 baris — judul `[HH:MM:SS] - [komponen]` lalu sub-judul pesan di baris berikutnya ([ERROR]/[WARN] menempel di judul; tag [V] dilepas) — berlaku di stdout + console.log + panel (stdout = satu console.log ber-\n → client-java memberi prefiks waktu SEKALI → persis contoh owner); (b) `config.json` + KOMPONEN debug (index.js + panel.html) pindah ke `sistem/` — root server/ = boot (index-native.js, fixed oleh pointer mesin) + VERSION (fixed, dibaca mesin Java) + 5 komponen layanan + sistem/; `debug/log/` runtime TETAP di root karena path-nya di-hardcode di MESIN Java (classes2.dex: client-java.log/service.txt/modserver.txt — sumber Java modern tidak tersisa; rebuild dari sumber v4.0 = regresi mesin, tidak dilakukan); (c) `:9000` = ALLOWLIST — hanya `index-native.html`, `manifest.json`, `js/`, `resource/`, `db/`, `upgrade/` yang tersaji; config/debug/data/apa pun non-klien → 404; (d) KONTRAK `backpackLevel` (dari bedah main.min.js: `setBackpack(e) → heroBackPack = e.backpackLevel → bagplus[i].max`): respons enterGame WAJIB mengirim `backpackLevel` (kunci valid tabel bagPlus.json asli "1".."61"; awal 1 = 90 slot) dan aksi `backpack.plus` membalas `_level` (klien HeroBagUpgrade: `heroBackPack = e._level`).
 
 ### 2.4 Struktur folder lengkap (PONDASI FISIK)
 
@@ -147,9 +148,8 @@ APK (com.db.local)
 │   └── (konten game hasil ekstrak/hot-update launcher asli)
 └── server/                   ← OTAK — SATU-SATUNYA folder di level ini (R4)
     ├── index-native.js       ← BOOT ("nginx.conf") — pointer mesin 1 baris ke sini;
-    │                            menyajikan root URL /bs/* dari folder sistem/ (R8)
-    ├── config.json           ← port + saklar 7 layanan + sdk-server (R7 — CONFIG UTAMA)
-    │                            (TIDAK ADA modul bersama — WIRE disalin ke tiap index.js, R10)
+    │                            menyajikan root URL /bs/* dari folder sistem/ (R8) —
+    │                            R17: ALLOWLIST — hanya aset klien yang boleh tersaji dari /bs/
     ├── sistem/               ← ROOT KONTEN KLIEN — dilayani boot :9000 di URL /bs/ (nama asli dipertahankan, R8):
     │   ├── index-native.html ←   shell klien asli + varian kita (R9): debug=true, Log_Clean=false,
     │   │                        reportBattlleLog→127.0.0.1:9005; data-entry-class="Main"
@@ -157,10 +157,16 @@ APK (com.db.local)
     │   ├── js/               ←   15 script manifest + js/sdk/ (jembatan SDK: initSDKDe, checkSDK, …)
     │   ├── resource/properties/{serversetting.json, clientversion.json}  ← nama & jalur asli
     │   ├── db/android/setting_BS_Android.bin ← (XOR "DragonBall") url/update/loginServer/loginPort → lokal
-    │   └── upgrade/          ←   base.version (110), resource.version, upgrade.json, size.json,
-    │                            all.zip, base.zip, patch zip — salinan arsip (R1)
-    ├── debug/                ← :4000 index.js + panel.html (SERVER CONSOLE: 2 tab ALL/ERROR, EN) + penerima laporan klien :9005
-    │                            log/ = console.log — SATU konsol SEMUA komponen (emoji + banner, error=[ERROR]) + modserver.txt (mesin Java)
+    │   ├── upgrade/          ←   base.version (110), resource.version, upgrade.json, size.json,
+    │   │                        all.zip, base.zip, patch zip — salinan arsip (R1)
+    │   ├── config.json       ←   CONFIG UTAMA (R17: pindah ke sistem/ — owner 21 Des): port + saklar
+    │   │                        7 layanan + sdk-server (R7; TIDAK ADA modul bersama — WIRE disalin, R10)
+    │   └── debug/            ←   KOMPONEN konsol: index.js (:4000 panel + :9005 penerima laporan klien)
+    │                            + panel.html (R17: pindah ke sistem/ — owner 21 Des)
+    ├── debug/log/            ← RUNTIME LOG — SATU-SATUNYA yang tetap di root (R17): client-java.log ·
+    │                            service.txt · modserver.txt di-hardcode MESIN Java (classes2.dex);
+    │                            + console.log · error.log · client-report.log (node). Entri = 2 BARIS
+    │                            (R17): judul "[HH:MM:SS] - [komponen]" + sub-judul pesan
     ├── login-server/         ← :9001 index.js (WIRE tanpa verify) + User/ (6 action — logika inline, NOL helper R16)
     ├── main-server/          ← :9002 index.js (WIRE verify) + 60 folder type (499 action — termasuk teamDungeonGame/)
     ├── chat-server/          ← :9003 index.js (WIRE verify) + chat/ (5 action)
@@ -673,6 +679,18 @@ Uji hidup 17 Des: boot bersih tanpa banner box; filter tab LOG lulus; rantai kli
 - APK zip-presisi: entri identik 3.672 byte-per-byte; **4 diganti**: `assets/modseed.zip`, `classes.dex`, `classes2.dex`, `assets/modserver/pointer.template`; 3 META-INF lama dibuang; 8 kunci non-patch verifikasi identik → sign **v1+v2+v3** `CN=DB Mod` (cert = ronde-5/6 → pasang-over TANPA uninstall), versionName 1.0.0 paten.
 - **`REBULD-apk/DB-Mod-1.0.0-20261217-r7.apk`** — 163.030.745 B, sha256 `15b30483601959368805a12bacb716c34c6b7b7646998d351a015cee7530b4b3`.
 - Uji hidup: boot bersih **7/7 port UP, 0 baris [ERROR]**; rantai klien penuh **27/27 PASS 0 FAIL**; simulasi 3 lapisan tampil di panel: `[client-java] sdk init: network gate open (loopback mode)` + `🐞 CLIENT BUG [onerror] TEST-SIM popup network @ main.min.js` + `[ERROR] uncaught crash in thread main` (dilarikan ke ERROR); `com_db_local.bin` 200; panel English dicek visual browser: desktop 1280px, mobile 390px, tab ALL, tab SETTING — **tanpa overflow horizontal**.
+
+### 7.24 RONDE-17 — LOG 2 BARIS + debug/config KE sistem/ + FIX CRASH backpackLevel (21 Des)
+
+**A. MASALAH 1 — LOG 2 BARIS (keputusan owner, contoh eksplisit diberikan)**: judul `[HH:MM:SS] - [komponen]` + sub-judul pesan di baris berikutnya. Diimplementasikan di SEMUA titik logging: `emit()` boot + `LOG/LOGE/LOGW/LOGV` di 4 komponen socket + debug + sdk-server (LOG sdk dulu hanya stdout — kini juga menulis ke konsol gabungan); tag `[V]` DILEPAS (contoh owner), `[ERROR]`/`[WARN]` menempel di JUDUL (filter panel + error-monitor + ERROR.log tetap jalan). Stdout = SATU `console.log` ber-`\n` → client-java memberi prefiks waktu SEKALI → persis contoh. Panel: `readLines()` memakai aturan baru "entri baru = baris ber-waktu" + `RE2` (format baru) dengan fallback `RE` (format lama untuk riwayat). Uji: file log segar = 53 judul + 53 sub-judul + 0 format lama; panel 53/53 entri 2-baris; `comp=login-server` 7/7.
+
+**B. MASALAH 2 — STRUKTUR (keputusan owner: "folder debug lebih baik masuk ke sistem/ beserta config.json dan lainnya kecuali VERSION")**: `sistem/debug/` (index.js + panel.html) + `sistem/config.json` pindah; root = boot + VERSION + 5 layanan + sistem/. DUA pengecualian FISIK yang jujur: (1) `index-native.js` TETAP — path-nya di-hardcode `pointer.template` mesin; (2) `VERSION` TETAP — dibaca mesin Java; (3) `debug/log/` TETAP — `client-java.log`/`service.txt`/`modserver.txt` ditulis MESIN Java ke `server/debug/log/` (terbukti dari strings classes2.dex), dan sumber Java MODERN sudah tidak tersisa di workspace (hanya sumber v4.0 lama — rebuild darinya = regresi mesin) → memindahkan log/ = kehilangan aliran Java dari konsol + folder debug/ muncul lagi di root saat runtime. KEAMANAN: `:9000` kini ALLOWLIST (index-native.html, manifest.json, js/, resource/, db/, upgrade/) → config.json + debug/ + data user + apa pun non-klien = 404 (uji 8/8, termasuk traversal r16).
+
+**C. MASALAH 3 — CRASH "Cannot read property 'max' of undefined" (bedah main.min.js SUNGGUHAN, bukan tebak)**: `setBackpack(e)` (main.min:24:30160): `var i = e.backpackLevel; UserInfoSingleton.getInstance().heroBackPack = i` → setter `heroBackPack` (main.min:12:21745): `n = ReadJsonSingleton.getInstance().bagplus; t._bagPlus = n[e].max` — **respons enterGame tidak punya `backpackLevel`** → `bagplus[undefined].max` → TypeError. Tabel asli `resource/json/bagPlus.json` (arsip klien): kunci `"1".."61"`, awal 1 = 90 slot (max = 85+5k, terverifikasi 1:1). FIX: enterGame kirim `backpackLevel` (persist per user); PLUS file `backpack/plus.js` (beli ekspansi tas — klien HeroBagUpgrade `heroBackPack = e._level`; stub {errorCode:0} lama = crash di titik sama) — diketahui dari konteks yang sama bahwa file ini SUDAH ADA sebagai stub baseline r13 → r17 menimpanya dengan implementasi (bukan file baru). Uji: simulasi VERBATIM jalur klien (setBackpack + setter + tabel asli) 4/4 PASS; regresi chain r14 TANPA DIUBAH 6/6 + SDK 23/23.
+
+**D. DISKUSI UNTUK OWNER (hal yang saya temukan selagi bedah)**: (1) 5 berkas 404 klien (denglujiemian…, Instagram/Telegram/Discord_png, Logo18+Full_png) = perilaku CDN ASLI juga 404 (r14) — client noise, bukan bug server; (2) `unhandled error event [object Object]` = kaskade dari crash yang sama (hilang setelah fix); (3) saran: arsip sumber Java mesin modern kembali ke repo (sekarang hanya classes2.dex terkompilasi) — kalau kelak mau ubah jalur log mesin, sumbernya harus ada.
+
+**E. BUILD**: seed **v4.7.0-20261221** = 21.083.924 B · 570 entri (baseline 563 + 13 tambah sah − 6 hapus sah; `backpack/plus.js` = modifikasi stub baseline, bukan tambahan — assertion himpunan menangkap kekeliruan klasifikasi ini saat build, lalu diperbaiki); APK r17 **163.047.129 B** sha256 `8f29eece…` — zip-presisi r11 (HANYA assets/modseed.zip berubah; mesin 100% identik), zipalign verified, sign v1+v2+v3 cert sama `8ee0b9b3…` (**pasang-over tanpa uninstall**).
 
 ### 7.23 RONDE-16 — DATA USER PINDAH KE sdk-server + WEB-ROOT DITUTUP (21 Des)
 
