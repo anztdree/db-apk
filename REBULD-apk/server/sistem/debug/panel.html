@@ -256,8 +256,9 @@ function parseEntry(l){
   else if(m2){t=m2[1];ico='';comp=m2[2];tag=m2[3]||'';body=m2[4];}
   var isEcho=false; /* r32: baris gema ↳ dihapus — gema 404 kini teks ASLI klien, INFO */
   var isE=!isEcho&&(tag==='[ERROR]'||isErr(body)),isW=!isEcho&&!isE&&(tag==='[WARN]'||isWarn(body));
-  var sev=isE?'err':isW?'warn':/^(handler\.process|httpReqHandler)/.test(body)?'rpc':/^http /.test(body)?'net':'log';
-  var lv=sev==='err'?'×':sev==='warn'?'!':/^(handler\.process|httpReqHandler)/.test(body)?'→':/^http /.test(body)?'⇅':'›';
+  /* r34: ikon emoji kini di depan pesan — klasifikasi rpc/net memakai ^(hingga 5 unit ikon+spasi) */
+  var sev=isE?'err':isW?'warn':/^.{0,5}(handler\.process|httpReqHandler)/.test(body)?'rpc':/^.{0,5}http /.test(body)?'net':'log';
+  var lv=sev==='err'?'×':sev==='warn'?'!':/^.{0,5}(handler\.process|httpReqHandler)/.test(body)?'→':/^.{0,5}http /.test(body)?'⇅':'›';
   var cls='ln'+(isE?' e':isW?' w':'');
   return {raw:l,t:t,ico:ico,comp:comp,body:body,cls:cls,lv:lv,sev:sev};
 }

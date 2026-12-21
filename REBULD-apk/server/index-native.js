@@ -14,6 +14,14 @@ var LOGDIR = P.join(ROOT, 'sistem', 'debug', 'log'); // R18: SATU file log.txt d
 var LOGFILE = P.join(LOGDIR, 'log.txt'); // R18: SATU-SATUNYA file log (console.log/error.log/client-report.log dihapus — owner 21 Des)
 function mkdirp(d) { var a = d.split(P.sep); for (var i = 1; i <= a.length; i++) { var x = a.slice(0, i).join(P.sep); if (x && !FS.existsSync(x)) FS.mkdirSync(x); } }
 mkdirp(LOGDIR);
+/* R34 RESET LOG PER APLIKASI (owner: "setiap keluar dari aplikasi dan buka aplikasi
+   lagi maka log mulai dari 0 .. jika user buka aplikasi lagi maka log akan mulai
+   dari awal") — log.txt DIKOSONGKAN di awal tiap boot proses ini (satu-satunya
+   titik yang pasti lewat setiap aplikasi dibuka). Selama sesi jalan log menumpuk
+   normal; keluar aplikasi = log.txt tetap tersimpan di disk; buka aplikasi lagi =
+   boot berikutnya mengosongkan dan mulai dari 0. Restart Engine panel juga memicu
+   boot baru = log mulai dari 0 (sekaligus membersihkan sisa baris versi lama). */
+try { FS.writeFileSync(LOGFILE, ''); } catch (e) { }
 
 /* ---------- statistik global (satu proses = satu sumber kebenaran, R2) ---------- */
 if (!global.MODSTATS) global.MODSTATS = { rpc: 0, rpcErr: 0, http: 0, httpErr: 0, report: 0, jserr: 0,
@@ -24,9 +32,34 @@ function ts() {
   return ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
 }
 function append(f, s) { try { FS.appendFileSync(f, s); } catch (e) { } }
-function emit(tag, line) { // R19 (owner 21 Des: "tambah └─ makin jelek — di percantik!"): judul "[HH:MM:SS] IKON [tag]" — IKON PER KOMPONEN — + sub-judul pesan RATA KIRI (└─ dihapus)
+/* R34 — EMOJI STYLE KEMBALI (owner 21 Des: "kok emoji style hilang dan teks jadi
+   poloos? bukankah saya sudah suruh memperiindah.") — r32 menghapus ikon bersama
+   kata karangan; larangan owner adalah KATA KARANGAN, bukan ikon. Ikon kini
+   dipilih dari ISI PESAN (bukan kosakata): start=🚀 sukses=✅ tunggu/ulang=⏳
+   http=🌐 rpc=⚔️ http-rpc=📨 koneksi=🔌 verify=🎫 bug klien=🐞
+   karantina=🧹 warn=⚠️ error=❌; tanpa cocok → ikon komponen
+   (chat 💬 dungeon 🏰 sdk 🛰️ login 🎫 lainnya ⚙️). */
+function ICON(line, sev, tag) {
+  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '❌';
+  if (sev === 'WARN') return '⚠️';
+  if (/^handler\.process/.test(line)) return '⚔️';
+  if (/^httpReqHandler/.test(line)) return '📨';
+  if (/client loading|^http |^GET |^POST /.test(line)) return '🌐';
+  if (/^connect/.test(line)) return '🔌';
+  if (/^disconnect/.test(line)) return '🔌';
+  if (/verify/.test(line)) return '🎫';
+  if (/stub-arsip/.test(line)) return '🧹';
+  if (/^VERSION=/.test(line)) return '🚀'; /* header proses = start */
+  if (/:90\d\d · /.test(line)) return '✅'; /* layanan :900x naik */
+  if (/online|ready|listen/.test(line)) return '✅';
+  if (/start/i.test(line)) return '🚀';
+  if (/busy|wait|retry/i.test(line)) return '⏳';
+  return { 'chat-server': '💬', 'dungeon-server': '🏰', 'sdk-server': '🛰️', 'login-server': '🎫' }[tag] || '⚙️';
+}
+function emit(tag, line) { // R19: judul "[HH:MM:SS] [tag][SEV]" + pesan rata kiri; R34: ikon emoji di depan pesan
   var m = /^(\[ERROR\] |\[WARN\] |\[V\] )/.exec(line), sev = m ? m[1].trim() : '';
   if (m) { if (sev === '[V]') sev = ''; line = line.slice(m[1].length); } // [V] dilepas (keputusan r17)
+  line = ICON(line, sev === '[ERROR]' ? 'ERROR' : sev === '[WARN]' ? 'WARN' : '', tag) + ' ' + line;
   console.log("[" + tag + "]" + (sev ? sev : '') + "\n" + line);
   append(LOGFILE, "[" + ts() + "] [" + tag + "]" + (sev ? sev : '') + "\n" + line + "\n");
 }

@@ -213,6 +213,30 @@ var LOGDIR = env.LOGDIR;
 var __LOGFILE = P.join(LOGDIR, 'log.txt');
 var __COMP__ = 'chat-server';
 
+/* R34 — EMOJI STYLE KEMBALI (owner 21 Des: "kok emoji style hilang dan teks jadi
+   poloos? bukankah saya sudah suruh memperiindah.") — r32 menghapus ikon bersama
+   kata karangan; larangan owner adalah KATA KARANGAN, bukan ikon. Ikon kini
+   dipilih dari ISI PESAN (bukan kosakata): start=🚀 sukses=✅ tunggu/ulang=⏳
+   http=🌐 rpc=⚔️ http-rpc=📨 koneksi=🔌 verify=🎫 bug klien=🐞
+   karantina=🧹 warn=⚠️ error=❌; tanpa cocok → ikon komponen
+   (chat 💬 dungeon 🏰 sdk 🛰️ login 🎫 lainnya ⚙️). */
+function ICON(line, sev, tag) {
+  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '❌';
+  if (sev === 'WARN') return '⚠️';
+  if (/^handler\.process/.test(line)) return '⚔️';
+  if (/^httpReqHandler/.test(line)) return '📨';
+  if (/client loading|^http |^GET |^POST /.test(line)) return '🌐';
+  if (/^connect/.test(line)) return '🔌';
+  if (/^disconnect/.test(line)) return '🔌';
+  if (/verify/.test(line)) return '🎫';
+  if (/stub-arsip/.test(line)) return '🧹';
+  if (/^VERSION=/.test(line)) return '🚀'; /* header proses = start */
+  if (/:90\d\d · /.test(line)) return '✅'; /* layanan :900x naik */
+  if (/online|ready|listen/.test(line)) return '✅';
+  if (/start/i.test(line)) return '🚀';
+  if (/busy|wait|retry/i.test(line)) return '⏳';
+  return { 'chat-server': '💬', 'dungeon-server': '🏰', 'sdk-server': '🛰️', 'login-server': '🎫' }[tag] || '⚙️';
+}
 /* LOG — SATU KONSOL, SATU FILE (owner 17+21 Des): sistem/debug/log/log.txt.
    GAYA R19 (owner 21 Des: "tambah └─ malah makin jelek!! di percantik — emoji
    style yg bagus"): judul "[HH:MM:SS] IKON [komponen]" — IKON PER KOMPONEN —
@@ -221,22 +245,26 @@ function LOG(line) {
   var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000), ts = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
   var isErr = /\bERROR\b|FATAL|Uncaught|exception|failed|error/i.test(line);
   if (global.MODSTATS && isErr) global.MODSTATS.err++;
+  line = ICON(line, isErr ? 'ERROR' : '', __COMP__) + ' ' + line; /* R34: emoji style */
   console.log("[" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line);
   try { require('fs').appendFileSync(__LOGFILE, "[" + ts + "] [" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line + "\n"); } catch (e) { }
 }
 function TS0() { var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000); return ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2); }
-function LOGE(line) { // error eksplisit — 🚨 di judul + stack penuh sebagai baris lanjutan (satu file)
+function LOGE(line) { // error eksplisit — 🐞 (bug klien) / ❌ di depan pesan (r34)
+  line = ICON(line, 'ERROR', __COMP__) + ' ' + line;
   console.log("[" + __COMP__ + "][ERROR]\n" + line);
   try { FS.appendFileSync(__LOGFILE, "[" + TS0() + "] [" + __COMP__ + "][ERROR]\n" + line + "\n"); } catch (e) { }
   if (global.MODSTATS) global.MODSTATS.err++;
 }
-function LOGW(line) { // peringatan — ⚠️ di judul (R19)
+function LOGW(line) { // peringatan — ⚠️ di depan pesan (r34)
+  line = ICON(line, 'WARN', __COMP__) + ' ' + line;
   console.log("[" + __COMP__ + "][WARN]\n" + line);
   try { FS.appendFileSync(__LOGFILE, "[" + TS0() + "] [" + __COMP__ + "][WARN]\n" + line + "\n"); } catch (e) { }
   if (global.MODSTATS) global.MODSTATS.warn++;
 }
-function LOGV(line) { // verbose — [V] dilepas (r17) · gaya baru (r19)
+function LOGV(line) { // verbose — [V] dilepas (r17) · ikon r34 di depan pesan
   var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000), ts = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
+  line = ICON(line, '', __COMP__) + ' ' + line;
   console.log("[" + __COMP__ + "]\n" + line);
   try { require('fs').appendFileSync(__LOGFILE, "[" + ts + "] [" + __COMP__ + "]\n" + line + "\n"); } catch (e) { }
 }

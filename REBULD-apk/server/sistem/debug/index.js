@@ -27,21 +27,47 @@ function ts() {
   var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000);
   return ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
 }
+/* R34 — EMOJI STYLE KEMBALI (owner 21 Des: "kok emoji style hilang dan teks jadi
+   poloos? bukankah saya sudah suruh memperiindah.") — r32 menghapus ikon bersama
+   kata karangan; larangan owner adalah KATA KARANGAN, bukan ikon. Ikon kini
+   dipilih dari ISI PESAN (bukan kosakata): start=🚀 sukses=✅ tunggu/ulang=⏳
+   http=🌐 rpc=⚔️ http-rpc=📨 koneksi=🔌 verify=🎫 bug klien=🐞
+   karantina=🧹 warn=⚠️ error=❌; tanpa cocok → ikon komponen
+   (chat 💬 dungeon 🏰 sdk 🛰️ login 🎫 lainnya ⚙️). */
+function ICON(line, sev, tag) {
+  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '❌';
+  if (sev === 'WARN') return '⚠️';
+  if (/^handler\.process/.test(line)) return '⚔️';
+  if (/^httpReqHandler/.test(line)) return '📨';
+  if (/client loading|^http |^GET |^POST /.test(line)) return '🌐';
+  if (/^connect/.test(line)) return '🔌';
+  if (/^disconnect/.test(line)) return '🔌';
+  if (/verify/.test(line)) return '🎫';
+  if (/stub-arsip/.test(line)) return '🧹';
+  if (/^VERSION=/.test(line)) return '🚀'; /* header proses = start */
+  if (/:90\d\d · /.test(line)) return '✅'; /* layanan :900x naik */
+  if (/online|ready|listen/.test(line)) return '✅';
+  if (/start/i.test(line)) return '🚀';
+  if (/busy|wait|retry/i.test(line)) return '⏳';
+  return { 'chat-server': '💬', 'dungeon-server': '🏰', 'sdk-server': '🛰️', 'login-server': '🎫' }[tag] || '⚙️';
+}
 function append(f, s) { try { FS.appendFileSync(f, s); } catch (e) { } }
 var ERRRE = /\bERROR\b|FATAL|Uncaught|exception|failed|error/i;
 var WARNRE = /\[WARN\]|warn/;
-function LOG(line) { // R19: judul ber-IKON KOMPONEN + sub-judul rata kiri (└─ dihapus)
+function LOG(line) { // R19: judul + pesan rata kiri; R34: ikon emoji di depan pesan
   var isErr = ERRRE.test(line), isWarn = !isErr && WARNRE.test(line);
+  line = ICON(line, isErr ? 'ERROR' : isWarn ? 'WARN' : '', __COMP__) + ' ' + line;
   console.log("[" + __COMP__ + "]" + (isErr ? "[ERROR]" : isWarn ? "[WARN]" : "") + "\n" + line);
   append(__LOGFILE, "[" + ts() + "] [" + __COMP__ + "]" + (isErr ? "[ERROR]" : isWarn ? "[WARN]" : "") + "\n" + line + "\n");
   if (isErr) S.err++;
   else if (isWarn) S.warn++;
 }
-function LOGV(line) { // [V] dilepas (r17) · gaya baru (r19)
+function LOGV(line) { // [V] dilepas (r17) · ikon r34 di depan pesan
+  line = ICON(line, '', __COMP__) + ' ' + line;
   console.log("[" + __COMP__ + "]\n" + line);
   append(__LOGFILE, "[" + ts() + "] [" + __COMP__ + "]\n" + line + "\n");
 }
-function LOGE(line) { S.err++; console.log("[" + __COMP__ + "][ERROR]\n" + line); append(__LOGFILE, "[" + ts() + "] [" + __COMP__ + "][ERROR]\n" + line + "\n"); }
+function LOGE(line) { S.err++; line = ICON(line, 'ERROR', __COMP__) + ' ' + line; console.log("[" + __COMP__ + "][ERROR]\n" + line); append(__LOGFILE, "[" + ts() + "] [" + __COMP__ + "][ERROR]\n" + line + "\n"); }
 
 var T0 = Date.now();
 var TSRE = /^\[(\d{2}:\d{2}:\d{2})\]/;
@@ -149,7 +175,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R33', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R34', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
