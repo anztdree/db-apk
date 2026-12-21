@@ -3,125 +3,200 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Debug Console</title>
+<meta name="theme-color" content="#0a0d13">
+<title>Debug Console HD</title>
 <style>
-/* ─── Panel gaya ERUDA ASLI (r28) ───
-   Owner: "ERUDA CUMA 2 FILTER ERROR DAN ALL!! … PERHATIKAN JUGA TAMPILANNYA!!"
-   → chip filter HANYA ALL & ERROR (r27 punya 5 chip — dihapus), tema terang khas
-   Eruda (permukaan putih, garis halus, aksen biru, error merah), ikon tab SVG
-   flat, font sans untuk UI + monospace untuk log, view log maksimal. */
-:root{--bg:#ffffff;--bg2:#f7f8fa;--panel:#ffffff;--line:#e6e8eb;--line2:#dcdfe3;
-  --ink:#333a45;--dim:#8b93a1;--dim2:#b3bac4;--accent:#2f9bf4;--accent-soft:#eaf4fe;
-  --red:#f44336;--red-soft:#fff4f3;--orange:#ff9800;--orange-soft:#fff8ef;
-  --green:#4caf50;--purple:#a06bf0;--mono:'SF Mono',ui-monospace,Menlo,Consolas,monospace;
-  --sans:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
+/* ═══════════════════════════════════════════════════════════════════
+   DEBUG CONSOLE HD — ronde-30 (owner: "upgrade website logger jadi HD.
+   itu masih terlalu polos kaku"). Kulit visual premium di atas mesin
+   yang sama: API (/console /status /config /restart), 4 tab, 2 FILTER
+   (ALL & ERROR — keputusan r28 tetap), COPY/Unduh/Bersihkan, editor
+   config, responsif — semuanya TIDAK berubah. Yang berubah hanya tampilan:
+   tema gelap kedalaman tinggi (glass, gradien, glow, animasi halus),
+   tipografi tajam, badge jumlah error live, LED status berdenyut.
+   Offline penuh — nol aset eksternal (font sistem + SVG inline).
+   ═══════════════════════════════════════════════════════════════════ */
+:root{
+  --bg:#0a0d13;--bg2:#11151d;--panel:rgba(255,255,255,.045);--panel2:rgba(255,255,255,.07);
+  --glass:rgba(17,21,29,.72);--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.12);
+  --ink:#e8ecf3;--dim:#8a93a6;--dim2:#5c6577;
+  --accent:#4f8cff;--accent2:#22d3ee;--accent-soft:rgba(79,140,255,.14);
+  --red:#ff4d6d;--red-soft:rgba(255,77,109,.12);
+  --orange:#ffb020;--orange-soft:rgba(255,176,32,.12);
+  --green:#2dd4a8;--purple:#b48cff;--pink:#ff7eb0;
+  --mono:'SF Mono',ui-monospace,'JetBrains Mono',Menlo,Consolas,monospace;
+  --sans:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --r:14px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden}
-#app{height:100%;display:flex;flex-direction:column;max-width:980px;margin:0 auto;background:var(--bg)}
+body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
+  background:#0a0d13;
+  background-image:radial-gradient(1100px 520px at -8% -12%,rgba(79,140,255,.13),transparent 60%),
+                   radial-gradient(900px 500px at 108% 112%,rgba(180,140,255,.10),transparent 60%),
+                   radial-gradient(700px 400px at 50% 130%,rgba(34,211,238,.06),transparent 60%)}
+::selection{background:rgba(79,140,255,.35)}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.22);background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+#app{height:100%;display:flex;flex-direction:column;max-width:980px;margin:0 auto}
 
-/* ─── header tipis ─── */
-#top{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--bg);border-bottom:1px solid var(--line);flex:none}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+/* ─── header kaca: LED berdenyut + brand gradien + pill versi ─── */
+#top{display:flex;align-items:center;gap:10px;padding:12px 14px;flex:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green);flex:none;position:relative}
+.dot::after{content:'';position:absolute;inset:-4px;border-radius:50%;
+  background:radial-gradient(circle,rgba(45,212,168,.5),transparent 70%);animation:pulse 2.2s ease-out infinite}
 .dot.bad{background:var(--red)}
-.brand{font-size:13px;font-weight:700;letter-spacing:.2px;color:var(--ink)}
-.brand b{color:var(--accent);font-weight:800}
-.ver{font-family:var(--mono);font-size:10px;color:var(--dim);margin-left:auto;white-space:nowrap}
+.dot.bad::after{background:radial-gradient(circle,rgba(255,77,109,.55),transparent 70%)}
+@keyframes pulse{0%{transform:scale(.6);opacity:.9}70%{transform:scale(1.5);opacity:0}100%{opacity:0}}
+.brand{font-size:14px;font-weight:800;letter-spacing:.3px;
+  background:linear-gradient(92deg,#e8ecf3 20%,var(--accent) 55%,var(--accent2) 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.brand-sub{font-size:9px;font-weight:700;letter-spacing:1.6px;color:var(--dim2);text-transform:uppercase;margin-top:-2px}
+.ver{font-family:var(--mono);font-size:10px;color:var(--dim);margin-left:auto;white-space:nowrap;
+  padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:var(--panel)}
 
-/* ─── tab bar Eruda: ikon SVG flat + label kecil ─── */
-#tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--line);flex:none}
-#tabs .tb{flex:1;min-width:0;padding:7px 2px 6px;text-align:center;color:var(--dim);cursor:pointer;user-select:none;
-  font-size:9.5px;font-weight:600;letter-spacing:.4px;border-bottom:2px solid transparent}
-#tabs .tb svg{display:block;width:17px;height:17px;margin:0 auto 2px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#tabs .tb.on{color:var(--accent);border-bottom-color:var(--accent)}
+/* ─── tab bar: segmented kaca, tab aktif = pil gradien + glow ─── */
+#tabs{display:flex;gap:4px;margin:10px 12px 0;padding:4px;flex:none;
+  background:var(--panel);border:1px solid var(--line);border-radius:15px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#tabs .tb{flex:1;min-width:0;padding:8px 2px 7px;text-align:center;color:var(--dim);cursor:pointer;user-select:none;
+  font-size:10px;font-weight:700;letter-spacing:.5px;border-radius:11px;transition:color .18s,background .18s,box-shadow .18s}
+#tabs .tb svg{display:block;width:17px;height:17px;margin:0 auto 3px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs .tb:hover{color:var(--ink)}
+#tabs .tb.on{color:#fff;background:linear-gradient(135deg,rgba(79,140,255,.30),rgba(34,211,238,.16));
+  box-shadow:0 0 18px rgba(79,140,255,.22),inset 0 0 0 1px rgba(120,170,255,.25)}
 .tabpane{display:none;flex:1;min-height:0;flex-direction:column}
-.tabpane.on{display:flex}
+.tabpane.on{display:flex;animation:fadeUp .2s ease-out}
 
-/* ─── console head: search + 2 FILTER (ALL · ERROR) — persis Eruda ─── */
-#conhead{display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--bg);border-bottom:1px solid var(--line);flex:none}
-#search{flex:1;min-width:0;background:var(--bg2);border:1px solid var(--line);border-radius:16px;
-  color:var(--ink);padding:6px 12px;font-family:var(--sans);font-size:12.5px}
-#search:focus{outline:none;border-color:var(--accent);background:#fff}
+/* ─── console head: search kaca + 2 FILTER (ALL · ERROR) + badge jumlah error ─── */
+#conhead{display:flex;align-items:center;gap:8px;padding:9px 12px;flex:none}
+#search{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  color:var(--ink);padding:8px 14px;font-family:var(--sans);font-size:12.5px;transition:border-color .18s,box-shadow .18s}
+#search:focus{outline:none;border-color:rgba(79,140,255,.55);box-shadow:0 0 0 3px rgba(79,140,255,.16);background:var(--panel2)}
 #search::placeholder{color:var(--dim2)}
-.chip{flex:none;font-size:11px;font-weight:700;letter-spacing:.3px;padding:5px 13px;border-radius:14px;cursor:pointer;
-  background:var(--bg2);border:1px solid var(--line);color:var(--dim);user-select:none}
-.chip.on{color:#fff;background:var(--accent);border-color:var(--accent)}
-.chip.c-err.on{color:#fff;background:var(--red);border-color:var(--red)}
+.chip{flex:none;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.4px;
+  padding:7px 14px;border-radius:18px;cursor:pointer;user-select:none;
+  background:var(--panel);border:1px solid var(--line2);color:var(--dim);transition:all .18s}
+.chip:hover{color:var(--ink)}
+.chip .n{font-family:var(--mono);font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:10px;
+  background:rgba(255,255,255,.08);color:var(--dim)}
+.chip.on{color:#fff;background:linear-gradient(135deg,rgba(79,140,255,.85),rgba(34,211,238,.55));
+  border-color:transparent;box-shadow:0 2px 14px rgba(79,140,255,.35)}
+.chip.on .n{background:rgba(255,255,255,.22);color:#fff}
+.chip.c-err.on{background:linear-gradient(135deg,rgba(255,77,109,.9),rgba(255,128,80,.6));
+  box-shadow:0 2px 14px rgba(255,77,109,.35)}
+.chip.c-err .n{background:rgba(255,77,109,.18);color:var(--red)}
+.chip.c-err.on .n{background:rgba(255,255,255,.25);color:#fff}
 
-/* ─── log — area maksimal, gaya entri Eruda ─── */
-#logwrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--bg)}
-#console{font-family:var(--mono);font-size:12px;padding:0 0 8px}
-.ln{padding:7px 12px 7px 10px;border-bottom:1px solid #f1f3f5;border-left:3px solid transparent;white-space:pre-wrap;word-break:break-word;line-height:1.55}
-.ln .h{display:flex;align-items:center;gap:7px;font-family:var(--sans)}
-.ln .lv{width:16px;height:16px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
-  font-size:9.5px;font-weight:800;color:#fff;font-family:var(--sans)}
-.lv.log{background:var(--accent)} .lv.rpc{background:var(--green)} .lv.net{background:var(--purple)}
-.lv.warn{background:var(--orange)} .lv.err{background:var(--red)}
+/* ─── log: baris tajam, bar severity bercahaya, animasi masuk halus ─── */
+#logwrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  margin:0 12px;border:1px solid var(--line);border-radius:var(--r);background:rgba(10,13,19,.55);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#console{font-family:var(--mono);font-size:12px;padding:2px 0 8px}
+.ln{padding:8px 12px 8px 11px;border-bottom:1px solid rgba(255,255,255,.035);border-left:3px solid transparent;
+  white-space:pre-wrap;word-break:break-word;line-height:1.6;animation:fadeUp .18s ease-out}
+.ln:hover{background:rgba(255,255,255,.028)}
+.ln .h{display:flex;align-items:center;gap:8px;font-family:var(--sans)}
+.ln .lv{width:18px;height:18px;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:800;color:#fff;font-family:var(--sans)}
+.lv.log{background:linear-gradient(135deg,#4f8cff,#22d3ee);box-shadow:0 0 8px rgba(79,140,255,.35)}
+.lv.rpc{background:linear-gradient(135deg,#2dd4a8,#3aa0ff);box-shadow:0 0 8px rgba(45,212,168,.3)}
+.lv.net{background:linear-gradient(135deg,#b48cff,#7dd3fc);box-shadow:0 0 8px rgba(180,140,255,.3)}
+.lv.warn{background:linear-gradient(135deg,#ffb020,#ff8a3d);box-shadow:0 0 8px rgba(255,176,32,.35)}
+.lv.err{background:linear-gradient(135deg,#ff4d6d,#ff8a3d);box-shadow:0 0 10px rgba(255,77,109,.45)}
 .ln .t{color:var(--dim2);font-size:10px;margin-left:auto;font-family:var(--mono)}
-.comp{font-size:9px;font-weight:700;letter-spacing:.5px;border-radius:4px;padding:1px 6px;color:var(--dim);
-  border:1px solid var(--line);background:var(--bg2);text-transform:uppercase;font-family:var(--sans)}
-.bd{margin-top:3px;color:var(--ink)}
-.ln.e{border-left-color:var(--red);background:var(--red-soft)}
-.ln.e .bd{color:#8c1d18}
-.ln.w{border-left-color:var(--orange);background:var(--orange-soft)}
-.ln.w .bd{color:#8a5b12}
-.more{color:var(--accent);cursor:pointer;font-size:11px;text-decoration:none;font-family:var(--sans)}
+.comp{font-size:8.5px;font-weight:800;letter-spacing:.6px;border-radius:5px;padding:2px 7px;text-transform:uppercase;font-family:var(--sans)}
+.bd{margin-top:3px;color:#c7cfdb}
+.ln.e{border-left-color:var(--red);background:linear-gradient(90deg,rgba(255,77,109,.10),rgba(255,77,109,.02) 70%,transparent)}
+.ln.e .bd{color:#ffb9c6}
+.ln.w{border-left-color:var(--orange);background:linear-gradient(90deg,rgba(255,176,32,.09),rgba(255,176,32,.02) 70%,transparent)}
+.ln.w .bd{color:#ffd9a0}
+.more{color:var(--accent2);cursor:pointer;font-size:11px;text-decoration:none;font-family:var(--sans)}
 .full{display:none}
 .ln.open .full{display:inline}
 .ln.open .more{display:none}
-.empty{color:var(--dim2);padding:36px 16px;text-align:center;font-size:12.5px;font-family:var(--sans)}
+.empty{color:var(--dim2);padding:42px 18px;text-align:center;font-size:12.5px;font-family:var(--sans)}
+.empty::before{content:'⌘';display:block;font-size:22px;margin-bottom:8px;color:var(--dim2);opacity:.6}
 
-/* ─── aksi bawah Eruda: ikon + teks, datar ─── */
-#conbar{display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);flex:none}
-.ab{flex:1;padding:8px 0;text-align:center;font-size:11.5px;font-weight:600;color:var(--accent);
-  background:var(--accent-soft);border:1px solid transparent;border-radius:10px;cursor:pointer;user-select:none}
-.ab:active{transform:scale(.97)}
-.ab i{font-style:normal;margin-right:5px}
+/* ─── dock aksi bawah: kaca mengambang ─── */
+#conbar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex:none}
+.ab{flex:1;padding:10px 0;text-align:center;font-size:12px;font-weight:700;color:#dbe7ff;
+  background:var(--panel);border:1px solid var(--line2);border-radius:12px;cursor:pointer;user-select:none;
+  transition:transform .12s,border-color .18s,box-shadow .18s;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ab:hover{border-color:rgba(79,140,255,.5);box-shadow:0 0 16px rgba(79,140,255,.15)}
+.ab:active{transform:scale(.96)}
+.ab i{font-style:normal;margin-right:6px}
 
-/* ─── network ─── */
-#netwrap{flex:1;min-height:0;overflow:auto;padding:0 0 10px}
-.nrow{display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid #f1f3f5;font-size:11.5px;cursor:pointer;font-family:var(--mono)}
+/* ─── network: baris mono, badge metode & pil status ─── */
+#netwrap{flex:1;min-height:0;overflow:auto;margin:0 12px;border:1px solid var(--line);border-radius:var(--r);
+  background:rgba(10,13,19,.55);padding:2px 0 10px}
+.nrow{display:flex;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.035);
+  font-size:11.5px;cursor:pointer;font-family:var(--mono);transition:background .15s}
 .nrow:hover,.nrow.open{background:var(--accent-soft)}
-.nrow .m{flex:none;font-weight:800;color:var(--accent);min-width:36px}
+.nrow .m{flex:none;font-weight:800;color:var(--accent2);min-width:38px;font-size:10px}
 .nrow .m.rpc{color:var(--green)}
-.nrow .p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
-.nrow .s{flex:none;font-weight:800}
-.s.ok{color:var(--green)} .s.er{color:var(--red)} .s.wn{color:var(--orange)}
+.nrow .p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c7cfdb}
+.nrow .s{flex:none;font-weight:800;font-size:10.5px;padding:2px 9px;border-radius:10px}
+.s.ok{color:var(--green);background:rgba(45,212,168,.12)}
+.s.er{color:var(--red);background:var(--red-soft)}
+.s.wn{color:var(--orange);background:var(--orange-soft)}
 .nrow .ms{flex:none;color:var(--dim2)}
-.ndet{display:none;padding:6px 14px 10px;color:var(--dim);font-size:11px;white-space:pre-wrap;word-break:break-word;border-bottom:1px solid #f1f3f5;font-family:var(--mono)}
+.ndet{display:none;padding:8px 14px 10px;color:var(--dim);font-size:11px;white-space:pre-wrap;word-break:break-word;
+  border-bottom:1px solid rgba(255,255,255,.05);font-family:var(--mono);background:rgba(255,255,255,.02)}
 .nrow.open + .ndet{display:block}
 
-/* ─── system ─── */
-#syswrap{flex:1;min-height:0;overflow:auto;padding:10px}
-.card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(20,30,40,.04)}
-.card h4{margin:0 0 8px;font-size:10.5px;letter-spacing:.8px;color:var(--dim);text-transform:uppercase;font-weight:700}
-.kv{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:12.5px}
+/* ─── system: kartu kaca + ubin statistik angka besar ─── */
+#syswrap{flex:1;min-height:0;overflow:auto;padding:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:12px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card h4{margin:0 0 10px;font-size:10px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase;font-weight:800;
+  display:flex;align-items:center;gap:7px}
+.card h4::before{content:'';width:14px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:12.5px;border-bottom:1px dashed rgba(255,255,255,.05)}
+.kv:last-child{border-bottom:none}
 .kv b{color:var(--dim);font-weight:500}
 .kv span{color:var(--ink);text-align:right;word-break:break-all;font-family:var(--mono);font-size:11.5px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
+.tile .v{font-family:var(--mono);font-size:19px;font-weight:700;color:var(--ink)}
+.tile .v.bad{color:var(--red)} .tile .v.warnv{color:var(--orange)} .tile .v.okv{color:var(--green)}
+.tile .k{font-size:9px;letter-spacing:.8px;color:var(--dim2);text-transform:uppercase;margin-top:3px;font-weight:700}
 .alive{color:var(--green)} .dead{color:var(--red)}
-#lasterr{white-space:pre-wrap;word-break:break-word;font-size:11px;color:#8c1d18;background:var(--red-soft);
-  border:1px solid #f6d3d0;border-radius:8px;padding:8px;max-height:200px;overflow:auto;font-family:var(--mono)}
+#lasterr{white-space:pre-wrap;word-break:break-word;font-size:11px;color:#ffb9c6;background:var(--red-soft);
+  border:1px solid rgba(255,77,109,.25);border-radius:10px;padding:9px;max-height:200px;overflow:auto;font-family:var(--mono)}
 
 /* ─── setting ─── */
-#setwrap{flex:1;min-height:0;overflow:auto;padding:10px}
-#cfg{width:100%;height:46vh;background:var(--bg2);border:1px solid var(--line);border-radius:10px;
-  color:var(--ink);font:11.5px/1.5 var(--mono);padding:10px;resize:vertical}
-#cfg:focus{outline:none;border-color:var(--accent)}
+#setwrap{flex:1;min-height:0;overflow:auto;padding:12px}
+#cfg{width:100%;height:44vh;background:rgba(10,13,19,.6);border:1px solid var(--line2);border-radius:12px;
+  color:#c7cfdb;font:11.5px/1.55 var(--mono);padding:11px;resize:vertical;transition:border-color .18s,box-shadow .18s}
+#cfg:focus{outline:none;border-color:rgba(79,140,255,.55);box-shadow:0 0 0 3px rgba(79,140,255,.14)}
 .sbtn{margin-top:8px}
-.sbtn.re{background:#eaf2ff;color:#2b6fd4}
-.hint{font-size:10.5px;color:var(--dim2);margin:6px 0 0;font-family:var(--sans)}
-#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%) translateY(16px);background:#3a4250;color:#fff;
-  padding:9px 16px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.sbtn.re{background:var(--red-soft);color:#ffb9c6;border-color:rgba(255,77,109,.3)}
+.hint{font-size:10.5px;color:var(--dim2);margin:7px 0 0;font-family:var(--sans)}
+#toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(16px);
+  background:rgba(28,34,46,.92);color:#e8ecf3;padding:10px 18px;border-radius:12px;font-size:12px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:0 8px 28px rgba(0,0,0,.5);
+  border:1px solid var(--line2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-@media (max-width:380px){.brand{font-size:12px}.ver{display:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media (max-width:380px){.brand{font-size:12.5px}.ver{display:none}.tiles{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="top">
-    <div class="dot" id="dot"></div>
-    <span class="brand">Debug <b>Console</b></span>
+    <div style="display:flex;flex-direction:column">
+      <span class="brand">Debug Console <span style="letter-spacing:2px">HD</span></span>
+      <span class="brand-sub">dragonball · local engine</span>
+    </div>
     <span class="ver" id="c-ver">–</span>
+    <div class="dot" id="dot" title="status konsol"></div>
   </div>
 
   <div id="tabs">
@@ -134,8 +209,8 @@ body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);overflow:hi
   <div class="tabpane on" id="p-con">
     <div id="conhead">
       <input id="search" type="search" placeholder="Cari log…">
-      <div class="chip on" data-f="all">ALL</div>
-      <div class="chip c-err" data-f="err">ERROR</div>
+      <div class="chip on" data-f="all">ALL<span class="n" id="alln">0</span></div>
+      <div class="chip c-err" data-f="err">ERROR<span class="n" id="errn">0</span></div>
     </div>
     <div id="logwrap"><div id="console"><div class="empty">(menunggu aktivitas…)</div></div></div>
     <div id="conbar">
@@ -161,17 +236,16 @@ body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);overflow:hi
 <div id="toast"></div>
 <script>
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
-var CC={'engine':'#2f9bf4','boot':'#2f9bf4','login-server':'#ff9800','main-server':'#4caf50',
-        'chat-server':'#a06bf0','dungeon-server':'#ff8a3d','sdk-server':'#f2a25e','debug':'#f06292',
-        'engine-java':'#8b93a1','client-java':'#a06bf0'};
+var CC={'engine':'#4f8cff','boot':'#4f8cff','login-server':'#ffb020','main-server':'#2dd4a8',
+        'chat-server':'#b48cff','dungeon-server':'#ff8a3d','sdk-server':'#7dd3fc','debug':'#ff7eb0',
+        'engine-java':'#8a93a6','client-java':'#b48cff'};
 /* gaya R19-R22: regex emoji WAJIB alternation literal + u-flag (bukan charclass — bug surrogate r19) */
-var RE2=new RegExp('^\\[(\\d{2}:\\d{2}:\\d{2})\\] (🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️) \\[([a-z-]+)\\](\\[ERROR\\]|\\[WARN\\])? ?\\n?([\\s\\S]*)$','u');
+var RE2=new RegExp('^\\[(\\d{2}:\\d{2}:\\d{2})\\] (🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🧹) \\[([a-z-]+)\\](\\[ERROR\\]|\\[WARN\\])? ?\\n?([\\s\\S]*)$','u');
 var RE=/^\[(\d{2}:\d{2}:\d{2})\] \[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?(.*)$/;
 function isErr(s){return /❌|\[ERROR\]|crashed|GAGAL|FATAL/i.test(s);}
 function isWarn(s){return /⚠️|\[WARN\]|⏳/.test(s);}
-/* r28 — FILTER PERSIS ERUDA: ALL & ERROR saja (WARN/RPC/NET dihapus — owner:
-   "ERUDA CUMA 2 FILTER ERROR DAN ALL!!"). Entri diberi ikon level khas Eruda
-   (lingkaran warna: biru log · hijau rpc · ungu net · oranye warn · merah error). */
+/* r28 — FILTER PERSIS ERUDA: ALL & ERROR saja (keputusan owner). HD hanya menyulap
+   tampilannya: pil gradien + badge jumlah entri live (client-side). */
 var ALL=[]; var FILTER='all', Q='';
 function parseEntry(l){
   var m=RE2.exec(l),m2=null;
@@ -180,7 +254,8 @@ function parseEntry(l){
   if(m){t=m[1];ico=m[2];comp=m[3];tag=m[4]||'';body=m[5].replace(/^\n/,'');}
   else if(m2){t=m2[1];ico='';comp=m2[2];tag=m2[3]||'';body=m2[4];}
   body=body.replace(/\nclient js-error \(full\):[\s\S]*$/,'');
-  var isE=tag==='[ERROR]'||isErr(body),isW=!isE&&(tag==='[WARN]'||isWarn(body));
+  var isEcho=/^↳/.test(body); /* baris lanjutan/gema (r29/r30) = INFO — bukan error/warn */
+  var isE=!isEcho&&(tag==='[ERROR]'||isErr(body)),isW=!isEcho&&!isE&&(tag==='[WARN]'||isWarn(body));
   var sev=isE?'err':isW?'warn':/^📡/.test(body)?'rpc':/^🌐/.test(body)?'net':'log';
   var lv=sev==='err'?'×':sev==='warn'?'!':/^📡/.test(body)?'→':/^🌐/.test(body)?'⇅':'›';
   var cls='ln'+(isE?' e':isW?' w':'');
@@ -190,9 +265,9 @@ function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g
 function entryHtml(e){
   if(/^\[V\] /.test(e.body))return ''; /* verbose disembunyikan; error/warn TETAP tampil */
   var b=e.body.split('\n'),head=b[0],rest=b.slice(1);
-  var col=CC[e.comp]||'#8b93a1';
+  var col=CC[e.comp]||'#8a93a6';
   var h='<div class="'+e.cls+'"><div class="h"><span class="lv '+e.sev+'">'+e.lv+'</span>'+
-    '<span class="comp" style="color:'+col+';border-color:'+col+'55;background:'+col+'12">'+e.comp+'</span>'+
+    '<span class="comp" style="color:'+col+';border:1px solid '+col+'44;background:'+col+'14">'+esc(e.comp)+'</span>'+
     '<span class="t">'+e.t+'</span></div>';
   h+='<div class="bd">'+esc(head);
   if(rest.length){
@@ -210,15 +285,19 @@ function render(){
   var el=document.getElementById('console');
   var lw=document.getElementById('logwrap');
   var stick=lw.scrollTop+lw.clientHeight>=lw.scrollHeight-30;
-  var h='',n=0;
-  for(var i=ALL.length-1;i>=0&&n<400;i--){
+  var h='',n=0,errs=0,shown=0;
+  for(var i=ALL.length-1;i>=0;i--){
     var e=ALL[i];
     if(/^\[V\] /.test(e.body))continue;
+    if(e.sev==='err')errs++;
     if(!visible(e))continue;
     if(Q&&e.raw.toLowerCase().indexOf(Q)<0)continue;
-    h+=entryHtml(e);n++;
+    shown++;
+    if(n<400){h+=entryHtml(e);n++;}
   }
-  el.innerHTML=h||'<div class="empty">'+(ALL.length?(FILTER==='err'?'(tidak ada error)':'(tidak ada entri untuk pencarian ini)'):'(menunggu aktivitas…)')+'</div>';
+  document.getElementById('errn').textContent=errs;
+  document.getElementById('alln').textContent=shown;
+  el.innerHTML=h||'<div class="empty">'+(ALL.length?(FILTER==='err'?'(tidak ada error — engine sehat)':'(tidak ada entri untuk pencarian ini)'):'(menunggu aktivitas…)')+'</div>';
   if(stick)lw.scrollTop=lw.scrollHeight;
 }
 /* --- fetch + loop --- */
@@ -266,55 +345,70 @@ document.getElementById('tabs').addEventListener('click',function(ev){
   if(current==='set')loadSet();
   if(current==='con')load();
 });
-/* --- NETWORK tab: tabel http + rpc --- */
+/* --- NETWORK tab: HTTP PENUH dari /net (ring :9000 — termasuk aset 200 yang
+   senyap di log Console sejak r29) + RPC dari log — digabung, terbaru di atas --- */
 function loadNet(){
-  fetch('/console?tab=all&n=700').then(function(r){return r.json();}).then(function(j){
-    var w=document.getElementById('netwrap'),h='';
+  Promise.all([
+    fetch('/net?_='+Date.now()).then(function(r){return r.json();}),
+    fetch('/console?tab=all&n=500').then(function(r){return r.json();})
+  ]).then(function(res){
+    var rows=[];
+    (res[0].lines||[]).forEach(function(n){
+      rows.push({t:n.t,m:n.m,rpc:false,p:esc(n.u),s:+n.s,ms:n.ms});
+    });
+    var j=res[1];
     for(var i=j.lines.length-1;i>=0;i--){
       var b=j.lines[i],t='',m;
       if((m=RE2.exec(b))){t=m[1];b=m[5].replace(/^\n/,'');}
       else if((m=RE.exec(b))){t=m[1];b=m[4];}
       else continue;
-      var mm=/^🌐 (GET|POST|HEAD) (\S+) → (\d+) · (\d+)ms/.exec(b);
       var rr=/^📡 rpc (\S+) · user=(\S+) → ret (\d+) · (\d+)ms/.exec(b);
-      var rh=/^📡 http-rpc (\S+) · (\d+)ms/.exec(b);
-      if(mm){
-        var cls=+mm[3]>=500?'er':+mm[3]>=400?'wn':'ok';
-        h+='<div class="nrow"><span class="m">'+mm[1]+'</span><span class="p">'+esc(mm[2])+'</span>'+
-           '<span class="s '+cls+'">'+mm[3]+'</span><span class="ms">'+mm[4]+'ms</span></div>'+
-           '<div class="ndet">['+t+'] '+esc(b)+'</div>';
-      } else if(rr){
-        var c2=+rr[3]===0?'ok':'er';
-        h+='<div class="nrow"><span class="m rpc">RPC</span><span class="p">'+esc(rr[1])+' · u'+esc(rr[2])+'</span>'+
-           '<span class="s '+c2+'">ret '+rr[3]+'</span><span class="ms">'+rr[4]+'ms</span></div>'+
-           '<div class="ndet">['+t+'] '+esc(b)+'</div>';
+      var rh=/^📡 http-rpc (\S+) · (\d+)ms(.*)$/.exec(b);
+      if(rr){
+        var miss=/BELUM-DIIMPLEMENT/.test(b);
+        rows.push({t:t,m:'RPC',rpc:true,p:esc(rr[1])+' · u'+esc(rr[2]),s:miss?50501:+rr[3],ms:rr[4]});
       } else if(rh){
-        h+='<div class="nrow"><span class="m rpc">RPC</span><span class="p">'+esc(rh[1])+'</span>'+
-           '<span class="s ok">ret 0</span><span class="ms">'+rh[2]+'ms</span></div>'+
-           '<div class="ndet">['+t+'] '+esc(b)+'</div>';
+        var miss2=/BELUM-DIIMPLEMENT/.test(rh[3]||'');
+        rows.push({t:t,m:'RPC',rpc:true,p:esc(rh[1]),s:miss2?50501:0,ms:rh[2]});
       }
     }
-    w.innerHTML=h||'<div class="empty">(belum ada trafik)</div>';
+    rows.sort(function(a,b){return a.t<b.t?1:-1;});
+    var h='';
+    for(var k=0;k<rows.length&&k<220;k++){
+      var r=rows[k];
+      var cls=r.s>=500?'er':(r.s>=400||r.s===50501)?'wn':'ok';
+      var sTxt=r.s===50501?'50501':r.s===0?(r.rpc?'ret 0':'200'):String(r.s);
+      h+='<div class="nrow"><span class="m'+(r.rpc?' rpc':'')+'">'+esc(r.m)+'</span><span class="p">'+r.p+'</span>'+
+         '<span class="s '+cls+'">'+sTxt+'</span><span class="ms">'+r.ms+'ms</span></div>';
+    }
+    document.getElementById('netwrap').innerHTML=h||'<div class="empty">(belum ada trafik)</div>';
   }).catch(function(){document.getElementById('netwrap').innerHTML='<div class="empty">(konsol tak terjangkau)</div>';});
 }
-document.getElementById('netwrap').addEventListener('click',function(ev){
-  var r=ev.target.closest('.nrow');
-  if(r)r.classList.toggle('open');
-});
-/* --- SYSTEM tab --- */
+/* --- SYSTEM tab: ubin statistik + kartu kaca --- */
 function loadSys(){
   fetch('/status?_='+Date.now()).then(function(r){return r.json();}).then(function(s){
     function kv(k,v){return '<div class="kv"><b>'+k+'</b><span>'+v+'</span></div>';}
+    function tile(v,k,cls){return '<div class="tile"><div class="v '+(cls||'')+'">'+v+'</div><div class="k">'+k+'</div></div>';}
     var up=s.uptimeSec||0,hu=Math.floor(up/3600),mu=Math.floor(up%3600/60),su=up%60;
     var ports=(s.ports||[]).map(function(p){
       var k=p.replace(':',''),ok=s.alive&&s.alive[k]!==undefined?s.alive[k]:true;
-      return '<span class="'+(ok?'alive':'dead')+'">'+p+'</span>';}).join(' ');
+      return '<span class="'+(ok?'alive':'dead')+'">'+p+'</span>';}).join(' · ');
+    var st=s.stats||{};
     document.getElementById('syswrap').innerHTML=
+      '<div class="tiles">'+
+      tile(s.errorCount||0,'error',(s.errorCount?'bad':'okv'))+
+      tile(s.warnCount||0,'warn',(s.warnCount?'warnv':''))+
+      tile((st.missing||0),'belum-implement',(st.missing?'warnv':''))+
+      tile((st.http||0),'http req','')+
+      tile((st.httpErr||0),'http err',(st.httpErr?'bad':''))+
+      tile((st.jserr||0),'js-error klien',(st.jserr?'warnv':''))+
+      '</div>'+
+      '<div style="height:12px"></div>'+
       '<div class="card"><h4>Server</h4>'+kv('version',esc(s.version||'–'))+kv('uptime',hu+'j '+mu+'m '+su+'d')+
-      kv('mem',(s.memMB||0)+' MB')+kv('node',esc(s.node||''))+kv('pid',s.pid||'–')+kv('port',ports||'–')+'</div>'+
-      '<div class="card"><h4>Aktivitas</h4>'+kv('error',s.errorCount||0)+kv('warn',s.warnCount||0)+
-      kv('http req',(s.stats&&s.stats.http)||0)+kv('http err',(s.stats&&s.stats.httpErr)||0)+
-      kv('js-error klien',(s.stats&&s.stats.clientErr)||0)+'</div>'+
+      kv('mem',(s.memMB||0)+' MB')+kv('node',esc(s.node||''))+kv('pid',s.pid||'–')+kv('port',ports||'–')+
+      kv('rpc total',(st.rpc||0))+kv('verify ok/gagal',(st.verifyOk||0)+' / '+(st.verifyFail||0))+
+      kv('klien online',(st.conn||0))+kv('koneksi total',(st.connTotal||0))+
+      kv('echo 404 klien',(st.echo||0))+'</div>'+
       '<div class="card"><h4>Error terakhir</h4><div id="lasterr">'+esc(s.lastError||'(belum ada error)')+'</div></div>';
     document.getElementById('c-ver').textContent=(s.version||'–');
     document.getElementById('dot').classList.remove('bad');

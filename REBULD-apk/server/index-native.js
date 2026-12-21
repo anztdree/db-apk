@@ -56,6 +56,44 @@ try {
   }
 } catch (e) { }
 
+/* ---------- R30 — KARANTINA STUB (owner: "kita gak pakai stub!! itu juga sesat.. ----------
+   kalau error ya biarin error . malah biar jelas errornya apa bug apa kurangnya apa").
+   File action bertanda STUB SAH (r15 — balasan pseudo-sukses {"errorCode":0})
+   dipindah saat boot ke <server>/stub-arsip/ (bisa dipulihkan owner). Setelah ini
+   endpoint yang belum diimplement DIJAWAB ERROR JUJUR oleh WIRE (errorCode 50501
+   + nama endpoint) — bukan lagi ✅ kosong yang menyesatkan. VERSION tidak berubah
+   → seed tidak diekstrak ulang → karantina bertahan; bila seed ter-extract baru,
+   migrasi ini otomatis berjalan lagi. */
+(function () {
+  var COMPS = ['login-server', 'main-server', 'chat-server', 'dungeon-server'];
+  var ARSIP = P.join(ROOT, 'stub-arsip');
+  var moved = 0, perComp = {};
+  COMPS.forEach(function (c) {
+    var dir = P.join(ROOT, c);
+    if (!FS.existsSync(dir)) return;
+    FS.readdirSync(dir).forEach(function (t) {
+      var td = P.join(dir, t), st;
+      try { st = FS.statSync(td); } catch (e) { return; }
+      if (!st.isDirectory()) return;
+      FS.readdirSync(td).forEach(function (a) {
+        if (!/\.js$/.test(a)) return;
+        var f = P.join(td, a), head = '';
+        try { head = FS.readFileSync(f, 'utf8').slice(0, 300); } catch (e) { return; }
+        if (head.indexOf('STUB SAH') < 0) return;
+        try {
+          if (!FS.existsSync(ARSIP)) FS.mkdirSync(ARSIP);
+          FS.renameSync(f, P.join(ARSIP, c + '__' + t + '__' + a));
+          moved++; perComp[c] = (perComp[c] || 0) + 1;
+        } catch (e) { }
+      });
+    });
+  });
+  if (moved > 0) {
+    var det = COMPS.map(function (c) { return perComp[c] ? c + ' ' + perComp[c] : null; }).filter(Boolean).join(' · ');
+    bootlog('🧹 migrasi r30: ' + moved + ' file stub dikarantina ke stub-arsip/ (' + det + ') — endpoint belum-implement kini dijawab error jujur (50501)');
+  }
+})();
+
 /* ---------- JARING PENANGKAP: tidak ada error yang lolos tanpa jejak ---------- */
 /* R29 ketahanan: bila pembaca stdout (pipe mesin Java) mati, setiap console.log
    memicu EPIPE → uncaughtException → handler meng-console.log lagi → EPIPE lagi
@@ -132,6 +170,12 @@ if (CFG.server && CFG.server.active) {
     res.on('finish', function () { // INSTRUMENTASI: bukti alur shell/game
       var gate = /setting_BS_Android\.bin$|index-native\.html$|serversetting\.json$|base\.version$|resource\.version$/.test(url);
       var ms = Date.now() - t0r;
+      /* R30 — RING /net: SEMUA request :9000 tercatat (maks 300 terakhir) untuk
+         tab Network panel — log Console tetap bersih (aset 200 senyap sejak r29),
+         tapi kebenaran penuh trafik tetap terlihat di tab Network. */
+      var RING = global.MODNET || (global.MODNET = []);
+      RING.unshift({ m: req.method, u: url, s: res.statusCode, ms: ms, t: ts() });
+      if (RING.length > 300) RING.length = 300;
       var line = req.method + ' ' + url + ' → ' + res.statusCode + ' · ' + ms + 'ms';
       if (res.statusCode >= 400) {
         global.MODSTATS.httpErr++;

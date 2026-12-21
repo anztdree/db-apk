@@ -137,7 +137,7 @@ function portAlive(port, host, cb) { // cek nyata: port benar-benar listen?
 }
 function check(req, url) {
   if (!CFGD.token) return true;
-  if (req.method === 'GET' && (url === '/' || url.indexOf('/console') === 0 || url === '/status')) return true;
+  if (req.method === 'GET' && (url === '/' || url.indexOf('/console') === 0 || url === '/status' || url === '/net')) return true;
   var q = url.indexOf('token=') >= 0 ? (url.split('token=')[1] || '').split('&')[0] : '';
   return q === CFGD.token || req.headers['x-token'] === CFGD.token;
 }
@@ -151,7 +151,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R27', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R30', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
@@ -214,6 +214,12 @@ var hs = HTTP.createServer(function (req, res) {
         errorCount: S.err, warnCount: S.warn, memMB: Math.round(process.memoryUsage().rss / 1048576),
         config: cfgNow, node: process.version, pid: process.pid, ports: ports, alive: alive, stats: S, lastError: lastError() })); }, 800);
     return;
+  }
+  if (url === '/net') {
+    /* R30 — ring trafik :9000 (ditulis index-native.js): SEMUA request HTTP,
+       termasuk aset 200 yang senyap di log Console. Tab Network membaca ini. */
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, max-age=0' });
+    return res.end(JSON.stringify({ lines: global.MODNET || [] }));
   }
   if (url === '/config' && req.method === 'GET') {
     var cfgGet = JSON.parse(FS.readFileSync(P.join(ROOT, 'sistem', 'config.json'), 'utf8'));

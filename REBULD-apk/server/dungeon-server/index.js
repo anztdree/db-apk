@@ -73,9 +73,6 @@ var TEA = (function () {
     var c = !!compress && s.length > 1024;
     return { ret: 0, data: c ? require('lz-string').compressToUTF16(s) : s, compress: c };
   }
-  function stub(msg) { // R15: stub sah, BUKAN error socket
-    return { ret: 0, data: JSON.stringify({ errorCode: 0 }), compress: false };
-  }
 
   function makeDispatch(dir, LOG, ctx) {
     return function (msg, sock) {
@@ -83,7 +80,24 @@ var TEA = (function () {
       var type = msg && msg.type, action = msg && msg.action;
       if (!type || !action) return ok({ errorCode: 400, errorMessage: 'empty type/action' });
       var f = require('path').join(dir, String(type), String(action) + '.js');
-      if (!require('fs').existsSync(f)) { if (!global.__STUBSEEN) global.__STUBSEEN = {}; global.__STUBSEEN[type + '.' + action] = true; LOGV('📭 ' + type + '.' + action + ' → stub (action file not created yet — replying empty errorCode 0)'); return stub(msg); }
+      if (!require('fs').existsSync(f)) {
+        /* R30 — TANPA STUB (owner: "kita gak pakai stub!! itu juga sesat..
+           kalau error ya biarin error . malah biar jelas errornya apa bug apa
+           kurangnya apa"). Endpoint yang belum ada TIDAK dibalas pseudo-sukses:
+           klien menerima error bisnis sungguhan — errorCode 50501 + errorMessage
+           nama endpoint (handler klien yang cek errorCode menampilkan error-nya;
+           yang tidak cek gagal di call-site → CLIENT BUG + stack di log).
+           Panggilan PERTAMA per endpoint = entri [ERROR]; ulangan hanya dihitung. */
+        var key = type + '.' + action;
+        if (!global.__MISSSEEN) global.__MISSSEEN = {};
+        if (global.MODSTATS && global.MODSTATS.missing === undefined) global.MODSTATS.missing = 0;
+        if (global.MODSTATS) global.MODSTATS.missing++;
+        if (!global.__MISSSEEN[key]) {
+          global.__MISSSEEN[key] = true;
+          LOGE('❌ BELUM DIIMPLEMENT ' + key + ' — endpoint tidak ada di server offline · dibalas errorCode 50501');
+        }
+        return ok({ errorCode: 50501, errorMessage: 'endpoint belum diimplement offline: ' + key });
+      }
       if (ctx.hotAction) delete require.cache[require.resolve(f)]; // hot: edit action tanpa restart
       var mod = require(f);
       return mod(msg, ctx);
@@ -120,38 +134,21 @@ var TEA = (function () {
           LOGE('handler crashed ' + pkt(msg) + ': ' + ((e && e.stack) || e));
           resp = ok({ errorCode: 500, errorMessage: String((e && e.message) || e) });
         }
-        /* R29 LOG JUJUR (owner: "log gak jelas … di game banyak bug namun hanya
-           log itu yg muncul — jelas bikin sesat"). Tiga fakta yang membuat log
-           lama menyesatkan, semuanya dibuktikan di log HP r28:
-           (1) respons data-bearing produksi (enterGame 80 field) MEMANG tanpa
-               kunci errorCode → logger lama mencap ⚠️ errorCode undefined pada
-               RPC yang SUKSES; (2) data terkompresi (lz) tidak pernah dicek;
-               (3) stub W.stub membalas {"errorCode":0} → tampil ✅ padahal
-               fiturnya kosong di layar game.
-           Kini: errorCode dibaca dari data (lz dibongkar dulu) — hanya
-           errorCode > 0 yang ⚠️; respons kosong tanda-tangan stub dicatat
-           JUJUR sebagai STUB — panggilan PERTAMA per endpoint masuk log
-           (peta fitur yang belum ada di offline), sisanya hanya dihitung. */
-        var errc, note = '', isStub = false;
+        /* R30 — logger RPC jujur (lanjutan r29) + TANPA STUB (owner: "kita gak
+           pakai stub!! itu juga sesat.. kalau error ya biarin error"). errorCode
+           dibaca dari data (lz dibongkar dulu): >0 = [WARN]; 50501 = endpoint
+           belum diimplement — sudah dijelaskan entri [ERROR] pertama dari
+           makeDispatch, baris rpc cukup INFO agar panel tidak banjir. */
+        var errc, note = '';
         if (resp.compress) {
           note = ' · lz';
           try { errc = JSON.parse(require('lz-string').decompressFromUTF16(resp.data)).errorCode; } catch (e) { }
         } else {
-          try { var __d = JSON.parse(resp.data); errc = __d.errorCode;
-            if (JSON.stringify(__d) === '{"errorCode":0}') isStub = true; } catch (e) { }
+          try { errc = JSON.parse(resp.data).errorCode; } catch (e) { }
         }
         var __u = (msg && (msg.userId || msg.uid)) || '-';
-        if (isStub) {
-          if (!global.__STUBSEEN) global.__STUBSEEN = {};
-          if (global.MODSTATS && global.MODSTATS.stub === undefined) global.MODSTATS.stub = 0;
-          if (global.MODSTATS) global.MODSTATS.stub++;
-          if (!global.__STUBSEEN[pkt(msg)]) {
-            global.__STUBSEEN[pkt(msg)] = true;
-            LOGW('🧪 STUB ' + pkt(msg) + ' · user=' + __u + ' — fitur belum diimplement offline · dibalas respons sah kosong errorCode:0 · di layar: tidak terjadi apa-apa');
-          }
-        }
-        if (errc > 0) LOGW('📡 rpc ' + pkt(msg) + ' · user=' + __u + ' → ret ' + resp.ret + ' · ' + (Date.now() - t0) + 'ms' + note + ' ⚠️ errorCode ' + errc);
-        else LOGV('📡 rpc ' + pkt(msg) + ' · user=' + __u + ' → ret ' + resp.ret + ' · ' + (Date.now() - t0) + 'ms' + note + (isStub ? ' · STUB' : '') + (errc === 0 ? ' ✅' : ''));
+        if (errc > 0 && errc !== 50501) LOGW('📡 rpc ' + pkt(msg) + ' · user=' + __u + ' → ret ' + resp.ret + ' · ' + (Date.now() - t0) + 'ms' + note + ' ⚠️ errorCode ' + errc);
+        else LOGV('📡 rpc ' + pkt(msg) + ' · user=' + __u + ' → ret ' + resp.ret + ' · ' + (Date.now() - t0) + 'ms' + note + (errc === 50501 ? ' · BELUM-DIIMPLEMENT' : errc === 0 ? ' ✅' : ''));
         if (cb) cb(resp);
       });
       s.on('disconnect', function () {
@@ -187,15 +184,17 @@ var TEA = (function () {
           resp = ok({ errorCode: 500, errorMessage: String((e && e.message) || e) });
         }
         if (global.MODSTATS) global.MODSTATS.http++;
-        LOG('📡 http-rpc ' + (payload ? pkt(payload) : '(empty body)') + ' · ' + (Date.now() - t0) + 'ms');
+        var ecH; try { ecH = JSON.parse(resp.data).errorCode; } catch (e) { }
+        LOG('📡 http-rpc ' + (payload ? pkt(payload) : '(empty body)') + ' · ' + (Date.now() - t0) + 'ms' +
+          (ecH === 50501 ? ' · BELUM-DIIMPLEMENT' : ecH > 0 ? ' ⚠️ errorCode ' + ecH : ecH === 0 ? ' ✅' : ''));
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(resp));
       });
     });
   }
-  return { attach: attach, attachHttp: attachHttp, ok: ok, stub: stub, makeDispatch: makeDispatch };
+  return { attach: attach, attachHttp: attachHttp, ok: ok, makeDispatch: makeDispatch };
 })();
-/* action files adalah modul terpisah — W dipublikasikan agar mod(msg, ctx) bisa W.ok()/W.stub()
+/* action files adalah modul terpisah — W dipublikasikan agar mod(msg, ctx) bisa W.ok() (R30: stub dihapus — tak ada lagi balasan pseudo-sukses)
    (satu proses = satu W; isi identik antar server — R10 tetap terpenuhi) */
 if (!global.W) global.W = W;
 
