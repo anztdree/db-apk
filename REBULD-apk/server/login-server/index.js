@@ -82,21 +82,23 @@ var TEA = (function () {
       var f = require('path').join(dir, String(type), String(action) + '.js');
       if (!require('fs').existsSync(f)) {
         /* R30 — TANPA STUB (owner: "kita gak pakai stub!! itu juga sesat..
-           kalau error ya biarin error . malah biar jelas errornya apa bug apa
-           kurangnya apa"). Endpoint yang belum ada TIDAK dibalas pseudo-sukses:
-           klien menerima error bisnis sungguhan — errorCode 50501 + errorMessage
-           nama endpoint (handler klien yang cek errorCode menampilkan error-nya;
-           yang tidak cek gagal di call-site → CLIENT BUG + stack di log).
-           Panggilan PERTAMA per endpoint = entri [ERROR]; ulangan hanya dihitung. */
+           kalau error ya biarin error"). R31 (owner: "gak ada bahasa asli
+           server apa? .. mohon perbaiki kata-katanya"): log & pesan memakai
+           istilah server asli. Method yang belum ada TIDAK dibalas
+           pseudo-sukses: klien menerima error bisnis sungguhan — errorCode
+           50501 + nama method (handler klien yang cek errorCode menampilkan
+           error-nya; yang tidak cek gagal di call-site → CLIENT BUG + stack
+           di log). Panggilan PERTAMA per method = entri [ERROR]; ulangan
+           hanya dihitung. */
         var key = type + '.' + action;
         if (!global.__MISSSEEN) global.__MISSSEEN = {};
         if (global.MODSTATS && global.MODSTATS.missing === undefined) global.MODSTATS.missing = 0;
         if (global.MODSTATS) global.MODSTATS.missing++;
         if (!global.__MISSSEEN[key]) {
           global.__MISSSEEN[key] = true;
-          LOGE('❌ BELUM DIIMPLEMENT ' + key + ' — endpoint tidak ada di server offline · dibalas errorCode 50501');
+          LOGE('❌ method not implemented: ' + key + ' — no handler on this server · replied errorCode 50501');
         }
-        return ok({ errorCode: 50501, errorMessage: 'endpoint belum diimplement offline: ' + key });
+        return ok({ errorCode: 50501, errorMessage: 'method not implemented: ' + key });
       }
       if (ctx.hotAction) delete require.cache[require.resolve(f)]; // hot: edit action tanpa restart
       var mod = require(f);
@@ -148,7 +150,7 @@ var TEA = (function () {
         }
         var __u = (msg && (msg.userId || msg.uid || msg.accountToken)) || '-';
         if (errc > 0 && errc !== 50501) LOGW('📡 rpc ' + pkt(msg) + ' · user=' + __u + ' → ret ' + resp.ret + ' · ' + (Date.now() - t0) + 'ms' + note + ' ⚠️ errorCode ' + errc);
-        else LOGV('📡 rpc ' + pkt(msg) + ' · user=' + __u + ' → ret ' + resp.ret + ' · ' + (Date.now() - t0) + 'ms' + note + (errc === 50501 ? ' · BELUM-DIIMPLEMENT' : errc === 0 ? ' ✅' : ''));
+        else LOGV('📡 rpc ' + pkt(msg) + ' · user=' + __u + ' → ret ' + resp.ret + ' · ' + (Date.now() - t0) + 'ms' + note + (errc === 50501 ? ' · not implemented' : errc === 0 ? ' ✅' : ''));
         if (cb) cb(resp);
       });
       s.on('disconnect', function () {
@@ -186,7 +188,7 @@ var TEA = (function () {
         if (global.MODSTATS) global.MODSTATS.http++;
         var ecH; try { ecH = JSON.parse(resp.data).errorCode; } catch (e) { }
         LOG('📡 http-rpc ' + (payload ? pkt(payload) : '(empty body)') + ' · ' + (Date.now() - t0) + 'ms' +
-          (ecH === 50501 ? ' · BELUM-DIIMPLEMENT' : ecH > 0 ? ' ⚠️ errorCode ' + ecH : ecH === 0 ? ' ✅' : ''));
+          (ecH === 50501 ? ' · not implemented' : ecH > 0 ? ' ⚠️ errorCode ' + ecH : ecH === 0 ? ' ✅' : ''));
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(resp));
       });

@@ -90,7 +90,7 @@ try {
   });
   if (moved > 0) {
     var det = COMPS.map(function (c) { return perComp[c] ? c + ' ' + perComp[c] : null; }).filter(Boolean).join(' · ');
-    bootlog('🧹 migrasi r30: ' + moved + ' file stub dikarantina ke stub-arsip/ (' + det + ') — endpoint belum-implement kini dijawab error jujur (50501)');
+    bootlog('🧹 stub cleanup: ' + moved + ' stub files archived to stub-arsip/ (' + det + ') — unimplemented methods now reply errorCode 50501');
   }
 })();
 

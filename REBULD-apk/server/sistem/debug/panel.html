@@ -281,24 +281,33 @@ function visible(e){
   if(FILTER==='err')return e.sev==='err';
   return true; /* ALL */
 }
+/* r31 — URUTAN LOG: mengalir waktu ATAS→BAWAH (terlama di atas, terbaru di bawah,
+   persis log.txt & log game) — owner: "kenapa log nya terbalik.. seharusnya dari
+   atas ke bawah". View = terminal: otomatis pin ke bawah (entri baru langsung
+   terlihat); scroll ke atas untuk membaca sejarah, kembali ke bawah untuk pin. */
+var followBottom=true;
+document.getElementById('logwrap').addEventListener('scroll',function(){
+  var lw=document.getElementById('logwrap');
+  followBottom=lw.scrollTop+lw.clientHeight>=lw.scrollHeight-30;
+});
 function render(){
   var el=document.getElementById('console');
   var lw=document.getElementById('logwrap');
-  var stick=lw.scrollTop+lw.clientHeight>=lw.scrollHeight-30;
   var h='',n=0,errs=0,shown=0;
-  for(var i=ALL.length-1;i>=0;i--){
+  var start=Math.max(0,ALL.length-400); /* jendela 400 entri TERAKHIR */
+  for(var i=0;i<ALL.length;i++){
     var e=ALL[i];
     if(/^\[V\] /.test(e.body))continue;
     if(e.sev==='err')errs++;
     if(!visible(e))continue;
     if(Q&&e.raw.toLowerCase().indexOf(Q)<0)continue;
     shown++;
-    if(n<400){h+=entryHtml(e);n++;}
+    if(i>=start){h+=entryHtml(e);n++;}
   }
   document.getElementById('errn').textContent=errs;
   document.getElementById('alln').textContent=shown;
   el.innerHTML=h||'<div class="empty">'+(ALL.length?(FILTER==='err'?'(tidak ada error — engine sehat)':'(tidak ada entri untuk pencarian ini)'):'(menunggu aktivitas…)')+'</div>';
-  if(stick)lw.scrollTop=lw.scrollHeight;
+  if(followBottom)lw.scrollTop=lw.scrollHeight;
 }
 /* --- fetch + loop --- */
 function load(){
@@ -346,7 +355,7 @@ document.getElementById('tabs').addEventListener('click',function(ev){
   if(current==='con')load();
 });
 /* --- NETWORK tab: HTTP PENUH dari /net (ring :9000 — termasuk aset 200 yang
-   senyap di log Console sejak r29) + RPC dari log — digabung, terbaru di atas --- */
+   senyap di log Console sejak r29) + RPC dari log — urut waktu atas→bawah --- */
 function loadNet(){
   Promise.all([
     fetch('/net?_='+Date.now()).then(function(r){return r.json();}),
@@ -365,23 +374,25 @@ function loadNet(){
       var rr=/^📡 rpc (\S+) · user=(\S+) → ret (\d+) · (\d+)ms/.exec(b);
       var rh=/^📡 http-rpc (\S+) · (\d+)ms(.*)$/.exec(b);
       if(rr){
-        var miss=/BELUM-DIIMPLEMENT/.test(b);
+        var miss=/not implemented/.test(b);
         rows.push({t:t,m:'RPC',rpc:true,p:esc(rr[1])+' · u'+esc(rr[2]),s:miss?50501:+rr[3],ms:rr[4]});
       } else if(rh){
-        var miss2=/BELUM-DIIMPLEMENT/.test(rh[3]||'');
+        var miss2=/not implemented/.test(rh[3]||'');
         rows.push({t:t,m:'RPC',rpc:true,p:esc(rh[1]),s:miss2?50501:0,ms:rh[2]});
       }
     }
-    rows.sort(function(a,b){return a.t<b.t?1:-1;});
-    var h='';
-    for(var k=0;k<rows.length&&k<220;k++){
+    rows.sort(function(a,b){return a.t>b.t?1:-1;}); /* r31: urut waktu atas→bawah */
+    var h='',from=Math.max(0,rows.length-220); /* 220 trafik TERAKHIR */
+    for(var k=from;k<rows.length;k++){
       var r=rows[k];
       var cls=r.s>=500?'er':(r.s>=400||r.s===50501)?'wn':'ok';
       var sTxt=r.s===50501?'50501':r.s===0?(r.rpc?'ret 0':'200'):String(r.s);
       h+='<div class="nrow"><span class="m'+(r.rpc?' rpc':'')+'">'+esc(r.m)+'</span><span class="p">'+r.p+'</span>'+
          '<span class="s '+cls+'">'+sTxt+'</span><span class="ms">'+r.ms+'ms</span></div>';
     }
-    document.getElementById('netwrap').innerHTML=h||'<div class="empty">(belum ada trafik)</div>';
+    var nw=document.getElementById('netwrap');
+    nw.innerHTML=h||'<div class="empty">(belum ada trafik)</div>';
+    nw.scrollTop=nw.scrollHeight;
   }).catch(function(){document.getElementById('netwrap').innerHTML='<div class="empty">(konsol tak terjangkau)</div>';});
 }
 /* --- SYSTEM tab: ubin statistik + kartu kaca --- */
@@ -398,7 +409,7 @@ function loadSys(){
       '<div class="tiles">'+
       tile(s.errorCount||0,'error',(s.errorCount?'bad':'okv'))+
       tile(s.warnCount||0,'warn',(s.warnCount?'warnv':''))+
-      tile((st.missing||0),'belum-implement',(st.missing?'warnv':''))+
+      tile((st.missing||0),'not implemented',(st.missing?'warnv':''))+
       tile((st.http||0),'http req','')+
       tile((st.httpErr||0),'http err',(st.httpErr?'bad':''))+
       tile((st.jserr||0),'js-error klien',(st.jserr?'warnv':''))+
