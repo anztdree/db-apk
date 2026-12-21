@@ -27,13 +27,11 @@ function append(f, s) { try { FS.appendFileSync(f, s); } catch (e) { } }
 function emit(tag, line) { // R19 (owner 21 Des: "tambah └─ makin jelek — di percantik!"): judul "[HH:MM:SS] IKON [tag]" — IKON PER KOMPONEN — + sub-judul pesan RATA KIRI (└─ dihapus)
   var m = /^(\[ERROR\] |\[WARN\] |\[V\] )/.exec(line), sev = m ? m[1].trim() : '';
   if (m) { if (sev === '[V]') sev = ''; line = line.slice(m[1].length); } // [V] dilepas (keputusan r17)
-  var IC = { boot: '🚀', 'login-server': '🎫', 'main-server': '⚔️', 'chat-server': '💬', 'dungeon-server': '🏰', debug: '🐞', 'sdk-server': '🛰️', 'client-java': '☕' };
-  var ic = sev === '[ERROR]' ? '🚨' : sev === '[WARN]' ? '⚠️' : (IC[tag] || '🔧');
-  console.log(ic + " [" + tag + "]" + (sev ? sev : '') + "\n" + line);
-  append(LOGFILE, "[" + ts() + "] " + ic + " [" + tag + "]" + (sev ? sev : '') + "\n" + line + "\n");
+  console.log("[" + tag + "]" + (sev ? sev : '') + "\n" + line);
+  append(LOGFILE, "[" + ts() + "] [" + tag + "]" + (sev ? sev : '') + "\n" + line + "\n");
 }
 function bootlog(m) {
-  var isErr = /❌|FATAL|GAGAL|BOOT GAGAL/.test(m); // presisi: baris error boot selalu ❌
+  var isErr = /FATAL|error|failed/.test(m);
   emit('boot', (isErr ? '[ERROR] ' : '') + m);
   if (isErr) global.MODSTATS.err++; // R18: [ERROR] sudah tercatat di log.txt (satu file)
 }
@@ -52,7 +50,7 @@ try {
       try { if (FS.existsSync(pf)) { var c = FS.readFileSync(pf, 'utf8'); if (c) append(LOGFILE, c); } } catch (x) { }
     });
     (function rmdirRec(p) { FS.readdirSync(p).forEach(function (x) { var q = P.join(p, x); if (FS.statSync(q).isDirectory()) rmdirRec(q); else FS.unlinkSync(q); }); FS.rmdirSync(p); })(OLDLOG);
-    bootlog('📦 log lama dipindah ke sistem/debug/log/log.txt · folder debug/ dihapus (R18)');
+    bootlog('server/debug/log → sistem/debug/log/log.txt');
   }
 } catch (e) { }
 
@@ -90,7 +88,7 @@ try {
   });
   if (moved > 0) {
     var det = COMPS.map(function (c) { return perComp[c] ? c + ' ' + perComp[c] : null; }).filter(Boolean).join(' · ');
-    bootlog('🧹 stub cleanup: ' + moved + ' stub files archived to stub-arsip/ (' + det + ') — unimplemented methods now reply errorCode 50501');
+    bootlog('stub-arsip ' + moved + ' · ' + det + ' · ret=5 ERROR_INVALID_COMMAND');
   }
 })();
 
@@ -103,29 +101,29 @@ if (process.stdout && process.stdout.on) process.stdout.on('error', function () 
 if (process.stderr && process.stderr.on) process.stderr.on('error', function () { });
 console.error = function () {
   var m = UTIL.format.apply(null, arguments);
-  if (/^\(node:\d+\)/.test(m)) return bootlogV('process warning (not a bug): ' + String(m).slice(0, 160)); // DeprecationWarning dll — noise node, bukan error
-  bootlog('❌ console.error: ' + m);
+  if (/^\(node:\d+\)/.test(m)) return bootlogV('warn ' + String(m).slice(0, 160));
+  bootlog('console.error: ' + m);
 };
 console.warn = function () { bootlogW('console.warn: ' + UTIL.format.apply(null, arguments)); };
-process.stderr.write = function (s) { try { String(s).split('\n').forEach(function (l) { if (l.trim()) bootlog('❌ stderr: ' + l); }); } catch (e) { } return true; };
+process.stderr.write = function (s) { try { String(s).split('\n').forEach(function (l) { if (l.trim()) bootlog('stderr: ' + l); }); } catch (e) { } return true; };
 process.on('uncaughtException', function (e) {
   var st = (e && e.stack) ? String(e.stack) : String(e);
-  bootlog('❌ uncaught exception — server exits in 1.2s, watchdog will restart it');
-  append(LOGFILE, "full stack:\n" + st + "\n"); // R18: baris lanjutan entri ❌ di atasnya (satu file)
+  bootlog('uncaughtException · process.exit(1) · 1200ms');
+  append(LOGFILE, "full:\n" + st + "\n");
   setTimeout(function () { process.exit(1); }, 1200);
 });
 process.on('unhandledRejection', function (r) {
-  bootlog('❌ unhandledRejection: ' + ((r && r.stack) ? String(r.stack).split('\n').slice(0, 3).join(' | ') : String(r)));
-  append(LOGFILE, "full rejection: " + ((r && r.stack) || String(r)) + "\n"); // R18: satu file
+  bootlog('unhandledRejection: ' + ((r && r.stack) ? String(r.stack).split('\n').slice(0, 3).join(' | ') : String(r)));
+  append(LOGFILE, "full: " + ((r && r.stack) || String(r)) + "\n");
 });
-process.on('warning', function (w) { bootlogW('runtime warning: ' + (w && w.message || w)); });
-process.on('SIGTERM', function () { bootlog('🛑 SIGTERM — server stopping cleanly (watchdog restarts it if needed)'); process.exit(0); });
-process.on('SIGINT', function () { bootlog('🛑 SIGINT — server stopping cleanly'); process.exit(0); });
-process.on('exit', function (code) { append(LOGFILE, "[" + ts() + "] 🚀 [boot]\n🛑 server exited code=" + code + "\n"); });
+process.on('warning', function (w) { bootlogW('warn ' + (w && w.message || w)); });
+process.on('SIGTERM', function () { bootlog('SIGTERM · process.exit(0)'); process.exit(0); });
+process.on('SIGINT', function () { bootlog('SIGINT · process.exit(0)'); process.exit(0); });
+process.on('exit', function (code) { append(LOGFILE, "[" + ts() + "] [boot]\nexit code=" + code + "\n"); });
 
-bootlog("🚀 GAME SERVER START — " + FS.readFileSync(P.join(__dirname, 'VERSION'), 'utf8').trim()
-  + " · pid " + process.pid + " · TZ off " + (process.env.MOD_TZOFF || '0') + " min");
-bootlog("🚀 single server process — error monitor active");
+bootlog("VERSION=" + FS.readFileSync(P.join(__dirname, 'VERSION'), 'utf8').trim()
+  + " · pid=" + process.pid + " · MOD_TZOFF=" + (process.env.MOD_TZOFF || '0'));
+bootlog("process · console.error · stderr · uncaughtException · unhandledRejection");
 
 /* ---------- :9000 — statis /bs/* dari sistem/ (R8) ---------- */
 var CT = { '.js': 'application/javascript', '.json': 'application/json', '.html': 'text/html; charset=utf-8',
@@ -160,8 +158,8 @@ if (CFG.server && CFG.server.active) {
         made++;
       }
       FS.renameSync(PK, PK + '.done');
-      bootlog('📦 harvest.pack diekstrak — ' + made + ' file asli (dipanen dari CDN resmi saat build) → web-root lokal');
-    } catch (e) { bootlog('⚠️ harvest.pack gagal diekstrak: ' + e.message); }
+      bootlog('harvest.pack ' + made + ' → sistem/');
+    } catch (e) { bootlog('harvest.pack error: ' + e.message); }
   })();
   var bootSrv = HTTP.createServer(function (req, res) {
     var t0r = Date.now();
@@ -183,10 +181,10 @@ if (CFG.server && CFG.server.active) {
           global.__404RECENT = global.__404RECENT || {};
           global.__404RECENT[url.slice(4)] = Date.now();
         }
-        bootlog('⚠️ ' + line);
+        bootlogW(line);
       }
-      else if (gate) bootlog('🌐 client loading: ' + line);
-      else if (ms >= 2000) bootlog('🌐 client loading (lambat): ' + line); // aset >2 dtk = layar loading kaku — layak terlihat
+      else if (gate) bootlog('client loading · ' + line);
+      else if (ms >= 2000) bootlog('client loading · ' + line + ' · 2000ms+');
       /* R29 (owner: "log saat ini gak jelas … jelas bikin sesat"): aset 200 NORMAL
          TIDAK lagi menjadi entri log — bukti log HP r28: ±180 baris "🌐 GET … 200"
          per sesi menenggelamkan 1-2 error asli di panel (default tampil 500 baris).
@@ -228,10 +226,10 @@ if (CFG.server && CFG.server.active) {
     if (req.method === 'HEAD') return res.end();
     FS.createReadStream(f).pipe(res);
   });
-  bootSrv.on('clientError', function (e, sock) { bootlog('❌ :9000 clientError: ' + ((e && e.message) || e)); try { sock.end('400'); } catch (x) { } });
-  bootSrv.on('error', function (e) { bootlog("❌ :9000 listen failed: " + e.message); });
+  bootSrv.on('clientError', function (e, sock) { bootlog(':9000 clientError: ' + ((e && e.message) || e)); try { sock.end('400'); } catch (x) { } });
+  bootSrv.on('error', function (e) { bootlog(":9000 listen failed: " + e.message); });
   bootSrv.listen(CFG.server.port, CFG.server.host || '127.0.0.1', function () {
-    bootlog("✅ :9000 online — serving game files at /bs/");
+    bootlog(":9000 · /bs/");
   });
 }
 
@@ -239,21 +237,21 @@ if (CFG.server && CFG.server.active) {
 var ORDER = ['login-server', 'main-server', 'chat-server', 'dungeon-server', 'debug', 'sdk-server'];
 ORDER.forEach(function (k) {
   var c = CFG[k];
-  if (!c || !c.active) return bootlogV("💤 " + k + " is off (config switch)");
-  if (!c.port) return bootlogV("💤 " + k + " skipped (not needed)");
+  if (!c || !c.active) return bootlogV(k + " active=false");
+  if (!c.port) return bootlogV(k + " skip");
   try {
     var compDir = k === 'debug' ? P.join(ROOT, 'sistem', 'debug') : P.join(ROOT, k); // R17: debug pindah ke sistem/
     var mod = require(P.join(compDir, 'index.js'));
     mod({ config: c, allConfig: CFG, bootlog: bootlog, mkdirp: mkdirp, LOGDIR: LOGDIR });
-    var PURPOSE = { 'login-server': 'login + serverList',
-      'main-server': 'main game',
-      'chat-server': 'world/guild/team chat',
-      'dungeon-server': 'team dungeon',
-      'debug': 'log console :4000 + report receiver :9005',
-      'sdk-server': 'SDK channel' };
-    bootlog("🚀 starting " + k + " on :" + c.port + " — " + (PURPOSE[k] || ''));
+    var PURPOSE = { 'login-server': 'login · serverList',
+      'main-server': 'user.enterGame · backpack.plus',
+      'chat-server': 'chat.login · sendMsg',
+      'dungeon-server': 'teamDungeonTeam',
+      'debug': 'console · report',
+      'sdk-server': 'sdk · channel' };
+    bootlog(k + " :" + c.port + " · " + (PURPOSE[k] || ''));
   } catch (e) {
-    bootlog("❌ " + k + " failed to start: " + ((e && e.stack) || e));
+    bootlog(k + " error: " + ((e && e.stack) || e));
   }
 });
-bootlog("🎉 boot complete — all services up — console :4000 ready");
+bootlog("console :4000 ready");

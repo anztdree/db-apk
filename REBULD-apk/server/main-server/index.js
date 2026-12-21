@@ -78,27 +78,28 @@ var TEA = (function () {
     return function (msg, sock) {
       if (sock) ctx.sock = sock; // akses socket saat ini (chat: joinRoom/leaveRoom)
       var type = msg && msg.type, action = msg && msg.action;
-      if (!type || !action) return ok({ errorCode: 400, errorMessage: 'empty type/action' });
+      if (!type || !action) return { ret: 8, data: '', compress: false }; /* ERROR_LACK_PARAM — errorDefine.json id=8 */
       var f = require('path').join(dir, String(type), String(action) + '.js');
       if (!require('fs').existsSync(f)) {
-        /* R30 — TANPA STUB (owner: "kita gak pakai stub!! itu juga sesat..
-           kalau error ya biarin error"). R31 (owner: "gak ada bahasa asli
-           server apa? .. mohon perbaiki kata-katanya"): log & pesan memakai
-           istilah server asli. Method yang belum ada TIDAK dibalas
-           pseudo-sukses: klien menerima error bisnis sungguhan — errorCode
-           50501 + nama method (handler klien yang cek errorCode menampilkan
-           error-nya; yang tidak cek gagal di call-site → CLIENT BUG + stack
-           di log). Panggilan PERTAMA per method = entri [ERROR]; ulangan
-           hanya dihitung. */
+        /* R30 TANPA STUB (owner: "kita gak pakai stub!!") → R32 (owner: "banyak
+           teks atau kata-katanya yg di luar dari bahasa game!! .. main.min.js ada
+           disini!! .. saya gk mau ada asumsi lagi!!"): SEMUA kata log = verbatim
+           main.min.js / errorDefine.json. Jalur gagal = jalur ASLI klien —
+           processHandler/httpReqHandler: 0===e.ret ? parse(data) :
+           ErrorHandler.ShowErrorTips(e.ret) (grep main.min.js). Maka type.action
+           yang tidak ada dijawab {ret:5} — id=5 ERROR_INVALID_COMMAND dari tabel
+           ASLI resource/json/errorDefine.json (all.zip seed); klien menampilkan
+           tips error-nya sendiri. Panggilan PERTAMA per type.action = entri
+           [ERROR]; ulangan hanya dihitung (MODSTATS). */
         var key = type + '.' + action;
         if (!global.__MISSSEEN) global.__MISSSEEN = {};
         if (global.MODSTATS && global.MODSTATS.missing === undefined) global.MODSTATS.missing = 0;
         if (global.MODSTATS) global.MODSTATS.missing++;
         if (!global.__MISSSEEN[key]) {
           global.__MISSSEEN[key] = true;
-          LOGE('❌ method not implemented: ' + key + ' — no handler on this server · replied errorCode 50501');
+          LOGE('type=' + type + ' action=' + action + ' ret=5 ERROR_INVALID_COMMAND · ShowErrorTips');
         }
-        return ok({ errorCode: 50501, errorMessage: 'method not implemented: ' + key });
+        return { ret: 5, data: '', compress: false };
       }
       if (ctx.hotAction) delete require.cache[require.resolve(f)]; // hot: edit action tanpa restart
       var mod = require(f);
@@ -115,7 +116,7 @@ var TEA = (function () {
     io.on('connection', function (s) {
       var since = Date.now();
       if (global.MODSTATS) { global.MODSTATS.conn++; global.MODSTATS.connTotal++; }
-      LOG('🔌 client connected sid=' + s.id + ' ip=' + ((s.client && s.client.conn && s.client.conn.remoteAddress) || '?') + ' · online: ' + io.engine.clientsCount + (opts.verify ? ' · verify ON (waiting for client answer)' : ' · verify OFF (instantly active)'));
+      LOG('connect id=' + s.id + ' · clientsCount=' + io.engine.clientsCount + (opts.verify ? ' · verify' : ' · verify=false'));
       if (opts.verify) {
         var chal = CRYPTO.randomUUID(); // challenge UUID — persis pola probe server asli
         s.emit('verify', chal);
@@ -123,8 +124,8 @@ var TEA = (function () {
           var ok = false;
           try { ok = new TEA().decrypt(String(ans), 'verification') === chal; } catch (e) { }
           if (ack) ack({ ret: ok ? 0 : 2 });
-          if (ok) { if (global.MODSTATS) global.MODSTATS.verifyOk++; LOG('🔓 verify passed sid=' + s.id); }
-          else { if (global.MODSTATS) global.MODSTATS.verifyFail++; LOGE('verify FAILED sid=' + s.id + ' — wrong XXTEA answer'); s.disconnect(true); }
+          if (ok) { if (global.MODSTATS) global.MODSTATS.verifyOk++; LOG('verify ret=0 id=' + s.id); }
+          else { if (global.MODSTATS) global.MODSTATS.verifyFail++; LOGE('verify ret=2 id=' + s.id + ' · disconnect'); s.disconnect(true); }
         });
       }
       s.on('handler.process', function (msg, cb) {
@@ -133,32 +134,34 @@ var TEA = (function () {
         try { resp = opts.dispatch(msg, s); }
         catch (e) {
           if (global.MODSTATS) global.MODSTATS.rpcErr++;
-          LOGE('handler crashed ' + pkt(msg) + ': ' + ((e && e.stack) || e));
-          resp = ok({ errorCode: 500, errorMessage: String((e && e.message) || e) });
+          LOGE('handler.process error ' + pkt(msg) + ': ' + ((e && e.stack) || e));
+          resp = { ret: 1, data: '', compress: false }; /* ERROR_UNKNOWN — errorDefine.json id=1 */
         }
-        /* R30 — logger RPC jujur (lanjutan r29) + TANPA STUB (owner: "kita gak
-           pakai stub!! itu juga sesat.. kalau error ya biarin error"). errorCode
-           dibaca dari data (lz dibongkar dulu): >0 = [WARN]; 50501 = endpoint
-           belum diimplement — sudah dijelaskan entri [ERROR] pertama dari
-           makeDispatch, baris rpc cukup INFO agar panel tidak banjir. */
+        /* logger handler.process — gaya log ASLI klien (grep main.min.js):
+           Logger.serverDebugLog("["+new Date+"]data request:"+...),
+           Logger.serverDebugLog("result.ret:"+e.ret). errorCode dibaca dari
+           data (compress dibongkar dulu) — field yang memang dicek klien di
+           flow tertentu (SaveLanguage 0===t.errorCode, prePayRet.errorCode).
+           ret=5 (ERROR_INVALID_COMMAND) cukup INFO — entri [ERROR] pertamanya
+           sudah dari makeDispatch. */
         var errc, note = '';
         if (resp.compress) {
-          note = ' · lz';
+          note = ' · compress';
           try { errc = JSON.parse(require('lz-string').decompressFromUTF16(resp.data)).errorCode; } catch (e) { }
         } else {
           try { errc = JSON.parse(resp.data).errorCode; } catch (e) { }
         }
         var __u = (msg && (msg.userId || msg.uid)) || '-';
-        if (errc > 0 && errc !== 50501) LOGW('📡 rpc ' + pkt(msg) + ' · user=' + __u + ' → ret ' + resp.ret + ' · ' + (Date.now() - t0) + 'ms' + note + ' ⚠️ errorCode ' + errc);
-        else LOGV('📡 rpc ' + pkt(msg) + ' · user=' + __u + ' → ret ' + resp.ret + ' · ' + (Date.now() - t0) + 'ms' + note + (errc === 50501 ? ' · not implemented' : errc === 0 ? ' ✅' : ''));
+        if (errc > 0 && resp.ret !== 5) LOGW('handler.process ' + pkt(msg) + ' · userId=' + __u + ' · result.ret:' + resp.ret + ' · errorCode:' + errc + ' · ' + (Date.now() - t0) + 'ms' + note);
+        else LOGV('handler.process ' + pkt(msg) + ' · userId=' + __u + ' · result.ret:' + resp.ret + ' · ' + (Date.now() - t0) + 'ms' + note + (resp.ret === 5 ? ' · ERROR_INVALID_COMMAND' : ''));
         if (cb) cb(resp);
       });
       s.on('disconnect', function () {
         if (global.MODSTATS && global.MODSTATS.conn > 0) global.MODSTATS.conn--;
         var dur = Math.floor((Date.now() - since) / 1000);
-        LOG('👋 client left sid=' + s.id + ' · sesi ' + (dur < 60 ? dur + ' dtk' : Math.floor(dur / 60) + ' mnt ' + (dur % 60) + ' dtk') + ' · sisa online: ' + io.engine.clientsCount);
+        LOG('disconnect id=' + s.id + ' · ' + (Date.now() - since) + 'ms · clientsCount=' + io.engine.clientsCount);
       });
-      s.on('error', function (e) { LOGE('socket error sid=' + s.id + ': ' + e); });
+      s.on('error', function (e) { LOGE('socket error id=' + s.id + ': ' + e); });
     });
     return io;
   }
@@ -169,7 +172,7 @@ var TEA = (function () {
     hs._httpHandled = true; // default-404 menuruni diri
     hs.on('request', function (req, res) {
       var path = (req.url || '/').split('?')[0];
-      if (path !== '/' && path !== '') { LOGV('🌐 http 404 ' + req.method + ' ' + path); res.writeHead(404); return res.end('404'); }
+      if (path !== '/' && path !== '') { LOGV('http 404 ' + req.method + ' ' + path); res.writeHead(404); return res.end('404'); }
       var chunks = [];
       req.on('data', function (b) { chunks.push(b); });
       req.on('end', function () {
@@ -179,16 +182,16 @@ var TEA = (function () {
           var payload = null;
           if (body.indexOf('data=') === 0) payload = JSON.parse(decodeURIComponent(body.slice(5)));
           else if (body) payload = JSON.parse(body);
-          resp = payload ? opts.dispatch(payload) : ok({ errorCode: 400, errorMessage: 'empty body' });
+          resp = payload ? opts.dispatch(payload) : { ret: 8, data: '', compress: false }; /* ERROR_LACK_PARAM */
         } catch (e) {
           if (global.MODSTATS) global.MODSTATS.httpErr++;
-          LOGE('http-rpc error: ' + ((e && e.stack) || e));
-          resp = ok({ errorCode: 500, errorMessage: String((e && e.message) || e) });
+          LOGE('httpReqHandler error: ' + ((e && e.stack) || e));
+          resp = { ret: 1, data: '', compress: false }; /* ERROR_UNKNOWN */
         }
         if (global.MODSTATS) global.MODSTATS.http++;
         var ecH; try { ecH = JSON.parse(resp.data).errorCode; } catch (e) { }
-        LOG('📡 http-rpc ' + (payload ? pkt(payload) : '(empty body)') + ' · ' + (Date.now() - t0) + 'ms' +
-          (ecH === 50501 ? ' · not implemented' : ecH > 0 ? ' ⚠️ errorCode ' + ecH : ecH === 0 ? ' ✅' : ''));
+        LOG('httpReqHandler ' + (payload ? pkt(payload) : '') + ' · result.ret:' + resp.ret + ' · ' + (Date.now() - t0) + 'ms' +
+          (resp.ret === 5 ? ' · ERROR_INVALID_COMMAND' : ecH > 0 ? ' · errorCode:' + ecH : ''));
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(resp));
       });
@@ -214,29 +217,28 @@ var __COMP__ = 'main-server';
    GAYA R19 (owner 21 Des: "tambah └─ malah makin jelek!! di percantik — emoji
    style yg bagus"): judul "[HH:MM:SS] IKON [komponen]" — IKON PER KOMPONEN —
    + sub-judul pesan RATA KIRI (└─ dan indent dihapus). 🚨 = error, ⚠️ = warn. */
-var __ICON__ = '⚔️';
 function LOG(line) {
   var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000), ts = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
-  var isErr = /\bERROR\b|GAGAL|FATAL|Uncaught|exception|failed|crashed|❌/i.test(line);
+  var isErr = /\bERROR\b|FATAL|Uncaught|exception|failed|error/i.test(line);
   if (global.MODSTATS && isErr) global.MODSTATS.err++;
-  console.log((isErr ? "🚨" : __ICON__) + " [" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line);
-  try { require('fs').appendFileSync(__LOGFILE, "[" + ts + "] " + (isErr ? "🚨 [" + __COMP__ + "][ERROR]" : __ICON__ + " [" + __COMP__ + "]") + "\n" + line + "\n"); } catch (e) { }
+  console.log("[" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line);
+  try { require('fs').appendFileSync(__LOGFILE, "[" + ts + "] [" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line + "\n"); } catch (e) { }
 }
 function TS0() { var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000); return ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2); }
 function LOGE(line) { // error eksplisit — 🚨 di judul + stack penuh sebagai baris lanjutan (satu file)
-  console.log("🚨 [" + __COMP__ + "][ERROR]\n" + line);
-  try { FS.appendFileSync(__LOGFILE, "[" + TS0() + "] 🚨 [" + __COMP__ + "][ERROR]\n" + line + "\n"); } catch (e) { }
+  console.log("[" + __COMP__ + "][ERROR]\n" + line);
+  try { FS.appendFileSync(__LOGFILE, "[" + TS0() + "] [" + __COMP__ + "][ERROR]\n" + line + "\n"); } catch (e) { }
   if (global.MODSTATS) global.MODSTATS.err++;
 }
 function LOGW(line) { // peringatan — ⚠️ di judul (R19)
-  console.log("⚠️ [" + __COMP__ + "][WARN]\n" + line);
-  try { FS.appendFileSync(__LOGFILE, "[" + TS0() + "] ⚠️ [" + __COMP__ + "][WARN]\n" + line + "\n"); } catch (e) { }
+  console.log("[" + __COMP__ + "][WARN]\n" + line);
+  try { FS.appendFileSync(__LOGFILE, "[" + TS0() + "] [" + __COMP__ + "][WARN]\n" + line + "\n"); } catch (e) { }
   if (global.MODSTATS) global.MODSTATS.warn++;
 }
 function LOGV(line) { // verbose — [V] dilepas (r17) · gaya baru (r19)
   var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000), ts = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
-  console.log(__ICON__ + " [" + __COMP__ + "]\n" + line);
-  try { require('fs').appendFileSync(__LOGFILE, "[" + ts + "] " + __ICON__ + " [" + __COMP__ + "]\n" + line + "\n"); } catch (e) { }
+  console.log("[" + __COMP__ + "]\n" + line);
+  try { require('fs').appendFileSync(__LOGFILE, "[" + ts + "] [" + __COMP__ + "]\n" + line + "\n"); } catch (e) { }
 }
 
 var ctx = { hotAction: CFGD.hotAction !== false, config: CFGD, allConfig: env.allConfig || {}, ROOT: ROOT };
@@ -246,7 +248,7 @@ var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; LO
 W.attach(hs, { name: 'main-server', verify: true, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('main-server listen failed: ' + e.message); });
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG("✅ main-server online on :" + CFGD.port + " · verify ON");
+  LOG('main-server :' + CFGD.port + ' · verify=true');
 });
 
 

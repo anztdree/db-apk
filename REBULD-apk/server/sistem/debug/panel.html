@@ -253,11 +253,11 @@ function parseEntry(l){
   var t='',ico='',comp='',tag='',body=l;
   if(m){t=m[1];ico=m[2];comp=m[3];tag=m[4]||'';body=m[5].replace(/^\n/,'');}
   else if(m2){t=m2[1];ico='';comp=m2[2];tag=m2[3]||'';body=m2[4];}
-  body=body.replace(/\nclient js-error \(full\):[\s\S]*$/,'');
-  var isEcho=/^↳/.test(body); /* baris lanjutan/gema (r29/r30) = INFO — bukan error/warn */
+  body=body.replace(/\njs-error full:[\s\S]*$/,'');
+  var isEcho=false; /* r32: baris gema ↳ dihapus — gema 404 kini teks ASLI klien, INFO */
   var isE=!isEcho&&(tag==='[ERROR]'||isErr(body)),isW=!isEcho&&!isE&&(tag==='[WARN]'||isWarn(body));
-  var sev=isE?'err':isW?'warn':/^📡/.test(body)?'rpc':/^🌐/.test(body)?'net':'log';
-  var lv=sev==='err'?'×':sev==='warn'?'!':/^📡/.test(body)?'→':/^🌐/.test(body)?'⇅':'›';
+  var sev=isE?'err':isW?'warn':/^(handler\.process|httpReqHandler)/.test(body)?'rpc':/^http /.test(body)?'net':'log';
+  var lv=sev==='err'?'×':sev==='warn'?'!':/^(handler\.process|httpReqHandler)/.test(body)?'→':/^http /.test(body)?'⇅':'›';
   var cls='ln'+(isE?' e':isW?' w':'');
   return {raw:l,t:t,ico:ico,comp:comp,body:body,cls:cls,lv:lv,sev:sev};
 }
@@ -371,22 +371,22 @@ function loadNet(){
       if((m=RE2.exec(b))){t=m[1];b=m[5].replace(/^\n/,'');}
       else if((m=RE.exec(b))){t=m[1];b=m[4];}
       else continue;
-      var rr=/^📡 rpc (\S+) · user=(\S+) → ret (\d+) · (\d+)ms/.exec(b);
-      var rh=/^📡 http-rpc (\S+) · (\d+)ms(.*)$/.exec(b);
+      var rr=/^handler\.process (\S+) · userId=(\S+) · result\.ret:(\d+) · (\d+)ms/.exec(b);
+      var rh=/^httpReqHandler (\S+) · result\.ret:(\d+) · (\d+)ms(.*)$/.exec(b);
       if(rr){
-        var miss=/not implemented/.test(b);
-        rows.push({t:t,m:'RPC',rpc:true,p:esc(rr[1])+' · u'+esc(rr[2]),s:miss?50501:+rr[3],ms:rr[4]});
+        var miss=/ERROR_INVALID_COMMAND/.test(b);
+        rows.push({t:t,m:'handler.process',rpc:true,p:esc(rr[1])+' · u'+esc(rr[2]),s:miss?5:+rr[3],ms:rr[4]});
       } else if(rh){
-        var miss2=/not implemented/.test(rh[3]||'');
-        rows.push({t:t,m:'RPC',rpc:true,p:esc(rh[1]),s:miss2?50501:0,ms:rh[2]});
+        var miss2=/ERROR_INVALID_COMMAND/.test(rh[4]||'');
+        rows.push({t:t,m:'httpReqHandler',rpc:true,p:esc(rh[1]),s:miss2?5:+rh[2],ms:rh[3]});
       }
     }
     rows.sort(function(a,b){return a.t>b.t?1:-1;}); /* r31: urut waktu atas→bawah */
     var h='',from=Math.max(0,rows.length-220); /* 220 trafik TERAKHIR */
     for(var k=from;k<rows.length;k++){
       var r=rows[k];
-      var cls=r.s>=500?'er':(r.s>=400||r.s===50501)?'wn':'ok';
-      var sTxt=r.s===50501?'50501':r.s===0?(r.rpc?'ret 0':'200'):String(r.s);
+      var cls=r.s>=500?'er':(r.s>=400||r.s===5)?'wn':'ok';
+      var sTxt=r.s===5?'ret=5':r.s===0?(r.rpc?'ret 0':'200'):String(r.s);
       h+='<div class="nrow"><span class="m'+(r.rpc?' rpc':'')+'">'+esc(r.m)+'</span><span class="p">'+r.p+'</span>'+
          '<span class="s '+cls+'">'+sTxt+'</span><span class="ms">'+r.ms+'ms</span></div>';
     }
@@ -409,17 +409,17 @@ function loadSys(){
       '<div class="tiles">'+
       tile(s.errorCount||0,'error',(s.errorCount?'bad':'okv'))+
       tile(s.warnCount||0,'warn',(s.warnCount?'warnv':''))+
-      tile((st.missing||0),'not implemented',(st.missing?'warnv':''))+
+      tile((st.missing||0),'ret=5',(st.missing?'warnv':''))+
       tile((st.http||0),'http req','')+
       tile((st.httpErr||0),'http err',(st.httpErr?'bad':''))+
-      tile((st.jserr||0),'js-error klien',(st.jserr?'warnv':''))+
+      tile((st.jserr||0),'js-error',(st.jserr?'warnv':''))+
       '</div>'+
       '<div style="height:12px"></div>'+
       '<div class="card"><h4>Server</h4>'+kv('version',esc(s.version||'–'))+kv('uptime',hu+'j '+mu+'m '+su+'d')+
       kv('mem',(s.memMB||0)+' MB')+kv('node',esc(s.node||''))+kv('pid',s.pid||'–')+kv('port',ports||'–')+
-      kv('rpc total',(st.rpc||0))+kv('verify ok/gagal',(st.verifyOk||0)+' / '+(st.verifyFail||0))+
-      kv('klien online',(st.conn||0))+kv('koneksi total',(st.connTotal||0))+
-      kv('echo 404 klien',(st.echo||0))+'</div>'+
+      kv('handler.process',(st.rpc||0))+kv('verify ret 0 / ret 2',(st.verifyOk||0)+' / '+(st.verifyFail||0))+
+      kv('connect',(st.conn||0))+kv('connect count',(st.connTotal||0))+
+      kv('404',(st.echo||0))+'</div>'+
       '<div class="card"><h4>Error terakhir</h4><div id="lasterr">'+esc(s.lastError||'(belum ada error)')+'</div></div>';
     document.getElementById('c-ver').textContent=(s.version||'–');
     document.getElementById('dot').classList.remove('bad');

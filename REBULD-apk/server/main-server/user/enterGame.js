@@ -48,7 +48,7 @@ var P = require('path');
 var __EG_LOGFILE = P.join(__dirname, '..', '..', 'sistem', 'debug', 'log', 'log.txt');
 function entlog(line, isWarn) {
   var flat = String(line).replace(/\s*\n\s*/g, ' | ');
-  var title = isWarn ? '⚠️ [main-server][WARN]' : '⚔️ [main-server]';
+  var title = isWarn ? '[main-server][WARN]' : '[main-server]';
   console.log(title + '\n' + flat);
   try {
     var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000);
@@ -165,13 +165,13 @@ function deepCheck(r) {
   function ck(obj, key, kind, path) {
     var v = obj ? obj[key] : undefined;
     var p = path ? path + '.' + key : key;
-    if (v === undefined || v === null) { bad.push(p + ' (tidak ada)'); return; }
-    if (kind === 'obj' && (typeof v !== 'object' || v instanceof Array)) bad.push(p + ' (bukan objek)');
-    if (kind === 'arr' && !(v instanceof Array)) bad.push(p + ' (bukan array)');
-    if (kind === 'num' && typeof v !== 'number') bad.push(p + ' (bukan number)');
-    if (kind === 'str' && typeof v !== 'string') bad.push(p + ' (bukan string)');
-    if (kind === 'bool' && typeof v !== 'boolean') bad.push(p + ' (bukan boolean)');
-    if (kind === 'items' && (!v || typeof v !== 'object' || v instanceof Array)) bad.push(p + ' (bukan peta items)');
+    if (v === undefined || v === null) { bad.push(p + ' ERROR_DATA_NO_FIND'); return; } /* errorDefine.json id=20002 */
+    if (kind === 'obj' && (typeof v !== 'object' || v instanceof Array)) bad.push(p + ' ERROR_TYPE');
+    if (kind === 'arr' && !(v instanceof Array)) bad.push(p + ' ERROR_TYPE');
+    if (kind === 'num' && typeof v !== 'number') bad.push(p + ' ERROR_TYPE');
+    if (kind === 'str' && typeof v !== 'string') bad.push(p + ' ERROR_TYPE');
+    if (kind === 'bool' && typeof v !== 'boolean') bad.push(p + ' ERROR_TYPE');
+    if (kind === 'items' && (!v || typeof v !== 'object' || v instanceof Array)) bad.push(p + ' ERROR_TYPE');
   }
   function ckOpt(obj, key, kind, path) {
     var v = obj ? obj[key] : undefined;
@@ -196,7 +196,7 @@ function deepCheck(r) {
       ck(U._attribute, '_items', 'items', 'user._attribute');
       var ai, akeys = ['101', '102', '103', '104', '105', '106', '111', '112', '113', '114'];
       for (ai = 0; ai < akeys.length; ai++) {
-        if (U._attribute._items[akeys[ai]] === undefined) { bad.push('user._attribute._items.' + akeys[ai] + ' (tidak ada)'); continue; }
+        if (U._attribute._items[akeys[ai]] === undefined) { bad.push('user._attribute._items.' + akeys[ai] + ' ERROR_DATA_NO_FIND'); continue; }
         ck(U._attribute._items[akeys[ai]], '_id', 'num', 'user._attribute._items.' + akeys[ai]);
         ck(U._attribute._items[akeys[ai]], '_num', 'num', 'user._attribute._items.' + akeys[ai]);
       }
@@ -268,7 +268,7 @@ function deepCheck(r) {
         ck(h, '_resonanceType', 'num', hp);
         ck(h, '_version', 'str', hp);
       }
-      if (hcount === 0) bad.push('heros._heros (kosong — klien butuh minimal hero starter)');
+      if (hcount === 0) bad.push('heros._heros ERROR_DATA_ERROR');
     }
   }
 
@@ -303,7 +303,7 @@ function deepCheck(r) {
     ck(r.totalProps, '_items', 'items', 'totalProps');
     var ti, tkeys = ['101', '102', '103', '104', '105', '106', '111', '112', '113', '114', '131', '134', '9015'];
     for (ti = 0; ti < tkeys.length; ti++) {
-      if (r.totalProps._items[tkeys[ti]] === undefined) { bad.push('totalProps._items.' + tkeys[ti] + ' (tidak ada)'); continue; }
+      if (r.totalProps._items[tkeys[ti]] === undefined) { bad.push('totalProps._items.' + tkeys[ti] + ' ERROR_DATA_NO_FIND'); continue; }
       ck(r.totalProps._items[tkeys[ti]], '_id', 'num', 'totalProps._items.' + tkeys[ti]);
       ck(r.totalProps._items[tkeys[ti]], '_num', 'num', 'totalProps._items.' + tkeys[ti]);
     }
@@ -346,7 +346,7 @@ function deepCheck(r) {
       var di, dkeys = ['1', '2', '4', '5', '6', '7', '8'];
       for (di = 0; di < dkeys.length; di++) {
         var dd = r.dungeon._dungeons[dkeys[di]];
-        if (dd === undefined) { bad.push('dungeon._dungeons.' + dkeys[di] + ' (tidak ada)'); continue; }
+        if (dd === undefined) { bad.push('dungeon._dungeons.' + dkeys[di] + ' ERROR_DATA_NO_FIND'); continue; }
         ck(dd, '_type', 'num', 'dungeon._dungeons.' + dkeys[di]);
         ck(dd, '_lastLevel', 'num', 'dungeon._dungeons.' + dkeys[di]);
         ck(dd, '_curMaxLevel', 'num', 'dungeon._dungeons.' + dkeys[di]);
@@ -374,7 +374,7 @@ function deepCheck(r) {
       var gkeys = ['1', '2', '3'], gid = 0, glists = [GUILD_TECH_GROUP1, GUILD_TECH_GROUP2, GUILD_TECH_GROUP3];
       for (gid = 0; gid < gkeys.length; gid++) {
         var gk = gkeys[gid], grp = G._tech[gk];
-        if (grp === undefined) { bad.push('userGuild._tech.' + gk + ' (tidak ada)'); continue; }
+        if (grp === undefined) { bad.push('userGuild._tech.' + gk + ' ERROR_DATA_NO_FIND'); continue; }
         ck(grp, '_firstRest', 'bool', 'userGuild._tech.' + gk);
         ck(grp, '_totalCost', 'obj', 'userGuild._tech.' + gk);
         if (grp._totalCost) ck(grp._totalCost, '_items', 'items', 'userGuild._tech.' + gk + '._totalCost');
@@ -384,7 +384,7 @@ function deepCheck(r) {
           var gi2, ids = glists[gid];
           for (gi2 = 0; gi2 < ids.length; gi2++) {
             var it = grp.techItems[ids[gi2]];
-            if (it === undefined) { bad.push('userGuild._tech.' + gk + '.techItems.' + ids[gi2] + ' (tidak ada)'); continue; }
+            if (it === undefined) { bad.push('userGuild._tech.' + gk + '.techItems.' + ids[gi2] + ' ERROR_DATA_NO_FIND'); continue; }
             ck(it, '_level', 'num', 'userGuild._tech.' + gk + '.techItems.' + ids[gi2]);
             ck(it, '_attrs', 'obj', 'userGuild._tech.' + gk + '.techItems.' + ids[gi2]);
             if (it._attrs) ck(it._attrs, '_items', 'items', 'userGuild._tech.' + gk + '.techItems.' + ids[gi2] + '._attrs');
@@ -472,13 +472,13 @@ function deepCheck(r) {
       var sd1, dtkeys = ['1', '2', '4', '5', '7', '8'];
       for (sd1 = 0; sd1 < dtkeys.length; sd1++)
         if (SI._dungeonTimes[dtkeys[sd1]] === undefined)
-          bad.push('scheduleInfo._dungeonTimes.' + dtkeys[sd1] + ' (tidak ada)');
+          bad.push('scheduleInfo._dungeonTimes.' + dtkeys[sd1] + ' ERROR_DATA_NO_FIND');
     }
     if (SI._dungeonBuyTimesCount) {
       var sd2;
       for (sd2 = 0; sd2 < dtkeys.length; sd2++)
         if (SI._dungeonBuyTimesCount[dtkeys[sd2]] === undefined)
-          bad.push('scheduleInfo._dungeonBuyTimesCount.' + dtkeys[sd2] + ' (tidak ada)');
+          bad.push('scheduleInfo._dungeonBuyTimesCount.' + dtkeys[sd2] + ' ERROR_DATA_NO_FIND');
     }
     ck(SI, '_karinBattleTimes', 'num', 'scheduleInfo');
     ck(SI, '_karinBuyBattleTimesCount', 'num', 'scheduleInfo');
@@ -549,7 +549,7 @@ function deepCheck(r) {
   ck(r, 'karinStartTime', 'num');
   ck(r, 'karinEndTime', 'num');
   if (typeof r.karinStartTime === 'number' && typeof r.karinEndTime === 'number' && r.karinEndTime <= r.karinStartTime)
-    bad.push('karin window (end <= start)');
+    bad.push('karinStartTime ERROR_STATE_ERROR');
   ck(r, 'cellgameHaveSetHero', 'bool');
   ck(r, 'newUser', 'bool');
 
@@ -574,7 +574,7 @@ function deepCheck(r) {
     ck(r.superSkill, '_skills', 'items', 'superSkill');
     if (r.superSkill._skills) {
       var sk1 = r.superSkill._skills[String(STARTER_SUPER_SKILL)];
-      if (sk1 === undefined) bad.push('superSkill._skills.' + STARTER_SUPER_SKILL + ' (skill starter tidak ada)');
+      if (sk1 === undefined) bad.push('superSkill._skills.' + STARTER_SUPER_SKILL + ' ERROR_DATA_NO_FIND');
       else {
         ck(sk1, '_skillId', 'num', 'superSkill._skills[' + STARTER_SUPER_SKILL + ']');
         ck(sk1, '_level', 'num', 'superSkill._skills[' + STARTER_SUPER_SKILL + ']');
@@ -586,7 +586,7 @@ function deepCheck(r) {
   }
 
   /* ── warInfo: null eksplisit produksi + userWar 9 kunci ── */
-  if (r.warInfo !== null) bad.push('warInfo (produksi eksplisit null)');
+  if (r.warInfo !== null) bad.push('warInfo ERROR_TYPE');
   ck(r, 'userWar', 'obj');
   if (r.userWar) {
     var UW = r.userWar;
@@ -648,7 +648,7 @@ function deepCheck(r) {
       var ep1, epkeys = ['1', '2', '3'];
       for (ep1 = 0; ep1 < epkeys.length; ep1++)
         if (EX._passLesson[epkeys[ep1]] === undefined)
-          bad.push('expedition._passLesson.' + epkeys[ep1] + ' (tidak ada)');
+          bad.push('expedition._passLesson.' + epkeys[ep1] + ' ERROR_DATA_NO_FIND');
     }
     ck(EX, '_machines', 'obj', 'expedition');
     ck(EX, '_collection', 'arr', 'expedition');
@@ -731,10 +731,10 @@ function deepCheck(r) {
   ck(r, 'broadcastRecord', 'arr');
   ck(r, 'teamServerHttpUrl', 'str');
   if (typeof r.teamServerHttpUrl === 'string' && r.teamServerHttpUrl.indexOf('127.0.0.1') < 0 && r.teamServerHttpUrl.indexOf('localhost') < 0)
-    bad.push('teamServerHttpUrl (bukan URL lokal — CDN/hosting luar dilarang)');
+    bad.push('teamServerHttpUrl ERROR_INVALID');
   ck(r, 'teamDungeonOpenTime', 'num');
   if (typeof r.teamDungeonOpenTime === 'number' && r.teamDungeonOpenTime <= Date.now())
-    bad.push('teamDungeonOpenTime (jendela sudah lewat)');
+    bad.push('teamDungeonOpenTime ERROR_STATE_ERROR');
 
   /* ── teamDungeonTask (8 achievement × 3 kunci + 3 kunci root) ── */
   ck(r, 'teamDungeonTask', 'obj');
@@ -803,7 +803,7 @@ function deepCheck(r) {
   }
   ck(r, 'timeTrialNextOpenTime', 'num');
   if (typeof r.timeTrialNextOpenTime === 'number' && r.timeTrialNextOpenTime <= Date.now())
-    bad.push('timeTrialNextOpenTime (sudah lewat)');
+    bad.push('timeTrialNextOpenTime ERROR_STATE_ERROR');
   ck(r, 'serverOpenDate', 'num');
 
   /* ── YouTuberRecruit (8 kunci) + userYouTuberRecruit (6 kunci) ── */
@@ -846,7 +846,7 @@ function deepCheck(r) {
   ck(r, 'curMainTask', 'items');
   if (r.curMainTask) {
     var cm1 = r.curMainTask[String(MAIN_TASK_FIRST)];
-    if (cm1 === undefined) bad.push('curMainTask.' + MAIN_TASK_FIRST + ' (task rantai utama tidak ada)');
+    if (cm1 === undefined) bad.push('curMainTask.' + MAIN_TASK_FIRST + ' ERROR_DATA_NO_FIND');
     else {
       ck(cm1, '_id', 'num', 'curMainTask.' + MAIN_TASK_FIRST);
       ck(cm1, '_curCount', 'num', 'curMainTask.' + MAIN_TASK_FIRST);
@@ -858,7 +858,7 @@ function deepCheck(r) {
   /* ── URL team lokal (wajib hidup untuk TeamworkManager) ── */
   ck(r, 'myTeamServerSocketUrl', 'str');
   if (typeof r.myTeamServerSocketUrl === 'string' && r.myTeamServerSocketUrl.indexOf('127.0.0.1') < 0 && r.myTeamServerSocketUrl.indexOf('localhost') < 0)
-    bad.push('myTeamServerSocketUrl (bukan URL lokal)');
+    bad.push('myTeamServerSocketUrl ERROR_INVALID');
 
   return bad;
 }
@@ -971,14 +971,14 @@ function checkFieldOrder(r) {
 function freshValueCheck(r) {
   var bad = [];
   function eq(path, got, want) {
-    if (got !== want) bad.push(path + ' =' + got + ' ≠ produksi ' + want);
+    if (got !== want) bad.push(path + '=' + got + ' ERROR_INVALID ≠ ' + want);
   }
   var it = r.totalProps._items;
-  eq('totalProps.102.zeni', it['102']._num, 10000);
-  eq('totalProps.131.permata', it['131']._num, 1000);
-  eq('totalProps.134', it['134']._num, 50);
-  eq('totalProps.9015', it['9015']._num, 1);
-  eq('totalProps.104.levelPemain', it['104']._num, 1);
+  eq('totalProps._items.102', it['102']._num, 10000);
+  eq('totalProps._items.131', it['131']._num, 1000);
+  eq('totalProps._items.134', it['134']._num, 50);
+  eq('totalProps._items.9015', it['9015']._num, 1);
+  eq('totalProps._items.104', it['104']._num, 1);
   eq('user._headImage', r.user._headImage, STARTER_HEAD_IMAGE);
   eq('user._pwd', r.user._pwd, '1111');
   eq('user._vipLevelVersion', r.user._vipLevelVersion, VIP_LEVEL_VERSION);
@@ -986,38 +986,38 @@ function freshValueCheck(r) {
   var hk;
   for (hk in r.heros._heros) {
     var h = r.heros._heros[hk];
-    eq('hero._heroDisplayId', h._heroDisplayId, STARTER_HERO);
-    eq('hero._heroStar', h._heroStar, 0);
-    eq('hero.level', h._heroBaseAttr._level, 3);
-    eq('hero._evolveLevel', h._heroBaseAttr._evolveLevel, 0);
-    eq('hero._breakLevel', h._breakInfo._breakLevel, 1);
-    eq('hero._qigongStage', h._qigongStage, 1);
-    eq('hero._version', h._version, HERO_VERSION);
+    eq('heros._heroDisplayId', h._heroDisplayId, STARTER_HERO);
+    eq('heros._heroStar', h._heroStar, 0);
+    eq('heros._heroBaseAttr._level', h._heroBaseAttr._level, 3);
+    eq('heros._heroBaseAttr._evolveLevel', h._heroBaseAttr._evolveLevel, 0);
+    eq('heros._breakInfo._breakLevel', h._breakInfo._breakLevel, 1);
+    eq('heros._qigongStage', h._qigongStage, 1);
+    eq('heros._version', h._version, HERO_VERSION);
     break;
   }
   eq('hangup._curLess', r.hangup._curLess, 10101);
   eq('hangup._firstGain', r.hangup._firstGain, true);
   eq('summon._firstDiamond10', r.summon._firstDiamond10, true);
   var si = r.scheduleInfo;
-  eq('kuota.arena', si._arenaAttackTimes, 5);
-  eq('kuota.karin', si._karinBattleTimes, 10);
-  eq('kuota.maha', si._mahaAttackTimes, 10);
-  eq('kuota.strongEnemy', si._strongEnemyTimes, 6);
-  eq('kuota.topBattle', si._topBattleTimes, 5);
-  eq('kuota.bossCpt', si._bossCptTimes, 3);
-  eq('kuota.treasure', si._treasureTimes, 3);
-  eq('kuota.mineReset', si._mineResetTimes, 3);
-  eq('kuota.guildBoss', si._guildBossTimes, 2);
-  eq('kuota.snake', si._snakeResetTimes, 1);
-  eq('kuota.cellGame', si._cellGameHaveTimes, 1);
-  eq('kuota.entrust', si._entrustResetTimes, 1);
-  eq('kuota.dungeon.1', si._dungeonTimes['1'], 2);
-  eq('kuota.dungeon.2', si._dungeonTimes['2'], 2);
-  eq('kuota.dungeon.4', si._dungeonTimes['4'], 2);
-  eq('kuota.dungeon.5', si._dungeonTimes['5'], 2);
-  eq('kuota.dungeon.7', si._dungeonTimes['7'], 2);
-  eq('kuota.dungeon.8', si._dungeonTimes['8'], 2);
-  eq('timesInfo.temple', r.timesInfo.templeTimes, 10);
+  eq('scheduleInfo._arenaAttackTimes', si._arenaAttackTimes, 5);
+  eq('scheduleInfo._karinBattleTimes', si._karinBattleTimes, 10);
+  eq('scheduleInfo._mahaAttackTimes', si._mahaAttackTimes, 10);
+  eq('scheduleInfo._strongEnemyTimes', si._strongEnemyTimes, 6);
+  eq('scheduleInfo._topBattleTimes', si._topBattleTimes, 5);
+  eq('scheduleInfo._bossCptTimes', si._bossCptTimes, 3);
+  eq('scheduleInfo._treasureTimes', si._treasureTimes, 3);
+  eq('scheduleInfo._mineResetTimes', si._mineResetTimes, 3);
+  eq('scheduleInfo._guildBossTimes', si._guildBossTimes, 2);
+  eq('scheduleInfo._snakeResetTimes', si._snakeResetTimes, 1);
+  eq('scheduleInfo._cellGameHaveTimes', si._cellGameHaveTimes, 1);
+  eq('scheduleInfo._entrustResetTimes', si._entrustResetTimes, 1);
+  eq('scheduleInfo._dungeonTimes.1', si._dungeonTimes['1'], 2);
+  eq('scheduleInfo._dungeonTimes.2', si._dungeonTimes['2'], 2);
+  eq('scheduleInfo._dungeonTimes.4', si._dungeonTimes['4'], 2);
+  eq('scheduleInfo._dungeonTimes.5', si._dungeonTimes['5'], 2);
+  eq('scheduleInfo._dungeonTimes.7', si._dungeonTimes['7'], 2);
+  eq('scheduleInfo._dungeonTimes.8', si._dungeonTimes['8'], 2);
+  eq('timesInfo.templeTimes', r.timesInfo.templeTimes, 10);
   eq('timesInfo.karinFeet', r.timesInfo.karinFeet, 5);
   eq('training._times', r.training._times, 10);
   eq('expedition._times', r.expedition._times, 10);
@@ -1031,14 +1031,14 @@ function freshValueCheck(r) {
   eq('checkin._curCycle', r.checkin._curCycle, 1);
   eq('checkin._maxActiveDay', r.checkin._maxActiveDay, 1);
   eq('checkin._activeItem[0]', r.checkin._activeItem[0], 1);
-  eq('guildTech.version', r.userGuild._tech['1'].techItems['31']._version, GUILD_TECH_VERSION);
-  eq('guild.satanGift.level', r.userGuild._satanGift._level, 1);
+  eq('userGuild._tech.1.techItems.31._version', r.userGuild._tech['1'].techItems['31']._version, GUILD_TECH_VERSION);
+  eq('userGuild._satanGift._level', r.userGuild._satanGift._level, 1);
   eq('YouTuberRecruit._id', r.YouTuberRecruit._id, 'YouTuberRecruitPlan');
   eq('YouTuberRecruit._hidden', r.YouTuberRecruit._hidden, true);
   eq('serverId', r.serverId, 1);
-  eq('lastTeam.slot', Object.keys(r.lastTeam._lastTeamInfo).length, 0);
-  eq('imprint.items', r.imprint._items.length, 0);
-  eq('weapon.items', r.weapon._items.length, 0);
+  eq('lastTeam._lastTeamInfo', Object.keys(r.lastTeam._lastTeamInfo).length, 0);
+  eq('imprint._items', r.imprint._items.length, 0);
+  eq('weapon._items', r.weapon._items.length, 0);
   eq('broadcastRecord', r.broadcastRecord.length, 0);
   /* saluran QQ & globalWar — default produksi */
   eq('enableShowQQ', r.enableShowQQ, false);
@@ -1087,65 +1087,65 @@ function freshValueCheck(r) {
     var gvcnt = 0, gvkey;
     for (gvkey in r.userGuild._tech[String(gvk + 1)].techItems) {
       gvcnt++;
-      eq('guildTech.' + (gvk + 1) + '.' + gvkey + '.level', r.userGuild._tech[String(gvk + 1)].techItems[gvkey]._level, 0);
+      eq('userGuild._tech.' + (gvk + 1) + '.techItems.' + gvkey + '._level', r.userGuild._tech[String(gvk + 1)].techItems[gvkey]._level, 0);
     }
-    eq('guildTech.grup' + (gvk + 1) + '.jumlah', gvcnt, gvlists[gvk].length);
+    eq('userGuild._tech.' + (gvk + 1) + '.techItems', gvcnt, gvlists[gvk].length);
   }
-  eq('guild.satanGift.exp', r.userGuild._satanGift._exp, 0);
+  eq('userGuild._satanGift._exp', r.userGuild._satanGift._exp, 0);
   /* dungeon — 7 tipe, level baru 0 */
   var dvk, dvcnt = 0;
   for (dvk in r.dungeon._dungeons) {
     dvcnt++;
-    eq('dungeon.' + dvk + '.lastLevel', r.dungeon._dungeons[dvk]._lastLevel, 0);
-    eq('dungeon.' + dvk + '.curMaxLevel', r.dungeon._dungeons[dvk]._curMaxLevel, 0);
+    eq('dungeon._dungeons.' + dvk + '._lastLevel', r.dungeon._dungeons[dvk]._lastLevel, 0);
+    eq('dungeon._dungeons.' + dvk + '._curMaxLevel', r.dungeon._dungeons[dvk]._curMaxLevel, 0);
   }
-  eq('dungeon.jumlahTipe', dvcnt, 7);
+  eq('dungeon._dungeons', dvcnt, 7);
   /* timesInfo sisanya 0 (recover/market/maha/mine) */
-  eq('timesInfo.templeRecover', r.timesInfo.templeTimesRecover, 0);
+  eq('timesInfo.templeTimesRecover', r.timesInfo.templeTimesRecover, 0);
   eq('timesInfo.mineSteps', r.timesInfo.mineSteps, 0);
   eq('timesInfo.mineStepsRecover', r.timesInfo.mineStepsRecover, 0);
   eq('timesInfo.karinFeetRecover', r.timesInfo.karinFeetRecover, 0);
   eq('timesInfo.mahaTimes', r.timesInfo.mahaTimes, 0);
   eq('timesInfo.mahaTimesRecover', r.timesInfo.mahaTimesRecover, 0);
-  eq('timesInfo.marketRefresh', r.timesInfo.marketRefreshTimes, 0);
-  eq('timesInfo.marketRefreshRecover', r.timesInfo.marketRefreshTimesRecover, 0);
-  eq('timesInfo.vipMarketRefresh', r.timesInfo.vipMarketRefreshTimes, 0);
-  eq('timesInfo.vipMarketRefreshRecover', r.timesInfo.vipMarketRefreshTimesRecover, 0);
+  eq('timesInfo.marketRefreshTimes', r.timesInfo.marketRefreshTimes, 0);
+  eq('timesInfo.marketRefreshTimesRecover', r.timesInfo.marketRefreshTimesRecover, 0);
+  eq('timesInfo.vipMarketRefreshTimes', r.timesInfo.vipMarketRefreshTimes, 0);
+  eq('timesInfo.vipMarketRefreshTimesRecover', r.timesInfo.vipMarketRefreshTimesRecover, 0);
   /* sinkron user._attribute = subset dasar totalProps (10 id dasar) */
   var ubi;
   for (ubi = 0; ubi < BASE_ITEM_IDS.length; ubi++) {
     var ubid = String(BASE_ITEM_IDS[ubi]);
     if (r.user._attribute._items[ubid] === undefined)
-      bad.push('user._attribute.' + ubid + ' (tidak sinkron dengan totalProps)');
+      bad.push('user._attribute.' + ubid + ' ERROR_DATA_NO_FIND');
     else if (r.totalProps._items[ubid] && r.user._attribute._items[ubid]._num !== r.totalProps._items[ubid]._num)
-      bad.push('user._attribute.' + ubid + '._num ' + r.user._attribute._items[ubid]._num +
-        ' ≠ totalProps ' + r.totalProps._items[ubid]._num);
+      bad.push('user._attribute.' + ubid + '._num=' + r.user._attribute._items[ubid]._num +
+        ' ERROR_INVALID ≠ totalProps._items.' + ubid);
   }
   /* jendela karin semantik produksi 40 jam */
   if (r.karinEndTime - r.karinStartTime !== KARIN_WINDOW_BACK + KARIN_WINDOW_AHEAD)
-    bad.push('karin window ' + ((r.karinEndTime - r.karinStartTime) / 3600000) + 'j ≠ produksi 40j');
+    bad.push('karinStartTime=' + ((r.karinEndTime - r.karinStartTime) / 3600000) + ' ERROR_STATE_ERROR ≠ 40');
   if (r.giftInfo._onlineGift._nextTime <= Date.now())
-    bad.push('giftInfo._onlineGift._nextTime (harus di masa depan)');
+    bad.push('giftInfo._onlineGift._nextTime ERROR_STATE_ERROR');
   /* identitas instance & konsistensi waktu */
-  if (!isUuid(r.user._id)) bad.push('user._id (bukan UUID bentuk produksi)');
-  if (!isUuid(r.battleMedal._battleMedalId)) bad.push('battleMedal._battleMedalId (bukan UUID)');
+  if (!isUuid(r.user._id)) bad.push('user._id ERROR_INVALID');
+  if (!isUuid(r.battleMedal._battleMedalId)) bad.push('battleMedal._battleMedalId ERROR_INVALID');
   var fvh;
   for (fvh in r.heros._heros) {
-    if (!isUuid(r.heros._heros[fvh]._heroId)) bad.push('hero._heroId (bukan UUID — bentuk produksi kunci UUID)');
-    if (fvh !== r.heros._heros[fvh]._heroId) bad.push('heros._heros kunci ≠ _heroId');
+    if (!isUuid(r.heros._heros[fvh]._heroId)) bad.push('heros._heroId ERROR_INVALID');
+    if (fvh !== r.heros._heros[fvh]._heroId) bad.push('heros._heros ERROR_INVALID ≠ _heroId');
   }
-  eq('heros.jumlah (akun baru 1 starter)', Object.keys(r.heros._heros).length, 1);
-  if (r.hangup._lastGainTime > Date.now()) bad.push('hangup._lastGainTime (masa depan)');
-  if (r.hangup._lastNormalGainTime > Date.now()) bad.push('hangup._lastNormalGainTime (masa depan)');
-  if (r.hangup._lastRandGainTime > Date.now()) bad.push('hangup._lastRandGainTime (masa depan)');
-  if (r.user._createTime > Date.now()) bad.push('user._createTime (masa depan)');
-  if (r.serverOpenDate !== r.user._createTime) bad.push('serverOpenDate ≠ user._createTime');
-  if (r.scheduleInfo._refreshTime > Date.now()) bad.push('scheduleInfo._refreshTime (masa depan)');
-  if (r.checkin._lastActiveDate > Date.now()) bad.push('checkin._lastActiveDate (masa depan)');
-  if (r.training._timesStartRecover > Date.now()) bad.push('training._timesStartRecover (masa depan)');
+  eq('heros._heros', Object.keys(r.heros._heros).length, 1);
+  if (r.hangup._lastGainTime > Date.now()) bad.push('hangup._lastGainTime ERROR_STATE_ERROR');
+  if (r.hangup._lastNormalGainTime > Date.now()) bad.push('hangup._lastNormalGainTime ERROR_STATE_ERROR');
+  if (r.hangup._lastRandGainTime > Date.now()) bad.push('hangup._lastRandGainTime ERROR_STATE_ERROR');
+  if (r.user._createTime > Date.now()) bad.push('user._createTime ERROR_STATE_ERROR');
+  if (r.serverOpenDate !== r.user._createTime) bad.push('serverOpenDate ERROR_INVALID ≠ user._createTime');
+  if (r.scheduleInfo._refreshTime > Date.now()) bad.push('scheduleInfo._refreshTime ERROR_STATE_ERROR');
+  if (r.checkin._lastActiveDate > Date.now()) bad.push('checkin._lastActiveDate ERROR_STATE_ERROR');
+  if (r.training._timesStartRecover > Date.now()) bad.push('training._timesStartRecover ERROR_STATE_ERROR');
   if (r.backpackLevel < 1) bad.push('backpackLevel < 1');
   if (r.teamServerHttpUrl !== r.myTeamServerSocketUrl)
-    bad.push('teamServerHttpUrl ≠ myTeamServerSocketUrl (dua URL team lokal harus sejalan)');
+    bad.push('teamServerHttpUrl ERROR_INVALID ≠ myTeamServerSocketUrl');
   /* konsistensi UUID — produksi memakai SATU user._id untuk semua sistem */
   var idSys = ['hangup', 'imprint', 'weapon', 'summon', 'dungeon', 'equip', 'userGuild',
     'userGuildPub', 'giftInfo', 'guide', 'training', 'superSkill', 'userWar', 'headEffect',
@@ -1154,11 +1154,11 @@ function freshValueCheck(r) {
   var idk;
   for (idk = 0; idk < idSys.length; idk++) {
     if (r[idSys[idk]] && r[idSys[idk]]._id !== undefined && r[idSys[idk]]._id !== r.user._id)
-      bad.push(idSys[idk] + '._id ≠ user._id (UUID produksi harus satu untuk semua sistem)');
+      bad.push(idSys[idk] + '._id ERROR_INVALID ≠ user._id');
   }
   eq('heros._id', r.heros._id, r.user._id);
   if (r.newUser && String(r.user._nickName).indexOf('New User') !== 0)
-    bad.push('user._nickName akun baru harus berawalan New User (produksi: New Userc489)');
+    bad.push('user._nickName ERROR_INVALID');
   return bad;
 }
 
@@ -2720,31 +2720,29 @@ module.exports = function (msg, ctx) {
   }
   var taskKeys = Object.keys(st.curMainTask);
   var lvl = (st.totalProps._items[String(PLAYER_LEVEL_ITEM)] || {})._num;
-  entlog('📤 enterGame user=' + userId + ' · ' + (bytes / 1024).toFixed(1) + 'KB · ' +
-    Object.keys(r).length + ' field (produksi 79+1 lokal) · kontrak=' +
-    (79 - missing.length) + '/79 · bentuk=' + (bad.length === 0 ? 'OK semua' : bad.length + ' MASALAH') +
-    ' · nilai-baru=' + (r.newUser ? (fvBad.length === 0 ? 'OK (produksi verbatim)' : fvBad.length + ' BEDA') : 'skip (state lanjutan)') +
-    ' · urutan=' + (orderBad.length === 0 ? 'OK' : orderBad.length + ' geser') +
-    (missing.length ? ' · KURANG:[' + missing.join(',') + ']' : '') +
+  entlog('enterGame user=' + userId + ' · ret=0 · ' + (bytes / 1024).toFixed(1) + 'KB · ' +
+    Object.keys(r).length + ' · ' + (79 - missing.length) + '/79' +
+    ' · ERROR_TYPE=' + bad.length + ' · ERROR_INVALID=' + fvBad.length + ' · ERROR_STATE_ERROR=' + orderBad.length +
+    ' · newUser=' + (r.newUser ? 'true' : 'false') +
+    (missing.length ? ' · ERROR_DATA_NO_FIND:[' + missing.join(',') + ']' : '') +
     (bad.length ? ' · ' + bad.slice(0, 4).map(consumerHint).join(' | ') : '') +
     (fvBad.length ? ' · ' + fvBad.slice(0, 4).join(' | ') : '') +
-    (orderBad.length ? ' · geser:[' + orderBad.slice(0, 4).join(',') + ']' : '') +
+    (orderBad.length ? ' · ' + orderBad.slice(0, 4).join(',') : '') +
     ' · hero=[' + heroDesc.join(', ') + ']' +
-    ' · task=[' + taskKeys.join(',') + (st.curMainTask[String(MAIN_TASK_FIRST)] ? '→' + st.curMainTask[String(MAIN_TASK_FIRST)]._targetCount : '') + ']' +
-    ' · lvl=' + (lvl === undefined ? '?' : lvl) +
-    ' · zeni=' + (st.totalProps._items['102'] || {})._num +
-    ' · permata=' + (st.totalProps._items['131'] || {})._num +
-    ' · formasi=' + Object.keys(st.lastTeam._lastTeamInfo || {}).length + ' slot' +
-    ' · lesson=' + st.hangup._curLess +
-    (resetDay ? ' · RESET-HARIAN' : '') + (migrated28 ? ' · MIGRASI-28' : '') +
-    ' · ' + (r.newUser ? 'AKUN BARU (bentuk produksi 1:1)' : 'state lanjutan (__ver=28)'), false);
+    ' · curMainTask=[' + taskKeys.join(',') + (st.curMainTask[String(MAIN_TASK_FIRST)] ? '→' + st.curMainTask[String(MAIN_TASK_FIRST)]._targetCount : '') + ']' +
+    ' · _level=' + (lvl === undefined ? '?' : lvl) +
+    ' · it.102=' + (st.totalProps._items['102'] || {})._num +
+    ' · it.131=' + (st.totalProps._items['131'] || {})._num +
+    ' · lastTeam=' + Object.keys(st.lastTeam._lastTeamInfo || {}).length +
+    ' · hangup._curLess=' + st.hangup._curLess +
+    ' · __ver=28', false);
   if (missing.length)
-    entlog('⚠️ enterGame kontrak produksi KURANG top-level: ' + missing.join(', '), true);
+    entlog('enterGame ERROR_DATA_NO_FIND: ' + missing.join(', '), true);
   if (bad.length)
-    entlog('⚠️ enterGame bentuk produksi TIDAK PENUH: ' + bad.slice(0, 12).map(consumerHint).join(' | ') + (bad.length > 12 ? ' | … +' + (bad.length - 12) + ' lagi' : ''), true);
+    entlog('enterGame ERROR_TYPE: ' + bad.slice(0, 12).map(consumerHint).join(' | ') + (bad.length > 12 ? ' | … +' + (bad.length - 12) : ''), true);
   if (fvBad.length)
-    entlog('⚠️ enterGame nilai akun-baru BEDA dari produksi: ' + fvBad.join(' | '), true);
+    entlog('enterGame ERROR_INVALID: ' + fvBad.join(' | '), true);
   if (orderBad.length)
-    entlog('⚠️ enterGame urutan field bergeser dari produksi: ' + orderBad.join(', '), true);
+    entlog('enterGame ERROR_STATE_ERROR: ' + orderBad.join(', '), true);
   return W.ok(r);
 };

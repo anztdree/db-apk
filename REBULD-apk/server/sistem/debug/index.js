@@ -28,20 +28,20 @@ function ts() {
   return ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
 }
 function append(f, s) { try { FS.appendFileSync(f, s); } catch (e) { } }
-var ERRRE = /\bERROR\b|GAGAL|FATAL|Uncaught|exception|failed|crashed|❌/i;
-var WARNRE = /\[WARN\]|⚠️/;
+var ERRRE = /\bERROR\b|FATAL|Uncaught|exception|failed|error/i;
+var WARNRE = /\[WARN\]|warn/;
 function LOG(line) { // R19: judul ber-IKON KOMPONEN + sub-judul rata kiri (└─ dihapus)
   var isErr = ERRRE.test(line), isWarn = !isErr && WARNRE.test(line);
-  console.log((isErr ? "🚨" : isWarn ? "⚠️" : "🐞") + " [" + __COMP__ + "]" + (isErr ? "[ERROR]" : isWarn ? "[WARN]" : "") + "\n" + line);
-  append(__LOGFILE, "[" + ts() + "] " + (isErr ? "🚨 [" + __COMP__ + "][ERROR]" : isWarn ? "⚠️ [" + __COMP__ + "][WARN]" : "🐞 [" + __COMP__ + "]") + "\n" + line + "\n");
+  console.log("[" + __COMP__ + "]" + (isErr ? "[ERROR]" : isWarn ? "[WARN]" : "") + "\n" + line);
+  append(__LOGFILE, "[" + ts() + "] [" + __COMP__ + "]" + (isErr ? "[ERROR]" : isWarn ? "[WARN]" : "") + "\n" + line + "\n");
   if (isErr) S.err++;
   else if (isWarn) S.warn++;
 }
 function LOGV(line) { // [V] dilepas (r17) · gaya baru (r19)
-  console.log("🐞 [" + __COMP__ + "]\n" + line);
-  append(__LOGFILE, "[" + ts() + "] 🐞 [" + __COMP__ + "]\n" + line + "\n");
+  console.log("[" + __COMP__ + "]\n" + line);
+  append(__LOGFILE, "[" + ts() + "] [" + __COMP__ + "]\n" + line + "\n");
 }
-function LOGE(line) { S.err++; console.log("🚨 [" + __COMP__ + "][ERROR]\n" + line); append(__LOGFILE, "[" + ts() + "] 🚨 [" + __COMP__ + "][ERROR]\n" + line + "\n"); }
+function LOGE(line) { S.err++; console.log("[" + __COMP__ + "][ERROR]\n" + line); append(__LOGFILE, "[" + ts() + "] [" + __COMP__ + "][ERROR]\n" + line + "\n"); }
 
 var T0 = Date.now();
 var TSRE = /^\[(\d{2}:\d{2}:\d{2})\]/;
@@ -73,14 +73,12 @@ function normEntry(l) {
      baris status mesin dinilai "sudah baru" → lolos normalisasi → tampil 1 baris.
      SEMUA regex emoji kini ALTERNATION LITERAL + u-flag. */
   var m;
-  var ICONS = { boot: '🚀', 'login-server': '🎫', 'main-server': '⚔️', 'chat-server': '💬',
-    'dungeon-server': '🏰', debug: '🐞', 'sdk-server': '🛰️', 'client-java': '☕' };
-  function mk(t, comp, sev, msg) { // judul "[ts] IKON [komp]" + pesan rata kiri (TANPA └─)
+  function mk(t, comp, sev, msg) { // judul "[ts] [komp]" + pesan rata kiri — r32 tanpa ikon
     msg = String(msg).replace(/^\[V\] /, '');
-    var ic = sev === '[ERROR]' ? '🚨' : sev === '[WARN]' ? '⚠️' : (ICONS[comp] || '🔧');
-    return '[' + t + '] ' + ic + ' [' + comp + ']' + (sev || '') + '\n' + msg;
+    return '[' + t + '] [' + comp + ']' + (sev || '') + '\n' + msg;
   }
-  if (/^\[\d{2}:\d{2}:\d{2}\] (?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️) \[/u.test(l) && l.indexOf('\n') >= 0) return l; // R19: sudah baru (R20: WAJIB ber-\n)
+  if (/^\[\d{2}:\d{2}:\d{2}\] \[[a-z-]+\]/.test(l) && l.indexOf('\n') >= 0) return l; // r32 baru (tanpa ikon) — sudah 2 baris
+  if (/^\[\d{2}:\d{2}:\d{2}\] (?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️) \[/u.test(l) && l.indexOf('\n') >= 0) return l; // lama ber-ikon (r19-r31): sudah baru (R20: WAJIB ber-\n)
   if ((m = /^\[(\d{2}:\d{2}:\d{2})\] (?:▸|⚠|🚨) \[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?\n?(?:   └─ )?([\s\S]*)$/.exec(l)))
     return mk(m[1], m[2], m[3], m[4]);                                     // R18 lama (▸ + └─)
   if ((m = /^\[(\d{2}:\d{2}:\d{2})\] - \[([a-z-]+)\](\[ERROR\]|\[WARN\])?\n?([\s\S]*)$/.exec(l)))
@@ -95,7 +93,7 @@ function normEntry(l) {
   /* R20 — JAMINAN MUTLAK (owner: "TIDAK ADA TOLERANSI"): TIDAK ADA entri
      1-baris yang keluar dari server — apa pun bentuknya disintesis 2 baris. */
   m = /^\[(\d{2}:\d{2}:\d{2})\] ([\s\S]*)$/.exec(l);
-  return m ? mk(m[1], 'engine-java', '', m[2]) : '[--:--:--] 🔧 [engine-java]\n' + l;
+  return m ? mk(m[1], 'engine-java', '', m[2]) : '[--:--:--] [engine-java]\n' + l;
 }
 function mergedLines(tab, n, q, comp) {
   var all = readLines(__LOGFILE, 16000).map(normEntry);
@@ -151,7 +149,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R30', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R32', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
@@ -172,11 +170,11 @@ var hs = HTTP.createServer(function (req, res) {
       return res.end(raw);
     }
     if (gp('fmt', '') === 'pretty') { // R21: ekspor format cantik — TEMPLATE OWNER (R22: nama komponen PENUH)
-      var REN = /^\[(\d{2}:\d{2}:\d{2})\] (🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️) \[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?\n?([\s\S]*)$/u;
+      var REN = /^\[(\d{2}:\d{2}:\d{2})\] ((?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️) ?)?\[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?\n?([\s\S]*)$/u;
       var pretty = mergedLines('all', 100000, '', '').map(function (l) {
         var m = REN.exec(l);
         if (m) { var s = m[4] === '[ERROR]' ? ' - [ ⚠️ ERROR ]' : m[4] === '[WARN]' ? ' - [ ⚠️ WARN ]' : '';
-          return '⏱️[' + m[1] + '] - [' + m[2] + m[3].toUpperCase() + ']' + s + '\n' + m[5].replace(/^\n/, ''); }
+          return '⏱️[' + m[1] + '] - [' + (m[2] ? m[2] + ' ' : '') + m[3].toUpperCase() + ']' + s + '\n' + m[5].replace(/^\n/, ''); }
         return l;
       }).join('\n');
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': 'attachment; filename="console-pretty.log"', 'Cache-Control': 'no-store, max-age=0' });
@@ -238,11 +236,11 @@ var hs = HTTP.createServer(function (req, res) {
         });
         for (var kk in obj) if (obj[kk] && typeof obj[kk] === 'object' && obj[kk].port != null && obj[kk].port !== '' && (typeof obj[kk].port !== 'number' || obj[kk].port < 1024 || obj[kk].port > 65535)) throw new Error('port ' + kk + ' invalid (must be 1024-65535 or empty)');
         FS.writeFileSync(P.join(ROOT, 'sistem', 'config.json'), JSON.stringify(obj, null, 2) + '\n');
-        LOG('⚙️ config saved from panel — ' + Object.keys(obj).length + ' sections · active after RESTART ENGINE');
+        LOG('config save · ' + Object.keys(obj).length + ' · restart');
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, note: 'saved — press RESTART ENGINE to apply' }));
       } catch (e) {
-        LOGE('config POST rejected: ' + ((e && e.message) || e));
+        LOGE('config error: ' + ((e && e.message) || e));
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: String((e && e.message) || e) }));
       }
@@ -250,7 +248,7 @@ var hs = HTTP.createServer(function (req, res) {
     return;
   }
   if (url === '/restart' && req.method === 'POST') {
-    LOG('🔁 RESTART ENGINE requested from panel — node exits in 2s, BootProvider watchdog restarts automatically (next boot attempt)');
+    LOG('restart · process.exit(0) · 2000ms');
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true, note: 'service exits in 2s — reconnects automatically once console is online' }));
     setTimeout(function () { process.exit(0); }, 2000);
@@ -266,16 +264,16 @@ function __panelBind() {
   hs.listen(CFGD.port, CFGD.host || '0.0.0.0', function () {
     if (__panelReady) return;
     __panelReady = true;
-    LOG("✅ console online on :" + CFGD.port + (CFGD.token ? " · token protected" : " · open (LAN only)"));
+    LOG("debug :" + CFGD.port + (CFGD.token ? " · token" : ""));
   });
 }
 hs.on('error', function (e) {
   if (e && e.code === 'EADDRINUSE' && !__panelReady && __panelTries < 150) {
     __panelTries++;
-    LOGV("⏳ :" + CFGD.port + " busy — retry #" + __panelTries + " in 2s");
+    LOGV(":" + CFGD.port + " EADDRINUSE · Retry " + __panelTries + " · 2000ms");
     setTimeout(__panelBind, 2000);
   } else if (!__panelReady) {
-    LOGE(':4000 listen failed: ' + e.message);
+    LOGE('debug listen failed: ' + e.message);
   }
 });
 __panelBind();
@@ -325,25 +323,25 @@ var rpt = HTTP.createServer(function (req, res) {
       try { var j = JSON.parse(body); kind = j.kind || '-'; msg = String(j.msg || ''); src = String(j.src || '');
         if (j.stack) stackLine = String(j.stack).split('\n').slice(0, 3).join(' | '); } catch (e) { msg = body.slice(0, 200); }
       if (NOISE.test(msg + src + stackLine)) {
-        LOGV('📉 js-error (analytics noise — archived only): ' + kind + ' ' + msg.slice(0, 120));
+        LOGV('js-error ' + kind + ' · ' + msg.slice(0, 120));
       } else {
         var m404 = /^Downloading (\S+) FAILED\. errorCode: ?404/.exec(msg);
         var p404 = /文件加载失败[:：](\S+)/.exec(msg);
         var name404 = (m404 && m404[1]) || (p404 && p404[1]) || null;
         if (name404 && hit404(name404)) {
           /* gema 404: entri ⚠️-nya sudah ada dari :9000 — cukup 1 baris INFO */
-          if (echo404(name404)) LOGV('↳ gema klien: egret gagal memuat "' + name404 + '" — 404 sudah tercatat di atas · aset kosong di UI');
+          if (echo404(name404)) LOGV(String(msg).slice(0, 160));
         } else if (dupSeen(dupKey(kind, msg))) {
           /* bug identik berulang ≤15 dtk — entrinya sudah ada, jangan banjiri panel */
         } else {
-          LOGE('🐞 CLIENT BUG [' + kind + '] ' + msg.slice(0, 160) + (src ? ' @ ' + src.split('/').pop() : '') + (stackLine ? '\n' + stackLine.slice(0, 320) : ''));
-          append(__LOGFILE, 'client js-error (full): ' + body.slice(0, 4000) + '\n'); // R18: baris lanjutan entri (satu file)
+          LOGE('[' + kind + '] ' + msg.slice(0, 160) + (src ? ' @ ' + src.split('/').pop() : '') + (stackLine ? '\n' + stackLine.slice(0, 320) : ''));
+          append(__LOGFILE, 'js-error full: ' + body.slice(0, 4000) + '\n');
         }
       }
     } else if (/error|exception|crash|fail/i.test(body)) {
-      LOG('📥 client report (' + body.length + ' B) ' + req.url + ' — contains error keyword');
+      LOG('client report ' + req.url + ' · ' + body.length + 'B');
     } else {
-      LOGV('📥 client report (' + body.length + ' B) ' + req.url);
+      LOGV('client report ' + req.url + ' · ' + body.length + 'B');
     }
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');
@@ -354,7 +352,7 @@ rpt.on('error', function (e) { if (!__rptReady) LOGE(':' + RPORT + ' listen fail
 rpt.listen(RPORT, (CFGD && CFGD.host) || '127.0.0.1', function () {
   if (__rptReady) return;
   __rptReady = true;
-  LOGV("✅ report receiver online on :" + RPORT + " → sistem/debug/log/log.txt");
+  LOGV("debug :" + RPORT + " → sistem/debug/log/log.txt");
 });
 
 };

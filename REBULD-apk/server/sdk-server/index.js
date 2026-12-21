@@ -1,0 +1,82 @@
+'use strict';
+/* sdk-server — the QuickGame SDK endpoint at 127.0.0.1 (r12; DIPECAK R15).
+   R15 (keputusan owner: 1 panggilan klien = 1 file, NOL monolit/helper):
+   - setiap endpoint HTTP = file sendiri; path URL = path file di bawah folder ini:
+       /v1/system/init               → v1/system/init.js
+       /bs/sdk/native_setting/Android → bs/sdk/native_setting/Android.js
+   - index.js hanya plumbning HTTP (router URL→file + log + jaring error);
+     logika endpoint = NOL baris di file ini.
+   - endpoint tanpa file → fallback {result:true,data:{}} + log 📭 (konvensi stub socket).
+   - SEMUA nilai jawaban tetap di server/sistem/config.json → "sdk-server"."answer" (R17: pindah ke sistem/)
+     (dapat diubah tanpa menyentuh APK). Bukti bentuk respons tiap endpoint ada di
+     file endpoint masing-masing. */
+var __COMP__ = 'sdk-server';
+
+module.exports = function (env) {
+  var c = env.config, bootlog = env.bootlog;
+  var HTTP = require('http'), P = require('path'), FS = require('fs');
+  var __LOGFILE = P.join(env.LOGDIR || '.', 'log.txt');
+  function LOG(line) { // R19: ikon 🛰️ + sub-judul rata kiri + SATU file log.txt
+    var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000),
+        t = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
+    console.log("[" + __COMP__ + "]\n" + line);
+    try { FS.appendFileSync(__LOGFILE, "[" + t + "] [" + __COMP__ + "]\n" + line + "\n"); } catch (e) { }
+  }
+
+  function send(res, data) {
+    var body = JSON.stringify({ result: true, msg: '', data: data });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body) });
+    res.end(body);
+  }
+  function sendErr(res, msg) {
+    var body = JSON.stringify({ result: false, msg: String(msg || 'error'), data: null });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body) });
+    res.end(body);
+  }
+  function infoPage() {
+    return '<!doctype html><html><head><meta charset="utf-8"><title>sdk-server (local)</title></head><body style="font-family:monospace">' +
+      '<h2>sdk-server — local SDK channel</h2>' +
+      '<p>The QuickGame SDK protocol is served here (127.0.0.1:' + c.port + ').</p>' +
+      '<p>One endpoint = one file under this folder (URL path = file path, R15). ' +
+      'All answer values live in <b>server/sistem/config.json</b> → "sdk-server"."answer".</p>' +
+      '<p>Endpoints: /v1/system/init · /v1/system/getNotice · /v1/user/ckRegVistor · ' +
+      '/v1/user/registerVisitor · /v1/user/loginByName · /v1/user/autoLogin · /v1/auth/getUserInfo · ' +
+      '/bs/sdk/native_setting/Android</p>' +
+      '<p>Live log: server/sistem/debug/log/log.txt (R18 — satu file: node + mesin Java)</p></body></html>';
+  }
+
+  var srv = HTTP.createServer(function (req, res) {
+    var t0 = Date.now();
+    var chunks = [];
+    req.on('data', function (ch) { chunks.push(ch); });
+    req.on('end', function () {
+      try {
+        var url = decodeURIComponent((req.url || '').split('?')[0]);
+        if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
+          var page = infoPage();
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(page) });
+          return res.end(page);
+        }
+        var f = P.join(__dirname, url + '.js');        // URL → file 1:1
+        if (f.indexOf(__dirname + P.sep) !== 0) { LOG('http 404 ' + url); res.writeHead(404); return res.end('404'); }
+        if (!FS.existsSync(f)) { LOG('http ' + url + ' · 200 · result=true · data={}'); return send(res, {}); }
+        if (c.hotAction) delete require.cache[require.resolve(f)]; // hot: edit endpoint tanpa restart
+        var mod = require(f);
+        return mod({ config: c, req: req, res: res, body: Buffer.concat(chunks).toString('utf8'), send: send, sendErr: sendErr, bootlog: bootlog });
+      } catch (e) {
+        bootlog('sdk-server error ' + ((req && req.url) || '?') + ': ' + ((e && e.message) || e));
+        try { sendErr(res, (e && e.message) || 'error'); } catch (x) { }
+      }
+    });
+    res.on('finish', function () {
+      bootlog('http ' + req.method + ' ' + (req.url || '?') + ' · ' + res.statusCode + ' · ' + (Date.now() - t0) + 'ms');
+    });
+  });
+  srv.on('clientError', function (e, sock) { try { sock.end('400'); } catch (x) { } });
+  srv.on('error', function (e) { bootlog('sdk-server listen failed: ' + e.message); });
+  srv.listen(c.port, c.host || '127.0.0.1', function () {
+    LOG('sdk-server :' + c.port + ' · /v1/*');
+    LOG('loginTypes=' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
+        ' · uid=' + ((c.answer && c.answer.user && c.answer.user.uid) || '?'));
+  });
+};
