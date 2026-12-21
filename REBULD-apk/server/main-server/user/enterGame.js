@@ -1,23 +1,143 @@
-
 'use strict';
-/* user.enterGame — masuk dunia (FASE 3 #17 → R14 PENUH per parser main.min.js).
-   SETIAP field di bawah dibaca TANPA GUARD oleh UserDataParser (main.min.js):
-   - setUserInfo:  e.user._id/_pwd/_nickName/_headImage/_lastLoginTime/_createTime/
-                   _bulletinVersions/_oriServerId (+_nickChangeTimes opsional)
-   - setOnHook:    e.hangup._curLess/_maxPassLesson/_haveGotChapterReward/_maxPassChapter/
-                   _clickGlobalWarBuffTag/_buyFund/_haveGotFundReward
-   - setSummon:    e.summon._energy/_wishList/_wishVersion/_canCommonFreeTime/
-                   _canSuperFreeTime/_summonTimes
-   - setBackpack:  e.totalProps._items
-   - AllRefreshCount.initData: e.scheduleInfo._* (semua counter harian)
-   - HerosManager.readByData:  e.heros._heros (map; kosong untuk pemain baru)
-   - initSuperSkill: e.superSkill._skills (ter-guard `if(e)` — dikirim natural kosong)
-   - ts.currency:   kunci currencyDisplay.json all.zip ("USD"/"CNY"/…) — game EN
-   - e.newUser:     loginSuccessCallBack → laporan createRole (pertama kali saja)
-   - myTeamServerSocketUrl/teamServerHttpUrl: bukti grep R6 (dungeon URLs)
-   Field opsional ter-guard sengaja tidak dikirim (equip/weapon/guild/giftInfo/…). */
+/* user.enterGame — masuk dunia. R25: BADAN LENGKAP sesuai kontrak parser klien asli
+   (main.min_777039fc.js, UserDataParser.saveUserData — dibedah verbatim r25, BUKAN
+   minimalis: pemain baru diberi SKELETON PENUH seperti server asli memberi akun baru).
+   Kebijakan per field (semua diverbatim dari parser klien):
+   - DIKIRIM (bentuk asli, nilai pemain-baru): konsumen TANPA guard atau guard-nya
+     lolos dengan nilai kosong — setUserInfo/setOnHook/setSummon/setBackpack/setSign/
+     setEquip/setCounterpart/setTeamTechnology/setTeamTraining/setSummomLogList/setTeam/
+     setMainTask/setSignIn/AllRefreshCount.initData/initDragonBallEquip/HerosManager.
+     readByData/initSuperSkill/Welfare(giftInfo,monthCard,recharge,timesInfo,vipLog,
+     cardLog,userDownloadReward,hideHeroes,QQ)/counter harian/Arena/timeBonusInfo/
+     onlineBulletin/karin/serverId/imageVersion/channelSpecial/teamDungeon(setLoginInfo,
+     SplBcst,NormBcst,InvitedFriends,templeLess)/blacklist/shopNewHeroes.
+   - TIDAK DIKIRIM (guard klien `e.x&&` atau `void 0!=e.x` + bentuk deserialize tak
+     terpetakan — mengirim sebagian justru berisiko): userGuild(+_tech/Pub/guildLevel/
+     guildTreasureMatchRet), checkin, heroSkin, teamTraining, timeMachine, warInfo,
+     userWar, headEffect, userBallWar/ballWarState/ballBroadcast/ballWarInfo,
+     guildActivePoints, YouTuberRecruit, timeTrial(+NextOpenTime), expedition,
+     retrieve, battleMedal, gemstone, questionnaires, resonance, fastTeam, gravity,
+     littleGame, teamDungeonTask, teamDungeonHideInfo, teamDungeonOpenTime,
+     serverVersion, serverOpenDate, forbiddenChat, genki — menunggu tangkapan akun
+     sungguhan (P1) bila owner ingin nilai terisi.
+   R14/R17/R18/R24 fixes tetap (lesson 10101, backpackLevel bagPlus.json, curMainTask
+   {}, lastTeam {_lastTeamInfo:{}} — cetak riwayat ada di git ronde lama). */
 var store = require('../../sdk-server/data/store.js');
 function hex(n) { var s = '', i, c = '0123456789abcdef'; for (i = 0; i < n; i++) s += c[Math.floor(Math.random() * 16)]; return s; }
+
+/* SKELETON akun-baru bentuk asli — sumber tiap kelompok = parser klien (lihat header).
+   Dipakai untuk MIGRASI pemain lama (field hilang diisi default) + pemain baru. */
+function skeleton() {
+  return {
+    /* setBackpack → totalProps._items [{_id,_num}] ; backpackLevel = kunci bagPlus.json (r17) */
+    totalProps: { _items: {} },
+    backpackLevel: 1,
+    /* setSign → e.imprint._items (guard if(e.imprint)) — kirim kosong = struktur hadir */
+    imprint: { _items: {} },
+    /* EquipInfoManager.readByData → e.equip._suits / e.weapon._items (guard each) */
+    equip: { _suits: {} },
+    weapon: { _items: {} },
+    /* CounterpartSingleton.setCounterPart → e.dungeon._dungeons (guard) — peta {tipe:{_type,_curMaxLevel,_lastLevel,...}} */
+    dungeon: { _dungeons: {} },
+    /* setSummomLogList → e.summonLog (guard) */
+    summonLog: {},
+    /* initDragonBallEquip → e.dragonEquiped (for-in) */
+    dragonEquiped: {},
+    /* e.vipLog/cardLog → setVipLogList/setMonthCardLogList (for-in) */
+    vipLog: {},
+    cardLog: {},
+    /* e.clickSystem._clickSys (guard if(e.clickSystem) + for-in) */
+    clickSystem: { _clickSys: {} },
+    /* giftInfo — SEMUA field dibaca tanpa guard saat e.giftInfo hadir (verbatim):
+       setGotChannelWeeklyRewardTag(e) / _fristRecharge{canGet,haveGot} / setVIPRewrd(map) /
+       setVIPPrerogativeGift(map) / setOnlineGift({curId,nextTime}) / _gotBSAddToHomeReward /
+       _clickHonghuUrlTime||0 */
+    giftInfo: { _gotChannelWeeklyRewardTag: false,
+      _fristRecharge: { _canGetReward: false, _haveGotReward: false },
+      _haveGotVipRewrd: {}, _buyVipGiftCount: {},
+      _onlineGift: { _curId: 0, _nextTime: 0 },
+      _gotBSAddToHomeReward: false, _clickHonghuUrlTime: 0 },
+    /* setMonthCardInfo: _id + peta _card{endTime} ; setRechargeInfo: _id + peta _haveBought */
+    monthCard: { _id: 0, _card: {} },
+    recharge: { _id: 0, _haveBought: {} },
+    /* TimesInfoSingleton.initData (verbatim): 4 market + temple/maha/mine/karin pasangan count/recover */
+    timesInfo: { marketRefreshTimes: 0, marketRefreshTimesRecover: 0,
+      vipMarketRefreshTimes: 0, vipMarketRefreshTimesRecover: 0,
+      templeTimes: 0, templeTimesRecover: 0, mahaTimes: 0, mahaTimesRecover: 0,
+      mineSteps: 0, mineStepsRecover: 0, karinFeet: 0, karinFeetRecover: 0 },
+    /* userDownloadReward — 4 field dibaca (2 pertama ||!1) */
+    userDownloadReward: { _isClick: false, _haveGotDlReward: false, _isBind: false, _haveGotBindReward: false },
+    /* AltarInfoManger.setArenaTeamInfo: index 0..4, void 0→null ; setArenaSuperInfo: array id */
+    _arenaTeam: [],
+    _arenaSuper: [],
+    /* setTimeLimitGiftBag: _id + array _timeBonus{endTime,giftID,isBuy,buyRemain,thingsId} */
+    timeBonusInfo: { _id: 0, _timeBonus: [] },
+    /* setBulletInfo: ARRAY — tiap item {startTime,endTime,info,interval,duration} */
+    onlineBulletin: [],
+    /* TowerDataManager.setKarinTime — assignment murni */
+    karinStartTime: 0,
+    karinEndTime: 0,
+    /* void 0!= → 0 = "tidak ada gambar kustom" (nilai akun baru) */
+    heroImageVersion: 0,
+    superImageVersion: 0,
+    /* e.serverId&&setServerId — server lokal #1 */
+    serverId: '1',
+    /* WelfareInfoManager.channelSpecial=e.channelSpecial — TANPA GUARD (harus objek!);
+       _honghuUrl* dibaca hanya jika channelSpecial._honghuUrl ada */
+    channelSpecial: { _honghuUrl: '', _honghuUrlStartTime: 0, _honghuUrlEndTime: 0, _hideHeroes: [] },
+    /* setHideHeroes: channelSpecial._hideHeroes=e + lookup tabel hero per elemen — [] aman */
+    hideHeroes: [],
+    /* assignment murni — saluran BS/EN: QQ mati */
+    enableShowQQ: false, showQQVip: false, showQQ: false,
+    showQQImg1: '', showQQImg2: '', showQQUrl: '',
+    /* e.shopNewHeroes&&(shopNewHero=…) */
+    shopNewHeroes: [],
+    /* TeamworkManager.setLoginInfo: _myTeam/_canCreateTeamTime/_nextCanJoinTime — assignment */
+    teamDungeon: { _myTeam: 0, _canCreateTeamTime: 0, _nextCanJoinTime: 0 },
+    /* SetTeamDungeonBroadcast(e,bool): for-in → sort → {} = kosong */
+    teamDungeonSplBcst: {},
+    teamDungeonNormBcst: {},
+    /* void 0!= → kirim [] */
+    teamDungeonInvitedFriends: [],
+    /* setTempleLess: TempleTrialInfo._lastLess=e */
+    templeLess: 0,
+    /* setBlacklistPlayerInfo: e.blacklist for-in */
+    blacklist: [],
+    /* setOnHook tambahan (assignment murni): tag/buff/rank — 0/false = akun baru */
+    globalWarBuffTag: false,
+    globalWarBuff: 0,
+    globalWarBuffEndTime: 0,
+    globalWarLastRank: {},
+    /* AllRefreshCount.initData (verbatim PENUH r25) — counter harian bentuk asli:
+       _dungeonTimes/_dungeonBuyTimesCount = PETA {dungeonType: timer/beli} (for-in) */
+    scheduleInfo: {
+      _marketDiamondRefreshCount: 0, _vipMarketDiamondRefreshCount: 0,
+      _arenaAttackTimes: 0, _arenaBuyTimesCount: 0,
+      _snakeResetTimes: 0, _snakeSweepCount: 0,
+      _cellGameHaveGotReward: false, _cellGameHaveTimes: 0, _cellgameHaveSetHero: false,
+      _strongEnemyTimes: 0, _strongEnemyBuyCount: 0, _mergeBossBuyCount: 0,
+      _dungeonTimes: {}, _dungeonBuyTimesCount: {},
+      _karinBattleTimes: 0, _karinBuyBattleTimesCount: 0, _karinBuyFeetCount: 0,
+      _entrustResetTimes: 0, _dragonExchangeSSPoolId: 0, _dragonExchangeSSSPoolId: 0,
+      _teamDugeonUsedRobots: [], _timeTrialBuyTimesCount: 0,
+      _monthCardHaveGotReward: {}, _goldBuyCount: 0, _likeRank: {},
+      _mahaAttackTimes: 0, _mahaBuyTimesCount: 0,
+      _mineResetTimes: 0, _mineBuyResetTimesCount: 0, _mineBuyStepCount: 0,
+      _guildBossTimes: 0, _guildBossTimesBuyCount: 0, _treasureTimes: 0,
+      _guildCheckInType: 0,
+      _templeBuyCount: 0, _trainingBuyCount: 0,
+      _bossCptTimes: 0, _bossCptBuyCount: 0, _ballWarBuyCount: 0,
+      _topBattleTimes: 0, _topBattleBuyCount: 0, _gravityTrialBuyTimesCount: 0,
+      _clickExpedition: 0, _templeDailyReward: 0, _templeYesterdayLess: 0
+      /* _expeditionEvents/_expeditionSpeedUpCost sengaja kosong: event pemain & biaya
+         speed-up butuh nilai server asli — kosong ≠ salah hitung */
+    },
+    /* r14/r17/r18/r24 — state inti (lihat komentar riwayat di git) */
+    user: null, hangup: null, summon: null, heros: { _heros: {} },
+    superSkill: { _skills: {} }, currency: 'USD', curMainTask: {},
+    lastTeam: { _lastTeamInfo: {} }
+  };
+}
 
 module.exports = function (msg, ctx) {
   var cfg = ctx && ctx.allConfig || {};
@@ -30,76 +150,44 @@ module.exports = function (msg, ctx) {
     u = store.create(userId, { nickName: 'Player' + userId });
     isNew = true;
   }
-  /* state game dipersist utuh — enter berikutnya mengembalikan state yang sama */
+  /* state game dipersist utuh — enter berikutnya mengembalikan state yang sama.
+     MIGRASI r25: skeleton lengkap di-merge (field lama TIDAK ditimpa, yang hilang
+     diisi default akun-baru) — pemain r18–r24 naik tingkat tanpa kehilangan data. */
   var st = u.state || (u.state = {});
+  var sk = skeleton(), k;
   if (!st.user) {
     st.user = { _id: userId, _pwd: hex(32), _nickName: u.nickName || ('Player' + userId),
       _headImage: u.headerImage || '', _lastLoginTime: now, _createTime: u.created || now,
       _bulletinVersions: {}, _oriServerId: '1', _nickChangeTimes: 0 };
   }
   st.user._lastLoginTime = now;
-  /* R19 — CRASH #3 (log HP 16:50:57 "Cannot read property 'thisChapter' of undefined"):
-     main.min.js: currChapterId() = lesson[hangup._curLess].thisChapter → getLoadingImage()
-     = chapter[currChapterId].chapterLoading. _curLess HARUS kunci tabel lesson.json ASLI
-     (611 entri — kunci PERTAMA 10101, BUKAN 0!): lesson[10101].thisChapter=801 ·
-     chapter[801].chapterLoading='chapterLoading_801_jpg' · nextID=10102 ADA — semua
-     terverifikasi dari tabel asli. _maxPassLesson=0 aman (checkLastLesson ter-guard
-     !e._maxPassLesson); _maxPassChapter hanya assignment/komparasi.
-     MIGRASI: pemain lama menyimpan _curLess:0 (era r14–r18) — 0 bukan kunci lesson
-     yang sah (crash) → dinaik-tingkatkan ke kunci pertama tabel asli. */
+  /* r19 — _curLess WAJIB kunci tabel lesson.json asli (kunci pertama 10101;
+     lesson[10101].thisChapter=801 → chapterLoading sah). Migrasi nilai <10000. */
   if (!st.hangup || !st.hangup._curLess || +st.hangup._curLess < 10000)
     st.hangup = { _curLess: 10101, _maxPassLesson: 0, _haveGotChapterReward: false,
       _maxPassChapter: 0, _clickGlobalWarBuffTag: false, _buyFund: false, _haveGotFundReward: false };
   if (!st.summon) st.summon = { _energy: 0, _wishList: [], _wishVersion: 0,
     _canCommonFreeTime: 0, _canSuperFreeTime: 0, _summonTimes: {} };
-  if (!st.totalProps) st.totalProps = { _items: {} };
-  if (!st.scheduleInfo) st.scheduleInfo = { _marketDiamondRefreshCount: 0, _vipMarketDiamondRefreshCount: 0,
-    _arenaAttackTimes: 0, _arenaBuyTimesCount: 0, _snakeResetTimes: 0, _snakeSweepCount: 0,
-    _cellGameHaveGotReward: 0, _cellGameHaveTimes: 0, _cellgameHaveSetHero: 0,
-    _strongEnemyTimes: 0, _strongEnemyBuyCount: 0, _mergeBossBuyCount: 0, _dungeonTimes: 0 };
-  if (!st.heros) st.heros = { _heros: {} };
-  if (!st.superSkill) st.superSkill = { _skills: {} };
-  if (!st.currency) st.currency = 'USD';
-  /* R17 — FIX CRASH KLIEN. main.min.js: setBackpack(e) → i = e.backpackLevel →
-     UserInfoSingleton.heroBackPack = i; setter: bagplus[i].max. Tanpa field ini
-     klien crash "Cannot read property 'max' of undefined" (log HP 21 Des).
-     Tabel bagPlus.json ASLI: kunci "1".."61" — 1 = awal (90 slot). */
-  if (st.backpackLevel == null) st.backpackLevel = 1;
-  /* R18 — CRASH #2 (log HP 21 Des 10:10:02): main.min.js saveUserData →
-     setMainTask → setMianTask(e.curMainTask) → Object.keys(e) TANPA GUARD.
-     {} = tanpa tugas utama aktif → _mainTask = null (perilaku sah klien).
-     AUDIT PENUH rantai saveUserData: semua konsumen lain terkirim (r14/r17)
-     atau ter-guard (imprint/teamTraining/userGuild/dungeon/userGuild[tech]/
-     summonLog/heroSkin/vipLog/cardLog/guide/guildName/clickSystem/giftInfo/
-     monthCard/recharge/timesInfo/userDownloadReward/YouTuberRecruit/timeMachine/
-     _arenaTeam(if e)/_arenaSuper(if e)/karinStartTime-EndTime(assignment)/
-     timeBonusInfo/onlineBulletin/serverVersion/serverOpenDate/lastTeam/
-     heroImageVersion/superImageVersion/training/warInfo/userWar/serverId/
-     headEffect — main.min.js diverifikasi satu per satu). */
-  if (st.curMainTask == null) st.curMainTask = {};
-  /* R24 — CRASH #4 (log HP 21 Des 20:58:05 "TypeError: Cannot read property '9' of undefined"):
-     main.min.js UserDataParser.saveUserData: `e.lastTeam && UserInfoSingleton.getInstance()
-     .firstLoginSetMyTeam(e.lastTeam._lastTeamInfo)` = SATU-SATUNYA inisialisasi
-     UserInfoSingleton._lastTeamInfo — constructor TIDAK meng-init (fakta ctor:
-     _userVipLevel.._gotBSAddToHomeReward, tanpa _lastTeamInfo). Audit R18 menandai lastTeam
-     "ter-guard" — guard itu benar untuk saveUserData, TAPI konsekuensinya DEFERRED:
-     _lastTeamInfo tetap undefined → loading selesai → loadResource (FIRSTENTER) → goHome →
-     OnHookSingleton.getLastOnHookTeam() → getLastTeamItemsByType(LAST_TEAM_TYPE.HANGUP=9)
-     → getMyTeamByType(9) → `t._lastTeamInfo[9]` → TypeError (guard di getMyTeamByType
-     membaca field yang sama — tidak menolong). Pengecualian ditelan catch console.error
-     di loadResource → goHome GUGUS sebelum daftar resource home dibangun (n/storyRes/
-     RES.loadGroup tidak pernah dijalankan) → game tergantung di layar loading.
-     FIX (server-side, bentuk = fakta parser firstLoginSetMyTeam: peta
-     {tipe: {_team:[{_heroId,_position}], _superSkill:[{_id}]}}) — pemain lokal tanpa
-     tim tersimpan → _lastTeamInfo = {} → getLastTeamItemsByType(9) = [] → goHome normal. */
-  if (!st.lastTeam) st.lastTeam = { _lastTeamInfo: {} };
+  if (st.backpackLevel == null) st.backpackLevel = 1; /* r17: bagPlus.json kunci "1" */
+  if (st.curMainTask == null) st.curMainTask = {};    /* r18: setMianTask → _mainTask=null sah */
+  if (!st.lastTeam) st.lastTeam = { _lastTeamInfo: {} }; /* r24: inisialisasi _lastTeamInfo (crash '9') */
+  /* merge skeleton r25: kunci yang belum ada di state pemain = default akun-baru */
+  for (k in sk) if (st[k] === undefined) st[k] = sk[k];
+  /* nested skeleton utk state lama yang strukturnya masih ramping */
+  (function merge(dst, src) {
+    for (var kk in src) {
+      if (dst[kk] === undefined) dst[kk] = src[kk];
+      else if (src[kk] && typeof src[kk] === 'object' && !Array.isArray(src[kk]) &&
+               dst[kk] && typeof dst[kk] === 'object' && !Array.isArray(dst[kk])) merge(dst[kk], src[kk]);
+    }
+  })(st.scheduleInfo, sk.scheduleInfo);
   u.lastLogin = now;
   var firstEnter = !(u.enterGameCount > 0);
   u.enterGameCount = (u.enterGameCount || 0) + 1;
   try { store.save(u); } catch (e) { }
 
   var r = { errorCode: 0, newUser: firstEnter || isNew, currency: st.currency };
-  for (var k in st) r[k] = st[k];
+  for (k in st) r[k] = st[k];
   r.myTeamServerSocketUrl = 'http://127.0.0.1:' + dung.port;
   r.teamServerHttpUrl = 'http://127.0.0.1:' + dung.port;
   return W.ok(r);

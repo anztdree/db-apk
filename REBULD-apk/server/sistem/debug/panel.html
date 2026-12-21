@@ -1,0 +1,314 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DB — Server Console</title>
+<style>
+/* ═══════════ SERVER CONSOLE — zen edition (R25, keputusan owner 21 Des) ═══════════
+   ELEGAN + MINIMAL: tanpa tab, tanpa chips statistik, tanpa baris aksi bawah,
+   tanpa footer, tanpa keterangan ganda — LAYAR MILIK LOG.
+   Template entri 2 baris owner (R21/R22) TETAP: ⏱️[ts] - [IKON KOMP-PENUH] - [ pil ] ⏎ pesan. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#06080d; --bg1:#0b0f18;
+  --line:rgba(245,196,83,.14); --line2:rgba(140,160,200,.14);
+  --ink:#ede7d9; --dim:#96a0b5; --dim2:#5f6a80;
+  --gold:#f5c453; --gold2:#ffd97a; --ember:#ff8a3d;
+  --ok:#3ddc97; --bad:#ff5d6c; --warn:#ffb454;
+  --mono:ui-monospace,'Cascadia Mono',Menlo,Consolas,'Liberation Mono',monospace;
+  --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+html,body{height:100%}
+body{height:100dvh;display:flex;flex-direction:column;overflow:hidden;
+  background:linear-gradient(180deg,var(--bg1),var(--bg0));
+  color:var(--ink);font-family:var(--sans);font-size:14px;
+  -webkit-font-smoothing:antialiased;max-width:1080px;margin:0 auto}
+
+/* ─── satu bar kontrol (melingkar kecil) ─── */
+.bar{display:flex;align-items:center;gap:10px;flex:none;padding:9px 12px;
+  border-bottom:1px solid var(--line);background:rgba(14,18,28,.8);backdrop-filter:blur(12px)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none;
+  box-shadow:0 0 0 3px rgba(61,220,151,.15);animation:pulse 1.7s ease-in-out infinite}
+.dot.bad{background:var(--bad);box-shadow:0 0 0 3px rgba(255,93,108,.15);animation:none}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(61,220,151,.16)}50%{box-shadow:0 0 0 7px rgba(61,220,151,.05)}}
+.brand{font-size:12px;font-weight:900;letter-spacing:1.4px;white-space:nowrap;
+  background:linear-gradient(92deg,#fff3d6,var(--gold2),var(--gold));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.ver{font-family:var(--mono);font-size:9.5px;color:var(--gold2);background:rgba(245,196,83,.09);
+  border:1px solid rgba(245,196,83,.3);border-radius:999px;padding:2px 8px;white-space:nowrap}
+#search{flex:1;min-width:90px;background:rgba(4,7,12,.85);border:1px solid var(--line2);border-radius:9px;
+  color:var(--ink);padding:7px 11px;font-family:var(--mono);font-size:11.5px}
+#search:focus{outline:none;border-color:rgba(245,196,83,.55);box-shadow:0 0 12px rgba(245,196,83,.14)}
+#search::placeholder{color:var(--dim2)}
+.ib{flex:none;width:34px;height:32px;display:grid;place-items:center;font-size:14px;cursor:pointer;
+  background:rgba(22,28,40,.5);border:1px solid var(--line2);border-radius:9px;color:var(--dim);
+  transition:border-color .15s,transform .05s;user-select:none}
+.ib:hover{border-color:rgba(245,196,83,.5);color:var(--gold2)} .ib:active{transform:scale(.95)}
+
+/* ─── log: sisa layar SELURUHNYA milik log ─── */
+#logwrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#console{font-family:var(--mono);font-size:12px;color:var(--ink);padding:4px 0 12px;
+  width:max-content;min-width:100%}
+.ln{display:flex;flex-wrap:wrap;align-items:flex-start;gap:3px 10px;padding:6px 12px;line-height:1.85;border-left:3px solid transparent;
+  width:max-content;min-width:100%}
+.ln .i{flex:none;font-size:14px;line-height:1.9;filter:saturate(1.25)}
+.tag{flex:none;font-size:10.5px;font-weight:800;letter-spacing:.6px;border-radius:6px;padding:2px 8px;margin-top:2px}
+.tag.te{background:rgba(255,93,108,.16);color:#ff96a1;border:1px solid rgba(255,93,108,.42)}
+.tag.tw{background:rgba(255,180,84,.13);color:#f5bd6d;border:1px solid rgba(255,180,84,.42)}
+.tag.tn{background:rgba(90,160,255,.13);color:#8ec2ff;border:1px solid rgba(90,160,255,.4)}
+.tag.tr{background:rgba(178,132,255,.13);color:#c3a4ff;border:1px solid rgba(178,132,255,.4)}
+.tag.ts{background:rgba(84,214,214,.12);color:#84dede;border:1px solid rgba(84,214,214,.4)}
+.tag.to{background:rgba(80,200,120,.13);color:#8fe6ae;border:1px solid rgba(80,200,120,.4)}
+.tag.ti{background:rgba(150,160,181,.12);color:#aab4c4;border:1px solid rgba(150,160,181,.38)}
+.tag.tv{background:rgba(120,130,150,.1);color:#8a94a8;border:1px solid rgba(120,130,150,.34)}
+.ln:nth-child(even){background:rgba(120,140,180,.045)}
+.ln .t{color:var(--dim2);flex:none;letter-spacing:.4px}
+.ln .c{flex:none;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+.ln .sep{color:var(--dim);flex:none;font-weight:800}
+.ln .m{flex:1 1 100%;white-space:pre-wrap;min-height:1.4em}
+.ln.e{color:#ffd2d6;background:rgba(255,93,108,.09);border-left-color:var(--bad)}
+.ln.e .t{color:#d98a92}.ln.e .c{color:#ff96a1}
+.ln.w{color:#ffe8c8;background:rgba(255,180,84,.06);border-left-color:var(--warn)}
+.ln.w .t{color:#cfa565}.ln.w .c{color:#f5bd6d}
+.ln.ok{color:#d6f3e5}.ln.ok .c{color:var(--ok)}
+.ln.v{color:var(--dim)} .ln.v .t{color:var(--dim2)}
+.ln.banner{color:var(--gold2);font-weight:700;text-shadow:0 0 16px rgba(245,196,83,.4)}
+.ln.java{color:#e8e2d2}
+.empty{color:var(--dim2);font-family:var(--mono);font-size:11.5px;padding:18px 16px;line-height:1.9}
+
+/* ─── overlay setting (buka lewat ⚙ — bukan tab) ─── */
+#ov{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;background:rgba(3,5,9,.88);backdrop-filter:blur(10px)}
+#ov.on{display:flex}
+#ov .obar{display:flex;align-items:center;gap:10px;flex:none;padding:10px 14px;border-bottom:1px solid var(--line)}
+#ov .obar b{font-size:12.5px;letter-spacing:1px;color:var(--gold2)}
+#ov .obody{flex:1;overflow:auto;padding:14px;max-width:900px;margin:0 auto;width:100%}
+.sec{background:rgba(22,28,40,.55);border:1px solid var(--line2);border-radius:13px;padding:12px;margin-bottom:11px}
+.sec h3{font-size:12px;color:var(--gold2);margin-bottom:9px;letter-spacing:.5px}
+.fld{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--dim);margin:7px 0}
+.fld span{min-width:112px}
+.fld input[type=text],.fld input[type=number],.fld input[type=password]{flex:1;min-width:0;background:rgba(4,7,12,.75);
+  border:1px solid var(--line2);border-radius:9px;color:var(--ink);padding:8px 11px;font-family:var(--mono);font-size:12px}
+.fld input:focus{outline:none;border-color:rgba(245,196,83,.55)}
+.fld input[type=checkbox]{width:17px;height:17px;accent-color:var(--gold)}
+.raw{width:100%;min-height:74px;background:rgba(4,7,12,.75);border:1px solid var(--line2);border-radius:9px;
+  color:var(--ink);padding:9px 11px;font-family:var(--mono);font-size:11px;line-height:1.7;resize:vertical}
+.hint{color:var(--dim);font-size:11px;line-height:1.7;margin:8px 0}
+button{font-family:var(--sans);background:rgba(22,28,40,.6);color:var(--ink);border:1px solid var(--line2);
+  border-radius:10px;padding:8px 14px;font-size:12px;cursor:pointer;transition:border-color .15s}
+button:hover{border-color:rgba(245,196,83,.5)}
+#b-save{background:linear-gradient(92deg,rgba(245,196,83,.2),rgba(255,138,61,.2));
+  border-color:rgba(245,196,83,.45);color:var(--gold2);font-weight:800}
+#b-restart{border-color:rgba(255,93,108,.45);color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(12,16,26,.97);
+  border:1px solid rgba(245,196,83,.35);color:var(--ink);border-radius:11px;padding:9px 16px;font-size:12px;
+  opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.show{opacity:1}
+#logwrap::-webkit-scrollbar{width:8px;height:8px}
+#logwrap::-webkit-scrollbar-thumb{background:rgba(245,196,83,.25);border-radius:99px}
+#logwrap::-webkit-scrollbar-thumb:hover{background:rgba(245,196,83,.45)}
+@media (max-width:560px){ .brand{font-size:11px;letter-spacing:1px} .ver{display:none} .ln{padding:5px 9px;gap:8px} }
+</style></head><body>
+<div class="bar">
+  <div class="dot" id="dot"></div>
+  <span class="brand">SERVER CONSOLE</span>
+  <span class="ver" id="c-ver">–</span>
+  <input id="search" type="search" placeholder="🔍 cari log… (verify, enterGame, BUG, komponen…)">
+  <div class="ib" id="b-dl" title="unduh log penuh">⬇️</div>
+  <div class="ib" id="b-copy" title="salin log tampil">📋</div>
+  <div class="ib" id="b-set" title="pengaturan server">⚙️</div>
+</div>
+<div id="logwrap"><div id="console"><div class="empty">(menunggu aktivitas…)</div></div></div>
+
+<div id="ov">
+  <div class="obar"><b>⚙️ PENGATURAN SERVER</b><span class="hint" style="margin:0 0 0 auto">config.json · berlaku setelah RESTART</span>
+    <div class="ib" id="b-close" title="tutup">✕</div></div>
+  <div class="obody">
+    <div id="setform">memuat…</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+      <button id="b-save">💾 SIMPAN CONFIG</button>
+      <button id="b-reload">↩️ BATAL / MUAT ULANG</button>
+      <button id="b-restart">🔁 RESTART ENGINE</button>
+    </div>
+    <div class="hint">RESTART menghentikan proses node — watchdog Java menyalakan ulang otomatis dan konsol menyambung kembali sendiri.</div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+var timer=null, stick=true, paused=false, curCfg=null;
+/* AUTO-REFRESH 3 dtk — tanpa tombol pause/load/bottom: stick otomatis mengikuti ujung. */
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
+var CC={'engine':'#5ec8f2','boot':'#5ec8f2','login-server':'#ffd97a','main-server':'#3ddc97',
+        'chat-server':'#b48df7','dungeon-server':'#ff8a3d','sdk-server':'#f2a25e','debug':'#f07bb0',
+        'engine-java':'#9aa7bd','client-java':'#f0abfc'};
+/* gaya R19-R22: judul "[ts] IKON [comp][sev]" + \n + pesan rata kiri.
+   regex emoji WAJIB alternation literal + u-flag (bukan charclass — bug surrogate r19). */
+var RE2=new RegExp('^\\[(\\d{2}:\\d{2}:\\d{2})\\] (🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️) \\[([a-z-]+)\\](\\[ERROR\\]|\\[WARN\\])? ?\\n?([\\s\\S]*)$','u');
+var RE=/^\[(\d{2}:\d{2}:\d{2})\] \[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?(.*)$/;
+var REJ=/^\[(\d{2}:\d{2}:\d{2})\] ([\s\S]*)$/;
+function isErr(s){return /❌|\[ERROR\]|crashed|GAGAL|FATAL/i.test(s);}
+function isWarn(s){return /⚠️|\[WARN\]|⏳/.test(s);}
+/* R25 — keterangan ganda disembunyikan DARI TAMPILAN (owner: "keterangan yg gak perlu
+   di masukin"): "client js-error (full): {json}" = duplikat pesan+stack yang sama —
+   tetap TERSIMPAN di log.txt (bukti debug), tak di-render panel. */
+function isDupCaption(l){return l.indexOf('\nclient js-error (full):')>=0;}
+function lineHtml(l){
+  var m=RE2.exec(l), m2=null;
+  if(!m) m2=RE.exec(l);
+  if(m||m2){
+    var t,ico,comp,tag,rest;
+    if(m){ t=m[1];ico=m[2];comp=m[3];tag=m[4]||'';rest=m[5].replace(/^\n/,''); }
+    else { t=m2[1];ico='';comp=m2[2];tag=m2[3]||'';rest=m2[4]; }
+    /* buang keterangan full-json duplikat pada entri error klien */
+    rest=rest.replace(/\nclient js-error \(full\):[\s\S]*$/,'');
+    var cls='ln',col=CC[comp]||'#96a0b5';
+    if(tag==='[ERROR]'||isErr(rest))cls+=' e';
+    else if(tag==='[WARN]'||isWarn(rest))cls+=' w';
+    else if(/^╔|^║|^╚/.test(rest))cls+=' banner';
+    else if(/^#/.test(rest)||comp==='boot')cls+=' w';
+    else if(/^\[V\]/.test(rest))cls+=' v';
+    else if(/✅|🎉/.test(rest))cls+=' ok';
+    var compD=comp.toUpperCase();
+    var isE=tag==='[ERROR]'||isErr(rest), isW=!isE&&(tag==='[WARN]'||isWarn(rest));
+    var sevHtml=isE?'<span class="tag te">[ ⚠️ ERROR ]</span>'
+      :isW?'<span class="tag tw">[ ⚠️ WARN ]</span>'
+      :/^\[V\]/.test(rest)?'<span class="tag tv">[ 📺 V ]</span>'
+      :/^🌐/.test(rest)?'<span class="tag tn">[ 🌐 NET ]</span>'
+      :/^📡/.test(rest)?'<span class="tag tr">[ 📡 RPC ]</span>'
+      :/^(🔌|🔓|👋)/.test(rest)?'<span class="tag ts">[ 🔌 SESI ]</span>'
+      :/(✅|🎉)/.test(rest)?'<span class="tag to">[ ✅ OK ]</span>'
+      :'<span class="tag ti">[ ℹ️ INFO ]</span>';
+    return '<div class="'+cls+'"><span class="t">⏱️['+t+']</span><span class="sep">-</span><span class="c" style="color:'+col+'">['+ico+compD+']</span>'+sevHtml+'<span class="m">'+esc(rest)+'</span></div>';
+  }
+  var j=REJ.exec(l);
+  if(j){
+    var r2=j[2],c2='ln java';
+    if(/❌|\[ERROR\]/.test(l))c2+=' e';
+    else if(/^╔|^║|^╚/.test(r2))c2+=' banner';
+    else if(/⚠️|🛑|\[WARN\]/.test(r2))c2+=' w';
+    else if(/🚀|✅|📦/.test(r2))c2+=' ok';
+    var sE=/❌|\[ERROR\]/.test(l), sW=!sE&&/⚠️|🛑|\[WARN\]/.test(r2);
+    var sev2=sE?'<span class="tag te">[ ⚠️ ERROR ]</span>':sW?'<span class="tag tw">[ ⚠️ WARN ]</span>'
+      :/(✅|🎉)/.test(r2)?'<span class="tag to">[ ✅ OK ]</span>':'<span class="tag ti">[ ℹ️ INFO ]</span>';
+    return '<div class="'+c2+'"><span class="t">⏱️['+j[1]+']</span><span class="sep">-</span><span class="c" style="color:#96a0b5">[🔧LAIN]</span>'+sev2+'<span class="m">'+esc(r2)+'</span></div>';
+  }
+  var fb=l.indexOf('\n'),fh=fb>=0?l.slice(0,fb):l,fb2=fb>=0?l.slice(fb+1):'';
+  return '<div class="ln banner"><span class="t"></span><span class="m">'+esc(fh)+(fb2?'\n'+esc(fb2):'')+'</span></div>';
+}
+var lw=document.getElementById('logwrap'), el=document.getElementById('console');
+lw.onscroll=function(){ stick=(lw.scrollTop+lw.clientHeight>=lw.scrollHeight-26); };
+function render(lines){
+  var h=[],i;
+  for(i=0;i<lines.length;i++){
+    if(/\n\[V\] /.test(lines[i]))continue;          /* verbose disembunyikan */
+    if(isDupCaption(lines[i]))continue;             /* keterangan ganda disembunyikan */
+    h.push(lineHtml(lines[i]));
+  }
+  return h.join('')||'<div class="empty">(kosong — menunggu aktivitas…)</div>';
+}
+var qTimer=null;
+function q(){ return document.getElementById('search').value.trim(); }
+function load(){
+  var url='/console?tab=all&n=600';
+  if(q()) url+='&q='+encodeURIComponent(q());
+  fetch(url).then(function(r){return r.json();}).then(function(j){
+    el.innerHTML=render(j.lines);
+    if(stick) lw.scrollTop=lw.scrollHeight;
+  }).catch(function(){ el.innerHTML='<div class="empty">(konsol tak terjangkau — engine hidup?)</div>'; document.getElementById('dot').classList.add('bad'); });
+  fetch('/status?_='+Date.now()).then(function(r){return r.json();}).then(function(s){
+    document.getElementById('dot').classList.remove('bad');
+    document.getElementById('c-ver').textContent=(s.version||'–')+' · panel R25';
+  }).catch(function(){});
+}
+document.getElementById('search').oninput=function(){ clearTimeout(qTimer); qTimer=setTimeout(load,350); };
+/* ---- tombol: 3 saja — unduh, salin, setting ---- */
+function prettyLine(l){
+  var m=RE2.exec(l);
+  if(m){var s=m[4]==='[ERROR]'?' - [ ⚠️ ERROR ]':m[4]==='[WARN]'?' - [ ⚠️ WARN ]':'';
+    var body=m[5].replace(/^\n/,'').replace(/\nclient js-error \(full\):[\s\S]*$/,'');
+    return '⏱️['+m[1]+'] - ['+m[2]+m[3].toUpperCase()+']'+s+'\n'+body;}
+  if(isDupCaption(l))return '';
+  return l;
+}
+document.getElementById('b-copy').onclick=function(){
+  fetch('/console?tab=all&n=5000&_='+Date.now()+(q()?'&q='+encodeURIComponent(q()):'')).then(function(r){return r.json();}).then(function(j){
+    var txt=j.lines.map(prettyLine).filter(function(x){return x!=='';}).join('\n');
+    var done=function(){toast('📋 tersalin '+j.lines.length+' baris');};
+    var fb=function(){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand('copy');done();}catch(e){toast('browser menolak akses clipboard');}document.body.removeChild(ta);};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,fb);}else fb();
+  }).catch(function(){toast('gagal mengambil log');});
+};
+document.getElementById('b-dl').onclick=function(){
+  toast('⬇️ mengunduh log penuh…');
+  fetch('/console?fmt=pretty&_='+Date.now()).then(function(r){return r.blob();}).then(function(b){
+    var a=document.createElement('a'),u=URL.createObjectURL(b);
+    a.href=u;a.download='console-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.log';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u);},2000);
+  }).catch(function(){toast('unduhan gagal');});
+};
+/* ---- overlay pengaturan ---- */
+var ov=document.getElementById('ov');
+document.getElementById('b-set').onclick=function(){ ov.classList.add('on'); loadConfig(); };
+document.getElementById('b-close').onclick=function(){ ov.classList.remove('on'); };
+function loadConfig(){
+  fetch('/config').then(function(r){return r.json();}).then(function(j){
+    if(!j.ok) throw new Error(j.error||'gagal'); curCfg=j.config;
+    document.getElementById('setform').innerHTML=renderConfig(curCfg);
+  }).catch(function(e){document.getElementById('setform').innerHTML='⚠️ gagal memuat config: '+esc(String(e));});
+}
+function renderConfig(cfg){
+  var h='';
+  Object.keys(cfg).forEach(function(k){
+    var v=cfg[k];
+    h+='<div class="sec"><h3>'+esc(k)+'</h3>';
+    if(v&&typeof v==='object'&&!Array.isArray(v)){
+      Object.keys(v).forEach(function(f){
+        var val=v[f];
+        if(typeof val==='boolean'){ h+='<label class="fld"><input type="checkbox" data-k="'+k+'" data-f="'+f+'" '+(val?'checked':'')+'> <span>'+esc(f)+'</span></label>'; }
+        else if(typeof val==='number'){ h+='<label class="fld"><span>'+esc(f)+'</span> <input type="number" step="1" data-k="'+k+'" data-f="'+f+'" data-t="num" value="'+val+'"></label>'; }
+        else if(val&&typeof val==='object'){ h+='<label class="fld" style="align-items:flex-start;flex-direction:column"><span>'+esc(f)+'</span><textarea class="raw" data-k="'+k+'" data-f="'+f+'" data-t="json">'+esc(JSON.stringify(val,null,2))+'</textarea></label>'; }
+        else { h+='<label class="fld"><span>'+esc(f)+'</span> <input type="text" data-k="'+k+'" data-f="'+f+'" value="'+esc(String(val))+'"></label>'; }
+      });
+    } else { h+='<textarea class="raw" data-k="'+k+'">'+esc(JSON.stringify(v,null,2))+'</textarea>'; }
+    h+='</div>';
+  });
+  return h;
+}
+function collectConfig(){
+  var out=JSON.parse(JSON.stringify(curCfg));
+  var els=document.querySelectorAll('#setform [data-k]');
+  for(var i=0;i<els.length;i++){
+    var e=els[i], k=e.getAttribute('data-k'), f=e.getAttribute('data-f'), t=e.getAttribute('data-t');
+    if(f===null){
+      try{ out[k]=JSON.parse(e.value); }catch(x){ throw new Error('JSON tidak sah di seksi "'+k+'"'); }
+    } else if(e.type==='checkbox'){ out[k][f]=e.checked; }
+    else if(t==='num'){ out[k][f]=(e.value===''?null:Number(e.value)); }
+    else if(t==='json'){ try{ out[k][f]=JSON.parse(e.value); }catch(x){ throw new Error('JSON tidak sah di "'+k+'.'+f+'"'); } }
+    else { out[k][f]=e.value; }
+  }
+  return out;
+}
+document.getElementById('b-save').onclick=function(){
+  var obj;
+  try{ obj=collectConfig(); }catch(e){ return toast('⚠️ '+e.message); }
+  fetch('/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)})
+    .then(function(r){return r.json();}).then(function(j){
+      if(j.ok) toast('💾 config tersimpan — tekan RESTART ENGINE untuk berlaku');
+      else toast('⚠️ ditolak: '+j.error);
+    }).catch(function(){toast('gagal mengirim config');});
+};
+document.getElementById('b-reload').onclick=loadConfig;
+document.getElementById('b-restart').onclick=function(){
+  if(!confirm('Restart ENGINE sekarang? (node berhenti 2 dtk, watchdog Java menyalakan ulang)')) return;
+  fetch('/restart',{method:'POST'}).then(function(r){return r.json();}).then(function(j){
+    if(!j.ok) return toast('restart gagal');
+    toast('🔁 engine berhenti — menunggu restart…');
+    var tries=0, iv=setInterval(function(){
+      tries++;
+      fetch('/status').then(function(r){return r.json();}).then(function(s){
+        clearInterval(iv); toast('✅ engine kembali online ('+s.version+')'); loadConfig(); load();
+      }).catch(function(){});
+      if(tries>45){ clearInterval(iv); toast('belum online — cek log Java'); }
+    },2000);
+  }).catch(function(){toast('gagal mengirim restart');});
+};
+timer=setInterval(function(){ if(!paused) load(); },3000);
+load();
+</script></body></html>

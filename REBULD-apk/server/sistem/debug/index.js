@@ -151,11 +151,12 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R23', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R25', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
-       membuat Chrome me-reload penuh tiap kembali ke tab → 1 baris per pindah tab = spam. */
+       membuat Chrome me-reload penuh tiap kembali ke tab → 1 baris per pindah tab = spam.
+       R25: seed kini ikut membawa fix ini (sumber tunggal seed → REBULD-apk/server). */
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, max-age=0', 'Pragma': 'no-cache' }); return res.end(PANEL);
   }
   if (url === '/console') {
