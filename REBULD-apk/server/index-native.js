@@ -7,7 +7,7 @@
    - uncaughtException / unhandledRejection / warning / exit / SIGTERM/SIGINT → log + error.log
    - statistik global (global.MODSTATS) — panel :4000 menampilkan angka hidup */
 'use strict';
-var HTTP = require('http'), HTTPS = require('https'), FS = require('fs'), P = require('path'), UTIL = require('util');
+var HTTP = require('http'), FS = require('fs'), P = require('path'), UTIL = require('util');
 var ROOT = __dirname; // <otak>/server
 var CFG = JSON.parse(FS.readFileSync(P.join(ROOT, 'sistem', 'config.json'), 'utf8')); // R17: config pindah ke sistem/
 var LOGDIR = P.join(ROOT, 'sistem', 'debug', 'log'); // R18: SATU file log.txt di sistem/debug/log/ (owner 21 Des) — mesin Java r18 dipatch smali menulis ke sini juga
@@ -90,49 +90,9 @@ var CT = { '.js': 'application/javascript', '.json': 'application/json', '.html'
   '.cfg': 'application/octet-stream', '.xml': 'application/xml', '.css': 'text/css' };
 if (CFG.server && CFG.server.active) {
   var SYS = P.join(ROOT, 'sistem');
-  /* ---------- R25: CDN resmi — fall-through + cache disk ---------- */
-  var CDN_HOST = 'dragonh5cdn.popoh5.com', CDN_TIMEOUT = 12000;
-  var CDN_CACHE = P.join(SYS, 'cdn-cache'), cdnInflight = {};
-  function cdnServe(f, res, req) { // sajikan file cache (range-aware — file suara)
-    var stat = FS.statSync(f);
-    var ct = CT[P.extname(f).toLowerCase()] || 'application/octet-stream';
-    var range = req.headers.range, m = range ? /bytes=(\d*)-(\d*)/.exec(range) : null;
-    if (m && (m[1] || m[2])) {
-      var s = m[1] ? parseInt(m[1], 10) : 0, e = m[2] ? parseInt(m[2], 10) : stat.size - 1;
-      if (s >= stat.size) { res.writeHead(416); return res.end(); }
-      res.writeHead(206, { 'Content-Type': ct, 'Content-Range': 'bytes ' + s + '-' + e + '/' + stat.size,
-        'Content-Length': e - s + 1, 'Accept-Ranges': 'bytes' });
-      return FS.createReadStream(f, { start: s, end: e }).pipe(res);
-    }
-    res.writeHead(200, { 'Content-Type': ct, 'Content-Length': stat.size, 'Accept-Ranges': 'bytes' });
-    if (req.method === 'HEAD') return res.end();
-    FS.createReadStream(f).pipe(res);
-  }
-  function cdnAnswer(waiters, fn) { for (var i = 0; i < waiters.length; i++) { try { fn(waiters[i]); } catch (e) { } } }
-  function cdnFetch(rel, req, res) {
-    var cf = P.join(CDN_CACHE, rel);
-    if (FS.existsSync(cf)) return cdnServe(cf, res, req); // cache hit — sekali fetch selamanya lokal
-    var w = cdnInflight[rel];
-    if (w) { w.push(res); return; } // dedupe: permintaan serentak = satu fetch
-    cdnInflight[rel] = [res];
-    var done = function (ok) { var ws = cdnInflight[rel]; delete cdnInflight[rel]; cdnAnswer(ws, ok ? function (r2) { cdnServe(cf, r2, r2.req || req); } : function (r2) { r2.writeHead(404); r2.end('404'); }); };
-    var creq = HTTPS.request({ host: CDN_HOST, path: '/bs/' + rel, method: 'GET',
-      headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36' } }, function (crs) {
-      if (crs.statusCode !== 200) { crs.resume(); return done(false); } // 404 resmi → 404 (setia original)
-      var chunks = [];
-      crs.on('data', function (b) { chunks.push(b); });
-      crs.on('end', function () {
-        var buf = Buffer.concat(chunks);
-        if (!buf.length) return done(false);
-        try { mkdirp(P.dirname(cf)); FS.writeFileSync(cf, buf); } catch (e) { } // cache gagal → tetap disajikan
-        done(true);
-      });
-      crs.on('error', function () { done(false); });
-    });
-    creq.setTimeout(CDN_TIMEOUT, function () { creq.destroy(new Error('cdn timeout')); });
-    creq.on('error', function () { done(false); }); // pesawat/offline → 404 seperti sebelumnya
-    creq.end();
-  }
+  /* R26: CDN resmi DIHAPUS — perintah owner 21 Des: "cdn dari server asli mohon hapus!!!
+     karena config itu tidak pernah saya setujui!!" (fitur fall-through r25 dibongkar total;
+     web-root kembali 100% lokal — file yang tak ada = 404 persis seperti sebelumnya). */
   var bootSrv = HTTP.createServer(function (req, res) {
     var t0r = Date.now();
     var url = decodeURIComponent((req.url || '').split('?')[0]);
@@ -159,17 +119,8 @@ if (CFG.server && CFG.server.active) {
                 rel.indexOf('db/') === 0 || rel.indexOf('upgrade/') === 0;
     if (!BS_OK) { res.writeHead(404); return res.end('404'); }
     var f = P.join(SYS, rel);
-    if (!FS.existsSync(f) || FS.statSync(f).isDirectory()) { // fallback: index / CDN / 404
+    if (!FS.existsSync(f) || FS.statSync(f).isDirectory()) { // fallback: index / 404
       if (rel === '' || rel === 'index-native.html') f = P.join(SYS, 'index-native.html');
-      else if (req.method === 'GET' && /^(resource|upgrade|db|js)\//.test(rel)) {
-        /* R25 — FALL-THROUGH CDN RESMI (owner 21 Des: "mumpung Server belum mati
-           manfaatkan dengan baik. bukan asal kerja. bukan asal minimalis"): file
-           yang tak ada di web-root diambil DARI CDN RESMI (dragonh5cdn.popoh5.com —
-           masih hidup, diverbatim probe r25: pack dragon_animation 200) lalu di-cache
-           disk (sistem/cdn-cache/). FILE ASLI, bukan sintetis — prinsip R23 tetap:
-           yang di resmi pun 404 (5 tekstur login dst) TETAP 404 seperti original. */
-        return cdnFetch(rel, req, res, t0r);
-      }
       else { res.writeHead(404); return res.end('404'); }
     }
     var stat = FS.statSync(f);

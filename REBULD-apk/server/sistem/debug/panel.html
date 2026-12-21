@@ -37,9 +37,10 @@ body{height:100dvh;display:flex;flex-direction:column;overflow:hidden;
   color:var(--ink);padding:7px 11px;font-family:var(--mono);font-size:11.5px}
 #search:focus{outline:none;border-color:rgba(245,196,83,.55);box-shadow:0 0 12px rgba(245,196,83,.14)}
 #search::placeholder{color:var(--dim2)}
-.ib{flex:none;width:34px;height:32px;display:grid;place-items:center;font-size:14px;cursor:pointer;
+.ib{flex:none;min-width:44px;height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;
   background:rgba(22,28,40,.5);border:1px solid var(--line2);border-radius:9px;color:var(--dim);
   transition:border-color .15s,transform .05s;user-select:none}
+.ib i{font-style:normal;font-size:7.5px;font-weight:800;letter-spacing:.8px;margin-top:1px;color:inherit}
 .ib:hover{border-color:rgba(245,196,83,.5);color:var(--gold2)} .ib:active{transform:scale(.95)}
 
 /* ─── log: sisa layar SELURUHNYA milik log ─── */
@@ -110,15 +111,15 @@ button:hover{border-color:rgba(245,196,83,.5)}
   <span class="brand">SERVER CONSOLE</span>
   <span class="ver" id="c-ver">–</span>
   <input id="search" type="search" placeholder="🔍 cari log… (verify, enterGame, BUG, komponen…)">
-  <div class="ib" id="b-dl" title="unduh log penuh">⬇️</div>
-  <div class="ib" id="b-copy" title="salin log tampil">📋</div>
-  <div class="ib" id="b-set" title="pengaturan server">⚙️</div>
+  <div class="ib" id="b-dl" title="unduh log penuh (.log)">⬇️<i>UNDUH</i></div>
+  <div class="ib" id="b-copy" title="salin log (pesan + stack penuh)">📋<i>COPY</i></div>
+  <div class="ib" id="b-set" title="pengaturan server">⚙️<i>SET</i></div>
 </div>
 <div id="logwrap"><div id="console"><div class="empty">(menunggu aktivitas…)</div></div></div>
 
 <div id="ov">
   <div class="obar"><b>⚙️ PENGATURAN SERVER</b><span class="hint" style="margin:0 0 0 auto">config.json · berlaku setelah RESTART</span>
-    <div class="ib" id="b-close" title="tutup">✕</div></div>
+    <div class="ib" id="b-close" title="tutup">✕<i>TUTUP</i></div></div>
   <div class="obody">
     <div id="setform">memuat…</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
@@ -145,10 +146,16 @@ var RE=/^\[(\d{2}:\d{2}:\d{2})\] \[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?(.*)$/;
 var REJ=/^\[(\d{2}:\d{2}:\d{2})\] ([\s\S]*)$/;
 function isErr(s){return /❌|\[ERROR\]|crashed|GAGAL|FATAL/i.test(s);}
 function isWarn(s){return /⚠️|\[WARN\]|⏳/.test(s);}
-/* R25 — keterangan ganda disembunyikan DARI TAMPILAN (owner: "keterangan yg gak perlu
-   di masukin"): "client js-error (full): {json}" = duplikat pesan+stack yang sama —
-   tetap TERSIMPAN di log.txt (bukti debug), tak di-render panel. */
-function isDupCaption(l){return l.indexOf('\nclient js-error (full):')>=0;}
+/* R26 — keterangan ganda "client js-error (full): {json}" dipangkas dari entri (duplikat
+   pesan+stack — tetap TERSIMPAN di log.txt utk debug), TAPI entri error SENDIRI TETAP
+   TAMPIL (bug r25: entri yang memuat keterangan itu dibuang seluruhnya — keluhan owner
+   "warning error tombol copy gk ada"). Tampilan memangkas stack panjang → pesan + 3 baris
+   stack pertama + penanda; COPY/UNDUH tetap membawa teks penuh. */
+function trimBody(rest){
+  var b=rest.split('\n');
+  if(b.length>4) return b.slice(0,4).join('\n')+'\n… +'+(b.length-4)+' baris stack (COPY/UNDUH = teks penuh)';
+  return rest;
+}
 function lineHtml(l){
   var m=RE2.exec(l), m2=null;
   if(!m) m2=RE.exec(l);
@@ -156,8 +163,8 @@ function lineHtml(l){
     var t,ico,comp,tag,rest;
     if(m){ t=m[1];ico=m[2];comp=m[3];tag=m[4]||'';rest=m[5].replace(/^\n/,''); }
     else { t=m2[1];ico='';comp=m2[2];tag=m2[3]||'';rest=m2[4]; }
-    /* buang keterangan full-json duplikat pada entri error klien */
-    rest=rest.replace(/\nclient js-error \(full\):[\s\S]*$/,'');
+    /* pangkas keterangan duplikat + stack panjang HANYA untuk tampilan */
+    rest=trimBody(rest.replace(/\nclient js-error \(full\):[\s\S]*$/,''));
     var cls='ln',col=CC[comp]||'#96a0b5';
     if(tag==='[ERROR]'||isErr(rest))cls+=' e';
     else if(tag==='[WARN]'||isWarn(rest))cls+=' w';
@@ -197,8 +204,7 @@ lw.onscroll=function(){ stick=(lw.scrollTop+lw.clientHeight>=lw.scrollHeight-26)
 function render(lines){
   var h=[],i;
   for(i=0;i<lines.length;i++){
-    if(/\n\[V\] /.test(lines[i]))continue;          /* verbose disembunyikan */
-    if(isDupCaption(lines[i]))continue;             /* keterangan ganda disembunyikan */
+    if(/\n\[V\] /.test(lines[i]))continue;          /* verbose disembunyikan — error/warn TETAP tampil (r26) */
     h.push(lineHtml(lines[i]));
   }
   return h.join('')||'<div class="empty">(kosong — menunggu aktivitas…)</div>';
@@ -214,7 +220,7 @@ function load(){
   }).catch(function(){ el.innerHTML='<div class="empty">(konsol tak terjangkau — engine hidup?)</div>'; document.getElementById('dot').classList.add('bad'); });
   fetch('/status?_='+Date.now()).then(function(r){return r.json();}).then(function(s){
     document.getElementById('dot').classList.remove('bad');
-    document.getElementById('c-ver').textContent=(s.version||'–')+' · panel R25';
+    document.getElementById('c-ver').textContent=(s.version||'–')+' · panel R26';
   }).catch(function(){});
 }
 document.getElementById('search').oninput=function(){ clearTimeout(qTimer); qTimer=setTimeout(load,350); };
@@ -224,7 +230,8 @@ function prettyLine(l){
   if(m){var s=m[4]==='[ERROR]'?' - [ ⚠️ ERROR ]':m[4]==='[WARN]'?' - [ ⚠️ WARN ]':'';
     var body=m[5].replace(/^\n/,'').replace(/\nclient js-error \(full\):[\s\S]*$/,'');
     return '⏱️['+m[1]+'] - ['+m[2]+m[3].toUpperCase()+']'+s+'\n'+body;}
-  if(isDupCaption(l))return '';
+  /* r26: entri lain ikut disalin — hanya keterangan duplikat json yang dipangkas */
+  return l.replace(/\nclient js-error \(full\):[\s\S]*$/,'');
   return l;
 }
 document.getElementById('b-copy').onclick=function(){

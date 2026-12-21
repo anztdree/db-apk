@@ -1,7 +1,9 @@
 'use strict';
-/* user.enterGame — masuk dunia. R25: BADAN LENGKAP sesuai kontrak parser klien asli
-   (main.min_777039fc.js, UserDataParser.saveUserData — dibedah verbatim r25, BUKAN
-   minimalis: pemain baru diberi SKELETON PENUH seperti server asli memberi akun baru).
+/* user.enterGame — masuk dunia. R25: badan lengkap kontrak parser klien asli (52 field
+   + scheduleInfo 45 counter — dibedah verbatim). R26: ISI NYATA — akun baru diberi
+   starter hero 1205 (Goku), item level pemain 104, main task 6001 aktif (bukti tabel
+   asli di komentar skeleton di bawah; keluhan owner: enterGame "masih salah" — crash
+   'heroId of undefined' di clickHeroListItem karena akun TANPA HERO, log HP run-4).
    Kebijakan per field (semua diverbatim dari parser klien):
    - DIKIRIM (bentuk asli, nilai pemain-baru): konsumen TANPA guard atau guard-nya
      lolos dengan nilai kosong — setUserInfo/setOnHook/setSummon/setBackpack/setSign/
@@ -26,11 +28,37 @@ var store = require('../../sdk-server/data/store.js');
 function hex(n) { var s = '', i, c = '0123456789abcdef'; for (i = 0; i < n; i++) s += c[Math.floor(Math.random() * 16)]; return s; }
 
 /* SKELETON akun-baru bentuk asli — sumber tiap kelompok = parser klien (lihat header).
-   Dipakai untuk MIGRASI pemain lama (field hilang diisi default) + pemain baru. */
+   Dipakai untuk MIGRASI pemain lama (field hilang diisi default) + pemain baru.
+   R26 — ISI NYATA (bukan kosong): akun baru diberi piawaian akun baru sungguhan:
+   - STARTER HERO 1205 (Goku) — bukti tabel asli: heroPropGames.json "玩家英雄" heroID=1205
+     (hero pemain), hero.json[1205] quality purple, tag saiyan/child/tortoise.
+     Bentuk entri = SetHeroDataToModel verbatim: _heroId/_heroDisplayId/_heroStar/
+     _expeditionMaxLevel/_heroTag/_fragment/_superSkillResetCount/_potentialResetCount/
+     _superSkillLevel/_potentialLevel/_qigongStage/_heroBaseAttr — TANPA satu field pun
+     akan menghantam parser (crash 'heroId of undefined' di clickHeroListItem = akun
+     tanpa hero, log HP run-4 02:29). _heroStar:0 (zero-star = piawaian; klien pasang
+     maxlevel dari constant.heroZeroStarMaxLevel — cap level bintang-nol).
+     _heroBaseAttr dari tabel asli heroLevelAttr.json lvl-1 (hp 1240 / attack 125 /
+     armor 205) × balance hero.json[1205] (semuanya 1) + speed 376.
+   - ITEM LEVEL PEMAIN 104 (PLAYERLEVELID verbatim klien) _num=1 — setBackpack:
+     `_id==PLAYERLEVELID && setLastUserLevel(_num)` — level pemain = item 104.
+   - MAIN TASK 6001 AKTIF — task.json rantai utama mulai 6001 ("lesson 10102");
+     setMianTask verbatim: peta {"6001":{_id,_state}} — tanpa ini rantai tugas mati. */
+var STARTER_HERO = 1205;
+var PLAYER_LEVEL_ITEM = 104; /* PLAYERLEVELID klien (verbatim main.min.js) */
+var MAIN_TASK_FIRST = 6001;  /* task.json rantai utama pertama */
+function starterHero() {
+  return { _heroId: STARTER_HERO, _heroDisplayId: STARTER_HERO, _heroStar: 0,
+    _expeditionMaxLevel: 0, _heroTag: [], _fragment: 0,
+    _superSkillResetCount: 0, _potentialResetCount: 0,
+    _superSkillLevel: 0, _potentialLevel: 0, _qigongStage: 1,
+    _heroBaseAttr: { _hp: 1240, _attack: 125, _armor: 205, _speed: 376,
+      _level: 1, _exp: 0 } };
+}
 function skeleton() {
   return {
     /* setBackpack → totalProps._items [{_id,_num}] ; backpackLevel = kunci bagPlus.json (r17) */
-    totalProps: { _items: {} },
+    totalProps: { _items: { '104': { _id: PLAYER_LEVEL_ITEM, _num: 1 } } },
     backpackLevel: 1,
     /* setSign → e.imprint._items (guard if(e.imprint)) — kirim kosong = struktur hadir */
     imprint: { _items: {} },
@@ -132,9 +160,12 @@ function skeleton() {
       /* _expeditionEvents/_expeditionSpeedUpCost sengaja kosong: event pemain & biaya
          speed-up butuh nilai server asli — kosong ≠ salah hitung */
     },
-    /* r14/r17/r18/r24 — state inti (lihat komentar riwayat di git) */
-    user: null, hangup: null, summon: null, heros: { _heros: {} },
-    superSkill: { _skills: {} }, currency: 'USD', curMainTask: {},
+    /* r14/r17/r18/r24 — state inti (lihat komentar riwayat di git)
+       r26 — heros + curMainTask DENGAN ISI NYATA (starter + rantai tugas) */
+    user: null, hangup: null, summon: null,
+    heros: { _heros: (function () { var h = {}; h[String(STARTER_HERO)] = starterHero(); return h; })() },
+    superSkill: { _skills: {} }, currency: 'USD',
+    curMainTask: (function () { var t = {}; t[String(MAIN_TASK_FIRST)] = { _id: MAIN_TASK_FIRST, _state: 0 }; return t; })(),
     lastTeam: { _lastTeamInfo: {} }
   };
 }
@@ -181,6 +212,15 @@ module.exports = function (msg, ctx) {
                dst[kk] && typeof dst[kk] === 'object' && !Array.isArray(dst[kk])) merge(dst[kk], src[kk]);
     }
   })(st.scheduleInfo, sk.scheduleInfo);
+  /* MIGRASI r26 — akun lama yang TANPA ISI (era r18–r25): starter hero + task pertama +
+     item level pemain. Yang SUDAH punya data (hero hasil summon dll) TIDAK disentuh. */
+  if (!st.heros || !st.heros._heros || Object.keys(st.heros._heros).length === 0)
+    st.heros = sk.heros;
+  if (st.curMainTask == null || Object.keys(st.curMainTask).length === 0)
+    st.curMainTask = sk.curMainTask;
+  if (!st.totalProps || !st.totalProps._items) st.totalProps = { _items: {} };
+  if (st.totalProps._items[String(PLAYER_LEVEL_ITEM)] === undefined)
+    st.totalProps._items[String(PLAYER_LEVEL_ITEM)] = { _id: PLAYER_LEVEL_ITEM, _num: 1 };
   u.lastLogin = now;
   var firstEnter = !(u.enterGameCount > 0);
   u.enterGameCount = (u.enterGameCount || 0) + 1;
@@ -190,5 +230,15 @@ module.exports = function (msg, ctx) {
   for (k in st) r[k] = st[k];
   r.myTeamServerSocketUrl = 'http://127.0.0.1:' + dung.port;
   r.teamServerHttpUrl = 'http://127.0.0.1:' + dung.port;
+  /* LOG r26 — owner: "log nya gak jelas malah gak jelas" → enterGame kini MELAPOR
+     apa yang dikirim, dalam satu baris yang terbaca di konsol + log.txt */
+  var heroIds = Object.keys(st.heros._heros).join(',') || '(kosong)';
+  var taskIds = Object.keys(st.curMainTask).join(',') || '(tidak ada)';
+  var lvl = (st.totalProps._items[String(PLAYER_LEVEL_ITEM)] || {})._num;
+  var bytes = JSON.stringify(r).length;
+  console.log('📤 enterGame user=' + userId + ' · ' + (bytes / 1024).toFixed(1) + 'KB · ' +
+    Object.keys(r).length + ' field · hero=[' + heroIds + '] · task=[' + taskIds + '] · ' +
+    'lvl=' + (lvl == null ? '?' : lvl) + ' · lesson=' + st.hangup._curLess + ' · ' +
+    (r.newUser ? 'AKUN BARU' : 'state lanjutan'));
   return W.ok(r);
 };
