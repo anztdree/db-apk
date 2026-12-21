@@ -93,6 +93,32 @@ if (CFG.server && CFG.server.active) {
   /* R26: CDN resmi DIHAPUS — perintah owner 21 Des: "cdn dari server asli mohon hapus!!!
      karena config itu tidak pernah saya setujui!!" (fitur fall-through r25 dibongkar total;
      web-root kembali 100% lokal — file yang tak ada = 404 persis seperti sebelumnya). */
+  /* R27 — HARVEST PACK self-extract: aset ASLI yang dipanen sekali dari CDN resmi saat
+     build ("mumpung server masih hidup", owner 21 Des) dikemas r27 sebagai SATU file
+     sistem/resource/harvest.pack (format DBH1, tanpa kompresi). Saat boot: kalau pack
+     ada → ekstrak ke sistem/… lalu ditandai .done — owner cukup replace 1 file, tanpa
+     CDN runtime, tanpa copy 44 file manual. */
+  (function harvestPack() {
+    var PK = P.join(SYS, 'resource', 'harvest.pack');
+    if (!FS.existsSync(PK)) return;
+    try {
+      var buf = FS.readFileSync(PK);
+      if (buf.slice(0, 5).toString('latin1') !== 'DBH1\n') return;
+      var n = buf.readUInt32LE(5), o = 9, made = 0;
+      for (var i = 0; i < n; i++) {
+        var pl = buf.readUInt32LE(o); o += 4;
+        var rel = buf.slice(o, o + pl).toString('utf8'); o += pl;
+        var dl = buf.readUInt32LE(o); o += 4;
+        var dst = P.join(SYS, rel);
+        if (rel.split('/').indexOf('..') >= 0) continue; /* traversal ditolak */
+        mkdirp(P.dirname(dst));
+        FS.writeFileSync(dst, buf.slice(o, o + dl)); o += dl;
+        made++;
+      }
+      FS.renameSync(PK, PK + '.done');
+      bootlog('📦 harvest.pack diekstrak — ' + made + ' file asli (dipanen dari CDN resmi saat build) → web-root lokal');
+    } catch (e) { bootlog('⚠️ harvest.pack gagal diekstrak: ' + e.message); }
+  })();
   var bootSrv = HTTP.createServer(function (req, res) {
     var t0r = Date.now();
     var url = decodeURIComponent((req.url || '').split('?')[0]);

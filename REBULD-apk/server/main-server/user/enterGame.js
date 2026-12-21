@@ -1,9 +1,14 @@
 'use strict';
 /* user.enterGame — masuk dunia. R25: badan lengkap kontrak parser klien asli (52 field
-   + scheduleInfo 45 counter — dibedah verbatim). R26: ISI NYATA — akun baru diberi
-   starter hero 1205 (Goku), item level pemain 104, main task 6001 aktif (bukti tabel
-   asli di komentar skeleton di bawah; keluhan owner: enterGame "masih salah" — crash
-   'heroId of undefined' di clickHeroListItem karena akun TANPA HERO, log HP run-4).
+   + scheduleInfo 45 counter — dibedah verbatim). R26: isi nyata (starter hero 1205 Goku,
+   item level 104, task 6001). R27 — SEMPURNA (permintaan owner: "buat enterGame yg
+   sempurna … gk suruh tambal error satu-satu"): SEMUA 24 slot formasi (LAST_TEAM_TYPE
+   1..24 verbatim klien) diisi bentuk sah {_team:[{_heroId,_position}],_superSkill:[{_id}]}
+   — firstLoginSetMyTeam/getMyTeamByType/getLastTeamItemsByType aman untuk SEMUA sistem
+   (hangup 9, arena 5, dungeon 6, guild boss 7, time trial 23 …) + fastTeam struktur +
+   item ekonomi dasar 102/103/131/104. Basis riset: probe server resmi (server list asli
+   619KB; handshake verify XXTEA "verification" LOLOS di main-server resmi — protokol
+   persis klien; akun baru resmi ditolak 103 SDK-only → kontrak klien 100% jadi acuan).
    Kebijakan per field (semua diverbatim dari parser klien):
    - DIKIRIM (bentuk asli, nilai pemain-baru): konsumen TANPA guard atau guard-nya
      lolos dengan nilai kosong — setUserInfo/setOnHook/setSummon/setBackpack/setSign/
@@ -47,6 +52,14 @@ function hex(n) { var s = '', i, c = '0123456789abcdef'; for (i = 0; i < n; i++)
 var STARTER_HERO = 1205;
 var PLAYER_LEVEL_ITEM = 104; /* PLAYERLEVELID klien (verbatim main.min.js) */
 var MAIN_TASK_FIRST = 6001;  /* task.json rantai utama pertama */
+/* R27 — SLOT FORMASI LENGKAP: enum LAST_TEAM_TYPE klien (verbatim main.min.js) —
+   24 tipe tim 1..24. firstLoginSetMyTeam membaca setiap entri TANPA guard:
+   `for l in r._team` + `for l in r._superSkill` — for-in atas undefined = TypeError.
+   SEMUA tipe diisi bentuk sah {_team:[{_heroId,_position}], _superSkill:[{_id}]} —
+   slot formasi (hangup 9 / arena 5 / dungeon 6 / guild boss 7 …) langsung berfungsi. */
+var LAST_TEAM_TYPES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
+/* id item ekonomi dasar — dari tabel asli: lesson.json idleReward (102/103/131) + PLAYERLEVELID 104 */
+var BASE_ITEMS = { '102': 0, '103': 0, '131': 0, '104': 1 };
 function starterHero() {
   return { _heroId: STARTER_HERO, _heroDisplayId: STARTER_HERO, _heroStar: 0,
     _expeditionMaxLevel: 0, _heroTag: [], _fragment: 0,
@@ -55,10 +68,22 @@ function starterHero() {
     _heroBaseAttr: { _hp: 1240, _attack: 125, _armor: 205, _speed: 376,
       _level: 1, _exp: 0 } };
 }
+function starterItems() {
+  var m = {};
+  for (var k in BASE_ITEMS) m[k] = { _id: parseInt(k, 10), _num: BASE_ITEMS[k] };
+  return m;
+}
+function fullTeams() {
+  var t = {};
+  for (var i = 0; i < LAST_TEAM_TYPES.length; i++)
+    t[String(LAST_TEAM_TYPES[i])] = { _team: [{ _heroId: STARTER_HERO, _position: 1 }], _superSkill: [] };
+  return t;
+}
 function skeleton() {
   return {
-    /* setBackpack → totalProps._items [{_id,_num}] ; backpackLevel = kunci bagPlus.json (r17) */
-    totalProps: { _items: { '104': { _id: PLAYER_LEVEL_ITEM, _num: 1 } } },
+    /* setBackpack → totalProps._items [{_id,_num}] ; backpackLevel = kunci bagPlus.json (r17)
+       r27 — item ekonomi dasar (102 zeni · 103 permata · 131 · 104 level pemain=1) */
+    totalProps: { _items: starterItems() },
     backpackLevel: 1,
     /* setSign → e.imprint._items (guard if(e.imprint)) — kirim kosong = struktur hadir */
     imprint: { _items: {} },
@@ -161,12 +186,14 @@ function skeleton() {
          speed-up butuh nilai server asli — kosong ≠ salah hitung */
     },
     /* r14/r17/r18/r24 — state inti (lihat komentar riwayat di git)
-       r26 — heros + curMainTask DENGAN ISI NYATA (starter + rantai tugas) */
+       r26 — heros + curMainTask DENGAN ISI NYATA (starter + rantai tugas)
+       r27 — lastTeam: SEMUA 24 slot formasi terisi bentuk sah + fastTeam struktur */
     user: null, hangup: null, summon: null,
     heros: { _heros: (function () { var h = {}; h[String(STARTER_HERO)] = starterHero(); return h; })() },
     superSkill: { _skills: {} }, currency: 'USD',
     curMainTask: (function () { var t = {}; t[String(MAIN_TASK_FIRST)] = { _id: MAIN_TASK_FIRST, _state: 0 }; return t; })(),
-    lastTeam: { _lastTeamInfo: {} }
+    lastTeam: { _lastTeamInfo: fullTeams() },
+    fastTeam: { _teamInfo: {} }
   };
 }
 
@@ -221,6 +248,13 @@ module.exports = function (msg, ctx) {
   if (!st.totalProps || !st.totalProps._items) st.totalProps = { _items: {} };
   if (st.totalProps._items[String(PLAYER_LEVEL_ITEM)] === undefined)
     st.totalProps._items[String(PLAYER_LEVEL_ITEM)] = { _id: PLAYER_LEVEL_ITEM, _num: 1 };
+  /* MIGRASI r27 — slot formasi: lastTeam kosong → 24 tipe terisi; fastTeam struktur;
+     item ekonomi yang hilang (102/103/131) diisi 0 tanpa menimpa nilai ada */
+  if (!st.lastTeam || !st.lastTeam._lastTeamInfo || Object.keys(st.lastTeam._lastTeamInfo).length === 0)
+    st.lastTeam = { _lastTeamInfo: fullTeams() };
+  if (!st.fastTeam) st.fastTeam = { _teamInfo: {} };
+  for (k in BASE_ITEMS) if (st.totalProps._items[k] === undefined)
+    st.totalProps._items[k] = { _id: parseInt(k, 10), _num: BASE_ITEMS[k] };
   u.lastLogin = now;
   var firstEnter = !(u.enterGameCount > 0);
   u.enterGameCount = (u.enterGameCount || 0) + 1;
@@ -235,10 +269,11 @@ module.exports = function (msg, ctx) {
   var heroIds = Object.keys(st.heros._heros).join(',') || '(kosong)';
   var taskIds = Object.keys(st.curMainTask).join(',') || '(tidak ada)';
   var lvl = (st.totalProps._items[String(PLAYER_LEVEL_ITEM)] || {})._num;
+  var teams = Object.keys(st.lastTeam._lastTeamInfo).length;
   var bytes = JSON.stringify(r).length;
   console.log('📤 enterGame user=' + userId + ' · ' + (bytes / 1024).toFixed(1) + 'KB · ' +
     Object.keys(r).length + ' field · hero=[' + heroIds + '] · task=[' + taskIds + '] · ' +
-    'lvl=' + (lvl == null ? '?' : lvl) + ' · lesson=' + st.hangup._curLess + ' · ' +
-    (r.newUser ? 'AKUN BARU' : 'state lanjutan'));
+    'lvl=' + (lvl == null ? '?' : lvl) + ' · formasi=' + teams + '/24 · lesson=' +
+    st.hangup._curLess + ' · ' + (r.newUser ? 'AKUN BARU' : 'state lanjutan'));
   return W.ok(r);
 };
