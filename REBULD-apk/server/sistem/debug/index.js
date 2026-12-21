@@ -281,6 +281,32 @@ __panelBind();
    sisanya → [ERROR]. */
 var RPORT = (CFGD && CFGD['port-report']) || 9005;
 var NOISE = /ThinkingAnalytics|ThinkingData|te\.sjflare|collect\.|analytics|adjust\.com|appsflyer|facebook\.com|googleapis|doubleclick/i;
+/* R29 DEDUP — satu kejadian = satu entri (owner: log lama "jelas bikin sesat").
+   404 aset di :9000 sudah punya entrinya sendiri (⚠️); egret lalu mengirim gema
+   "Downloading X FAILED. errorCode: 404" (console.error) DAN "文件加载失败:X"
+   (promise) ke :9005 → logger lama mencatat 3 entri [ERROR] + 2 blok JSON penuh
+   untuk SATU gambar hilang (bukti log HP r28: 6 file 404 = 18 entri — tab ERROR
+   penuh tekstur, bug asli tenggelam). Kini gema yang cocok dengan 404 20 dtk
+   terakhir = 1 baris INFO per resource (sisanya dihitung), dan bug klien yang
+   sama berulang ≤15 dtk tidak membuat entri baru. */
+var __DUP = {}, __ECHO404 = {};
+function dupKey(kind, msg) { return kind + '|' + msg.slice(0, 100); }
+function dupSeen(k) { // true = bug identik sudah menjadi entri dalam 15 dtk terakhir
+  var now = Date.now(), d = __DUP[k];
+  if (d && now - d.t < 15000) { d.n++; return true; }
+  __DUP[k] = { t: now, n: 1 };
+  return false;
+}
+function hit404(name) { // resource ini pernah 404 di :9000 dalam 20 dtk terakhir?
+  var t = global.__404RECENT && global.__404RECENT[name];
+  return !!(t && Date.now() - t < 20000);
+}
+function echo404(name) { // true = gema PERTAMA untuk resource ini (boleh 1 baris); selalu dihitung
+  S.echo = (S.echo || 0) + 1;
+  if (!(name in __ECHO404)) { __ECHO404[name] = 1; return true; }
+  __ECHO404[name]++;
+  return false;
+}
 var rpt = HTTP.createServer(function (req, res) {
   var chunks = [];
   req.on('data', function (b) { chunks.push(b); });
@@ -295,8 +321,18 @@ var rpt = HTTP.createServer(function (req, res) {
       if (NOISE.test(msg + src + stackLine)) {
         LOGV('📉 js-error (analytics noise — archived only): ' + kind + ' ' + msg.slice(0, 120));
       } else {
-        LOGE('🐞 CLIENT BUG [' + kind + '] ' + msg.slice(0, 160) + (src ? ' @ ' + src.split('/').pop() : '') + (stackLine ? '\n' + stackLine.slice(0, 320) : ''));
-        append(__LOGFILE, 'client js-error (full): ' + body.slice(0, 4000) + '\n'); // R18: baris lanjutan entri (satu file)
+        var m404 = /^Downloading (\S+) FAILED\. errorCode: ?404/.exec(msg);
+        var p404 = /文件加载失败[:：](\S+)/.exec(msg);
+        var name404 = (m404 && m404[1]) || (p404 && p404[1]) || null;
+        if (name404 && hit404(name404)) {
+          /* gema 404: entri ⚠️-nya sudah ada dari :9000 — cukup 1 baris INFO */
+          if (echo404(name404)) LOGV('↳ gema klien: egret gagal memuat "' + name404 + '" — 404 sudah tercatat di atas · aset kosong di UI');
+        } else if (dupSeen(dupKey(kind, msg))) {
+          /* bug identik berulang ≤15 dtk — entrinya sudah ada, jangan banjiri panel */
+        } else {
+          LOGE('🐞 CLIENT BUG [' + kind + '] ' + msg.slice(0, 160) + (src ? ' @ ' + src.split('/').pop() : '') + (stackLine ? '\n' + stackLine.slice(0, 320) : ''));
+          append(__LOGFILE, 'client js-error (full): ' + body.slice(0, 4000) + '\n'); // R18: baris lanjutan entri (satu file)
+        }
       }
     } else if (/error|exception|crash|fail/i.test(body)) {
       LOG('📥 client report (' + body.length + ' B) ' + req.url + ' — contains error keyword');

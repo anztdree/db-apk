@@ -36,6 +36,27 @@
      'kontrak=79/79' — jaminan ketepatan terlihat owner di log. */
 var store = require('../../sdk-server/data/store.js');
 
+/* R29 — LOG enterGame SAMPAI KE DEVICE. Fakta log HP r28: console.log SATU BARIS
+   (📤 + ⚠️ kontrak) tidak pernah muncul di log device — pipe mesin Java hanya
+   membawa bentuk 2 baris komponen ("IKON [tag]" + pesan), dan baris ini juga
+   tidak pernah ditulis ke log.txt. Akibatnya checkContract yang seharusnya
+   "terlihat owner di log" ternyata buta. Kini gaya yang sama dengan LOG
+   komponen: console.log 2 baris + append langsung ke sistem/debug/log/log.txt
+   (inline, tanpa helper lintas-aksi — R16). Pesan di-blit ke satu baris fisik
+   agar pipe mesin tidak memotongnya. */
+var P = require('path');
+var __EG_LOGFILE = P.join(__dirname, '..', '..', 'sistem', 'debug', 'log', 'log.txt');
+function entlog(line, isWarn) {
+  var flat = String(line).replace(/\s*\n\s*/g, ' | ');
+  var title = isWarn ? '⚠️ [main-server][WARN]' : '⚔️ [main-server]';
+  console.log(title + '\n' + flat);
+  try {
+    var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000);
+    var ts = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
+    require('fs').appendFileSync(__EG_LOGFILE, '[' + ts + '] ' + title + '\n' + flat + '\n');
+  } catch (eL) { }
+}
+
 /* ===== KONSTANTA PRODUKSI — verbatim capture r28 ===== */
 var SERVER_VERSION = 'v2024102918';           /* serverVersion produksi */
 var HERO_VERSION = '202010131125';            /* entri hero._version produksi */
@@ -2699,7 +2720,7 @@ module.exports = function (msg, ctx) {
   }
   var taskKeys = Object.keys(st.curMainTask);
   var lvl = (st.totalProps._items[String(PLAYER_LEVEL_ITEM)] || {})._num;
-  console.log('📤 enterGame user=' + userId + ' · ' + (bytes / 1024).toFixed(1) + 'KB · ' +
+  entlog('📤 enterGame user=' + userId + ' · ' + (bytes / 1024).toFixed(1) + 'KB · ' +
     Object.keys(r).length + ' field (produksi 79+1 lokal) · kontrak=' +
     (79 - missing.length) + '/79 · bentuk=' + (bad.length === 0 ? 'OK semua' : bad.length + ' MASALAH') +
     ' · nilai-baru=' + (r.newUser ? (fvBad.length === 0 ? 'OK (produksi verbatim)' : fvBad.length + ' BEDA') : 'skip (state lanjutan)') +
@@ -2716,14 +2737,14 @@ module.exports = function (msg, ctx) {
     ' · formasi=' + Object.keys(st.lastTeam._lastTeamInfo || {}).length + ' slot' +
     ' · lesson=' + st.hangup._curLess +
     (resetDay ? ' · RESET-HARIAN' : '') + (migrated28 ? ' · MIGRASI-28' : '') +
-    ' · ' + (r.newUser ? 'AKUN BARU (bentuk produksi 1:1)' : 'state lanjutan (__ver=28)'));
+    ' · ' + (r.newUser ? 'AKUN BARU (bentuk produksi 1:1)' : 'state lanjutan (__ver=28)'), false);
   if (missing.length)
-    console.log('⚠️ enterGame kontrak produksi KURANG top-level: ' + missing.join(', '));
+    entlog('⚠️ enterGame kontrak produksi KURANG top-level: ' + missing.join(', '), true);
   if (bad.length)
-    console.log('⚠️ enterGame bentuk produksi TIDAK PENUH:\n   · ' + bad.slice(0, 12).map(consumerHint).join('\n   · ') + (bad.length > 12 ? '\n   … +' + (bad.length - 12) + ' lagi' : ''));
+    entlog('⚠️ enterGame bentuk produksi TIDAK PENUH: ' + bad.slice(0, 12).map(consumerHint).join(' | ') + (bad.length > 12 ? ' | … +' + (bad.length - 12) + ' lagi' : ''), true);
   if (fvBad.length)
-    console.log('⚠️ enterGame nilai akun-baru BEDA dari produksi:\n   · ' + fvBad.join('\n   · '));
+    entlog('⚠️ enterGame nilai akun-baru BEDA dari produksi: ' + fvBad.join(' | '), true);
   if (orderBad.length)
-    console.log('⚠️ enterGame urutan field bergeser dari produksi: ' + orderBad.join(', '));
+    entlog('⚠️ enterGame urutan field bergeser dari produksi: ' + orderBad.join(', '), true);
   return W.ok(r);
 };

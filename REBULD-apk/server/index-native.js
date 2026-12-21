@@ -57,6 +57,12 @@ try {
 } catch (e) { }
 
 /* ---------- JARING PENANGKAP: tidak ada error yang lolos tanpa jejak ---------- */
+/* R29 ketahanan: bila pembaca stdout (pipe mesin Java) mati, setiap console.log
+   memicu EPIPE → uncaughtException → handler meng-console.log lagi → EPIPE lagi
+   = banjir ribuan entri per detik (terbukti 465.400 baris di uji sandbox).
+   'error' pada stdout ditelan di sini supaya loop itu mustahil terjadi. */
+if (process.stdout && process.stdout.on) process.stdout.on('error', function () { });
+if (process.stderr && process.stderr.on) process.stderr.on('error', function () { });
 console.error = function () {
   var m = UTIL.format.apply(null, arguments);
   if (/^\(node:\d+\)/.test(m)) return bootlogV('process warning (not a bug): ' + String(m).slice(0, 160)); // DeprecationWarning dll — noise node, bukan error
@@ -125,10 +131,23 @@ if (CFG.server && CFG.server.active) {
     global.MODSTATS.http++;
     res.on('finish', function () { // INSTRUMENTASI: bukti alur shell/game
       var gate = /setting_BS_Android\.bin$|index-native\.html$|serversetting\.json$|base\.version$|resource\.version$/.test(url);
-      var line = req.method + ' ' + url + ' → ' + res.statusCode + ' · ' + (Date.now() - t0r) + 'ms';
-      if (res.statusCode >= 400) { global.MODSTATS.httpErr++; bootlog('⚠️ ' + line); }
+      var ms = Date.now() - t0r;
+      var line = req.method + ' ' + url + ' → ' + res.statusCode + ' · ' + ms + 'ms';
+      if (res.statusCode >= 400) {
+        global.MODSTATS.httpErr++;
+        if (url.indexOf('/bs/') === 0) { // R29: catat 404 terakhir (nama resource → waktu) untuk dedup gema klien di :9005 — satu kejadian = satu entri
+          global.__404RECENT = global.__404RECENT || {};
+          global.__404RECENT[url.slice(4)] = Date.now();
+        }
+        bootlog('⚠️ ' + line);
+      }
       else if (gate) bootlog('🌐 client loading: ' + line);
-      else bootlogV('🌐 ' + line);
+      else if (ms >= 2000) bootlog('🌐 client loading (lambat): ' + line); // aset >2 dtk = layar loading kaku — layak terlihat
+      /* R29 (owner: "log saat ini gak jelas … jelas bikin sesat"): aset 200 NORMAL
+         TIDAK lagi menjadi entri log — bukti log HP r28: ±180 baris "🌐 GET … 200"
+         per sesi menenggelamkan 1-2 error asli di panel (default tampil 500 baris).
+         Aset tetap dihitung di statistik (panel System → http); yang tampil hanya
+         file bootstrap (gate), gagal (4xx/5xx), dan lambat (>2 dtk). */
     });
     var rel = null;
     if (url.indexOf('/bs/') === 0) rel = url.slice(4);
