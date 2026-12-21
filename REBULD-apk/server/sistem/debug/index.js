@@ -149,7 +149,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R32', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R33', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
@@ -161,7 +161,7 @@ var hs = HTTP.createServer(function (req, res) {
     var qq = req.url.split('?')[1] || '';
     function gp(k, d) { var m = new RegExp(k + '=([^&]*)').exec(qq); return m ? decodeURIComponent(m[1]) : d; }
     var tab = gp('tab', 'log');
-    var nn = Math.min(parseInt(gp('n', '500'), 10) || 500, 5000);
+    var nn = Math.min(parseInt(gp('n', '500'), 10) || 500, 200000); /* r33: FULL — panel minta semua */
     var q = gp('q', '');
     var comp = gp('comp', '');
     if (gp('fmt', '') === 'raw') { // unduh penuh (teks polos)
@@ -247,6 +247,17 @@ var hs = HTTP.createServer(function (req, res) {
     });
     return;
   }
+  if (url === '/clear' && req.method === 'POST') {
+    /* R33 (owner: "fungsi clear log apa kalau log.txt gk ikut bersih.. di pecet
+       yaa tetep aja muncul log yg di bersihkan") — tombol Bersihkan panel kini
+       MENGKOSONGKAN log.txt betulan; entri lama tidak muncul kembali.
+       appendFileSync tiap komponen membuka-tutup file per baris — truncasi aman,
+       penulisan berikutnya normal. Penghitung error/warn panel ikut nol. */
+    try { FS.writeFileSync(__LOGFILE, ''); } catch (e) { }
+    S.err = 0; S.warn = 0;
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, max-age=0' });
+    return res.end(JSON.stringify({ ok: true }));
+  }
   if (url === '/restart' && req.method === 'POST') {
     LOG('restart · process.exit(0) · 2000ms');
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -279,10 +290,10 @@ hs.on('error', function (e) {
 __panelBind();
 
 /* penerima laporan klien :9005 — R18: TANPA arsip terpisah (client-report.log dihapus);
-   laporan masuk sebagai entri log.txt; laporan bug JS penting menyertakan isi penuh
-   sebagai baris lanjutan entri. Klasifikasi: path /js-error → laporan bug JS klien
-   (window.onerror/unhandledrejection); noise analitik (ThinkingAnalytics dll) → verbose;
-   sisanya → [ERROR]. */
+   R33 (owner: "kok lognya pecah gak full?"): laporan bug JS = SATU entri log.txt UTUH —
+   header + stack penuh + isi JSON penuh, TANPA slice/potongan. Klasifikasi: path
+   /js-error → laporan bug JS klien (window.onerror/unhandledrejection); noise analitik
+   (ThinkingAnalytics dll) → verbose; sisanya → [ERROR]. */
 var RPORT = (CFGD && CFGD['port-report']) || 9005;
 var NOISE = /ThinkingAnalytics|ThinkingData|te\.sjflare|collect\.|analytics|adjust\.com|appsflyer|facebook\.com|googleapis|doubleclick/i;
 /* R29 DEDUP — satu kejadian = satu entri (owner: log lama "jelas bikin sesat").
@@ -319,23 +330,25 @@ var rpt = HTTP.createServer(function (req, res) {
     S.report++;
     if (req.url.indexOf('/js-error') === 0) {
       S.jserr++;
-      var kind = '-', msg = '-', src = '-', stackLine = '';
-      try { var j = JSON.parse(body); kind = j.kind || '-'; msg = String(j.msg || ''); src = String(j.src || '');
-        if (j.stack) stackLine = String(j.stack).split('\n').slice(0, 3).join(' | '); } catch (e) { msg = body.slice(0, 200); }
-      if (NOISE.test(msg + src + stackLine)) {
-        LOGV('js-error ' + kind + ' · ' + msg.slice(0, 120));
+      var kind = '-', msg = '-', src = '-', stack = '', j = null;
+      try { j = JSON.parse(body); kind = j.kind || '-'; msg = String(j.msg || ''); src = String(j.src || '');
+        if (j.stack) stack = String(j.stack); } catch (e) { msg = body; } /* r33: FULL tanpa potongan */
+      if (NOISE.test(msg + src + stack)) {
+        LOGV('js-error ' + kind + ' · ' + msg);
       } else {
         var m404 = /^Downloading (\S+) FAILED\. errorCode: ?404/.exec(msg);
         var p404 = /文件加载失败[:：](\S+)/.exec(msg);
         var name404 = (m404 && m404[1]) || (p404 && p404[1]) || null;
         if (name404 && hit404(name404)) {
           /* gema 404: entri ⚠️-nya sudah ada dari :9000 — cukup 1 baris INFO */
-          if (echo404(name404)) LOGV(String(msg).slice(0, 160));
+          if (echo404(name404)) LOGV(String(msg)); /* r33: FULL */
         } else if (dupSeen(dupKey(kind, msg))) {
           /* bug identik berulang ≤15 dtk — entrinya sudah ada, jangan banjiri panel */
         } else {
-          LOGE('[' + kind + '] ' + msg.slice(0, 160) + (src ? ' @ ' + src.split('/').pop() : '') + (stackLine ? '\n' + stackLine.slice(0, 320) : ''));
-          append(__LOGFILE, 'js-error full: ' + body.slice(0, 4000) + '\n');
+          /* r33 FULL (owner: "kok lognya pecah gak full?") — SATU entri utuh:
+             header + stack penuh + isi laporan penuh — NOL potongan, NOL file terpisah */
+          LOGE('[' + kind + '] ' + msg + (src ? ' @ ' + src.split('/').pop() : '') +
+            (stack ? '\n' + stack : '') + '\njs-error full: ' + body);
         }
       }
     } else if (/error|exception|crash|fail/i.test(body)) {

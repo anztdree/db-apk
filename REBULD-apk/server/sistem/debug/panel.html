@@ -214,6 +214,7 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
     </div>
     <div id="logwrap"><div id="console"><div class="empty">(menunggu aktivitas…)</div></div></div>
     <div id="conbar">
+      <div class="ab" id="b-reload"><i>↻</i>Muat</div>
       <div class="ab" id="b-clear"><i>🧹</i>Bersihkan</div>
       <div class="ab" id="b-copy"><i>📋</i>Copy</div>
       <div class="ab" id="b-dl"><i>⬇️</i>Unduh</div>
@@ -253,7 +254,6 @@ function parseEntry(l){
   var t='',ico='',comp='',tag='',body=l;
   if(m){t=m[1];ico=m[2];comp=m[3];tag=m[4]||'';body=m[5].replace(/^\n/,'');}
   else if(m2){t=m2[1];ico='';comp=m2[2];tag=m2[3]||'';body=m2[4];}
-  body=body.replace(/\njs-error full:[\s\S]*$/,'');
   var isEcho=false; /* r32: baris gema ↳ dihapus — gema 404 kini teks ASLI klien, INFO */
   var isE=!isEcho&&(tag==='[ERROR]'||isErr(body)),isW=!isEcho&&!isE&&(tag==='[WARN]'||isWarn(body));
   var sev=isE?'err':isW?'warn':/^(handler\.process|httpReqHandler)/.test(body)?'rpc':/^http /.test(body)?'net':'log';
@@ -271,9 +271,8 @@ function entryHtml(e){
     '<span class="t">'+e.t+'</span></div>';
   h+='<div class="bd">'+esc(head);
   if(rest.length){
-    /* r28: stack ≤3 baris cukup SEKALI append (r27 dobel — tampilan berantakan) */
-    h+='\n'+esc(rest.slice(0,3).join('\n'));
-    if(rest.length>3)h+='<span class="more"> … +'+(rest.length-3)+' baris ▾</span><span class="full">\n'+esc(rest.join('\n'))+'</span>';
+    /* r33 FULL (owner: "kok lognya pecah gak full?") — SEMUA baris lanjutan tampil */
+    h+='\n'+esc(rest.join('\n'));
   }
   return h+'</div></div>';
 }
@@ -294,15 +293,14 @@ function render(){
   var el=document.getElementById('console');
   var lw=document.getElementById('logwrap');
   var h='',n=0,errs=0,shown=0;
-  var start=Math.max(0,ALL.length-400); /* jendela 400 entri TERAKHIR */
-  for(var i=0;i<ALL.length;i++){
+  for(var i=0;i<ALL.length;i++){ /* r33 FULL — SEMUA entri, tanpa jendela */
     var e=ALL[i];
     if(/^\[V\] /.test(e.body))continue;
     if(e.sev==='err')errs++;
     if(!visible(e))continue;
     if(Q&&e.raw.toLowerCase().indexOf(Q)<0)continue;
     shown++;
-    if(i>=start){h+=entryHtml(e);n++;}
+    h+=entryHtml(e);n++;
   }
   document.getElementById('errn').textContent=errs;
   document.getElementById('alln').textContent=shown;
@@ -311,7 +309,7 @@ function render(){
 }
 /* --- fetch + loop --- */
 function load(){
-  var url='/console?tab=all&n=900';
+  var url='/console?tab=all&n=100000'; /* r33: FULL */
   if(Q)url+='&q='+encodeURIComponent(Q);
   fetch(url).then(function(r){return r.json();}).then(function(j){
     ALL=j.lines.map(parseEntry);
@@ -320,7 +318,9 @@ function load(){
   }).catch(function(){document.getElementById('dot').classList.add('bad');});
 }
 var current='con';
-setInterval(function(){ if(current==='con'&&!document.hidden) load(); },2000);
+/* r33 TANPA auto-refresh (owner: "jangan auto-refresh dong malah bikin berat") —
+   log dimuat saat panel dibuka, saat tab Console di-tap, via tombol Muat, atau saat
+   mengetik pencarian. TIDAK ADA timer di panel ini sama sekali. */
 /* --- 2 chip filter + search --- */
 document.getElementById('conhead').addEventListener('click',function(ev){
   var c=ev.target.closest('.chip');
@@ -445,8 +445,13 @@ document.getElementById('b-restart').addEventListener('click',function(){
     .then(function(){toast('engine di-restart — tunggu 10–20 dtk');});
 });
 /* --- aksi bawah: bersihkan · copy · unduh --- */
+document.getElementById('b-reload').addEventListener('click',function(){load();});
 document.getElementById('b-clear').addEventListener('click',function(){
-  ALL=[];render();toast('layar dibersihkan (log.txt tetap utuh)');
+  /* r33 (owner: "fungsi clear log apa kalau log.txt gk ikut bersih") — POST /clear
+     mengosongkan log.txt di disk; panel lalu kosong betulan */
+  fetch('/clear',{method:'POST'}).then(function(r){return r.json();}).then(function(j){
+    ALL=[];render();toast(j.ok?'log.txt dikosongkan':'gagal kosongkan log.txt');
+  }).catch(function(){toast('gagal kosongkan log.txt');});
 });
 document.getElementById('b-copy').addEventListener('click',function(){
   var out=[];
