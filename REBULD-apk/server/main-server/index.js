@@ -225,7 +225,7 @@ function memlog(block) { var g = (global.MODLOG || (global.MODLOG = [])); if (g.
    karantina=🧹 warn=⚠️ error=❌; tanpa cocok → ikon komponen
    (chat 💬 dungeon 🏰 sdk 🛰️ login 🎫 lainnya ⚙️). */
 function ICON(line, sev, tag) {
-  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '❌';
+  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '🚨'; /* r36: 🚨 error gaya r31, 🐞 bug klien */
   if (sev === 'WARN') return '⚠️';
   if (/^handler\.process/.test(line)) return '⚔️';
   if (/^httpReqHandler/.test(line)) return '📨';
@@ -249,28 +249,32 @@ function LOG(line) {
   var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000), ts = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
   var isErr = /\bERROR\b|FATAL|Uncaught|exception|failed|error/i.test(line);
   if (global.MODSTATS && isErr) global.MODSTATS.err++;
-  line = ICON(line, isErr ? 'ERROR' : '', __COMP__) + ' ' + line; /* R34: emoji style */
+  var ic = ICON(line, isErr ? 'ERROR' : '', __COMP__); /* r36fix: sekali, sebelum prepend */
+  line = ic + ' ' + line; /* R34: ikon semantik di pesan */
   console.log("[" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line);
-  memlog("[" + ts + "] [" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line + "\n"); /* r35: memori */
+  memlog("[" + ts + "] " + ic + " [" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line + "\n"); /* r35: memori · r36: ikon judul gaya r31 */
 }
 function TS0() { var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000); return ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2); }
-function LOGE(line) { // error eksplisit — 🐞 (bug klien) / ❌ di depan pesan (r34)
-  line = ICON(line, 'ERROR', __COMP__) + ' ' + line;
+function LOGE(line) { // error eksplisit — 🐞/🚨 di judul (r36 gaya r31) + ikon semantik di pesan
+  var ic = ICON(line, 'ERROR', __COMP__);
+  line = ic + ' ' + line;
   console.log("[" + __COMP__ + "][ERROR]\n" + line);
-  memlog("[" + TS0() + "] [" + __COMP__ + "][ERROR]\n" + line + "\n"); /* r35: memori */
+  memlog("[" + TS0() + "] " + ic + " [" + __COMP__ + "][ERROR]\n" + line + "\n"); /* r35: memori */
   if (global.MODSTATS) global.MODSTATS.err++;
 }
-function LOGW(line) { // peringatan — ⚠️ di depan pesan (r34)
-  line = ICON(line, 'WARN', __COMP__) + ' ' + line;
+function LOGW(line) { // peringatan — ⚠️ di judul (r36 gaya r31) + di pesan
+  var ic = ICON(line, 'WARN', __COMP__);
+  line = ic + ' ' + line;
   console.log("[" + __COMP__ + "][WARN]\n" + line);
-  memlog("[" + TS0() + "] [" + __COMP__ + "][WARN]\n" + line + "\n"); /* r35: memori */
+  memlog("[" + TS0() + "] " + ic + " [" + __COMP__ + "][WARN]\n" + line + "\n"); /* r35: memori */
   if (global.MODSTATS) global.MODSTATS.warn++;
 }
 function LOGV(line) { // verbose — [V] dilepas (r17) · ikon r34 di depan pesan
   var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000), ts = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
-  line = ICON(line, '', __COMP__) + ' ' + line;
+  var ic = ICON(line, '', __COMP__);
+  line = ic + ' ' + line;
   console.log("[" + __COMP__ + "]\n" + line);
-  memlog("[" + ts + "] [" + __COMP__ + "]\n" + line + "\n"); /* r35: memori */
+  memlog("[" + ts + "] " + ic + " [" + __COMP__ + "]\n" + line + "\n"); /* r35: memori · r36: ikon judul */
 }
 
 var ctx = { hotAction: CFGD.hotAction !== false, config: CFGD, allConfig: env.allConfig || {}, ROOT: ROOT };

@@ -44,7 +44,7 @@ function append(f, s) { try { FS.appendFileSync(f, s); } catch (e) { } }
    karantina=🧹 warn=⚠️ error=❌; tanpa cocok → ikon komponen
    (chat 💬 dungeon 🏰 sdk 🛰️ login 🎫 lainnya ⚙️). */
 function ICON(line, sev, tag) {
-  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '❌';
+  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '🚨'; /* r36: 🚨 error gaya r31, 🐞 bug klien */
   if (sev === 'WARN') return '⚠️';
   if (/^handler\.process/.test(line)) return '⚔️';
   if (/^httpReqHandler/.test(line)) return '📨';
@@ -60,12 +60,13 @@ function ICON(line, sev, tag) {
   if (/busy|wait|retry/i.test(line)) return '⏳';
   return { 'chat-server': '💬', 'dungeon-server': '🏰', 'sdk-server': '🛰️', 'login-server': '🎫' }[tag] || '⚙️';
 }
-function emit(tag, line) { // R19: judul "[HH:MM:SS] [tag][SEV]" + pesan rata kiri; R34: ikon emoji di depan pesan
+function emit(tag, line) { // r36: judul "[HH:MM:SS] IKON [tag][SEV]" — gaya r31 pulang (IKON DI JUDUL) + ikon semantik tetap di pesan (r34)
   var m = /^(\[ERROR\] |\[WARN\] |\[V\] )/.exec(line), sev = m ? m[1].trim() : '';
   if (m) { if (sev === '[V]') sev = ''; line = line.slice(m[1].length); } // [V] dilepas (keputusan r17)
-  line = ICON(line, sev === '[ERROR]' ? 'ERROR' : sev === '[WARN]' ? 'WARN' : '', tag) + ' ' + line;
+  var ic = ICON(line, sev === '[ERROR]' ? 'ERROR' : sev === '[WARN]' ? 'WARN' : '', tag); /* r36fix: sekali, sebelum prepend */
+  line = ic + ' ' + line;
   console.log("[" + tag + "]" + (sev ? sev : '') + "\n" + line);
-  memlog("[" + ts() + "] [" + tag + "]" + (sev ? sev : '') + "\n" + line + "\n"); /* r35: memori, bukan file */
+  memlog("[" + ts() + "] " + ic + " [" + tag + "]" + (sev ? sev : '') + "\n" + line + "\n"); /* r35: memori · r36: ikon di judul */
 }
 function bootlog(m) {
   var isErr = /FATAL|error|failed/.test(m);
@@ -158,7 +159,7 @@ process.on('SIGTERM', function () { bootlog('SIGTERM · process.exit(0)'); proce
 process.on('SIGINT', function () { bootlog('SIGINT · process.exit(0)'); process.exit(0); });
 process.on('exit', function (code) { memlog("[" + ts() + "] [boot]\nexit code=" + code + "\n"); });
 
-bootlog("VERSION=" + FS.readFileSync(P.join(__dirname, 'VERSION'), 'utf8').trim()
+bootlog("server start · VERSION=" + FS.readFileSync(P.join(__dirname, 'VERSION'), 'utf8').trim()
   + " · pid=" + process.pid + " · MOD_TZOFF=" + (process.env.MOD_TZOFF || '0'));
 bootlogV("process · console.error · stderr · uncaughtException · unhandledRejection"); /* r35: pengumuman monitor = INFO, bukan [ERROR] ❌ */
 
@@ -266,7 +267,7 @@ if (CFG.server && CFG.server.active) {
   bootSrv.on('clientError', function (e, sock) { bootlog(':9000 clientError: ' + ((e && e.message) || e)); try { sock.end('400'); } catch (x) { } });
   bootSrv.on('error', function (e) { bootlog(":9000 listen failed: " + e.message); });
   bootSrv.listen(CFG.server.port, CFG.server.host || '127.0.0.1', function () {
-    bootlog(":9000 · /bs/");
+    bootlog(":9000 online · game files at /bs/"); /* r36: kalimat kaya gaya r31 (kata asli bundle) */
   });
 }
 
@@ -286,7 +287,7 @@ ORDER.forEach(function (k) {
       'dungeon-server': 'teamDungeonTeam',
       'debug': 'console · report',
       'sdk-server': 'sdk · channel' };
-    bootlog(k + " :" + c.port + " · " + (PURPOSE[k] || ''));
+    bootlog(k + " online on :" + c.port + " · " + (PURPOSE[k] || '')); /* r36: kaya gaya r31 */
   } catch (e) {
     bootlog(k + " error: " + ((e && e.stack) || e));
   }

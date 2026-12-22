@@ -24,7 +24,7 @@ module.exports = function (env) {
    karantina=🧹 warn=⚠️ error=❌; tanpa cocok → ikon komponen
    (chat 💬 dungeon 🏰 sdk 🛰️ login 🎫 lainnya ⚙️). */
 function ICON(line, sev, tag) {
-  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '❌';
+  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '🚨'; /* r36: 🚨 error gaya r31, 🐞 bug klien */
   if (sev === 'WARN') return '⚠️';
   if (/^handler\.process/.test(line)) return '⚔️';
   if (/^httpReqHandler/.test(line)) return '📨';
@@ -45,9 +45,10 @@ function ICON(line, sev, tag) {
   function LOG(line) { // R19: ikon 🛰️ + sub-judul rata kiri + SATU file log.txt
     var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000),
         t = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
-    line = ICON(line, '', __COMP__) + ' ' + line; /* R34: emoji style */
+    var ic = ICON(line, '', __COMP__); /* r36fix: sekali, sebelum prepend */
+    line = ic + ' ' + line; /* ikon semantik di pesan */
     console.log("[" + __COMP__ + "]\n" + line);
-    memlog("[" + t + "] [" + __COMP__ + "]\n" + line + "\n"); /* r35: memori */
+    memlog("[" + t + "] " + ic + " [" + __COMP__ + "]\n" + line + "\n"); /* r35: memori · r36: ikon judul */
   }
 
   function send(res, data) {
@@ -96,7 +97,8 @@ function ICON(line, sev, tag) {
       }
     });
     res.on('finish', function () {
-      bootlog('http ' + req.method + ' ' + (req.url || '?') + ' · ' + res.statusCode + ' · ' + (Date.now() - t0) + 'ms');
+      /* r36 (owner: 'itu sdk kok bisa masuk ke judul boot?') — permintaan :9006 dicatat di nama sendiri, bukan [boot] */
+      LOG('http ' + req.method + ' ' + (req.url || '?') + ' · ' + res.statusCode + ' · ' + (Date.now() - t0) + 'ms');
     });
   });
   srv.on('clientError', function (e, sock) { try { sock.end('400'); } catch (x) { } });

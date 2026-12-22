@@ -35,7 +35,7 @@ function ts() {
    karantina=🧹 warn=⚠️ error=❌; tanpa cocok → ikon komponen
    (chat 💬 dungeon 🏰 sdk 🛰️ login 🎫 lainnya ⚙️). */
 function ICON(line, sev, tag) {
-  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '❌';
+  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '🚨'; /* r36: 🚨 error gaya r31, 🐞 bug klien */
   if (sev === 'WARN') return '⚠️';
   if (/^handler\.process/.test(line)) return '⚔️';
   if (/^httpReqHandler/.test(line)) return '📨';
@@ -60,22 +60,24 @@ var ERRRE = /\bERROR\b|FATAL|Uncaught|exception|failed|error/i;
 var WARNRE = /\[WARN\]|warn/;
 function LOG(line) { // R19: judul + pesan rata kiri; R34: ikon emoji di depan pesan
   var isErr = ERRRE.test(line), isWarn = !isErr && WARNRE.test(line);
-  line = ICON(line, isErr ? 'ERROR' : isWarn ? 'WARN' : '', __COMP__) + ' ' + line;
+  var ic = ICON(line, isErr ? 'ERROR' : isWarn ? 'WARN' : '', __COMP__); /* r36fix: sekali */
+  line = ic + ' ' + line;
   console.log("[" + __COMP__ + "]" + (isErr ? "[ERROR]" : isWarn ? "[WARN]" : "") + "\n" + line);
-  memlog("[" + ts() + "] [" + __COMP__ + "]" + (isErr ? "[ERROR]" : isWarn ? "[WARN]" : "") + "\n" + line + "\n"); /* r35: memori */
+  memlog("[" + ts() + "] " + ic + " [" + __COMP__ + "]" + (isErr ? "[ERROR]" : isWarn ? "[WARN]" : "") + "\n" + line + "\n"); /* r35: memori · r36: ikon judul gaya r31 */
   if (isErr) S.err++;
   else if (isWarn) S.warn++;
 }
 function LOGV(line) { // [V] dilepas (r17) · ikon r34 di depan pesan
-  line = ICON(line, '', __COMP__) + ' ' + line;
+  var ic = ICON(line, '', __COMP__);
+  line = ic + ' ' + line;
   console.log("[" + __COMP__ + "]\n" + line);
-  memlog("[" + ts() + "] [" + __COMP__ + "]\n" + line + "\n"); /* r35: memori */
+  memlog("[" + ts() + "] " + ic + " [" + __COMP__ + "]\n" + line + "\n"); /* r35: memori · r36: ikon judul */
 }
-function LOGE(line) { S.err++; line = ICON(line, 'ERROR', __COMP__) + ' ' + line; console.log("[" + __COMP__ + "][ERROR]\n" + line); memlog("[" + ts() + "] [" + __COMP__ + "][ERROR]\n" + line + "\n"); }
+function LOGE(line) { S.err++; var ic = ICON(line, 'ERROR', __COMP__); line = ic + ' ' + line; console.log("[" + __COMP__ + "][ERROR]\n" + line); memlog("[" + ts() + "] " + ic + " [" + __COMP__ + "][ERROR]\n" + line + "\n"); } /* r36: ikon judul (sekali) */
 
 var T0 = Date.now();
 var TSRE = /^\[(\d{2}:\d{2}:\d{2})\]/;
-var COMPRE = /^\[\d{2}:\d{2}:\d{2}\] (?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|▸|⚠|-)? ?\[([a-z-]+)\]/u; // R19: ikon (alternation + u-flag — charclass astral bocor code-unit, bug r19)
+var COMPRE = /^\[\d{2}:\d{2}:\d{2}\] (?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🧹|✅|🌐|❌|📨|🔌|⏳|▸|⚠|-)? ?\[([a-z-]+)\]/u; // R19 ikon; r36: + ✅🌐❌📨🔌⏳ (judul ber-ikon pulang)
 function readLines(f, max) {
   try {
     var d = FS.readFileSync(f, 'utf8').split('\n');
@@ -107,8 +109,7 @@ function normEntry(l) {
     msg = String(msg).replace(/^\[V\] /, '');
     return '[' + t + '] [' + comp + ']' + (sev || '') + '\n' + msg;
   }
-  if (/^\[\d{2}:\d{2}:\d{2}\] \[[a-z-]+\]/.test(l) && l.indexOf('\n') >= 0) return l; // r32 baru (tanpa ikon) — sudah 2 baris
-  if (/^\[\d{2}:\d{2}:\d{2}\] (?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️) \[/u.test(l) && l.indexOf('\n') >= 0) return l; // lama ber-ikon (r19-r31): sudah baru (R20: WAJIB ber-\n)
+  if (/^\[\d{2}:\d{2}:\d{2}\] (?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🧹|✅|🌐|❌|📨|🔌|⏳)? ?\[[a-z-]+\]/u.test(l) && l.indexOf('\n') >= 0) return l; // r36: judul ber-ikon (gaya r31 pulang) / r32 tanpa ikon — sudah 2 baris
   if ((m = /^\[(\d{2}:\d{2}:\d{2})\] (?:▸|⚠|🚨) \[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?\n?(?:   └─ )?([\s\S]*)$/.exec(l)))
     return mk(m[1], m[2], m[3], m[4]);                                     // R18 lama (▸ + └─)
   if ((m = /^\[(\d{2}:\d{2}:\d{2})\] - \[([a-z-]+)\](\[ERROR\]|\[WARN\])?\n?([\s\S]*)$/.exec(l)))
@@ -135,7 +136,7 @@ function collectBlocks() {
   if (f) {
     var ls = f.split('\n'), cur = null, blocks = [], i, j;
     for (i = 0; i < ls.length; i++) {
-      if (/^\[\d{2}:\d{2}:\d{2}\] \[/.test(ls[i])) { if (cur !== null) blocks.push(cur); cur = ls[i]; }
+      if (/^\[\d{2}:\d{2}:\d{2}\] /.test(ls[i])) { if (cur !== null) blocks.push(cur); cur = ls[i]; } /* r36: judul ber-ikon tetap kena */
       else if (cur !== null && ls[i] !== '') cur += '\n' + ls[i];
     }
     if (cur !== null) blocks.push(cur);
@@ -209,7 +210,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R35', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R36', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
