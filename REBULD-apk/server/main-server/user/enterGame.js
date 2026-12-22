@@ -2571,6 +2571,7 @@ function rollEventWindows(st, now) {
 }
 
 module.exports = function (msg, ctx) {
+  var t0 = Date.now(); /* r39: latency proses — masuk log sukses (format handler.process WIRE) */
   var cfg = ctx && ctx.allConfig || {};
   var dung = cfg['dungeon-server'] || { port: 9004 };
   var userId = String((msg && msg.userId) || '');
@@ -2725,8 +2726,8 @@ module.exports = function (msg, ctx) {
   }
   var taskKeys = Object.keys(st.curMainTask);
   var lvl = (st.totalProps._items[String(PLAYER_LEVEL_ITEM)] || {})._num;
-  entlog('enterGame user=' + userId + ' · ret=0 · ' + (bytes / 1024).toFixed(1) + 'KB · ' +
-    'field=' + Object.keys(r).length + ' · data=' + (79 - missing.length) + '/79' + /* r38: label eksplisit — dulu "80 · 79/79" telanjang (owner: 'ada yg gak rincii') */
+  entlog('user.enterGame · userId=' + userId + ' · result.ret:0 · ' + (Date.now() - t0) + 'ms · OK · ' + (bytes / 1024).toFixed(1) + 'KB · ' +
+    'field=' + Object.keys(r).length + ' · data=' + (79 - missing.length) + '/79' + /* r39: format = cermin handler.process WIRE (nama rpc penuh + result.ret + ms + OK); r38: label eksplisit */
     ' · ERROR_TYPE=' + bad.length + ' · ERROR_INVALID=' + fvBad.length + ' · ERROR_STATE_ERROR=' + orderBad.length +
     ' · newUser=' + (r.newUser ? 'true' : 'false') +
     (missing.length ? ' · ERROR_DATA_NO_FIND:[' + missing.join(',') + ']' : '') +
@@ -2735,19 +2736,19 @@ module.exports = function (msg, ctx) {
     (orderBad.length ? ' · ' + orderBad.slice(0, 4).join(',') : '') +
     ' · hero=[' + heroDesc.join(', ') + ']' +
     ' · curMainTask=[' + taskKeys.join(',') + (st.curMainTask[String(MAIN_TASK_FIRST)] ? '→' + st.curMainTask[String(MAIN_TASK_FIRST)]._targetCount : '') + ']' +
-    ' · _level=' + (lvl === undefined ? '?' : lvl) +
+    ' · level=' + (lvl === undefined ? '?' : lvl) +
     ' · item.102=' + (st.totalProps._items['102'] || {})._num +
     ' · item.131=' + (st.totalProps._items['131'] || {})._num +
     ' · lastTeam=' + Object.keys(st.lastTeam._lastTeamInfo || {}).length +
     ' · hangup._curLess=' + st.hangup._curLess +
     ' · __ver=28', false);
   if (missing.length)
-    entlog('enterGame ERROR_DATA_NO_FIND: ' + missing.join(', '), true);
+    entlog('user.enterGame ERROR_DATA_NO_FIND: ' + missing.join(', '), true);
   if (bad.length)
-    entlog('enterGame ERROR_TYPE: ' + bad.slice(0, 12).map(consumerHint).join(' | ') + (bad.length > 12 ? ' | … +' + (bad.length - 12) : ''), true);
+    entlog('user.enterGame ERROR_TYPE: ' + bad.slice(0, 12).map(consumerHint).join(' | ') + (bad.length > 12 ? ' | … +' + (bad.length - 12) : ''), true);
   if (fvBad.length)
-    entlog('enterGame ERROR_INVALID: ' + fvBad.join(' | '), true);
+    entlog('user.enterGame ERROR_INVALID: ' + fvBad.join(' | '), true);
   if (orderBad.length)
-    entlog('enterGame ERROR_STATE_ERROR: ' + orderBad.join(', '), true);
+    entlog('user.enterGame ERROR_STATE_ERROR: ' + orderBad.join(', '), true);
   return W.ok(r);
 };

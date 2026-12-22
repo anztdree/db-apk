@@ -115,10 +115,18 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .ln.e .bd{color:#ffb9c6}
 .ln.w{border-left-color:var(--orange);background:linear-gradient(90deg,rgba(255,176,32,.09),rgba(255,176,32,.02) 70%,transparent)}
 .ln.w .bd{color:#ffd9a0}
-.more{color:var(--accent2);cursor:pointer;font-size:11px;text-decoration:none;font-family:var(--sans)}
-.full{display:none}
-.ln.open .full{display:inline}
-.ln.open .more{display:none}
+/* r39 (owner: "jika baris log di klik maka akan muncul rincian itu jauh lebih bagus lagi") — chevron + blok rincian */
+.ln{cursor:pointer}
+.chev{color:var(--dim2);font-size:11px;flex:none;transition:transform .15s;font-family:var(--sans)}
+.ln.open .chev{transform:rotate(180deg)}
+.detail{display:none;margin-top:8px;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 11px;background:rgba(8,12,20,.78)}
+.ln.open .detail{display:block}
+.dhead{font-size:9px;letter-spacing:1.2px;color:var(--accent2);font-weight:800;margin-bottom:7px;font-family:var(--sans)}
+.krow{display:flex;gap:8px;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.06);font-size:11px;font-family:var(--mono)}
+.krow .k{flex:none;width:36%;color:var(--dim2);word-break:break-all}
+.krow .v{flex:1;color:#dbe3ee;word-break:break-all}
+.dtext{margin:8px 0 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);font-size:10.5px;font-family:var(--mono);white-space:pre-wrap;word-break:break-all;color:#aeb9c9;max-height:180px;overflow:auto}
+.dcopy{margin-top:8px;width:100%;border-radius:8px;border:1px solid var(--accent2);background:rgba(45,212,168,.12);color:var(--accent2);font-size:11px;font-weight:700;padding:7px;font-family:var(--sans)}
 .empty{color:var(--dim2);padding:42px 18px;text-align:center;font-size:12.5px;font-family:var(--sans)}
 .empty::before{content:'⌘';display:block;font-size:22px;margin-bottom:8px;color:var(--dim2);opacity:.6}
 
@@ -264,19 +272,48 @@ function parseEntry(l){
   return {raw:l,t:t,ico:ico,comp:comp,body:body,cls:cls,lv:lv,sev:sev};
 }
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function pairRows(body){ /* r39: pecah token 'key=value' / 'key:value' (pemisah ' · ') utk tabel rincian */
+  var out=[],toks=String(body).split(' · ');
+  for(var i=0;i<toks.length;i++){
+    var m=/^([A-Za-z_][\w.]{0,40})[=:](.+)$/.exec(toks[i]);
+    if(m)out.push([m[1],m[2]]);
+  }
+  return out;
+}
+function copyText(s){ /* r39: salin entri — clipboard API dgn fallback execCommand (webview lama) */
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(function(){toast('entri disalin');},function(){fbCopy(s);});}
+    else fbCopy(s);
+  }catch(e){fbCopy(s);}
+}
+function fbCopy(s){var ta=document.createElement('textarea');ta.value=s;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('entri disalin');}catch(e){}document.body.removeChild(ta);}
 function entryHtml(e){
   if(/^\[V\] /.test(e.body))return ''; /* verbose disembunyikan; error/warn TETAP tampil */
   var b=e.body.split('\n'),head=b[0],rest=b.slice(1);
   var col=CC[e.comp]||'#8a93a6';
   var h='<div class="'+e.cls+'"><div class="h"><span class="lv '+e.sev+'">'+e.lv+'</span>'+
     '<span class="comp" style="color:'+col+';border:1px solid '+col+'44;background:'+col+'14">'+esc(e.comp)+'</span>'+
-    '<span class="t">'+e.t+'</span></div>';
+    '<span class="t">'+e.t+'</span><span class="chev">▾</span></div>';
   h+='<div class="bd">'+esc(head);
   if(rest.length){
     /* r33 FULL (owner: "kok lognya pecah gak full?") — SEMUA baris lanjutan tampil */
     h+='\n'+esc(rest.join('\n'));
   }
-  return h+'</div></div>';
+  h+='</div>';
+  /* r39 (owner: "jika baris log di klik maka akan muncul rincian itu jauh lebih bagus lagi") —
+     klik entri → RINCIAN: status · ikon · komponen · waktu · TABEL pasangan key=value
+     (baris utama & lanjutan) · teks utuh · tombol Salin entri utuh */
+  var rows=pairRows(head),d='<div class="detail"><div class="dhead">RINCIAN</div>';
+  d+='<div class="krow"><span class="k">status</span><span class="v">'+(e.sev==='err'?'ERROR':e.sev==='warn'?'WARNING':'INFO')+'</span></div>';
+  if(e.ico)d+='<div class="krow"><span class="k">ikon</span><span class="v">'+esc(e.ico)+'</span></div>';
+  if(e.comp)d+='<div class="krow"><span class="k">komponen</span><span class="v" style="color:'+col+'">'+esc(e.comp)+'</span></div>';
+  if(e.t)d+='<div class="krow"><span class="k">waktu</span><span class="v">'+esc(e.t)+'</span></div>';
+  var i2,j2;
+  for(i2=0;i2<rows.length;i2++)d+='<div class="krow"><span class="k">'+esc(rows[i2][0])+'</span><span class="v">'+esc(rows[i2][1])+'</span></div>';
+  for(i2=0;i2<rest.length;i2++){rows=pairRows(rest[i2]);for(j2=0;j2<rows.length;j2++)d+='<div class="krow"><span class="k">'+esc(rows[j2][0])+'</span><span class="v">'+esc(rows[j2][1])+'</span></div>';}
+  d+='<pre class="dtext">'+esc(e.body)+'</pre>';
+  d+='<button class="dcopy" data-copy="'+esc(encodeURIComponent(e.raw))+'">Salin entri utuh</button>';
+  return h+d+'</div></div>';
 }
 function visible(e){
   if(FILTER==='err')return e.sev==='err';
@@ -335,12 +372,12 @@ document.getElementById('search').addEventListener('input',function(ev){
   clearTimeout(qT);var v=ev.target.value;
   qT=setTimeout(function(){Q=v.trim().toLowerCase();load();},350);
 });
-/* tap stack buka/tutup */
+/* r39: klik entri = buka/tutup RINCIAN (seluruh kartu, bukan hanya .more); tombol Salin menyalin tanpa membuka */
 document.getElementById('console').addEventListener('click',function(ev){
-  var m=ev.target.closest('.more');
-  if(m){m.closest('.ln').classList.add('open');return;}
+  var btn=ev.target.closest('.dcopy');
+  if(btn){copyText(decodeURIComponent(btn.dataset.copy||''));return;}
   var ln=ev.target.closest('.ln');
-  if(ln&&ln.querySelector('.full'))ln.classList.toggle('open');
+  if(ln&&!ev.target.closest('.detail'))ln.classList.toggle('open');
 });
 /* --- tab switching --- */
 document.getElementById('tabs').addEventListener('click',function(ev){
