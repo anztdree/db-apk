@@ -41,21 +41,24 @@ var store = require('../../sdk-server/data/store.js');
    membawa bentuk 2 baris komponen ("IKON [tag]" + pesan), dan baris ini juga
    tidak pernah ditulis ke log.txt. Akibatnya checkContract yang seharusnya
    "terlihat owner di log" ternyata buta. Kini gaya yang sama dengan LOG
-   komponen: console.log 2 baris + append langsung ke sistem/debug/log/log.txt
-   (inline, tanpa helper lintas-aksi — R16). Pesan di-blit ke satu baris fisik
-   agar pipe mesin tidak memotongnya. */
+   komponen: console.log 2 baris + MEMORI sesi global.MODLOG (r35 — bukan lagi
+   append log.txt). Pesan di-blit ke satu baris fisik agar pipe mesin tidak
+   memotongnya. */
 var P = require('path');
 /* r35: log sesi di MEMORI (owner: log tidak pernah disimpan — file log.txt hanya
    ditulis saat tombol Ekspor panel) */
-function entlog(line, isWarn) {
+function entlog(line, isWarn) { /* r38 (owner: "ada Main-server yg polosss .. ada yg gak rincii banyak pulaaa") — blok gaya r31 PENUH: ikon di JUDUL + body (persis LOG/LOGE/LOGW WIRE) — tidak ada lagi entri tanpa ikon (chip panel "—") */
   var flat = String(line).replace(/\s*\n\s*/g, ' | ');
-  var title = isWarn ? '[main-server][WARN]' : '[main-server]';
-  console.log(title + '\n' + flat);
+  var ic = isWarn ? '⚠️' : '⚔️'; /* ⚔️ = keluarga rpc (spt handler.process); ⚠️ = warn kontrak */
+  var title = '[main-server]' + (isWarn ? '[WARN]' : '');
+  var out = ic + ' ' + flat;
+  console.log(title + '\n' + out); /* pipe mesin: bentuk 2 baris komponen (ikon di body, r31) */
   try {
     var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000);
     var ts = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
     var g = (global.MODLOG || (global.MODLOG = [])); if (g.length >= 20000) g.shift();
-    g.push('[' + ts + '] ' + title + '\n' + flat + '\n');
+    g.push('[' + ts + '] ' + ic + ' ' + title + '\n' + out + '\n'); /* r38: ikon di judul — gaya r31 pulang, dulu MENTAH tanpa ikon */
+    if (isWarn && global.MODSTATS) global.MODSTATS.warn++; /* r38: warn kontrak ikut statistik spt LOGW WIRE */
   } catch (eL) { }
 }
 
@@ -2723,7 +2726,7 @@ module.exports = function (msg, ctx) {
   var taskKeys = Object.keys(st.curMainTask);
   var lvl = (st.totalProps._items[String(PLAYER_LEVEL_ITEM)] || {})._num;
   entlog('enterGame user=' + userId + ' · ret=0 · ' + (bytes / 1024).toFixed(1) + 'KB · ' +
-    Object.keys(r).length + ' · ' + (79 - missing.length) + '/79' +
+    'field=' + Object.keys(r).length + ' · data=' + (79 - missing.length) + '/79' + /* r38: label eksplisit — dulu "80 · 79/79" telanjang (owner: 'ada yg gak rincii') */
     ' · ERROR_TYPE=' + bad.length + ' · ERROR_INVALID=' + fvBad.length + ' · ERROR_STATE_ERROR=' + orderBad.length +
     ' · newUser=' + (r.newUser ? 'true' : 'false') +
     (missing.length ? ' · ERROR_DATA_NO_FIND:[' + missing.join(',') + ']' : '') +
@@ -2733,8 +2736,8 @@ module.exports = function (msg, ctx) {
     ' · hero=[' + heroDesc.join(', ') + ']' +
     ' · curMainTask=[' + taskKeys.join(',') + (st.curMainTask[String(MAIN_TASK_FIRST)] ? '→' + st.curMainTask[String(MAIN_TASK_FIRST)]._targetCount : '') + ']' +
     ' · _level=' + (lvl === undefined ? '?' : lvl) +
-    ' · it.102=' + (st.totalProps._items['102'] || {})._num +
-    ' · it.131=' + (st.totalProps._items['131'] || {})._num +
+    ' · item.102=' + (st.totalProps._items['102'] || {})._num +
+    ' · item.131=' + (st.totalProps._items['131'] || {})._num +
     ' · lastTeam=' + Object.keys(st.lastTeam._lastTeamInfo || {}).length +
     ' · hangup._curLess=' + st.hangup._curLess +
     ' · __ver=28', false);
