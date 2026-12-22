@@ -284,7 +284,7 @@ var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; LO
 W.attach(hs, { name: 'main-server', verify: true, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('main-server listen failed: ' + e.message); });
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('main-server :' + CFGD.port + ' · verify=true');
+  LOG('main-server online on :' + CFGD.port + ' · verify=true · user.enterGame · backpack.plus'); /* r37: kaya + judul sendiri */
 });
 
 

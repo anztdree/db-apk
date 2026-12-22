@@ -102,10 +102,10 @@ function ICON(line, sev, tag) {
     });
   });
   srv.on('clientError', function (e, sock) { try { sock.end('400'); } catch (x) { } });
-  srv.on('error', function (e) { bootlog('sdk-server listen failed: ' + e.message); });
+  srv.on('error', function (e) { LOGE('sdk-server listen failed: ' + e.message); }); /* r37: judul [sdk-server][ERROR], bukan [boot] */
   srv.listen(c.port, c.host || '127.0.0.1', function () {
-    LOG('sdk-server :' + c.port + ' · /v1/*');
-    LOG('loginTypes=' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
+    LOG('sdk-server online on :' + c.port + ' · http /v1/* · sdk · channel'); /* r37: kaya (http · sdk · channel asli) */
+    LOG('sdk config · loginTypes=' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) + /* r37: kaya (config 39) */
         ' · uid=' + ((c.answer && c.answer.user && c.answer.user.uid) || '?'));
   });
 };

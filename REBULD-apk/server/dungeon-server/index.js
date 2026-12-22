@@ -284,7 +284,7 @@ W.attachHttp(hs, { name: 'dungeon-server', dispatch: dispatch }); // lapisan HTT
 W.attach(hs, { name: 'dungeon-server', verify: true, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('dungeon-server listen failed: ' + e.message); });
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('dungeon-server :' + CFGD.port + ' · verify=true');
+  LOG('dungeon-server online on :' + CFGD.port + ' · verify=true · teamDungeonTeam'); /* r37: kaya + judul sendiri */
 });
 
 

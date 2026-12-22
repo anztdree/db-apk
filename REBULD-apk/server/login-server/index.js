@@ -305,7 +305,7 @@ var hs = HTTP.createServer(function (req, res) {
 W.attach(hs, { name: 'login-server', verify: false, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('login-server listen failed: ' + e.message); });
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('login-server :' + CFGD.port + ' · verify=false');
+  LOG('login-server online on :' + CFGD.port + ' · verify=false · login · serverList'); /* r37: kaya + judul sendiri (bukan [boot]) */
 });
 
 

@@ -284,7 +284,7 @@ var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; re
 W.attach(hs, { name: 'chat-server', verify: true, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('chat-server listen failed: ' + e.message); });
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('chat-server :' + CFGD.port + ' · verify=true');
+  LOG('chat-server online on :' + CFGD.port + ' · verify=true · chat.login · sendMsg'); /* r37: kaya + judul sendiri */
 });
 
 /* ruang chat + push Notify (event "Notify" — klien listenNotify) */

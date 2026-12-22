@@ -70,11 +70,11 @@ function emit(tag, line) { // r36: judul "[HH:MM:SS] IKON [tag][SEV]" — gaya r
 }
 function bootlog(m) {
   var isErr = /FATAL|error|failed/.test(m);
-  emit('boot', (isErr ? '[ERROR] ' : '') + m);
+  emit('game', (isErr ? '[ERROR] ' : '') + m); /* r37: tag 'game' (asli, 16 di main.min.js; probe: 'game :9000') — [boot] dihapus */
   if (isErr) global.MODSTATS.err++; // R18: [ERROR] sudah tercatat di log.txt (satu file)
 }
-function bootlogV(m) { emit('boot', '[V] ' + m); }
-function bootlogW(m) { global.MODSTATS.warn++; emit('boot', '[WARN] ' + m); }
+function bootlogV(m) { emit('game', '[V] ' + m); } /* r37: game */
+function bootlogW(m) { global.MODSTATS.warn++; emit('game', '[WARN] ' + m); } /* r37: game */
 
 /* R18 — MIGRASI LOG ke SATU FILE (owner 21 Des: "cukup 1 file log yaitu log.txt
    ada di sistem/debug/log/log.txt — MOHON PINDAHAN"): isi lama server/debug/log/*
@@ -88,7 +88,7 @@ try {
       try { if (FS.existsSync(pf)) { var c = FS.readFileSync(pf, 'utf8'); if (c) memlog(c.slice(-1) === '\n' ? c : c + '\n'); } } catch (x) { }
     });
     (function rmdirRec(p) { FS.readdirSync(p).forEach(function (x) { var q = P.join(p, x); if (FS.statSync(q).isDirectory()) rmdirRec(q); else FS.unlinkSync(q); }); FS.rmdirSync(p); })(OLDLOG);
-    bootlog('server/debug/log → sistem/debug/log/log.txt');
+    bootlog('old log server/debug/log → sistem/debug/log/log.txt'); /* r37: kaya (old 69 di bundle) */
   }
 } catch (e) { }
 
@@ -157,7 +157,7 @@ process.on('unhandledRejection', function (r) {
 process.on('warning', function (w) { bootlogW('warn ' + (w && w.message || w)); });
 process.on('SIGTERM', function () { bootlog('SIGTERM · process.exit(0)'); process.exit(0); });
 process.on('SIGINT', function () { bootlog('SIGINT · process.exit(0)'); process.exit(0); });
-process.on('exit', function (code) { memlog("[" + ts() + "] [boot]\nexit code=" + code + "\n"); });
+process.on('exit', function (code) { memlog("[" + ts() + "] [game]\nexit code=" + code + "\n"); }); /* r37 */
 
 bootlog("server start · VERSION=" + FS.readFileSync(P.join(__dirname, 'VERSION'), 'utf8').trim()
   + " · pid=" + process.pid + " · MOD_TZOFF=" + (process.env.MOD_TZOFF || '0'));
@@ -196,7 +196,7 @@ if (CFG.server && CFG.server.active) {
         made++;
       }
       FS.renameSync(PK, PK + '.done');
-      bootlog('harvest.pack ' + made + ' → sistem/');
+      bootlog('harvest.pack ' + made + ' pack files → sistem/'); /* r37: kaya (pack 12 · files 1) */
     } catch (e) { bootlog('harvest.pack error: ' + e.message); }
   })();
   var bootSrv = HTTP.createServer(function (req, res) {
@@ -275,21 +275,19 @@ if (CFG.server && CFG.server.active) {
 var ORDER = ['login-server', 'main-server', 'chat-server', 'dungeon-server', 'debug', 'sdk-server'];
 ORDER.forEach(function (k) {
   var c = CFG[k];
-  if (!c || !c.active) return bootlogV(k + " active=false");
-  if (!c.port) return bootlogV(k + " skip");
+  if (!c || !c.active) return bootlogV(k + " skip · config active=false"); /* r37: kaya (config 39) */
+  if (!c.port) return bootlogV(k + " skip · no port"); /* r37: kaya (port 62) */
   try {
     var compDir = k === 'debug' ? P.join(ROOT, 'sistem', 'debug') : P.join(ROOT, k); // R17: debug pindah ke sistem/
     var mod = require(P.join(compDir, 'index.js'));
     mod({ config: c, allConfig: CFG, bootlog: bootlog, mkdirp: mkdirp, LOGDIR: LOGDIR });
-    var PURPOSE = { 'login-server': 'login · serverList',
-      'main-server': 'user.enterGame · backpack.plus',
-      'chat-server': 'chat.login · sendMsg',
-      'dungeon-server': 'teamDungeonTeam',
-      'debug': 'console · report',
-      'sdk-server': 'sdk · channel' };
-    bootlog(k + " online on :" + c.port + " · " + (PURPOSE[k] || '')); /* r36: kaya gaya r31 */
+    /* r37 (owner: "masih ada boot lagi .. ganti boot itu pakai judul asli lah misal
+       login-server kek") — [boot] DIHAPUS: baris "online on" kini diucapkan TIAP
+       server dgn nama aslinya (WIRE login-server/main-server/chat-server/
+       dungeon-server + sdk-server + debug, self-announce di listen-nya masing2);
+       index-native tidak bicara atas nama mereka lagi. */
   } catch (e) {
-    bootlog(k + " error: " + ((e && e.stack) || e));
+    if (global.MODSTATS) global.MODSTATS.err++;
+    emit(k, '[ERROR] ' + k + ' error: ' + ((e && e.stack) || e)); /* r37: judul nama server yg error, bukan [boot] */
   }
 });
-bootlog("console :4000 ready");

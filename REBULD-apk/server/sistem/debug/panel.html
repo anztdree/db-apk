@@ -238,7 +238,7 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 <div id="toast"></div>
 <script>
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
-var CC={'engine':'#4f8cff','boot':'#4f8cff','login-server':'#ffb020','main-server':'#2dd4a8',
+var CC={'engine':'#4f8cff','game':'#4f8cff','login-server':'#ffb020','main-server':'#2dd4a8', /* r37: boot keluar, game masuk */
         'chat-server':'#b48cff','dungeon-server':'#ff8a3d','sdk-server':'#7dd3fc','debug':'#ff7eb0',
         'engine-java':'#8a93a6','client-java':'#b48cff'};
 /* gaya R19-R22: regex emoji WAJIB alternation literal + u-flag (bukan charclass — bug surrogate r19) */
