@@ -48,7 +48,7 @@ var P = require('path');
 /* r35: log sesi di MEMORI (owner: log tidak pernah disimpan — file log.txt hanya
    ditulis saat tombol Ekspor panel) */
 function entlog(line, isWarn) { /* r38 (owner: "ada Main-server yg polosss .. ada yg gak rincii banyak pulaaa") — blok gaya r31 PENUH: ikon di JUDUL + body (persis LOG/LOGE/LOGW WIRE) — tidak ada lagi entri tanpa ikon (chip panel "—") */
-  var flat = String(line).replace(/\s*\n\s*/g, ' | ');
+  var flat = String(line); /* r40: struktur multi-baris RAPI dipertahankan — dulu diratakan ' | ' (r38) */
   var ic = isWarn ? '⚠️' : '⚔️'; /* ⚔️ = keluarga rpc (spt handler.process); ⚠️ = warn kontrak */
   var title = '[main-server]' + (isWarn ? '[WARN]' : '');
   var out = ic + ' ' + flat;
@@ -2727,13 +2727,9 @@ module.exports = function (msg, ctx) {
   var taskKeys = Object.keys(st.curMainTask);
   var lvl = (st.totalProps._items[String(PLAYER_LEVEL_ITEM)] || {})._num;
   entlog('user.enterGame · userId=' + userId + ' · result.ret:0 · ' + (Date.now() - t0) + 'ms · OK · ' + (bytes / 1024).toFixed(1) + 'KB · ' +
-    'field=' + Object.keys(r).length + ' · data=' + (79 - missing.length) + '/79' + /* r39: format = cermin handler.process WIRE (nama rpc penuh + result.ret + ms + OK); r38: label eksplisit */
+    'field=' + Object.keys(r).length + ' · data=' + (79 - missing.length) + '/79' + /* r40: RAPI 2 baris TANPA debug internal (owner: "kenapa log.txt ada debug log? .. ini tidak rapi!!") — L1 status format handler.process WIRE, L2 data; detail kontrak hanya di baris WARN terpisah */
     ' · ERROR_TYPE=' + bad.length + ' · ERROR_INVALID=' + fvBad.length + ' · ERROR_STATE_ERROR=' + orderBad.length +
-    ' · newUser=' + (r.newUser ? 'true' : 'false') +
-    (missing.length ? ' · ERROR_DATA_NO_FIND:[' + missing.join(',') + ']' : '') +
-    (bad.length ? ' · ' + bad.slice(0, 4).map(consumerHint).join(' | ') : '') +
-    (fvBad.length ? ' · ' + fvBad.slice(0, 4).join(' | ') : '') +
-    (orderBad.length ? ' · ' + orderBad.slice(0, 4).join(',') : '') +
+    '\nnewUser=' + (r.newUser ? 'true' : 'false') +
     ' · hero=[' + heroDesc.join(', ') + ']' +
     ' · curMainTask=[' + taskKeys.join(',') + (st.curMainTask[String(MAIN_TASK_FIRST)] ? '→' + st.curMainTask[String(MAIN_TASK_FIRST)]._targetCount : '') + ']' +
     ' · level=' + (lvl === undefined ? '?' : lvl) +

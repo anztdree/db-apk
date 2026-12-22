@@ -13,7 +13,7 @@ module.exports = function (env) {
    - :9005         : penerima laporan klien (reportBattlleLog + JS error hook) →
                      diarsip ke debug/log/client-report.log; js-error klasifikasi:
                      noise analitik → verbose, sisanya [ERROR] + error.log */
-var HTTP = require('http'), P = require('path'), FS = require('fs'), NET = require('net');
+var HTTP = require('http'), P = require('path'), FS = require('fs'), NET = require('net'), CRYPTO = require('crypto'); /* r40: hash Ekspor utk penjaga log.txt */
 var ROOT = P.join(__dirname, '..', '..'); // server/ (R17: debug kini di server/sistem/debug/)
 var CFGD = env.config;
 var LOGDIR = env.LOGDIR;
@@ -126,23 +126,13 @@ function normEntry(l) {
   m = /^\[(\d{2}:\d{2}:\d{2})\] ([\s\S]*)$/.exec(l);
   return m ? mk(m[1], 'engine-java', '', m[2]) : '[--:--:--] [engine-java]\n' + l;
 }
-/* R35 — SUMBER LOG: MEMORI dulu; file hanya berisi (a) baris mesin Java yang smali
-   tulis langsung, (b) hasil Ekspor. Blok memori yang sudah ada di file (setelah
-   Ekspor) TIDAK diambil dua kali — tiap entri tampil tepat satu kali. */
+/* R35→R40 — SUMBER LOG: MEMORI SAJA (owner 22 Des: "kenapa log.txt ada debug log?
+   saya sudah bilang ke anda tidak boleh mencetak log sebagai file kecuali saya
+   export!!!!") — gabungan file (baris [client-java] mesin + sisa Ekspor) dihapus:
+   panel & Ekspor membaca memori sesi persis seperti yang tampil; log.txt tidak
+   pernah dipakai sebagai sumber lagi. Penjaga file ada di index-native.js. */
 function collectBlocks() {
-  var out = (global.MODLOG || []).slice(), seen = {}, f = null;
-  out.forEach(function (b) { seen[b.replace(/\n$/, '')] = 1; });
-  try { f = FS.readFileSync(__LOGFILE, 'utf8'); } catch (e) { }
-  if (f) {
-    var ls = f.split('\n'), cur = null, blocks = [], i, j;
-    for (i = 0; i < ls.length; i++) {
-      if (/^\[\d{2}:\d{2}:\d{2}\] /.test(ls[i])) { if (cur !== null) blocks.push(cur); cur = ls[i]; } /* r36: judul ber-ikon tetap kena */
-      else if (cur !== null && ls[i] !== '') cur += '\n' + ls[i];
-    }
-    if (cur !== null) blocks.push(cur);
-    for (j = 0; j < blocks.length; j++) if (!seen[blocks[j]]) { out.push(blocks[j] + '\n'); seen[blocks[j]] = 1; }
-  }
-  return out;
+  return (global.MODLOG || []).slice();
 }
 function allLines(max) { // blok → baris logikal (judul + lanjutan digabung \n) — menggantikan readLines file
   var flat = [], out = [], i, k;
@@ -210,7 +200,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R39', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R40', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
@@ -309,12 +299,18 @@ var hs = HTTP.createServer(function (req, res) {
     return;
   }
   if (url === '/export' && req.method === 'POST') {
-    /* R35 (owner: "siapkan Fitur export di website.. jadi log baru muncul di
-       sistem/debug/log.txt setelah export") — SATU-SATUNYA saat log ditulis ke
-       file: isi = log sesi (memori) + baris mesin Java yang sudah ada di file. */
+    /* R35→R40 (owner: "log baru muncul di sistem/debug/log.txt setelah export" +
+       "tidak boleh mencetak log sebagai file kecuali saya export") — SATU-SATUNYA
+       saat log ditulis ke file: isi = log sesi (memori) SAJA. Hash+teks Ekspor
+       dicatat → penjaga 10 detik (index-native.js) membiarkan file ini utuh dan
+       membuang baris [client-java] mesin yang menyusul. */
     var eb = collectBlocks();
     var etxt = eb.join('');
-    try { FS.writeFileSync(__LOGFILE, etxt); } catch (e) { }
+    try {
+      FS.writeFileSync(__LOGFILE, etxt);
+      global.MODLOGFILEH = CRYPTO.createHash('sha1').update(etxt).digest('hex');
+      global.MODLOGFILETXT = etxt;
+    } catch (e) { }
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, max-age=0' });
     return res.end(JSON.stringify({ ok: true, entries: eb.length, bytes: Buffer.byteLength(etxt), note: 'sistem/debug/log/log.txt written' }));
   }
@@ -325,6 +321,7 @@ var hs = HTTP.createServer(function (req, res) {
        appendFileSync tiap komponen membuka-tutup file per baris — truncasi aman,
        penulisan berikutnya normal. Penghitung error/warn panel ikut nol. */
     if (global.MODLOG) global.MODLOG.length = 0; /* r35: memori sesi ikut kosong */
+    global.MODLOGFILETXT = ''; global.MODLOGFILEH = ''; /* r40: setelah Bersihkan penjaga bebas mengosongkan file */
     try { FS.writeFileSync(__LOGFILE, ''); } catch (e) { } /* sisa Ekspor/baris java ikut kosong */
     S.err = 0; S.warn = 0;
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, max-age=0' });

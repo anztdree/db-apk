@@ -24,6 +24,24 @@ mkdirp(LOGDIR);
    sesi/export sebelumnya DIHAPUS di sini — log selalu mulai dari awal;
    Restart Engine = memori baru = mulai dari 0. */
 try { FS.unlinkSync(LOGFILE); } catch (e) { }
+/* r40 (owner 22 Des: "kenapa log.txt ada debug log?  saya sudah bilang ke anda
+   tidak boleh mencetak log sebagai file kecuali saya export!!!!") — PENJAGA
+   FILE: mesin Java (patch smali r18, ModServerService.rpt — seninyap) masih
+   menulis baris [client-java] ke log.txt selama sesi. Kini log.txt = HANYA
+   hasil tombol Ekspor: tiap 10 detik, bila isi file ≠ hasil Ekspor terakhir
+   (hash beda) → kembalikan teks Ekspor (buang tail mesin) atau hapus bila
+   belum pernah Ekspor. Ekspor menyimpan hash+teks di global.MODLOGFILEH/TXT. */
+var CRYPTO = require('crypto');
+function sweepLogFile() {
+  try {
+    if (!FS.existsSync(LOGFILE)) return;
+    var h = CRYPTO.createHash('sha1').update(FS.readFileSync(LOGFILE)).digest('hex');
+    if (h === global.MODLOGFILEH) return; /* utuh = hasil Ekspor — dibiarkan */
+    if (global.MODLOGFILETXT !== undefined) FS.writeFileSync(LOGFILE, global.MODLOGFILETXT); /* buang tail [client-java], kembalikan Ekspor */
+    else FS.unlinkSync(LOGFILE); /* belum ada Ekspor — file debug mesin dihapus */
+  } catch (e) { }
+}
+setInterval(sweepLogFile, 10000);
 if (!global.MODLOG) global.MODLOG = [];
 function memlog(block) { var g = global.MODLOG; if (g.length >= 20000) g.shift(); g.push(block); }
 
