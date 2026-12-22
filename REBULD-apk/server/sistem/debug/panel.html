@@ -218,6 +218,7 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
       <div class="ab" id="b-clear"><i>🧹</i>Bersihkan</div>
       <div class="ab" id="b-copy"><i>📋</i>Copy</div>
       <div class="ab" id="b-dl"><i>⬇️</i>Unduh</div>
+      <div class="ab" id="b-export"><i>🧾</i>Ekspor</div>
     </div>
   </div>
 
@@ -453,6 +454,12 @@ document.getElementById('b-clear').addEventListener('click',function(){
   fetch('/clear',{method:'POST'}).then(function(r){return r.json();}).then(function(j){
     ALL=[];render();toast(j.ok?'log.txt dikosongkan':'gagal kosongkan log.txt');
   }).catch(function(){toast('gagal kosongkan log.txt');});
+});
+document.getElementById('b-export').addEventListener('click',function(){
+  /* r35 (owner): log tidak pernah tersimpan — Ekspor = satu-satunya saat log.txt ditulis */
+  fetch('/export',{method:'POST'}).then(function(r){return r.json();}).then(function(j){
+    toast(j.ok?'log.txt ditulis ('+j.entries+' entri)':'gagal ekspor');
+  }).catch(function(){toast('gagal ekspor');});
 });
 document.getElementById('b-copy').addEventListener('click',function(){
   var out=[];

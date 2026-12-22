@@ -213,6 +213,10 @@ var LOGDIR = env.LOGDIR;
 var __LOGFILE = P.join(LOGDIR, 'log.txt');
 var __COMP__ = 'chat-server';
 
+/* R35 — LOG TIDAK DISIMPAN (owner: "log TIDAK di simpan .. tidak pernah di simpan,
+   tapi siapkan Fitur export di website") — log sesi hidup di MEMORI; file log.txt
+   hanya ditulis saat tombol Ekspor panel (POST /export). */
+function memlog(block) { var g = (global.MODLOG || (global.MODLOG = [])); if (g.length >= 20000) g.shift(); g.push(block); }
 /* R34 — EMOJI STYLE KEMBALI (owner 21 Des: "kok emoji style hilang dan teks jadi
    poloos? bukankah saya sudah suruh memperiindah.") — r32 menghapus ikon bersama
    kata karangan; larangan owner adalah KATA KARANGAN, bukan ikon. Ikon kini
@@ -247,26 +251,26 @@ function LOG(line) {
   if (global.MODSTATS && isErr) global.MODSTATS.err++;
   line = ICON(line, isErr ? 'ERROR' : '', __COMP__) + ' ' + line; /* R34: emoji style */
   console.log("[" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line);
-  try { require('fs').appendFileSync(__LOGFILE, "[" + ts + "] [" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line + "\n"); } catch (e) { }
+  memlog("[" + ts + "] [" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line + "\n"); /* r35: memori */
 }
 function TS0() { var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000); return ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2); }
 function LOGE(line) { // error eksplisit — 🐞 (bug klien) / ❌ di depan pesan (r34)
   line = ICON(line, 'ERROR', __COMP__) + ' ' + line;
   console.log("[" + __COMP__ + "][ERROR]\n" + line);
-  try { FS.appendFileSync(__LOGFILE, "[" + TS0() + "] [" + __COMP__ + "][ERROR]\n" + line + "\n"); } catch (e) { }
+  memlog("[" + TS0() + "] [" + __COMP__ + "][ERROR]\n" + line + "\n"); /* r35: memori */
   if (global.MODSTATS) global.MODSTATS.err++;
 }
 function LOGW(line) { // peringatan — ⚠️ di depan pesan (r34)
   line = ICON(line, 'WARN', __COMP__) + ' ' + line;
   console.log("[" + __COMP__ + "][WARN]\n" + line);
-  try { FS.appendFileSync(__LOGFILE, "[" + TS0() + "] [" + __COMP__ + "][WARN]\n" + line + "\n"); } catch (e) { }
+  memlog("[" + TS0() + "] [" + __COMP__ + "][WARN]\n" + line + "\n"); /* r35: memori */
   if (global.MODSTATS) global.MODSTATS.warn++;
 }
 function LOGV(line) { // verbose — [V] dilepas (r17) · ikon r34 di depan pesan
   var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000), ts = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
   line = ICON(line, '', __COMP__) + ' ' + line;
   console.log("[" + __COMP__ + "]\n" + line);
-  try { require('fs').appendFileSync(__LOGFILE, "[" + ts + "] [" + __COMP__ + "]\n" + line + "\n"); } catch (e) { }
+  memlog("[" + ts + "] [" + __COMP__ + "]\n" + line + "\n"); /* r35: memori */
 }
 
 var ctx = { hotAction: CFGD.hotAction !== false, config: CFGD, allConfig: env.allConfig || {}, ROOT: ROOT };

@@ -51,23 +51,27 @@ function ICON(line, sev, tag) {
   if (/busy|wait|retry/i.test(line)) return '⏳';
   return { 'chat-server': '💬', 'dungeon-server': '🏰', 'sdk-server': '🛰️', 'login-server': '🎫' }[tag] || '⚙️';
 }
-function append(f, s) { try { FS.appendFileSync(f, s); } catch (e) { } }
+/* R35 — LOG TIDAK DISIMPAN (owner: "log TIDAK di simpan .. tidak pernah di simpan,
+   tapi siapkan Fitur export di website") — log sesi hidup di MEMORI; file log.txt
+   hanya ditulis saat tombol Ekspor panel (POST /export). */
+function memlog(block) { var g = (global.MODLOG || (global.MODLOG = [])); if (g.length >= 20000) g.shift(); g.push(block); }
+
 var ERRRE = /\bERROR\b|FATAL|Uncaught|exception|failed|error/i;
 var WARNRE = /\[WARN\]|warn/;
 function LOG(line) { // R19: judul + pesan rata kiri; R34: ikon emoji di depan pesan
   var isErr = ERRRE.test(line), isWarn = !isErr && WARNRE.test(line);
   line = ICON(line, isErr ? 'ERROR' : isWarn ? 'WARN' : '', __COMP__) + ' ' + line;
   console.log("[" + __COMP__ + "]" + (isErr ? "[ERROR]" : isWarn ? "[WARN]" : "") + "\n" + line);
-  append(__LOGFILE, "[" + ts() + "] [" + __COMP__ + "]" + (isErr ? "[ERROR]" : isWarn ? "[WARN]" : "") + "\n" + line + "\n");
+  memlog("[" + ts() + "] [" + __COMP__ + "]" + (isErr ? "[ERROR]" : isWarn ? "[WARN]" : "") + "\n" + line + "\n"); /* r35: memori */
   if (isErr) S.err++;
   else if (isWarn) S.warn++;
 }
 function LOGV(line) { // [V] dilepas (r17) · ikon r34 di depan pesan
   line = ICON(line, '', __COMP__) + ' ' + line;
   console.log("[" + __COMP__ + "]\n" + line);
-  append(__LOGFILE, "[" + ts() + "] [" + __COMP__ + "]\n" + line + "\n");
+  memlog("[" + ts() + "] [" + __COMP__ + "]\n" + line + "\n"); /* r35: memori */
 }
-function LOGE(line) { S.err++; line = ICON(line, 'ERROR', __COMP__) + ' ' + line; console.log("[" + __COMP__ + "][ERROR]\n" + line); append(__LOGFILE, "[" + ts() + "] [" + __COMP__ + "][ERROR]\n" + line + "\n"); }
+function LOGE(line) { S.err++; line = ICON(line, 'ERROR', __COMP__) + ' ' + line; console.log("[" + __COMP__ + "][ERROR]\n" + line); memlog("[" + ts() + "] [" + __COMP__ + "][ERROR]\n" + line + "\n"); }
 
 var T0 = Date.now();
 var TSRE = /^\[(\d{2}:\d{2}:\d{2})\]/;
@@ -121,8 +125,38 @@ function normEntry(l) {
   m = /^\[(\d{2}:\d{2}:\d{2})\] ([\s\S]*)$/.exec(l);
   return m ? mk(m[1], 'engine-java', '', m[2]) : '[--:--:--] [engine-java]\n' + l;
 }
+/* R35 — SUMBER LOG: MEMORI dulu; file hanya berisi (a) baris mesin Java yang smali
+   tulis langsung, (b) hasil Ekspor. Blok memori yang sudah ada di file (setelah
+   Ekspor) TIDAK diambil dua kali — tiap entri tampil tepat satu kali. */
+function collectBlocks() {
+  var out = (global.MODLOG || []).slice(), seen = {}, f = null;
+  out.forEach(function (b) { seen[b.replace(/\n$/, '')] = 1; });
+  try { f = FS.readFileSync(__LOGFILE, 'utf8'); } catch (e) { }
+  if (f) {
+    var ls = f.split('\n'), cur = null, blocks = [], i, j;
+    for (i = 0; i < ls.length; i++) {
+      if (/^\[\d{2}:\d{2}:\d{2}\] \[/.test(ls[i])) { if (cur !== null) blocks.push(cur); cur = ls[i]; }
+      else if (cur !== null && ls[i] !== '') cur += '\n' + ls[i];
+    }
+    if (cur !== null) blocks.push(cur);
+    for (j = 0; j < blocks.length; j++) if (!seen[blocks[j]]) { out.push(blocks[j] + '\n'); seen[blocks[j]] = 1; }
+  }
+  return out;
+}
+function allLines(max) { // blok → baris logikal (judul + lanjutan digabung \n) — menggantikan readLines file
+  var flat = [], out = [], i, k;
+  collectBlocks().forEach(function (b) {
+    var ls = b.replace(/\n$/, '').split('\n');
+    for (i = 0; i < ls.length; i++) if (ls[i]) flat.push(ls[i]);
+  });
+  for (k = 0; k < flat.length; k++) {
+    if (out.length && !TSRE.test(flat[k]) && !/^[║╚╔]/.test(flat[k])) out[out.length - 1] += '\n' + flat[k];
+    else out.push(flat[k]);
+  }
+  return out.length > max ? out.slice(-max) : out;
+}
 function mergedLines(tab, n, q, comp) {
-  var all = readLines(__LOGFILE, 16000).map(normEntry);
+  var all = allLines(16000).map(normEntry);
   var i, l;
   if (tab === 'error') { var fe = []; for (i = 0; i < all.length; i++) if (all[i].indexOf('[ERROR]') >= 0) fe.push(all[i]); all = fe; }
   else if (tab === 'warn') { var fw = []; for (i = 0; i < all.length; i++) if (all[i].indexOf('[ERROR]') < 0 && WARNRE.test(all[i])) fw.push(all[i]); all = fw; }
@@ -139,14 +173,14 @@ function mergedLines(tab, n, q, comp) {
   var out = keyed.map(function (k) { return k.l; });
   return out.length > n ? out.slice(-n) : out;
 }
-function countAll() { // jumlah baris + error + warn dari log.txt (R18: satu file, utk badge tab)
-  var a = readLines(__LOGFILE, 40000);
+function countAll() { // jumlah baris + error + warn (r35: memori + blok file)
+  var a = allLines(40000);
   var e = 0, w = 0;
   for (var i = 0; i < a.length; i++) { if (a[i].indexOf('[ERROR]') >= 0) e++; else if (WARNRE.test(a[i])) w++; }
   return { lines: a.length, err: e, warn: w };
 }
-function lastError() { // R18: satu file
-  var a = readLines(__LOGFILE, 40000);
+function lastError() {
+  var a = allLines(40000); /* r35: memori + blok file */
   for (var i = a.length - 1; i >= 0; i--) if (a[i].indexOf('[ERROR]') >= 0) return a[i];
   return null;
 }
@@ -175,7 +209,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R34', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R35', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
@@ -273,13 +307,24 @@ var hs = HTTP.createServer(function (req, res) {
     });
     return;
   }
+  if (url === '/export' && req.method === 'POST') {
+    /* R35 (owner: "siapkan Fitur export di website.. jadi log baru muncul di
+       sistem/debug/log.txt setelah export") — SATU-SATUNYA saat log ditulis ke
+       file: isi = log sesi (memori) + baris mesin Java yang sudah ada di file. */
+    var eb = collectBlocks();
+    var etxt = eb.join('');
+    try { FS.writeFileSync(__LOGFILE, etxt); } catch (e) { }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, max-age=0' });
+    return res.end(JSON.stringify({ ok: true, entries: eb.length, bytes: Buffer.byteLength(etxt), note: 'sistem/debug/log/log.txt written' }));
+  }
   if (url === '/clear' && req.method === 'POST') {
     /* R33 (owner: "fungsi clear log apa kalau log.txt gk ikut bersih.. di pecet
        yaa tetep aja muncul log yg di bersihkan") — tombol Bersihkan panel kini
        MENGKOSONGKAN log.txt betulan; entri lama tidak muncul kembali.
        appendFileSync tiap komponen membuka-tutup file per baris — truncasi aman,
        penulisan berikutnya normal. Penghitung error/warn panel ikut nol. */
-    try { FS.writeFileSync(__LOGFILE, ''); } catch (e) { }
+    if (global.MODLOG) global.MODLOG.length = 0; /* r35: memori sesi ikut kosong */
+    try { FS.writeFileSync(__LOGFILE, ''); } catch (e) { } /* sisa Ekspor/baris java ikut kosong */
     S.err = 0; S.warn = 0;
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, max-age=0' });
     return res.end(JSON.stringify({ ok: true }));

@@ -45,7 +45,8 @@ var store = require('../../sdk-server/data/store.js');
    (inline, tanpa helper lintas-aksi — R16). Pesan di-blit ke satu baris fisik
    agar pipe mesin tidak memotongnya. */
 var P = require('path');
-var __EG_LOGFILE = P.join(__dirname, '..', '..', 'sistem', 'debug', 'log', 'log.txt');
+/* r35: log sesi di MEMORI (owner: log tidak pernah disimpan — file log.txt hanya
+   ditulis saat tombol Ekspor panel) */
 function entlog(line, isWarn) {
   var flat = String(line).replace(/\s*\n\s*/g, ' | ');
   var title = isWarn ? '[main-server][WARN]' : '[main-server]';
@@ -53,7 +54,8 @@ function entlog(line, isWarn) {
   try {
     var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000);
     var ts = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
-    require('fs').appendFileSync(__EG_LOGFILE, '[' + ts + '] ' + title + '\n' + flat + '\n');
+    var g = (global.MODLOG || (global.MODLOG = [])); if (g.length >= 20000) g.shift();
+    g.push('[' + ts + '] ' + title + '\n' + flat + '\n');
   } catch (eL) { }
 }
 

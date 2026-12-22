@@ -40,12 +40,14 @@ function ICON(line, sev, tag) {
   if (/busy|wait|retry/i.test(line)) return '⏳';
   return { 'chat-server': '💬', 'dungeon-server': '🏰', 'sdk-server': '🛰️', 'login-server': '🎫' }[tag] || '⚙️';
 }
+  /* R35: log sesi di MEMORI — file hanya saat Ekspor panel */
+  function memlog(block) { var g = (global.MODLOG || (global.MODLOG = [])); if (g.length >= 20000) g.shift(); g.push(block); }
   function LOG(line) { // R19: ikon 🛰️ + sub-judul rata kiri + SATU file log.txt
     var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000),
         t = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
     line = ICON(line, '', __COMP__) + ' ' + line; /* R34: emoji style */
     console.log("[" + __COMP__ + "]\n" + line);
-    try { FS.appendFileSync(__LOGFILE, "[" + t + "] [" + __COMP__ + "]\n" + line + "\n"); } catch (e) { }
+    memlog("[" + t + "] [" + __COMP__ + "]\n" + line + "\n"); /* r35: memori */
   }
 
   function send(res, data) {

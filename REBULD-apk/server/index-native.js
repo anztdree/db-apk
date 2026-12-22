@@ -4,7 +4,7 @@
    Dipanggil mesin lewat pointer.js (files internal) — path server di sini absolut.
    v4.5.0 — full error capture (owner request: every log line caught — activity, errors, bugs):
    - console.error/console.warn/stderr di-intercept → konsol gabungan ([ERROR]/[WARN])
-   - uncaughtException / unhandledRejection / warning / exit / SIGTERM/SIGINT → log + error.log
+   - uncaughtException / unhandledRejection / warning / exit / SIGTERM/SIGINT → log memori (r35; error.log dihapus sejak r18)
    - statistik global (global.MODSTATS) — panel :4000 menampilkan angka hidup */
 'use strict';
 var HTTP = require('http'), FS = require('fs'), P = require('path'), UTIL = require('util');
@@ -14,14 +14,18 @@ var LOGDIR = P.join(ROOT, 'sistem', 'debug', 'log'); // R18: SATU file log.txt d
 var LOGFILE = P.join(LOGDIR, 'log.txt'); // R18: SATU-SATUNYA file log (console.log/error.log/client-report.log dihapus — owner 21 Des)
 function mkdirp(d) { var a = d.split(P.sep); for (var i = 1; i <= a.length; i++) { var x = a.slice(0, i).join(P.sep); if (x && !FS.existsSync(x)) FS.mkdirSync(x); } }
 mkdirp(LOGDIR);
-/* R34 RESET LOG PER APLIKASI (owner: "setiap keluar dari aplikasi dan buka aplikasi
-   lagi maka log mulai dari 0 .. jika user buka aplikasi lagi maka log akan mulai
-   dari awal") — log.txt DIKOSONGKAN di awal tiap boot proses ini (satu-satunya
-   titik yang pasti lewat setiap aplikasi dibuka). Selama sesi jalan log menumpuk
-   normal; keluar aplikasi = log.txt tetap tersimpan di disk; buka aplikasi lagi =
-   boot berikutnya mengosongkan dan mulai dari 0. Restart Engine panel juga memicu
-   boot baru = log mulai dari 0 (sekaligus membersihkan sisa baris versi lama). */
-try { FS.writeFileSync(LOGFILE, ''); } catch (e) { }
+/* R35 — LOG TIDAK DISIMPAN (owner 21 Des: "mohon log TIDAK di simpan, otomatis log
+   mencetak dari awal . tidak pernah di simpan , tapi siapkan Fitur export di
+   website.. jadi log baru muncul di sistem/debug/log.txt setelah export") — log
+   sesi hidup di MEMORI (global.MODLOG, cap 20000 entri terbaru); NOL penulisan
+   file selama sesi — TIDAK ADA lagi log menimpa. log.txt hanya tercipta saat
+   tombol Ekspor panel (POST /export) menulis isi memori (+ baris mesin Java yang
+   smali tulis langsung ke file) ke sistem/debug/log/log.txt. Sisa log.txt dari
+   sesi/export sebelumnya DIHAPUS di sini — log selalu mulai dari awal;
+   Restart Engine = memori baru = mulai dari 0. */
+try { FS.unlinkSync(LOGFILE); } catch (e) { }
+if (!global.MODLOG) global.MODLOG = [];
+function memlog(block) { var g = global.MODLOG; if (g.length >= 20000) g.shift(); g.push(block); }
 
 /* ---------- statistik global (satu proses = satu sumber kebenaran, R2) ---------- */
 if (!global.MODSTATS) global.MODSTATS = { rpc: 0, rpcErr: 0, http: 0, httpErr: 0, report: 0, jserr: 0,
@@ -61,7 +65,7 @@ function emit(tag, line) { // R19: judul "[HH:MM:SS] [tag][SEV]" + pesan rata ki
   if (m) { if (sev === '[V]') sev = ''; line = line.slice(m[1].length); } // [V] dilepas (keputusan r17)
   line = ICON(line, sev === '[ERROR]' ? 'ERROR' : sev === '[WARN]' ? 'WARN' : '', tag) + ' ' + line;
   console.log("[" + tag + "]" + (sev ? sev : '') + "\n" + line);
-  append(LOGFILE, "[" + ts() + "] [" + tag + "]" + (sev ? sev : '') + "\n" + line + "\n");
+  memlog("[" + ts() + "] [" + tag + "]" + (sev ? sev : '') + "\n" + line + "\n"); /* r35: memori, bukan file */
 }
 function bootlog(m) {
   var isErr = /FATAL|error|failed/.test(m);
@@ -80,7 +84,7 @@ try {
   if (FS.existsSync(OLDLOG)) {
     ['console.log', 'error.log', 'client-report.log', 'service.txt', 'client-java.log', 'modserver.txt'].forEach(function (f) {
       var pf = P.join(OLDLOG, 'log', f);
-      try { if (FS.existsSync(pf)) { var c = FS.readFileSync(pf, 'utf8'); if (c) append(LOGFILE, c); } } catch (x) { }
+      try { if (FS.existsSync(pf)) { var c = FS.readFileSync(pf, 'utf8'); if (c) memlog(c.slice(-1) === '\n' ? c : c + '\n'); } } catch (x) { }
     });
     (function rmdirRec(p) { FS.readdirSync(p).forEach(function (x) { var q = P.join(p, x); if (FS.statSync(q).isDirectory()) rmdirRec(q); else FS.unlinkSync(q); }); FS.rmdirSync(p); })(OLDLOG);
     bootlog('server/debug/log → sistem/debug/log/log.txt');
@@ -134,29 +138,29 @@ if (process.stdout && process.stdout.on) process.stdout.on('error', function () 
 if (process.stderr && process.stderr.on) process.stderr.on('error', function () { });
 console.error = function () {
   var m = UTIL.format.apply(null, arguments);
-  if (/^\(node:\d+\)/.test(m)) return bootlogV('warn ' + String(m).slice(0, 160));
+  if (/^\(node:\d+\)/.test(m)) return bootlogV('warn ' + m); /* r35: tanpa potongan */
   bootlog('console.error: ' + m);
 };
 console.warn = function () { bootlogW('console.warn: ' + UTIL.format.apply(null, arguments)); };
 process.stderr.write = function (s) { try { String(s).split('\n').forEach(function (l) { if (l.trim()) bootlog('stderr: ' + l); }); } catch (e) { } return true; };
 process.on('uncaughtException', function (e) {
+  /* r35 (owner: "kalau bisa rinci juga lah di baris BAWAHNYA") — stack PENUH
+     di dalam entri yang sama, bukan file terpisah */
   var st = (e && e.stack) ? String(e.stack) : String(e);
-  bootlog('uncaughtException · process.exit(1) · 1200ms');
-  append(LOGFILE, "full:\n" + st + "\n");
+  bootlog('uncaughtException · process.exit(1) · 1200ms\n' + st);
   setTimeout(function () { process.exit(1); }, 1200);
 });
 process.on('unhandledRejection', function (r) {
-  bootlog('unhandledRejection: ' + ((r && r.stack) ? String(r.stack).split('\n').slice(0, 3).join(' | ') : String(r)));
-  append(LOGFILE, "full: " + ((r && r.stack) || String(r)) + "\n");
+  bootlog('unhandledRejection\n' + String((r && r.stack) || r)); /* r35: stack PENUH, tanpa potongan */
 });
 process.on('warning', function (w) { bootlogW('warn ' + (w && w.message || w)); });
 process.on('SIGTERM', function () { bootlog('SIGTERM · process.exit(0)'); process.exit(0); });
 process.on('SIGINT', function () { bootlog('SIGINT · process.exit(0)'); process.exit(0); });
-process.on('exit', function (code) { append(LOGFILE, "[" + ts() + "] [boot]\nexit code=" + code + "\n"); });
+process.on('exit', function (code) { memlog("[" + ts() + "] [boot]\nexit code=" + code + "\n"); });
 
 bootlog("VERSION=" + FS.readFileSync(P.join(__dirname, 'VERSION'), 'utf8').trim()
   + " · pid=" + process.pid + " · MOD_TZOFF=" + (process.env.MOD_TZOFF || '0'));
-bootlog("process · console.error · stderr · uncaughtException · unhandledRejection");
+bootlogV("process · console.error · stderr · uncaughtException · unhandledRejection"); /* r35: pengumuman monitor = INFO, bukan [ERROR] ❌ */
 
 /* ---------- :9000 — statis /bs/* dari sistem/ (R8) ---------- */
 var CT = { '.js': 'application/javascript', '.json': 'application/json', '.html': 'text/html; charset=utf-8',
