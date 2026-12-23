@@ -323,8 +323,20 @@ var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; re
 
 W.attach(hs, { name: 'chat-server', verify: true, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('chat-server listen FAILED!!! · ' + e.message + ' — chat server not online'); });
+/* r47 (owner: "tidak pakai ASUMSI!! cek fakta baru improve") — daftar ready = FAKTA DISK:
+   dispatch r10 menjawab dari folder <type>/<action>.js — handler sesungguhnya = file yang
+   ADA (chat.getRecord/joinRoom/leaveRoom/login/sendMsg), dibaca ulang tiap boot; push
+   Notify = mekanisme asli ctx.io (event "Notify" — klien listenNotify) */
+var ACTS = [];
+(function () {
+  try { FS.readdirSync(ROOT).forEach(function (t) {
+    var td = P.join(ROOT, t); try { if (!FS.statSync(td).isDirectory()) return; } catch (e) { return; }
+    try { FS.readdirSync(td).forEach(function (a) { if (/\.js$/.test(a)) ACTS.push(t + '.' + a.slice(0, -3)); }); } catch (e) { }
+  }); } catch (e) { }
+})();
+ACTS.sort();
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('chat-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready: chat.login + joinRoom + sendMsg — fase chat game client · room + channel message socket'); /* r45: nama server + fase */
+  LOG('chat-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · rpc:<type>/<action>.js · ready:' + (ACTS.length ? ACTS.join(' + ') : 'files:0 · answer ret:5 ERROR_INVALID_COMMAND') + ' · push:Notify — fase chat game client · room + channel message socket'); /* r45: nama server + fase · r47: ready dari disk + push Notify asli */
 });
 
 /* ruang chat + push Notify (event "Notify" — klien listenNotify) */

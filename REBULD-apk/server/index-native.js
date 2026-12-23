@@ -300,8 +300,22 @@ if (CFG.server && CFG.server.active) {
   });
   bootSrv.on('clientError', function (e, sock) { emit('resource', '[ERROR] clientError FAILED!!! · ' + ((e && e.message) || e) + ' — request broken', 'resource'); try { sock.end('400'); } catch (x) { } });
   bootSrv.on('error', function (e) { emit('resource', '[ERROR] game file server :9000 listen FAILED!!! · ' + e.message + ' — resource server not online', 'resource'); });
+  /* r47 (owner: "tidak pakai ASUMSI!! cek fakta baru improve") — fakta DARI DISK saat boot:
+     jumlah + ukuran aset yang BOLEH dilayani (aturan allowlist r17, dibaca ulang dari folder),
+     bukan daftar karangan. Folder bukan-aset (debug/, config.json, harvest.pack) tidak dihitung. */
+  var NF = 0, NB = 0;
+  (function walkBs(d, rel) {
+    try { FS.readdirSync(d).forEach(function (x) {
+      if (x === 'debug' || x === 'config.json' || x.indexOf('harvest.pack') === 0) return;
+      var f2 = P.join(d, x), st2; try { st2 = FS.statSync(f2); } catch (e) { return; }
+      if (st2.isDirectory()) return walkBs(f2, rel || x); /* folder aset: js/ resource/ db/ upgrade/ — nama level-1 dibawa ke bawah */
+      if (rel === 'js' || rel === 'resource' || rel === 'db' || rel === 'upgrade') { NF++; NB += st2.size; }
+    }); } catch (e) { }
+  })(SYS, '');
+  try { var IH = FS.statSync(P.join(SYS, 'index-native.html')); NF++; NB += IH.size; } catch (e) { }
+  try { var MJ = FS.statSync(P.join(SYS, 'manifest.json')); NF++; NB += MJ.size; } catch (e) { }
   bootSrv.listen(CFG.server.port, CFG.server.host || '127.0.0.1', function () {
-    emit('resource', 'game file server :9000 online SUCCESS!!! · serve all client game files at /bs/ · index-native.html + upgrade + resource ready — fase resource game client · semua file game diambil dari sini', 'resource'); /* r42: format contoh owner */
+    emit('resource', 'game file server :9000 online SUCCESS!!! · serve all client game files at /bs/ · serve:index-native.html + manifest.json + js/ + resource/ + db/ + upgrade/ · files:' + NF + ' · size:' + (NB >= 1048576 ? (NB / 1048576).toFixed(1) + 'MB' : Math.round(NB / 1024) + 'KB') + ' · watch:setting_BS_Android.bin + serversetting.json + base.version + resource.version — fase resource game client · semua file game diambil dari sini', 'resource'); /* r42: format contoh owner · r47: serve/files/size/watch = fakta disk, bukan daftar karangan */
   });
 }
 

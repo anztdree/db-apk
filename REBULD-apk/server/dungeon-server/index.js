@@ -323,8 +323,21 @@ var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; LO
 W.attachHttp(hs, { name: 'dungeon-server', dispatch: dispatch }); // lapisan HTTP teamDungeonTeam
 W.attach(hs, { name: 'dungeon-server', verify: true, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('dungeon-server listen FAILED!!! · ' + e.message + ' — dungeon server not online'); });
+/* r47 (owner: "tidak pakai ASUMSI!! cek fakta baru improve") — daftar ready = FAKTA DISK:
+   dispatch r10 menjawab dari folder <type>/<action>.js — handler sesungguhnya = file yang
+   ADA (teamDungeonTeam.queryBattleRecord/queryTodayMap/startBattle), dibaca ulang tiap boot;
+   "teamDungeonGame" dihapus — tidak pernah ada foldernya; http POST = lapisan teamDungeonTeam
+   asli (attachHttp — httpReqHandler klien) */
+var ACTS = [];
+(function () {
+  try { FS.readdirSync(ROOT).forEach(function (t) {
+    var td = P.join(ROOT, t); try { if (!FS.statSync(td).isDirectory()) return; } catch (e) { return; }
+    try { FS.readdirSync(td).forEach(function (a) { if (/\.js$/.test(a)) ACTS.push(t + '.' + a.slice(0, -3)); }); } catch (e) { }
+  }); } catch (e) { }
+})();
+ACTS.sort();
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('dungeon-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready: teamDungeonTeam + teamDungeonGame — fase dungeon game client · dungeon battle request from game client'); /* r45: nama server + fase */
+  LOG('dungeon-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · rpc:<type>/<action>.js · ready:' + (ACTS.length ? ACTS.join(' + ') : 'files:0 · answer ret:5 ERROR_INVALID_COMMAND') + ' · http:POST teamDungeonTeam — fase dungeon game client · dungeon battle request from game client'); /* r45: nama server + fase · r47: ready dari disk + lapisan HTTP asli */
 });
 
 

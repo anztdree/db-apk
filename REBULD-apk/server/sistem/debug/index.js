@@ -207,7 +207,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R46', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R47', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
@@ -351,7 +351,7 @@ function __panelBind() {
   hs.listen(CFGD.port, CFGD.host || '0.0.0.0', function () {
     if (__panelReady) return;
     __panelReady = true;
-    LOG("debug server :" + CFGD.port + " online SUCCESS!!! · semua server kirim log ke sini" + (CFGD.token ? " · token" : "") + " — pusat debug · log tiap server bisa dibaca terpisah di panel", 'SISTEM'); /* r45: nama + peran pusat (owner: setiap server punya log sendiri) */
+    LOG("debug server :" + CFGD.port + " online SUCCESS!!! · api:/console + /net + /status + /config + /export + /clear + /restart · report:" + ((CFGD && CFGD['port-report']) || 9005) + " — pusat debug · log tiap server bisa dibaca terpisah di panel", 'SISTEM'); /* r45: nama + peran pusat · r47: daftar api + report = endpoint asli file ini */
   });
 }
 hs.on('error', function (e) {

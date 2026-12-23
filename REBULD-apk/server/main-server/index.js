@@ -323,8 +323,20 @@ var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; LO
 
 W.attach(hs, { name: 'main-server', verify: true, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('main-server listen FAILED!!! · ' + e.message + ' — main server not online'); });
+/* r47 (owner: "tidak pakai ASUMSI!! cek fakta baru improve") — daftar ready = FAKTA DISK:
+   dispatch r10 menjawab dari folder <type>/<action>.js — handler sesungguhnya = file yang
+   ADA (user.enterGame + backpack.plus + user.registChat), dibaca ulang tiap boot; daftar
+   fitur karangan (friend/hero/teamInfo/market) dihapus — tidak pernah ada foldernya */
+var ACTS = [];
+(function () {
+  try { FS.readdirSync(ROOT).forEach(function (t) {
+    var td = P.join(ROOT, t); try { if (!FS.statSync(td).isDirectory()) return; } catch (e) { return; }
+    try { FS.readdirSync(td).forEach(function (a) { if (/\.js$/.test(a)) ACTS.push(t + '.' + a.slice(0, -3)); }); } catch (e) { }
+  }); } catch (e) { }
+})();
+ACTS.sort();
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('main-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready: user.enterGame + backpack.plus + friend + hero + teamInfo + market — fase dalam game · every user request start here'); /* r45: nama server + fase */
+  LOG('main-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · rpc:<type>/<action>.js · ready:' + (ACTS.length ? ACTS.join(' + ') : 'files:0 · answer ret:5 ERROR_INVALID_COMMAND') + ' — fase dalam game · every user request start here'); /* r45: nama server + fase · r47: ready dari disk */
 });
 
 

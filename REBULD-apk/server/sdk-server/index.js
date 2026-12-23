@@ -121,8 +121,22 @@ function ICON(line, sev, tag) {
   });
   srv.on('clientError', function (e, sock) { try { sock.end('400'); } catch (x) { } });
   srv.on('error', function (e) { LOGE('sdk-server listen failed: ' + e.message); }); /* r37: judul [sdk-server][ERROR], bukan [boot] */
+  /* r47 (owner: "tidak pakai ASUMSI!! cek fakta baru improve") — daftar ready = FAKTA DISK:
+     router R15 = URL path → file path 1:1 — endpoint sesungguhnya = file .js yang ADA di
+     bawah folder ini (index.js & folder data/ bukan endpoint), dibaca ulang tiap boot;
+     daftar karangan (system/init + getNotice + autoLogin sebagian) dihapus */
+  var EPS = [];
+  (function walkEp(d, rel) {
+    try { FS.readdirSync(d).forEach(function (x) {
+      if (x === 'index.js' || x === 'data') return;
+      var f2 = P.join(d, x), st2; try { st2 = FS.statSync(f2); } catch (e) { return; }
+      if (st2.isDirectory()) return walkEp(f2, rel + '/' + x);
+      if (/\.js$/.test(x)) EPS.push(rel + '/' + x.slice(0, -3));
+    }); } catch (e) { }
+  })(__dirname, '');
+  EPS.sort();
   srv.listen(c.port, c.host || '127.0.0.1', function () {
-    LOG('sdk-server :' + c.port + ' online SUCCESS!!! · http /v1/* · no socket · ready: system/init + getNotice + autoLogin — fase sdk game client · channel login + notice answer'); /* r45: nama server + fase (owner: log jelas, bukan minimalis) */
+    LOG('sdk-server :' + c.port + ' online SUCCESS!!! · serverurl:http://' + (c.host || '127.0.0.1') + ':' + c.port + ' · http url path = file path · no socket · ready:' + (EPS.length ? EPS.join(' + ') : 'files:0 · answer data:{} empty') + ' — fase sdk game client · channel login + notice answer'); /* r45: nama server + fase · r47: ready dari disk */
     LOG('sdk config SUCCESS!!! · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
         ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '?') + ' — game client fetch sdk config · answer from config · login types ready'); /* r45: fase sdk disebut jelas */
   });

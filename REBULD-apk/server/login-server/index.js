@@ -345,8 +345,19 @@ var hs = HTTP.createServer(function (req, res) {
 
 W.attach(hs, { name: 'login-server', verify: false, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('login-server listen FAILED!!! · ' + e.message + ' — login server not online'); });
+/* r47 (owner: "tidak pakai ASUMSI!! cek fakta baru improve") — daftar ready = FAKTA DISK:
+   dispatch r10 menjawab dari folder <type>/<action>.js — handler sesungguhnya = file yang
+   ADA, dibaca ulang tiap boot (tambah/hapus file → log ikut benar; tanpa file → ret:5 jujur) */
+var ACTS = [];
+(function () {
+  try { FS.readdirSync(ROOT).forEach(function (t) {
+    var td = P.join(ROOT, t); try { if (!FS.statSync(td).isDirectory()) return; } catch (e) { return; }
+    try { FS.readdirSync(td).forEach(function (a) { if (/\.js$/.test(a)) ACTS.push(t + '.' + a.slice(0, -3)); }); } catch (e) { }
+  }); } catch (e) { }
+})();
+ACTS.sort();
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('login-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:false (login check off) · ready: User.GetServerList + User.LoginAnnounce + User.SaveHistory + loginchecknative — fase login game client · first socket every game client open'); /* r45: nama server + fase (owner: "log kok cuma tulisan online?") */
+  LOG('login-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:false (login check off) · http:/loginchecknative · rpc:<type>/<action>.js · ready:' + (ACTS.length ? ACTS.join(' + ') : 'files:0 · answer ret:5 ERROR_INVALID_COMMAND') + ' — fase login game client · first socket every game client open'); /* r45: nama server + fase · r47: ready dari disk (loginchecknative = endpoint HTTP asli r13) */
 });
 
 

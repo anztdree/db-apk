@@ -7,26 +7,19 @@
 <title>Debug Console HD</title>
 <style>
 /* ═══════════════════════════════════════════════════════════════════
-   DEBUG CONSOLE HD — ronde-46 (owner: "tombol settings itu sampah" +
-   "website ini masih terlihat kurang HF elegan mewah modern" + "batalkan
-   klik untuk lihat rincian — rinci dan jelas terus" + "emoji tidak
-   sinkron lebih baik ganti semua ke icon" + "judul LOGIN-SERVER, di
-   bawahnya masih ada teks login-server lagi — jelek"). PERUBAHAN:
-   (1) tab Setting DIHAPUS dari tab bar — editor config.json + Restart
-       Engine pindah ke tab System bawah (fungsi r36-r37 tetap hidup);
-   (2) identitas mewah: brand serif emas (champagne), hairline emas,
-       kaca dalam — fungsi warna severity/komponen TIDAK disentuh;
-   (3) KLIK-EXPAND DIHAPUS TOTAL (kodenya cacat — keputusan owner):
-       setiap entri SELALU terbuka rinci — pesan + tabel k:v + ekor;
-   (4) SEMUA emoji UI diganti ikon SVG inline seragam (ikon per server
-       menggantikan .lv huruf; emoji simpanan tidak dirender lagi);
-   (5) pengulangan nama server dihilangkan saat tampil: chip LOGIN-SERVER
-       di atas, pesan cukup ':9001 online SUCCESS!!!' (teks simpanan
-       Copy/Unduh/Ekspor TIDAK berubah).
-   Mesin TIDAK berubah: API (/console /net /status /config /restart
-   /clear /export), 2 FILTER (ALL & ERROR — r28), chip per-server (r45),
-   urutan atas→bawah + pin bawah (r31), TANPA auto-refresh (r33),
-   verbose disembunyikan, Offline penuh (font sistem + SVG inline).
+   DEBUG CONSOLE HD — ronde-47 (owner: "cuma ada 6 server utama" + "tab debug dan proses
+   itu sama sekali tidak pernah ada dalam diskusi manapun" + "tidak pakai ASUMSI!! cek
+   fakta baru improve" + "belum RINCI dan lengkap" + "backpack dan lainnya jelas itu
+   bukanlah config!! melainkan value!"): chip process & debug DIHAPUS dari baris server
+   (6 server utama: resource · sdk · login · main · chat · dungeon — entri process/debug
+   tetap tampil di ALUR); rincian entri kini FAKTA DISK — ready = handler asli per server
+   (dihitung dari folder <type>/<action>.js + endpoint saat boot, bukan daftar karangan).
+   ronde-46: tab Setting dihapus (config + Restart pindah ke System), klik-expand dihapus
+   (entri selalu rinci terbuka), semua emoji UI → ikon SVG, pengulangan nama server
+   dihilangkan saat tampil, identitas emas champagne.
+   Mesin TIDAK berubah: API (/console /net /status /config /restart /clear /export),
+   2 FILTER (ALL & ERROR — r28), urutan atas→bawah + pin bawah (r31), TANPA
+   auto-refresh (r33), verbose disembunyikan, Offline penuh (font sistem + SVG inline).
    ═══════════════════════════════════════════════════════════════════ */
 :root{
   --bg:#0a0d13;--bg2:#11151d;--panel:rgba(255,255,255,.045);--panel2:rgba(255,255,255,.07);
@@ -240,6 +233,9 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
       <div class="chip on" data-f="all">ALL<span class="n" id="alln">0</span></div>
       <div class="chip c-err" data-f="err">ERROR<span class="n" id="errn">0</span></div>
     </div>
+    <!-- r47 (owner: "cuma ada 6 server utama" · "tab debug dan proses itu sama sekali tidak
+         pernah ada dalam diskusi manapun dan penamaannya pun entah dari mana") — chip
+         process & debug DIHAPUS: ALUR + resource · sdk · login · main · chat · dungeon -->
     <div id="srvchips">
       <div class="schip on" data-s="">ALUR</div>
       <div class="schip" data-s="resource">resource</div>
@@ -248,8 +244,6 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
       <div class="schip" data-s="main-server">main</div>
       <div class="schip" data-s="chat-server">chat</div>
       <div class="schip" data-s="dungeon-server">dungeon</div>
-      <div class="schip" data-s="process">process</div>
-      <div class="schip" data-s="debug">debug</div>
     </div>
     <div id="logwrap"><div id="console"><div class="empty">(menunggu aktivitas…)</div></div></div>
     <div id="conbar">
