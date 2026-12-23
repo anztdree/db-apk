@@ -1,0 +1,25 @@
+🚀 [ SISTEM ] server start SUCCESS!!! · VERSION:v4.9.4-20261221 · pid:7725 · MOD_TZOFF:420 · serverurl:http://127.0.0.1:9000 · setting.loginserver:http://127.0.0.1:9001
+⚙️ [ SISTEM ] post error : console.error · stderr · uncaughtException · unhandledRejection — catch every error · full detail prints in the same line
+✅ [ resource ] game file server :9000 online SUCCESS!!! · serve all client game files at /bs/ · index-native.html + upgrade + resource ready
+🎫 [ login-server ] online · serverurl:http://127.0.0.1:9001 · verify:false (login check off) · ready: User.GetServerList + User.LoginAnnounce + User.SaveHistory + loginchecknative — first socket every game client open
+🎫 [ main-server ] online · serverurl:http://127.0.0.1:9002 · verify:true (login check on) · ready: user.enterGame + backpack.plus + friend + hero + teamInfo + market — every user request start here
+🎫 [ chat-server ] online · serverurl:http://127.0.0.1:9003 · verify:true (login check on) · ready: chat.login + joinRoom + sendMsg — room + channel message socket
+🎫 [ dungeon-server ] online · serverurl:http://127.0.0.1:9004 · verify:true (login check on) · ready: teamDungeonTeam + teamDungeonGame — dungeon battle request from game client
+🎫 [ sdk-server ] online · http /v1/* · no socket · ready: system/init + getNotice + autoLogin — channel login + notice answer
+🛠️ [ SISTEM ] debug online · :4000 · folder debug — 5 server report log here · log save in folder debug
+📄 [ resource ] GET /bs/db/android/setting_BS_Android.bin · 200 · 21ms · SUCCESS!!! — setting file send to client
+⚠️ [ resource ] GET /bs/Instagram_png · 404 · 1ms · FAILED!!! — no file in server · client request asset fail
+🔌 [ login-server ] connect id:PgxTaEnqLKAD3Y8wAAAA · socket open · session start
+🎫 [ login-server ] loginchecknative SUCCESS!!! · user:Player1001 · uid:1001 · code:0 · 8ms — web login check done · client get session
+🎫 [ login-server ] User.GetServerList SUCCESS!!! · userId:1001 · 14ms — server list send to client
+⚔️ [ main-server ] user.enterGame SUCCESS!!! · userId:1001 · 45ms · newUser:false · hero:[1205 lvl1] · curMainTask:[6001→10102] · level:1 — player enter game
+⚔️ [ main-server ] backpack.plus SUCCESS!!! · userId:1001 · 3ms
+⚔️ [ main-server ] teamInfo SUCCESS!!! · userId:1001 · 4ms
+⚔️ [ main-server ] market SUCCESS!!! · userId:1001 · 5ms
+💬 [ chat-server ] chat.login SUCCESS!!! · userId:1001 · joinRoom ×4 · 3ms — client join room · channel message ready
+💬 [ chat-server ] sendMsg SUCCESS!!! · userId:1001 · 4ms — message send to channel
+🚨 [ main-server ] friend.friendServerAction FAILED!!! · userId:1001 · ret:5 · ERROR_INVALID_COMMAND · ShowErrorTips · 1ms — no handler in server · client show error tips
+⚔️ [ dungeon-server ] teamDungeonTeam SUCCESS!!! · userId:1001 · 30ms — dungeon battle request open · team data send
+⚔️ [ dungeon-server ] ########BattleStart#########1734928790000 · teamDungeonTeam · userId:1001 — dungeon battle start · team ready
+⚔️ [ dungeon-server ] ########BattleEnd#########1734928804000 · SUCCESS!!! · userId:1001 — battle end · result send to client
+🔌 [ login-server ] server disconnect reason · id:PgxTaEnqLKAD3Y8wAAAA · session:5045ms · clientsCount:0 — client close socket · server ready for next connect

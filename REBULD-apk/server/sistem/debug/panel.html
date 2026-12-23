@@ -291,40 +291,54 @@ function pairRows(body){ /* r39: pecah token 'key=value' / 'key:value' (pemisah 
   }
   return out;
 }
-/* r43 — RENDER RAPI (owner: "di bikin table aja Biar rapi" + "yg polos itu buang aja napa .
-   kan sudaah ada judul yg berwarna") — body "EMOJI [ label ] pesan · k:v · … — ekor" dirender:
-   baris pesan (label polos dibuang) + TABEL pasangan k:v + ekor dim + blok teks (stack/full).
-   Format simpanan/Copy/Unduh/Ekspor TIDAK berubah — hanya tampilan panel. */
+/* r43+44 — RENDER RAPI: SEMUA DETAIL DALAM TABEL (owner: "di bikin table aja Biar rapi" +
+   "yg polos itu buang aja napa . kan sudaah ada judul yg berwarna" + r44 "ini bagus ada di
+   dalam table . tapi yg lain kon tidak?? — game file server :9000 online SUCCESS!!! · serve
+   all client game files at /bs/ · … ini kelihatan berantakan") — body
+   "EMOJI [ label ] pesan · token · … — ekor" dirender: baris pesan (label polos dibuang;
+   token pertama + status SUCCESS!!!/FAILED!!!) + TABEL utk SEMUA token lain — berkunci k:v
+   → kiri kunci kanan nilai, tanpa kunci → baris nilai penuh (.kvr1). Baris lanjutan berkunci
+   (kontrak L2) ikut tabel; baris lanjutan bebas (stack/js-error full) tetap blok mono .kpre.
+   TEKS TIDAK DIPANGKAS — hanya label polos yang dibuang. Format simpanan/Copy/Unduh/Ekspor
+   TIDAK berubah — hanya tampilan panel. */
 function prettyBody(body){
   var im=/^(\S{1,4} )?\[ [^\]]+ \] /.exec(body);
   var icon=im&&im[1]?im[1].replace(/\s+$/,''):'', rest=im?body.slice(im[0].length):body;
   var lines=rest.split('\n'),i,j,m;
   var fl=lines[0],tail='',head=fl,ti=fl.indexOf(' — ');
   if(ti>=0){head=fl.slice(0,ti);tail=fl.slice(ti+3);}
-  var toks=head.split(' · '),msg=[],rows=[];
+  var KV=/^([A-Za-z_][\w.]{0,40})\s*[:=]\s*(.+)$/;
+  var toks=head.split(' · '),msg=[],rows=[],pre=[];
   for(i=0;i<toks.length;i++){
-    m=/^([A-Za-z_][\w.]{0,40})\s*[:=]\s*(.+)$/.exec(toks[i]);
-    if(m)rows.push([m[1],m[2]]);else if(toks[i])msg.push(toks[i]);
+    if(!toks[i])continue;
+    m=KV.exec(toks[i]);
+    if(m)rows.push([m[1],m[2]]);
+    else if(/^(SUCCESS|FAILED)!!!$/.test(toks[i]))msg.push(toks[i]); /* status = milik baris pesan */
+    else if(!msg.length)msg.push(toks[i]); /* token pertama = nama kejadian di baris pesan */
+    else rows.push(['',toks[i]]); /* sisanya → baris penuh tabel, bukan teks mengalir */
   }
-  var bare=[];
-  for(i=1;i<lines.length;i++){
-    var t2=lines[i].split(' · ');
+  for(i=1;i<lines.length;i++){ /* baris lanjutan: ada kunci → kontrak (tabel); tanpa kunci → bebas (blok mono) */
+    var t2=lines[i].split(' · '),has=0;
+    for(j=0;j<t2.length;j++){if(KV.test(t2[j])){has=1;break;}}
     for(j=0;j<t2.length;j++){
-      m=/^([A-Za-z_][\w.]{0,40})\s*[:=]\s*(.+)$/.exec(t2[j]);
-      if(m)rows.push([m[1],m[2]]);else if(t2[j])bare.push(t2[j]);
+      if(!t2[j])continue;
+      m=KV.exec(t2[j]);
+      if(m)rows.push([m[1],m[2]]);
+      else if(has)rows.push(['',t2[j]]);
+      else pre.push(t2[j]);
     }
   }
-  var h='<div class="msgline">'+(icon?esc(icon)+' ':'')+esc(msg.join(' · '))+'</div>';
+  var h='<div class="msgline">'+(icon?esc(icon)+' ':'')+esc(msg.join(' '))+'</div>';
   if(rows.length){
     h+='<div class="kvt">';
-    for(i=0;i<rows.length;i++)h+='<div class="kvr"><span class="kvk">'+esc(rows[i][0])+'</span><span class="kvv">'+esc(rows[i][1])+'</span></div>';
-    if(bare.length)h+='<div class="kvr kvr1"><span class="kvv">'+esc(bare.join(' · '))+'</span></div>';
+    for(i=0;i<rows.length;i++)h+=rows[i][0]
+      ?'<div class="kvr"><span class="kvk">'+esc(rows[i][0])+'</span><span class="kvv">'+esc(rows[i][1])+'</span></div>'
+      :'<div class="kvr kvr1"><span class="kvv">'+esc(rows[i][1])+'</span></div>';
     h+='</div>';
-  } else if(bare.length){
-    h+='<div class="kpre">'+esc(bare.join('\n'))+'</div>';
   }
+  if(pre.length)h+='<div class="kpre">'+esc(pre.join('\n'))+'</div>'; /* stack/full — utuh, mono */
   if(tail)h+='<div class="ktail">— '+esc(tail)+'</div>';
-  if(!rows.length&&!bare.length&&!tail&&!im)h='<div class="msgline">'+esc(body)+'</div>'; /* format asing — apa adanya */
+  if(!rows.length&&!pre.length&&!tail&&!im)h='<div class="msgline">'+esc(body)+'</div>'; /* format asing — apa adanya */
   return h;
 }
 function entryHtml(e){
