@@ -287,7 +287,7 @@ var hs = HTTP.createServer(function (req, res) {
         });
         for (var kk in obj) if (obj[kk] && typeof obj[kk] === 'object' && obj[kk].port != null && obj[kk].port !== '' && (typeof obj[kk].port !== 'number' || obj[kk].port < 1024 || obj[kk].port > 65535)) throw new Error('port ' + kk + ' invalid (must be 1024-65535 or empty)');
         FS.writeFileSync(P.join(ROOT, 'sistem', 'config.json'), JSON.stringify(obj, null, 2) + '\n');
-        LOG('config save · ' + Object.keys(obj).length + ' · process restart'); /* r37: kaya */
+        LOG('config save · ' + Object.keys(obj).length + ' section · process restart to apply'); /* r37 kaya -> r41 */
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, note: 'saved — press RESTART ENGINE to apply' }));
       } catch (e) {
@@ -328,7 +328,7 @@ var hs = HTTP.createServer(function (req, res) {
     return res.end(JSON.stringify({ ok: true }));
   }
   if (url === '/restart' && req.method === 'POST') {
-    LOG('restart · process.exit(0) · wait 2000ms'); /* r37: kaya (wait 99) */
+    LOG('restart · process.exit(0) · node stop · wait 2000ms · start again'); /* r37 kaya -> r41: urutan jelas */
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true, note: 'service exits in 2s — reconnects automatically once console is online' }));
     setTimeout(function () { process.exit(0); }, 2000);
@@ -344,13 +344,13 @@ function __panelBind() {
   hs.listen(CFGD.port, CFGD.host || '0.0.0.0', function () {
     if (__panelReady) return;
     __panelReady = true;
-    LOG("debug online on :" + CFGD.port + " · console · report" + (CFGD.token ? " · token" : "")); /* r37: kaya + jujur (setelah bind, bukan [boot] "ready" duluan) */
+    LOG("debug online on :" + CFGD.port + " · console · report" + (CFGD.token ? " · token" : "") + "\npanel web console · log + config + restart"); /* r37 kaya -> r41: isi panel disebut */
   });
 }
 hs.on('error', function (e) {
   if (e && e.code === 'EADDRINUSE' && !__panelReady && __panelTries < 150) {
     __panelTries++;
-    LOGV("debug :" + CFGD.port + " EADDRINUSE · wait 2000ms · Retry " + __panelTries); /* r37: kaya — subjek + tunggu jelas */
+    LOGV("debug :" + CFGD.port + " EADDRINUSE · port used by previous process · wait 2000ms · Retry " + __panelTries); /* r37 kaya -> r41: sebab EADDRINUSE dijelaskan */
     setTimeout(__panelBind, 2000);
   } else if (!__panelReady) {
     LOGE('debug listen failed: ' + e.message);
@@ -421,9 +421,9 @@ var rpt = HTTP.createServer(function (req, res) {
         }
       }
     } else if (/error|exception|crash|fail/i.test(body)) {
-      LOG('client report ' + req.url + ' · ' + body.length + 'B');
+      LOG('client report ' + req.url + ' · ' + body.length + 'B · from game client'); /* r41 */
     } else {
-      LOGV('client report ' + req.url + ' · ' + body.length + 'B');
+      LOGV('client report ' + req.url + ' · ' + body.length + 'B · from game client'); /* r41 */
     }
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');
@@ -434,7 +434,7 @@ rpt.on('error', function (e) { if (!__rptReady) LOGE(':' + RPORT + ' listen fail
 rpt.listen(RPORT, (CFGD && CFGD.host) || '127.0.0.1', function () {
   if (__rptReady) return;
   __rptReady = true;
-  LOGV("debug online on :" + RPORT + " · http client report"); /* r37: kaya + BETUL (r35: laporan ke memori, bukan lagi ke log.txt) */
+  LOGV("debug online on :" + RPORT + " · http client report\nreceive game client error → panel log"); /* r37 kaya -> r41: alur laporan dijelaskan */
 });
 
 };

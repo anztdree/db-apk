@@ -166,20 +166,21 @@ process.on('uncaughtException', function (e) {
   /* r35 (owner: "kalau bisa rinci juga lah di baris BAWAHNYA") — stack PENUH
      di dalam entri yang sama, bukan file terpisah */
   var st = (e && e.stack) ? String(e.stack) : String(e);
-  bootlog('uncaughtException · process.exit(1) · 1200ms\n' + st);
+  bootlog('uncaughtException · node stop · process.exit(1) · 1200ms\n' + st); /* r41 */
   setTimeout(function () { process.exit(1); }, 1200);
 });
 process.on('unhandledRejection', function (r) {
   bootlog('unhandledRejection\n' + String((r && r.stack) || r)); /* r35: stack PENUH, tanpa potongan */
 });
 process.on('warning', function (w) { bootlogW('warn ' + (w && w.message || w)); });
-process.on('SIGTERM', function () { bootlog('SIGTERM · process.exit(0)'); process.exit(0); });
-process.on('SIGINT', function () { bootlog('SIGINT · process.exit(0)'); process.exit(0); });
+process.on('SIGTERM', function () { bootlog('SIGTERM · node stop · process.exit(0)'); process.exit(0); }); /* r41 */
+process.on('SIGINT', function () { bootlog('SIGINT · node stop · process.exit(0)'); process.exit(0); }); /* r41 */
 process.on('exit', function (code) { memlog("[" + ts() + "] [game]\nexit code=" + code + "\n"); }); /* r37 */
 
 bootlog("server start · VERSION=" + FS.readFileSync(P.join(__dirname, 'VERSION'), 'utf8').trim()
-  + " · pid=" + process.pid + " · MOD_TZOFF=" + (process.env.MOD_TZOFF || '0'));
-bootlogV("process · console.error · stderr · uncaughtException · unhandledRejection"); /* r35: pengumuman monitor = INFO, bukan [ERROR] ❌ */
+  + " · pid=" + process.pid + " · MOD_TZOFF=" + (process.env.MOD_TZOFF || '0')
+  + "\ngame files at /bs/ · panel web console :4000 · 5 server + report open next"); /* r41: rencana boot dijelaskan */
+bootlogV("process · console.error · stderr · uncaughtException · unhandledRejection\ncatch every error · full detail prints in the same line"); /* r35 INFO; r41: perilaku monitor dijelaskan (owner: baris jangan minimalis) */
 
 /* ---------- :9000 — statis /bs/* dari sistem/ (R8) ---------- */
 var CT = { '.js': 'application/javascript', '.json': 'application/json', '.html': 'text/html; charset=utf-8',
@@ -237,7 +238,7 @@ if (CFG.server && CFG.server.active) {
           global.__404RECENT = global.__404RECENT || {};
           global.__404RECENT[url.slice(4)] = Date.now();
         }
-        bootlogW(line);
+        bootlogW(line + ' · no file in server · client request asset fail'); /* r41: arti 4xx dijelaskan */
       }
       else if (gate) bootlog('client loading · ' + line);
       else if (ms >= 2000) bootlog('client loading · ' + line + ' · 2000ms+');
@@ -285,7 +286,7 @@ if (CFG.server && CFG.server.active) {
   bootSrv.on('clientError', function (e, sock) { bootlog(':9000 clientError: ' + ((e && e.message) || e)); try { sock.end('400'); } catch (x) { } });
   bootSrv.on('error', function (e) { bootlog(":9000 listen failed: " + e.message); });
   bootSrv.listen(CFG.server.port, CFG.server.host || '127.0.0.1', function () {
-    bootlog(":9000 online · game files at /bs/"); /* r36: kalimat kaya gaya r31 (kata asli bundle) */
+    bootlog(":9000 online · game files at /bs/\ngame files serve · index-native.html + upgrade + resource"); /* r36 kaya -> r41: baris kedua = isi host (owner: jangan minimalis) */
   });
 }
 

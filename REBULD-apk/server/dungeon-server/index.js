@@ -109,14 +109,14 @@ var TEA = (function () {
 
   function attach(hs, opts) {
     var io = require('socket.io')(hs, { serveClient: false });
-    hs.on('clientError', function (e, sk) { LOGE('http clientError: ' + ((e && e.message) || e)); try { sk.end('400'); } catch (x) { } });
+    hs.on('clientError', function (e, sk) { LOGE('http clientError · request broken: ' + ((e && e.message) || e)); /* r41: sebab jelas */ try { sk.end('400'); } catch (x) { } });
     if (io.engine && io.engine.on) io.engine.on('connection_error', function (err) {
       LOGE('engine.io connection_error code=' + err.code + ' · ' + err.message + (err.context ? ' · ' + JSON.stringify(err.context).slice(0, 160) : ''));
     });
     io.on('connection', function (s) {
       var since = Date.now();
       if (global.MODSTATS) { global.MODSTATS.conn++; global.MODSTATS.connTotal++; }
-      LOG('connect id=' + s.id + ' · clientsCount=' + io.engine.clientsCount + (opts.verify ? ' · verify' : ' · verify=false'));
+      LOG('connect id=' + s.id + ' · socket open · clientsCount=' + io.engine.clientsCount + (opts.verify ? ' · verify on' : ' · verify=false') + ' · session start'); /* r41: kaya — owner: baris log jangan minimalis */
       if (opts.verify) {
         var chal = CRYPTO.randomUUID(); // challenge UUID — persis pola probe server asli
         s.emit('verify', chal);
@@ -124,8 +124,8 @@ var TEA = (function () {
           var ok = false;
           try { ok = new TEA().decrypt(String(ans), 'verification') === chal; } catch (e) { }
           if (ack) ack({ ret: ok ? 0 : 2 });
-          if (ok) { if (global.MODSTATS) global.MODSTATS.verifyOk++; LOG('verify ret=0 id=' + s.id); }
-          else { if (global.MODSTATS) global.MODSTATS.verifyFail++; LOGE('verify ret=2 id=' + s.id + ' · disconnect'); s.disconnect(true); }
+          if (ok) { if (global.MODSTATS) global.MODSTATS.verifyOk++; LOG('verify ret=0 id=' + s.id + ' · security clear · request open'); /* r41: arti ret=0 dijelaskan */ }
+          else { if (global.MODSTATS) global.MODSTATS.verifyFail++; LOGE('verify ret=2 id=' + s.id + ' · security check FAILED · disconnect now'); /* r41: sebab + akibat */ s.disconnect(true); }
         });
       }
       s.on('handler.process', function (msg, cb) {
@@ -159,9 +159,9 @@ var TEA = (function () {
       s.on('disconnect', function () {
         if (global.MODSTATS && global.MODSTATS.conn > 0) global.MODSTATS.conn--;
         var dur = Math.floor((Date.now() - since) / 1000);
-        LOG('disconnect id=' + s.id + ' · ' + (Date.now() - since) + 'ms · clientsCount=' + io.engine.clientsCount);
+        LOG('disconnect id=' + s.id + ' · session ' + (Date.now() - since) + 'ms · clientsCount=' + io.engine.clientsCount + ' · socket close'); /* r41: lama sesi + akhir jelas */
       });
-      s.on('error', function (e) { LOGE('socket error id=' + s.id + ': ' + e); });
+      s.on('error', function (e) { LOGE('socket error id=' + s.id + ' · connection fail: ' + e); /* r41: label sebab */ });
     });
     return io;
   }
@@ -172,7 +172,7 @@ var TEA = (function () {
     hs._httpHandled = true; // default-404 menuruni diri
     hs.on('request', function (req, res) {
       var path = (req.url || '/').split('?')[0];
-      if (path !== '/' && path !== '') { LOGV('http 404 ' + req.method + ' ' + path); res.writeHead(404); return res.end('404'); }
+      if (path !== '/' && path !== '') { LOGV('http 404 ' + req.method + ' ' + path + ' · no file at path · request fail'); /* r41: arti 404 */ res.writeHead(404); return res.end('404'); }
       var chunks = [];
       req.on('data', function (b) { chunks.push(b); });
       req.on('end', function () {
@@ -279,12 +279,12 @@ function LOGV(line) { // verbose — [V] dilepas (r17) · ikon r34 di depan pesa
 
 var ctx = { hotAction: CFGD.hotAction !== false, config: CFGD, allConfig: env.allConfig || {}, ROOT: ROOT };
 var dispatch = W.makeDispatch(ROOT, LOG, ctx);
-var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; LOGV('🌐 http ' + req.method + ' ' + (req.url || '/') + ' → 404'); res.writeHead(404); res.end(); });
+var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; LOGV('🌐 http ' + req.method + ' ' + (req.url || '/') + ' → 404 · no file at path'); /* r41: arti 404 */ res.writeHead(404); res.end(); });
 W.attachHttp(hs, { name: 'dungeon-server', dispatch: dispatch }); // lapisan HTTP teamDungeonTeam
 W.attach(hs, { name: 'dungeon-server', verify: true, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('dungeon-server listen failed: ' + e.message); });
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('dungeon-server online on :' + CFGD.port + ' · verify=true · teamDungeonTeam'); /* r37: kaya + judul sendiri */
+  LOG('dungeon-server online on :' + CFGD.port + ' · verify=true · teamDungeonTeam\nteamDungeonTeam + teamDungeonGame · dungeon battle request from game'); /* r37 kaya -> r41: baris kedua = wilayah rpc nyata */
 });
 
 

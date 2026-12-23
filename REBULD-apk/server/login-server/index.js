@@ -109,14 +109,14 @@ var TEA = (function () {
 
   function attach(hs, opts) {
     var io = require('socket.io')(hs, { serveClient: false });
-    hs.on('clientError', function (e, sk) { LOGE('http clientError: ' + ((e && e.message) || e)); try { sk.end('400'); } catch (x) { } });
+    hs.on('clientError', function (e, sk) { LOGE('http clientError · request broken: ' + ((e && e.message) || e)); /* r41: sebab jelas */ try { sk.end('400'); } catch (x) { } });
     if (io.engine && io.engine.on) io.engine.on('connection_error', function (err) {
       LOGE('engine.io connection_error code=' + err.code + ' · ' + err.message + (err.context ? ' · ' + JSON.stringify(err.context).slice(0, 160) : ''));
     });
     io.on('connection', function (s) {
       var since = Date.now();
       if (global.MODSTATS) { global.MODSTATS.conn++; global.MODSTATS.connTotal++; }
-      LOG('connect id=' + s.id + ' · clientsCount=' + io.engine.clientsCount + (opts.verify ? ' · verify' : ' · verify=false'));
+      LOG('connect id=' + s.id + ' · socket open · clientsCount=' + io.engine.clientsCount + (opts.verify ? ' · verify on' : ' · verify=false') + ' · session start'); /* r41: kaya — owner: baris log jangan minimalis */
       if (opts.verify) {
         var chal = CRYPTO.randomUUID(); // challenge UUID — persis pola probe server asli
         s.emit('verify', chal);
@@ -124,8 +124,8 @@ var TEA = (function () {
           var ok = false;
           try { ok = new TEA().decrypt(String(ans), 'verification') === chal; } catch (e) { }
           if (ack) ack({ ret: ok ? 0 : 2 });
-          if (ok) { if (global.MODSTATS) global.MODSTATS.verifyOk++; LOG('verify ret=0 id=' + s.id); }
-          else { if (global.MODSTATS) global.MODSTATS.verifyFail++; LOGE('verify ret=2 id=' + s.id + ' · disconnect'); s.disconnect(true); }
+          if (ok) { if (global.MODSTATS) global.MODSTATS.verifyOk++; LOG('verify ret=0 id=' + s.id + ' · security clear · request open'); /* r41: arti ret=0 dijelaskan */ }
+          else { if (global.MODSTATS) global.MODSTATS.verifyFail++; LOGE('verify ret=2 id=' + s.id + ' · security check FAILED · disconnect now'); /* r41: sebab + akibat */ s.disconnect(true); }
         });
       }
       s.on('handler.process', function (msg, cb) {
@@ -159,9 +159,9 @@ var TEA = (function () {
       s.on('disconnect', function () {
         if (global.MODSTATS && global.MODSTATS.conn > 0) global.MODSTATS.conn--;
         var dur = Math.floor((Date.now() - since) / 1000);
-        LOG('disconnect id=' + s.id + ' · ' + (Date.now() - since) + 'ms · clientsCount=' + io.engine.clientsCount);
+        LOG('disconnect id=' + s.id + ' · session ' + (Date.now() - since) + 'ms · clientsCount=' + io.engine.clientsCount + ' · socket close'); /* r41: lama sesi + akhir jelas */
       });
-      s.on('error', function (e) { LOGE('socket error id=' + s.id + ': ' + e); });
+      s.on('error', function (e) { LOGE('socket error id=' + s.id + ' · connection fail: ' + e); /* r41: label sebab */ });
     });
     return io;
   }
@@ -172,7 +172,7 @@ var TEA = (function () {
     hs._httpHandled = true; // default-404 menuruni diri
     hs.on('request', function (req, res) {
       var path = (req.url || '/').split('?')[0];
-      if (path !== '/' && path !== '') { LOGV('http 404 ' + req.method + ' ' + path); res.writeHead(404); return res.end('404'); }
+      if (path !== '/' && path !== '') { LOGV('http 404 ' + req.method + ' ' + path + ' · no file at path · request fail'); /* r41: arti 404 */ res.writeHead(404); return res.end('404'); }
       var chunks = [];
       req.on('data', function (b) { chunks.push(b); });
       req.on('end', function () {
@@ -293,7 +293,7 @@ var hs = HTTP.createServer(function (req, res) {
     });
     var body = { code: 0, msg: '', osType: 'Android',
       data: { sdk: q.sdk || 'BS', nickname: q.username || '', userid: q.uid || '', securityCode: q.token || '' } };
-    LOG('loginchecknative user=' + (q.username || '?') + ' uid=' + (q.uid || '?') + ' · 200 code:0');
+    LOG('loginchecknative user=' + (q.username || '?') + ' uid=' + (q.uid || '?') + ' · 200 code:0 · web login check done'); /* r41: arti code:0 */
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     return res.end(JSON.stringify(body));
   }
@@ -305,7 +305,7 @@ var hs = HTTP.createServer(function (req, res) {
 W.attach(hs, { name: 'login-server', verify: false, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('login-server listen failed: ' + e.message); });
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('login-server online on :' + CFGD.port + ' · verify=false · login · serverList'); /* r37: kaya + judul sendiri (bukan [boot]) */
+  LOG('login-server online on :' + CFGD.port + ' · verify=false · login · serverList\nserverList + LoginAnnounce + SaveHistory + loginchecknative · first socket of game'); /* r37 kaya -> r41: baris kedua = daftar tugas nyata (owner: jangan minimalis) */
 });
 
 

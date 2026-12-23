@@ -86,8 +86,8 @@ function ICON(line, sev, tag) {
           return res.end(page);
         }
         var f = P.join(__dirname, url + '.js');        // URL → file 1:1
-        if (f.indexOf(__dirname + P.sep) !== 0) { LOG('http 404 ' + url); res.writeHead(404); return res.end('404'); }
-        if (!FS.existsSync(f)) { LOG('http ' + url + ' · 200 · result=true · data={}'); return send(res, {}); }
+        if (f.indexOf(__dirname + P.sep) !== 0) { LOG('http 404 ' + url + ' · no file at path'); res.writeHead(404); return res.end('404'); } /* r41 */
+        if (!FS.existsSync(f)) { LOG('http ' + url + ' · 200 · result=true · data={} · empty answer'); return send(res, {}); } /* r41: jawaban kosong dijelaskan */
         if (c.hotAction) delete require.cache[require.resolve(f)]; // hot: edit endpoint tanpa restart
         var mod = require(f);
         return mod({ config: c, req: req, res: res, body: Buffer.concat(chunks).toString('utf8'), send: send, sendErr: sendErr, bootlog: bootlog });
@@ -98,14 +98,14 @@ function ICON(line, sev, tag) {
     });
     res.on('finish', function () {
       /* r36 (owner: 'itu sdk kok bisa masuk ke judul boot?') — permintaan :9006 dicatat di nama sendiri, bukan [boot] */
-      LOG('http ' + req.method + ' ' + (req.url || '?') + ' · ' + res.statusCode + ' · ' + (Date.now() - t0) + 'ms');
+      LOG('http ' + req.method + ' ' + (req.url || '?') + ' · ' + res.statusCode + ' · ' + (Date.now() - t0) + 'ms' + (res.statusCode >= 400 ? ' · request fail' : '')); /* r41: gagal ditandai */
     });
   });
   srv.on('clientError', function (e, sock) { try { sock.end('400'); } catch (x) { } });
   srv.on('error', function (e) { LOGE('sdk-server listen failed: ' + e.message); }); /* r37: judul [sdk-server][ERROR], bukan [boot] */
   srv.listen(c.port, c.host || '127.0.0.1', function () {
-    LOG('sdk-server online on :' + c.port + ' · http /v1/* · sdk · channel'); /* r37: kaya (http · sdk · channel asli) */
+    LOG('sdk-server online on :' + c.port + ' · http /v1/* · sdk · channel\nsystem/init + getNotice + autoLogin · channel login answer'); /* r37 kaya -> r41: baris kedua = endpoint nyata */
     LOG('sdk config · loginTypes=' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) + /* r37: kaya (config 39) */
-        ' · uid=' + ((c.answer && c.answer.user && c.answer.user.uid) || '?'));
+        ' · uid=' + ((c.answer && c.answer.user && c.answer.user.uid) || '?') + '\nanswer from config · login types ready'); /* r41: baris kedua */
   });
 };
