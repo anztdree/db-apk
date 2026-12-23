@@ -111,6 +111,17 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .ln .t{color:var(--dim2);font-size:10px;margin-left:auto;font-family:var(--mono)}
 .comp{font-size:8.5px;font-weight:800;letter-spacing:.6px;border-radius:5px;padding:2px 7px;text-transform:uppercase;font-family:var(--sans)}
 .bd{margin-top:3px;color:#c7cfdb}
+/* r43 (owner: "di bikin table aja Biar rapi .. yg polos itu buang aja napa . kan sudaah ada judul yg berwarna") —
+   body rapi: baris pesan + TABEL pasangan k:v + ekor dim; label "[ … ]" polos dibuang — judul kategori berwarna sudah ada */
+.msgline{word-break:break-word}
+.kvt{margin:5px 0 2px;border:1px solid rgba(255,255,255,.10);border-radius:9px;overflow:hidden;background:rgba(255,255,255,.03)}
+.kvr{display:grid;grid-template-columns:minmax(74px,auto) 1fr;gap:9px;padding:4px 9px;border-top:1px solid rgba(255,255,255,.055)}
+.kvr:first-child{border-top:0}
+.kvr.kvr1{grid-template-columns:1fr}
+.kvk{color:var(--dim);font-size:11px;padding-top:1px;word-break:break-word;font-family:var(--sans)}
+.kvv{color:var(--ink);font-family:var(--mono);font-size:11.5px;word-break:break-word;line-height:1.45}
+.ktail{color:var(--dim);font-size:11px;font-style:italic;margin-top:3px;word-break:break-word}
+.kpre{font-family:var(--mono);font-size:11px;color:#aeb9c9;white-space:pre-wrap;word-break:break-word;margin-top:4px}
 .ln.e{border-left-color:var(--red);background:linear-gradient(90deg,rgba(255,77,109,.10),rgba(255,77,109,.02) 70%,transparent)}
 .ln.e .bd{color:#ffb9c6}
 .ln.w{border-left-color:var(--orange);background:linear-gradient(90deg,rgba(255,176,32,.09),rgba(255,176,32,.02) 70%,transparent)}
@@ -280,6 +291,42 @@ function pairRows(body){ /* r39: pecah token 'key=value' / 'key:value' (pemisah 
   }
   return out;
 }
+/* r43 — RENDER RAPI (owner: "di bikin table aja Biar rapi" + "yg polos itu buang aja napa .
+   kan sudaah ada judul yg berwarna") — body "EMOJI [ label ] pesan · k:v · … — ekor" dirender:
+   baris pesan (label polos dibuang) + TABEL pasangan k:v + ekor dim + blok teks (stack/full).
+   Format simpanan/Copy/Unduh/Ekspor TIDAK berubah — hanya tampilan panel. */
+function prettyBody(body){
+  var im=/^(\S{1,4} )?\[ [^\]]+ \] /.exec(body);
+  var icon=im&&im[1]?im[1].replace(/\s+$/,''):'', rest=im?body.slice(im[0].length):body;
+  var lines=rest.split('\n'),i,j,m;
+  var fl=lines[0],tail='',head=fl,ti=fl.indexOf(' — ');
+  if(ti>=0){head=fl.slice(0,ti);tail=fl.slice(ti+3);}
+  var toks=head.split(' · '),msg=[],rows=[];
+  for(i=0;i<toks.length;i++){
+    m=/^([A-Za-z_][\w.]{0,40})\s*[:=]\s*(.+)$/.exec(toks[i]);
+    if(m)rows.push([m[1],m[2]]);else if(toks[i])msg.push(toks[i]);
+  }
+  var bare=[];
+  for(i=1;i<lines.length;i++){
+    var t2=lines[i].split(' · ');
+    for(j=0;j<t2.length;j++){
+      m=/^([A-Za-z_][\w.]{0,40})\s*[:=]\s*(.+)$/.exec(t2[j]);
+      if(m)rows.push([m[1],m[2]]);else if(t2[j])bare.push(t2[j]);
+    }
+  }
+  var h='<div class="msgline">'+(icon?esc(icon)+' ':'')+esc(msg.join(' · '))+'</div>';
+  if(rows.length){
+    h+='<div class="kvt">';
+    for(i=0;i<rows.length;i++)h+='<div class="kvr"><span class="kvk">'+esc(rows[i][0])+'</span><span class="kvv">'+esc(rows[i][1])+'</span></div>';
+    if(bare.length)h+='<div class="kvr kvr1"><span class="kvv">'+esc(bare.join(' · '))+'</span></div>';
+    h+='</div>';
+  } else if(bare.length){
+    h+='<div class="kpre">'+esc(bare.join('\n'))+'</div>';
+  }
+  if(tail)h+='<div class="ktail">— '+esc(tail)+'</div>';
+  if(!rows.length&&!bare.length&&!tail&&!im)h='<div class="msgline">'+esc(body)+'</div>'; /* format asing — apa adanya */
+  return h;
+}
 function entryHtml(e){
   if(/^\[V\] /.test(e.body))return ''; /* verbose disembunyikan; error/warn TETAP tampil */
   var b=e.body.split('\n'),head=b[0],rest=b.slice(1);
@@ -287,12 +334,10 @@ function entryHtml(e){
   var h='<div class="'+e.cls+'"><div class="h"><span class="lv '+e.sev+'">'+e.lv+'</span>'+
     '<span class="comp" style="color:'+col+';border:1px solid '+col+'44;background:'+col+'14">'+esc(e.comp)+'</span>'+
     '<span class="t">'+e.t+'</span><span class="chev">▾</span></div>';
-  h+='<div class="bd">'+esc(head);
-  if(rest.length){
-    /* r33 FULL (owner: "kok lognya pecah gak full?") — SEMUA baris lanjutan tampil */
-    h+='\n'+esc(rest.join('\n'));
-  }
-  h+='</div>';
+  /* r43 — RENDER RAPI: pasangan k:v jadi tabel, label polos dibuang, ekor dim (owner:
+     "di bikin table aja Biar rapi" + "yg polos itu buang aja napa") — semua baris lanjutan
+     tetap tampil (r33 FULL); Copy/Unduh/Ekspor tetap teks penuh format log. */
+  h+='<div class="bd">'+prettyBody(e.body)+'</div>';
   /* r39→r40 (owner: "jika baris log di klik maka akan muncul rincian .. jauh lebih bagus" +
      "gk perlu ada teks salin di dalam baris rincian buat apa!!! salin semua kode dan export itu ada") —
      klik entri → RINCIAN: status · ikon · komponen · waktu · TABEL pasangan key=value
