@@ -2735,7 +2735,7 @@ module.exports = function (msg, ctx) {
     ' · hero:[' + heroDesc.join(', ') + ']' +
     ' · curMainTask:[' + taskKeys.join(',') + (st.curMainTask[String(MAIN_TASK_FIRST)] ? '→' + st.curMainTask[String(MAIN_TASK_FIRST)]._targetCount : '') + ']' +
     ' · level:' + (lvl === undefined ? '?' : lvl) +
-    ' — player enter game' +
+    '' +
     '\nfield:' + Object.keys(r).length + ' · data:' + (79 - missing.length) + '/79 · ' + (bytes / 1024).toFixed(1) + 'KB' +
     ' · item.102:' + (st.totalProps._items['102'] || {})._num +
     ' · item.131:' + (st.totalProps._items['131'] || {})._num +
@@ -2743,7 +2743,7 @@ module.exports = function (msg, ctx) {
     ' · hangup._curLess:' + st.hangup._curLess +
     ' · __ver:28', false);
   if (missing.length)
-    entlog('user.enterGame ERROR_DATA_NO_FIND · ' + missing.join(', ') + ' — enterGame 79 field check · client data fail', true);
+    entlog('user.enterGame ERROR_DATA_NO_FIND · ' + missing.join(', ') + '', true);
   if (bad.length)
     entlog('user.enterGame ERROR_TYPE · ' + bad.slice(0, 12).map(consumerHint).join(' | ') + (bad.length > 12 ? ' | … +' + (bad.length - 12) : '') + ' — enterGame data type check · client data fail', true);
   if (fvBad.length)

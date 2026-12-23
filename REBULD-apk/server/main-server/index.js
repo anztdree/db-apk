@@ -68,7 +68,6 @@ var TEA = (function () {
   function pkt(msg) { return (msg && msg.type) + "." + (msg && msg.action); }
   /* r42 — ekor per rpc (format contoh owner: "— server list send to client") —
      kata dari contoh owner + main.min.js; per server (blok WIRE tetap salinan). */
-  var TAILP = {} /* main-server: baris sukses polos — persis contoh owner (backpack.plus · teamInfo · market) */;
 
   // respons amplop 1:1: {ret, data:"<string JSON>", compress} (R11)
   function ok(obj, compress) {
@@ -112,9 +111,9 @@ var TEA = (function () {
 
   function attach(hs, opts) {
     var io = require('socket.io')(hs, { serveClient: false });
-    hs.on('clientError', function (e, sk) { LOGE('clientError FAILED!!! · ' + ((e && e.message) || e) + ' — request broken'); try { sk.end('400'); } catch (x) { } });
+    hs.on('clientError', function (e, sk) { LOGE('clientError FAILED!!! · ' + ((e && e.message) || e)); try { sk.end('400'); } catch (x) { } });
     if (io.engine && io.engine.on) io.engine.on('connection_error', function (err) {
-      LOGE('engine.io connection_error FAILED!!! · code:' + err.code + ' · ' + err.message + (err.context ? ' · ' + JSON.stringify(err.context).slice(0, 160) : '') + ' — engine.io fail · client not connected');
+      LOGE('engine.io connection_error FAILED!!! · code:' + err.code + ' · ' + err.message + (err.context ? ' · ' + JSON.stringify(err.context).slice(0, 160) : ''));
     });
     io.on('connection', function (s) {
       var since = Date.now();
@@ -127,8 +126,8 @@ var TEA = (function () {
           var ok = false;
           try { ok = new TEA().decrypt(String(ans), 'verification') === chal; } catch (e) { }
           if (ack) ack({ ret: ok ? 0 : 2 });
-          if (ok) { if (global.MODSTATS) global.MODSTATS.verifyOk++; LOG('verify ret:0 SUCCESS!!! · id:' + s.id + ' — security clear · request open'); }
-          else { if (global.MODSTATS) global.MODSTATS.verifyFail++; LOGE('verify ret:2 FAILED!!! · id:' + s.id + ' — security check FAILED · disconnect now'); s.disconnect(true); }
+          if (ok) { if (global.MODSTATS) global.MODSTATS.verifyOk++; LOG('verify ret:0 SUCCESS!!! · id:' + s.id); }
+          else { if (global.MODSTATS) global.MODSTATS.verifyFail++; LOGE('verify ret:2 FAILED!!! · id:' + s.id); s.disconnect(true); }
         });
       }
       s.on('handler.process', function (msg, cb) {
@@ -174,19 +173,19 @@ var TEA = (function () {
             LOGV(__pk + ' · userId:' + __u + ' · ret:5 · error:ERROR_INVALID_COMMAND (id:5, no file in server) · file:' + __f + ' not found · ' + __ms + 'ms');
           }
         } else if (errc > 0) {
-          LOGW(__pk + ' FAILED!!! · userId:' + __u + ' · ret:' + resp.ret + ' · errorCode:' + errc + ' · ' + __ms + 'ms' + note + ' — client show error tips');
+          LOGW(__pk + ' FAILED!!! · userId:' + __u + ' · ret:' + resp.ret + ' · errorCode:' + errc + ' · ' + __ms + 'ms' + note);
         } else {
-          if (__pk !== 'user.enterGame') LOG(__pk + ' SUCCESS!!! · userId:' + __u + ' · ' + __ms + 'ms' + note + (TAILP[__pk] ? ' — ' + TAILP[__pk] : '')); /* r42: enterGame = baris kaya entlog sendiri — tanpa baris tipis dobel */
-          if (__pk === 'teamDungeonTeam.startBattle') LOG('########BattleStart#########' + Date.now() + ' · teamDungeonTeam · userId:' + __u + ' — dungeon battle start · team ready'); /* r42: contoh owner */
-          if (__pk === 'teamDungeonTeam.queryBattleRecord') LOG('########BattleEnd#########' + Date.now() + ' · SUCCESS!!! · userId:' + __u + ' — battle end · result send to client'); /* r42: contoh owner */
+          if (__pk !== 'user.enterGame') LOG(__pk + ' SUCCESS!!! · userId:' + __u + ' · ' + __ms + 'ms' + note); /* r42: enterGame = baris kaya entlog sendiri — tanpa baris tipis dobel */
+          if (__pk === 'teamDungeonTeam.startBattle') LOG('########BattleStart#########' + Date.now() + ' · teamDungeonTeam · userId:' + __u); /* r42: contoh owner */
+          if (__pk === 'teamDungeonTeam.queryBattleRecord') LOG('########BattleEnd#########' + Date.now() + ' · SUCCESS!!! · userId:' + __u); /* r42: contoh owner */
         }
         if (cb) cb(resp);
       });
       s.on('disconnect', function (reason) {
         if (global.MODSTATS && global.MODSTATS.conn > 0) global.MODSTATS.conn--;
-        LOG('server disconnect reason · id:' + s.id + ' · session:' + (Date.now() - since) + 'ms · clientsCount:' + Math.max(0, io.engine.clientsCount - 1) + ' — ' + (reason === 'client namespace disconnect' || reason === 'transport close' ? 'client close socket · server ready for next connect' : reason === 'transport error' ? 'connection fail · server ready for next connect' : reason === 'ping timeout' ? 'ping timeout · server ready for next connect' : 'server disconnect · server ready for next connect')); /* r42: "server disconnect reason" verbatim main.min.js (format contoh owner); clientsCount-1 = socket penutup masih terhitung engine */
+        LOG('server disconnect reason · id:' + s.id + ' · session:' + (Date.now() - since) + 'ms · clientsCount:' + Math.max(0, io.engine.clientsCount - 1)); /* r42: "server disconnect reason" verbatim main.min.js (format contoh owner); clientsCount-1 = socket penutup masih terhitung engine */
       });
-      s.on('error', function (e) { LOGE('socket error FAILED!!! · id:' + s.id + ' · ' + e + ' — connection fail'); });
+      s.on('error', function (e) { LOGE('socket error FAILED!!! · id:' + s.id + ' · ' + e); });
     });
     return io;
   }
@@ -197,7 +196,7 @@ var TEA = (function () {
     hs._httpHandled = true; // default-404 menuruni diri
     hs.on('request', function (req, res) {
       var path = (req.url || '/').split('?')[0];
-      if (path !== '/' && path !== '') { LOGV('http ' + req.method + ' ' + path + ' · 404 · FAILED!!! — no file at path · request fail'); res.writeHead(404); return res.end('404'); }
+      if (path !== '/' && path !== '') { LOGV('http ' + req.method + ' ' + path + ' · 404 · FAILED!!!'); res.writeHead(404); return res.end('404'); }
       var chunks = [];
       req.on('data', function (b) { chunks.push(b); });
       req.on('end', function () {
@@ -227,11 +226,11 @@ var TEA = (function () {
             LOGV(__pk2 + ' · userId:' + __u2 + ' · ret:5 · error:ERROR_INVALID_COMMAND (id:5, no file in server) · file:' + __f2 + ' not found · ' + __ms2 + 'ms');
           }
         } else if (ecH > 0) {
-          LOGW(__pk2 + ' FAILED!!! · userId:' + __u2 + ' · ret:' + resp.ret + ' · errorCode:' + ecH + ' · ' + __ms2 + 'ms — client show error tips');
+          LOGW(__pk2 + ' FAILED!!! · userId:' + __u2 + ' · ret:' + resp.ret + ' · errorCode:' + ecH + ' · ' + __ms2 + 'ms');
         } else {
-          LOG(__pk2 + ' SUCCESS!!! · userId:' + __u2 + ' · ' + __ms2 + 'ms' + (TAILP[__pk2] ? ' — ' + TAILP[__pk2] : ''));
-          if (__pk2 === 'teamDungeonTeam.startBattle') LOG('########BattleStart#########' + Date.now() + ' · teamDungeonTeam · userId:' + __u2 + ' — dungeon battle start · team ready');
-          if (__pk2 === 'teamDungeonTeam.queryBattleRecord') LOG('########BattleEnd#########' + Date.now() + ' · SUCCESS!!! · userId:' + __u2 + ' — battle end · result send to client');
+          LOG(__pk2 + ' SUCCESS!!! · userId:' + __u2 + ' · ' + __ms2 + 'ms');
+          if (__pk2 === 'teamDungeonTeam.startBattle') LOG('########BattleStart#########' + Date.now() + ' · teamDungeonTeam · userId:' + __u2);
+          if (__pk2 === 'teamDungeonTeam.queryBattleRecord') LOG('########BattleEnd#########' + Date.now() + ' · SUCCESS!!! · userId:' + __u2);
         }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(resp));
@@ -327,10 +326,10 @@ function LOGV(line) { // verbose — [V] dilepas (r17) · ikon r34 di depan pesa
 
 var ctx = { hotAction: CFGD.hotAction !== false, config: CFGD, allConfig: env.allConfig || {}, ROOT: ROOT };
 var dispatch = W.makeDispatch(ROOT, LOG, ctx);
-var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; LOGV('http ' + req.method + ' ' + (req.url || '/') + ' · 404 · FAILED!!! — no file at path · request fail'); res.writeHead(404); res.end(); });
+var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; LOGV('http ' + req.method + ' ' + (req.url || '/') + ' · 404 · FAILED!!!'); res.writeHead(404); res.end(); });
 
 W.attach(hs, { name: 'main-server', verify: true, dispatch: dispatch });
-hs.on('error', function (e) { LOGE('main-server listen FAILED!!! · ' + e.message + ' — main server not online'); });
+hs.on('error', function (e) { LOGE('main-server listen FAILED!!! · ' + e.message); });
 /* r47 (owner: "tidak pakai ASUMSI!! cek fakta baru improve") — daftar ready = FAKTA DISK:
    dispatch r10 menjawab dari folder <type>/<action>.js — handler sesungguhnya = file yang
    ADA (user.enterGame + backpack.plus + user.registChat), dibaca ulang tiap boot; daftar
@@ -344,7 +343,7 @@ var ACTS = [];
 })();
 ACTS.sort();
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('main-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready:' + (ACTS.length ? ACTS.join(' + ') : 'files:0 · answer ret:5 ERROR_INVALID_COMMAND') + ' — fase dalam game · every user request start here'); /* r45: nama server + fase · r47: ready dari disk */
+  LOG('main-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready:' + (ACTS.length ? ACTS.join(' + ') : 'files:0 · answer ret:5 ERROR_INVALID_COMMAND')); /* r45 · r47: ready dari disk */
 });
 
 

@@ -207,7 +207,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R48', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R49', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
@@ -294,11 +294,11 @@ var hs = HTTP.createServer(function (req, res) {
         });
         for (var kk in obj) if (obj[kk] && typeof obj[kk] === 'object' && obj[kk].port != null && obj[kk].port !== '' && (typeof obj[kk].port !== 'number' || obj[kk].port < 1024 || obj[kk].port > 65535)) throw new Error('port ' + kk + ' invalid (must be 1024-65535 or empty)');
         FS.writeFileSync(P.join(ROOT, 'sistem', 'config.json'), JSON.stringify(obj, null, 2) + '\n');
-        LOG('config save SUCCESS!!! · section:' + Object.keys(obj).length + ' — process restart to apply'); /* r42 */
+        LOG('config save SUCCESS!!! · section:' + Object.keys(obj).length); /* r42 */
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, note: 'saved — press RESTART ENGINE to apply' }));
       } catch (e) {
-        LOGE('config save FAILED!!! · ' + ((e && e.message) || e) + ' — config rejected to keep services alive');
+        LOGE('config save FAILED!!! · ' + ((e && e.message) || e));
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: String((e && e.message) || e) }));
       }
@@ -351,7 +351,7 @@ function __panelBind() {
   hs.listen(CFGD.port, CFGD.host || '0.0.0.0', function () {
     if (__panelReady) return;
     __panelReady = true;
-    LOG("debug server :" + CFGD.port + " online SUCCESS!!! · api:/console + /net + /status + /config + /export + /clear + /restart · report:" + ((CFGD && CFGD['port-report']) || 9005) + " — pusat debug · log tiap server bisa dibaca terpisah di panel", 'SISTEM'); /* r45: nama + peran pusat · r47: daftar api + report = endpoint asli file ini */
+    LOG("debug server :" + CFGD.port + " online SUCCESS!!! · api:/console + /net + /status + /config + /export + /clear + /restart · report:" + ((CFGD && CFGD['port-report']) || 9005), 'SISTEM'); /* r45: nama + peran pusat · r47: daftar api + report = endpoint asli file ini */
   });
 }
 hs.on('error', function (e) {
@@ -360,7 +360,7 @@ hs.on('error', function (e) {
     LOGV("debug :" + CFGD.port + " EADDRINUSE · port used by previous process · wait 2000ms · Retry " + __panelTries, 'SISTEM');
     setTimeout(__panelBind, 2000);
   } else if (!__panelReady) {
-    LOGE('debug listen FAILED!!! · ' + e.message + ' — panel web console not online', 'SISTEM');
+    LOGE('debug listen FAILED!!! · ' + e.message, 'SISTEM');
   }
 });
 __panelBind();
@@ -428,20 +428,20 @@ var rpt = HTTP.createServer(function (req, res) {
         }
       }
     } else if (/error|exception|crash|fail/i.test(body)) {
-      LOG('client report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length + ' — from game client');
+      LOG('client report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length);
     } else {
-      LOGV('client report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length + ' — from game client');
+      LOGV('client report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length);
     }
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');
   });
 });
 var __rptReady = false;
-  rpt.on('error', function (e) { if (!__rptReady) LOGE('debug report :' + RPORT + ' listen FAILED!!! · ' + e.message + ' — client report fail'); });
+  rpt.on('error', function (e) { if (!__rptReady) LOGE('debug report :' + RPORT + ' listen FAILED!!! · ' + e.message); });
 rpt.listen(RPORT, (CFGD && CFGD.host) || '127.0.0.1', function () {
   if (__rptReady) return;
   __rptReady = true;
-  LOGV("debug online · :" + RPORT + " · http client report — receive game client error → panel log", 'SISTEM'); /* r42 */
+  LOGV("debug online · :" + RPORT + " · http client report", 'SISTEM'); /* r42 */
 });
 
 };

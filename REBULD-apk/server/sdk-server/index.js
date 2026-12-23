@@ -104,19 +104,19 @@ function ICON(line, sev, tag) {
           return res.end(page);
         }
         var f = P.join(__dirname, url + '.js');        // URL → file 1:1
-        if (f.indexOf(__dirname + P.sep) !== 0) { LOG('http ' + req.method + ' ' + url + ' · 404 · FAILED!!! — no file at path · request fail'); res.writeHead(404); return res.end('404'); }
+        if (f.indexOf(__dirname + P.sep) !== 0) { LOG('http ' + req.method + ' ' + url + ' · 404 · FAILED!!!'); res.writeHead(404); return res.end('404'); }
         if (!FS.existsSync(f)) { req.__sdkEmpty = true; return send(res, {}); } /* r42: satu entri di res.on(finish) — tanpa entri dobel */
         if (c.hotAction) delete require.cache[require.resolve(f)]; // hot: edit endpoint tanpa restart
         var mod = require(f);
         return mod({ config: c, req: req, res: res, body: Buffer.concat(chunks).toString('utf8'), send: send, sendErr: sendErr, bootlog: bootlog });
       } catch (e) {
-        LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · ' + ((e && e.message) || e) + ' — request fail');
+        LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · ' + ((e && e.message) || e));
         try { sendErr(res, (e && e.message) || 'error'); } catch (x) { }
       }
     });
     res.on('finish', function () {
       /* r36 (owner: 'itu sdk kok bisa masuk ke judul boot?') — permintaan :9006 dicatat di nama sendiri, bukan [boot] */
-      LOG('http ' + req.method + ' ' + (req.url || '?') + ' · ' + res.statusCode + ' · ' + (Date.now() - t0) + 'ms · ' + (res.statusCode >= 400 ? 'FAILED!!! — request fail' : 'SUCCESS!!!' + (req.__sdkEmpty ? ' · data:{} — sdk stub · empty answer' : '')));
+      LOG('http ' + req.method + ' ' + (req.url || '?') + ' · ' + res.statusCode + ' · ' + (Date.now() - t0) + 'ms · ' + (res.statusCode >= 400 ? 'FAILED!!!' : 'SUCCESS!!!' + (req.__sdkEmpty ? ' · data:{} empty' : '')));
     });
   });
   srv.on('clientError', function (e, sock) { try { sock.end('400'); } catch (x) { } });
@@ -136,8 +136,8 @@ function ICON(line, sev, tag) {
   })(__dirname, '');
   EPS.sort();
   srv.listen(c.port, c.host || '127.0.0.1', function () {
-    LOG('sdk-server :' + c.port + ' online SUCCESS!!! · serverurl:http://' + (c.host || '127.0.0.1') + ':' + c.port + ' · http url path = file path · no socket · ready:' + (EPS.length ? EPS.join(' + ') : 'files:0 · answer data:{} empty') + ' — fase sdk game client · channel login + notice answer'); /* r45: nama server + fase · r47: ready dari disk */
+    LOG('sdk-server :' + c.port + ' online SUCCESS!!! · serverurl:http://' + (c.host || '127.0.0.1') + ':' + c.port + ' · http url path = file path · no socket · ready:' + (EPS.length ? EPS.join(' + ') : 'files:0 · answer data:{} empty')); /* r45: nama server + fase · r47: ready dari disk */
     LOG('sdk config SUCCESS!!! · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
-        ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '?') + ' — game client fetch sdk config · answer from config · login types ready'); /* r45: fase sdk disebut jelas */
+        ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '?')); /* r45: fase sdk disebut jelas */
   });
 };
