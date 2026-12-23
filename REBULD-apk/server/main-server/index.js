@@ -162,11 +162,16 @@ var TEA = (function () {
            handler in server · client show error tips") — panggilan pertama tanpa handler = entri
            🚨 (waktu diukur logger); ulangan = baris dim (MODSTATS.missing tetap dihitung). */
         if (resp.ret === 5) {
+          /* r48 (owner: "JELASIN ERRORNYA!!" · "ngapain ada showErrorTips" · ekor
+             "— no handler in server · client show error tips" = karangan, dihapus):
+             error dijelaskan utuh di dalam tabel — nama + id errorDefine + file yang
+             dicari dan memang tidak ada; tanpa token kosong, tanpa ekor karangan. */
+          var __f = (msg && msg.type) + '/' + (msg && msg.action) + '.js';
           if (global.__MISSFRESH === __pk) {
             global.__MISSFRESH = null;
-            LOGE(__pk + ' FAILED!!! · userId:' + __u + ' · ret:5 · ERROR_INVALID_COMMAND · ShowErrorTips · ' + __ms + 'ms — no handler in server · client show error tips');
+            LOGE(__pk + ' FAILED!!! · userId:' + __u + ' · ret:5 · error:ERROR_INVALID_COMMAND (id:5, no file in server) · file:' + __f + ' not found · ' + __ms + 'ms');
           } else {
-            LOGV(__pk + ' · userId:' + __u + ' · ret:5 · ERROR_INVALID_COMMAND · ' + __ms + 'ms — no handler in server');
+            LOGV(__pk + ' · userId:' + __u + ' · ret:5 · error:ERROR_INVALID_COMMAND (id:5, no file in server) · file:' + __f + ' not found · ' + __ms + 'ms');
           }
         } else if (errc > 0) {
           LOGW(__pk + ' FAILED!!! · userId:' + __u + ' · ret:' + resp.ret + ' · errorCode:' + errc + ' · ' + __ms + 'ms' + note + ' — client show error tips');
@@ -212,11 +217,14 @@ var TEA = (function () {
         var ecH; try { ecH = JSON.parse(resp.data).errorCode; } catch (e) { }
         var __pk2 = payload ? pkt(payload) : '', __u2 = (payload && (payload.userId || payload.uid || payload.accountToken)) || '-', __ms2 = Date.now() - t0;
         if (resp.ret === 5) {
+          /* r48 (owner: "JELASIN ERRORNYA!!") — sama seperti jalur socket: error
+             utuh di tabel, tanpa ShowErrorTips, tanpa ekor karangan. */
+          var __f2 = (payload && payload.type) + '/' + (payload && payload.action) + '.js';
           if (global.__MISSFRESH === __pk2) {
             global.__MISSFRESH = null;
-            LOGE(__pk2 + ' FAILED!!! · userId:' + __u2 + ' · ret:5 · ERROR_INVALID_COMMAND · ShowErrorTips · ' + __ms2 + 'ms — no handler in server · client show error tips');
+            LOGE(__pk2 + ' FAILED!!! · userId:' + __u2 + ' · ret:5 · error:ERROR_INVALID_COMMAND (id:5, no file in server) · file:' + __f2 + ' not found · ' + __ms2 + 'ms');
           } else {
-            LOGV(__pk2 + ' · userId:' + __u2 + ' · ret:5 · ERROR_INVALID_COMMAND · ' + __ms2 + 'ms — no handler in server');
+            LOGV(__pk2 + ' · userId:' + __u2 + ' · ret:5 · error:ERROR_INVALID_COMMAND (id:5, no file in server) · file:' + __f2 + ' not found · ' + __ms2 + 'ms');
           }
         } else if (ecH > 0) {
           LOGW(__pk2 + ' FAILED!!! · userId:' + __u2 + ' · ret:' + resp.ret + ' · errorCode:' + ecH + ' · ' + __ms2 + 'ms — client show error tips');
@@ -336,7 +344,7 @@ var ACTS = [];
 })();
 ACTS.sort();
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('main-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · rpc:<type>/<action>.js · ready:' + (ACTS.length ? ACTS.join(' + ') : 'files:0 · answer ret:5 ERROR_INVALID_COMMAND') + ' — fase dalam game · every user request start here'); /* r45: nama server + fase · r47: ready dari disk */
+  LOG('main-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready:' + (ACTS.length ? ACTS.join(' + ') : 'files:0 · answer ret:5 ERROR_INVALID_COMMAND') + ' — fase dalam game · every user request start here'); /* r45: nama server + fase · r47: ready dari disk */
 });
 
 

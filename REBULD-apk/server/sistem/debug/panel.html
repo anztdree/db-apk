@@ -7,19 +7,19 @@
 <title>Debug Console HD</title>
 <style>
 /* ═══════════════════════════════════════════════════════════════════
-   DEBUG CONSOLE HD — ronde-47 (owner: "cuma ada 6 server utama" + "tab debug dan proses
-   itu sama sekali tidak pernah ada dalam diskusi manapun" + "tidak pakai ASUMSI!! cek
-   fakta baru improve" + "belum RINCI dan lengkap" + "backpack dan lainnya jelas itu
-   bukanlah config!! melainkan value!"): chip process & debug DIHAPUS dari baris server
-   (6 server utama: resource · sdk · login · main · chat · dungeon — entri process/debug
-   tetap tampil di ALUR); rincian entri kini FAKTA DISK — ready = handler asli per server
-   (dihitung dari folder <type>/<action>.js + endpoint saat boot, bukan daftar karangan).
-   ronde-46: tab Setting dihapus (config + Restart pindah ke System), klik-expand dihapus
-   (entri selalu rinci terbuka), semua emoji UI → ikon SVG, pengulangan nama server
-   dihilangkan saat tampil, identitas emas champagne.
-   Mesin TIDAK berubah: API (/console /net /status /config /restart /clear /export),
-   2 FILTER (ALL & ERROR — r28), urutan atas→bawah + pin bawah (r31), TANPA
-   auto-refresh (r33), verbose disembunyikan, Offline penuh (font sistem + SVG inline).
+   DEBUG CONSOLE HD — ronde-48 (owner: "siapa suruh pakai kata rpc lagi!!" + "ngapain
+   tanda + kalau ada ratusan — di list yg rapi!! sudah di bilang di percantik" +
+   "JELASIN ERRORNYA!!" + "ngapain ada showErrorTips" + "teks di bawah tabel
+   '— no handler in server · client show error tips' contoh teks sampah — karangan
+   anda!! gak perlu kalau udah rinci di dalam tabel"): (1) nilai berisi ' + ' (ready,
+   serve, api, watch) dirender LIST VERTIKAL — tiap item satu baris rapi berpenanda
+   titik, bukan dijejer samping; (2) entri FAILED dijelaskan utuh di tabel:
+   error:ERROR_INVALID_COMMAND (id:5, no file in server) + file:<type>/<action>.js
+   not found — token kosong ShowErrorTips dihapus; (3) ekor karangan error dihapus
+   (sisi server, bukan panel). ronde-47: chip process & debug dihapus (6 server
+   utama), ready = fakta disk. Mesin panel TIDAK berubah: API, 2 FILTER (r28),
+   urutan atas→bawah + pin bawah (r31), TANPA auto-refresh (r33), verbose
+   disembunyikan, Offline penuh (font sistem + SVG inline).
    ═══════════════════════════════════════════════════════════════════ */
 :root{
   --bg:#0a0d13;--bg2:#11151d;--panel:rgba(255,255,255,.045);--panel2:rgba(255,255,255,.07);
@@ -130,6 +130,10 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .kvr{display:grid;grid-template-columns:minmax(74px,auto) 1fr;gap:9px;padding:4px 9px;border-top:1px solid rgba(255,255,255,.055)}
 .kvr:first-child{border-top:0}
 .kvr.kvr1{grid-template-columns:1fr}
+/* r48 — list vertikal utk nilai ' + ' (ready/serve/api): tiap item satu baris rapi */
+.klist{display:block;min-width:0}
+.kli{display:block;padding:1.5px 0 1.5px 11px;position:relative;word-break:break-word}
+.kli:before{content:"";position:absolute;left:0;top:.72em;width:4px;height:4px;border-radius:1px;background:currentColor;opacity:.5}
 .kvk{color:var(--gold2);font-size:11px;padding-top:1px;word-break:break-word;font-family:var(--sans);opacity:.85}
 .kvv{color:var(--ink);font-family:var(--mono);font-size:11.5px;word-break:break-word;line-height:1.45}
 .kvr1 .kvv{color:#c7cfdb}
@@ -368,7 +372,11 @@ function prettyBody(body,comp){
   if(rows.length){
     h+='<div class="kvt">';
     for(i=0;i<rows.length;i++)h+=rows[i][0]
-      ?'<div class="kvr"><span class="kvk">'+esc(rows[i][0])+'</span><span class="kvv">'+esc(rows[i][1])+'</span></div>'
+      /* r48 (owner: "ngapain tanda + kalau ada ratusan, jejer samping!! di list yg rapi!!") —
+         nilai berisi ' + ' dirender sebagai LIST vertikal: tiap item satu baris rapi */
+      ?'<div class="kvr"><span class="kvk">'+esc(rows[i][0])+'</span><span class="kvv">'+(rows[i][1].indexOf(' + ')>=0
+        ?'<span class="klist">'+rows[i][1].split(' + ').map(function(x){return '<span class="kli">'+esc(x)+'</span>'}).join('')+'</span>'
+        :esc(rows[i][1]))+'</span></div>'
       :'<div class="kvr kvr1"><span class="kvv">'+esc(rows[i][1])+'</span></div>';
     h+='</div>';
   }
