@@ -23,32 +23,50 @@ module.exports = function (env) {
    http=🌐 rpc=⚔️ http-rpc=📨 koneksi=🔌 verify=🎫 bug klien=🐞
    karantina=🧹 warn=⚠️ error=❌; tanpa cocok → ikon komponen
    (chat 💬 dungeon 🏰 sdk 🛰️ login 🎫 lainnya ⚙️). */
+/* r42 — IKON dari ISI PESAN (format contoh owner: "🚀 [ SISTEM ] server start SUCCESS!!! · …",
+   "🎫 [ login-server ] online · …", "⚔️ [ main-server ] user.enterGame SUCCESS!!! · …").
+   Marker SUCCESS!!!/FAILED!!! = keluarga rpc → ikon per server; keputusan r34 tetap. */
+var SVRICO = { 'login-server': '🎫', 'main-server': '⚔️', 'chat-server': '💬', 'dungeon-server': '⚔️',
+  'sdk-server': '🛰️', 'debug': '🛠️', 'process': '⚙️', 'resource': '📄' };
 function ICON(line, sev, tag) {
-  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '🚨'; /* r36: 🚨 error gaya r31, 🐞 bug klien */
+  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '🚨';
   if (sev === 'WARN') return '⚠️';
-  if (/^handler\.process/.test(line)) return '⚔️';
-  if (/^httpReqHandler/.test(line)) return '📨';
-  if (/client loading|^http |^GET |^POST /.test(line)) return '🌐';
-  if (/^connect/.test(line)) return '🔌';
-  if (/^disconnect/.test(line)) return '🔌';
-  if (/verify/.test(line)) return '🎫';
-  if (/stub-arsip/.test(line)) return '🧹';
-  if (/^VERSION=/.test(line)) return '🚀'; /* header proses = start */
-  if (/:90\d\d · /.test(line)) return '✅'; /* layanan :900x naik */
-  if (/online|ready|listen/.test(line)) return '✅';
-  if (/start/i.test(line)) return '🚀';
-  if (/busy|wait|retry/i.test(line)) return '⏳';
-  return { 'chat-server': '💬', 'dungeon-server': '🏰', 'sdk-server': '🛰️', 'login-server': '🎫' }[tag] || '⚙️';
+  if (/^server start/.test(line)) return '🚀';
+  if (/^post error/.test(line)) return '⚙️';
+  if (/^stub-arsip|harvest\.pack/.test(line)) return '🧹';
+  if (/^debug online/.test(line)) return '🛠️';
+  if (/^game file server/.test(line)) return '✅';
+  if (/^GET |^POST /.test(line)) return '📄';
+  if (/^http /.test(line)) return '🌐';
+  if (/^connect /.test(line) || /^server disconnect/.test(line) || /^disconnect/.test(line)) return '🔌';
+  if (/^loginchecknative|^verify /.test(line)) return '🎫';
+  if (/^online /.test(line)) return '🎫';
+  if (/^########Battle/.test(line)) return '⚔️';
+  if (/ SUCCESS!!!| FAILED!!!/.test(line)) return SVRICO[tag] || '⚙️';
+  if (/wait|Retry/.test(line)) return '⏳';
+  if (/^exit |^SIGTERM|^SIGINT/.test(line)) return '⚙️';
+  return SVRICO[tag] || '⚙️';
 }
   /* R35: log sesi di MEMORI — file hanya saat Ekspor panel */
   function memlog(block) { var g = (global.MODLOG || (global.MODLOG = [])); if (g.length >= 20000) g.shift(); g.push(block); }
-  function LOG(line) { // R19: ikon 🛰️ + sub-judul rata kiri + SATU file log.txt
+  function LOG(line) { // r42: body ber-label "[ sdk-server ]" — format contoh owner
     var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000),
         t = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
-    var ic = ICON(line, '', __COMP__); /* r36fix: sekali, sebelum prepend */
-    line = ic + ' ' + line; /* ikon semantik di pesan */
-    console.log("[" + __COMP__ + "]\n" + line);
-    memlog("[" + t + "] " + ic + " [" + __COMP__ + "]\n" + line + "\n"); /* r35: memori · r36: ikon judul */
+    var isErr = /\bERROR\b|FATAL|Uncaught|exception|failed|error/i.test(line);
+    var ic = ICON(line, isErr ? 'ERROR' : '', __COMP__);
+    line = ic + ' [ ' + __COMP__ + ' ] ' + line;
+    console.log("[" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line);
+    memlog("[" + t + "] " + ic + " [" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line + "\n");
+    if (isErr && global.MODSTATS) global.MODSTATS.err++;
+  }
+  function LOGE(line) { /* r42: error eksplisit 🚨/🐞 */
+    var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000),
+        t = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
+    var ic = ICON(line, 'ERROR', __COMP__);
+    line = ic + ' [ ' + __COMP__ + ' ] ' + line;
+    console.log("[" + __COMP__ + "][ERROR]\n" + line);
+    memlog("[" + t + "] " + ic + " [" + __COMP__ + "][ERROR]\n" + line + "\n");
+    if (global.MODSTATS) global.MODSTATS.err++;
   }
 
   function send(res, data) {
@@ -86,26 +104,26 @@ function ICON(line, sev, tag) {
           return res.end(page);
         }
         var f = P.join(__dirname, url + '.js');        // URL → file 1:1
-        if (f.indexOf(__dirname + P.sep) !== 0) { LOG('http 404 ' + url + ' · no file at path'); res.writeHead(404); return res.end('404'); } /* r41 */
-        if (!FS.existsSync(f)) { LOG('http ' + url + ' · 200 · result=true · data={} · empty answer'); return send(res, {}); } /* r41: jawaban kosong dijelaskan */
+        if (f.indexOf(__dirname + P.sep) !== 0) { LOG('http ' + req.method + ' ' + url + ' · 404 · FAILED!!! — no file at path · request fail'); res.writeHead(404); return res.end('404'); }
+        if (!FS.existsSync(f)) { req.__sdkEmpty = true; return send(res, {}); } /* r42: satu entri di res.on(finish) — tanpa entri dobel */
         if (c.hotAction) delete require.cache[require.resolve(f)]; // hot: edit endpoint tanpa restart
         var mod = require(f);
         return mod({ config: c, req: req, res: res, body: Buffer.concat(chunks).toString('utf8'), send: send, sendErr: sendErr, bootlog: bootlog });
       } catch (e) {
-        bootlog('sdk-server error ' + ((req && req.url) || '?') + ': ' + ((e && e.message) || e));
+        LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · ' + ((e && e.message) || e) + ' — request fail');
         try { sendErr(res, (e && e.message) || 'error'); } catch (x) { }
       }
     });
     res.on('finish', function () {
       /* r36 (owner: 'itu sdk kok bisa masuk ke judul boot?') — permintaan :9006 dicatat di nama sendiri, bukan [boot] */
-      LOG('http ' + req.method + ' ' + (req.url || '?') + ' · ' + res.statusCode + ' · ' + (Date.now() - t0) + 'ms' + (res.statusCode >= 400 ? ' · request fail' : '')); /* r41: gagal ditandai */
+      LOG('http ' + req.method + ' ' + (req.url || '?') + ' · ' + res.statusCode + ' · ' + (Date.now() - t0) + 'ms · ' + (res.statusCode >= 400 ? 'FAILED!!! — request fail' : 'SUCCESS!!!' + (req.__sdkEmpty ? ' · data:{} — sdk stub · empty answer' : '')));
     });
   });
   srv.on('clientError', function (e, sock) { try { sock.end('400'); } catch (x) { } });
   srv.on('error', function (e) { LOGE('sdk-server listen failed: ' + e.message); }); /* r37: judul [sdk-server][ERROR], bukan [boot] */
   srv.listen(c.port, c.host || '127.0.0.1', function () {
-    LOG('sdk-server online on :' + c.port + ' · http /v1/* · sdk · channel\nsystem/init + getNotice + autoLogin · channel login answer'); /* r37 kaya -> r41: baris kedua = endpoint nyata */
-    LOG('sdk config · loginTypes=' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) + /* r37: kaya (config 39) */
-        ' · uid=' + ((c.answer && c.answer.user && c.answer.user.uid) || '?') + '\nanswer from config · login types ready'); /* r41: baris kedua */
+    LOG('online · http /v1/* · no socket · ready: system/init + getNotice + autoLogin — channel login + notice answer'); /* r42: format contoh owner */
+    LOG('sdk config SUCCESS!!! · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
+        ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '?') + ' — answer from config · login types ready'); /* r42 */
   });
 };

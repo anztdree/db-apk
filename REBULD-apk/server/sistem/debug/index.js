@@ -34,22 +34,29 @@ function ts() {
    http=🌐 rpc=⚔️ http-rpc=📨 koneksi=🔌 verify=🎫 bug klien=🐞
    karantina=🧹 warn=⚠️ error=❌; tanpa cocok → ikon komponen
    (chat 💬 dungeon 🏰 sdk 🛰️ login 🎫 lainnya ⚙️). */
+/* r42 — IKON dari ISI PESAN (format contoh owner: "🚀 [ SISTEM ] server start SUCCESS!!! · …",
+   "🎫 [ login-server ] online · …", "⚔️ [ main-server ] user.enterGame SUCCESS!!! · …").
+   Marker SUCCESS!!!/FAILED!!! = keluarga rpc → ikon per server; keputusan r34 tetap. */
+var SVRICO = { 'login-server': '🎫', 'main-server': '⚔️', 'chat-server': '💬', 'dungeon-server': '⚔️',
+  'sdk-server': '🛰️', 'debug': '🛠️', 'process': '⚙️', 'resource': '📄' };
 function ICON(line, sev, tag) {
-  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '🚨'; /* r36: 🚨 error gaya r31, 🐞 bug klien */
+  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '🚨';
   if (sev === 'WARN') return '⚠️';
-  if (/^handler\.process/.test(line)) return '⚔️';
-  if (/^httpReqHandler/.test(line)) return '📨';
-  if (/client loading|^http |^GET |^POST /.test(line)) return '🌐';
-  if (/^connect/.test(line)) return '🔌';
-  if (/^disconnect/.test(line)) return '🔌';
-  if (/verify/.test(line)) return '🎫';
-  if (/stub-arsip/.test(line)) return '🧹';
-  if (/^VERSION=/.test(line)) return '🚀'; /* header proses = start */
-  if (/:90\d\d · /.test(line)) return '✅'; /* layanan :900x naik */
-  if (/online|ready|listen/.test(line)) return '✅';
-  if (/start/i.test(line)) return '🚀';
-  if (/busy|wait|retry/i.test(line)) return '⏳';
-  return { 'chat-server': '💬', 'dungeon-server': '🏰', 'sdk-server': '🛰️', 'login-server': '🎫' }[tag] || '⚙️';
+  if (/^server start/.test(line)) return '🚀';
+  if (/^post error/.test(line)) return '⚙️';
+  if (/^stub-arsip|harvest\.pack/.test(line)) return '🧹';
+  if (/^debug online/.test(line)) return '🛠️';
+  if (/^game file server/.test(line)) return '✅';
+  if (/^GET |^POST /.test(line)) return '📄';
+  if (/^http /.test(line)) return '🌐';
+  if (/^connect /.test(line) || /^server disconnect/.test(line) || /^disconnect/.test(line)) return '🔌';
+  if (/^loginchecknative|^verify /.test(line)) return '🎫';
+  if (/^online /.test(line)) return '🎫';
+  if (/^########Battle/.test(line)) return '⚔️';
+  if (/ SUCCESS!!!| FAILED!!!/.test(line)) return SVRICO[tag] || '⚙️';
+  if (/wait|Retry/.test(line)) return '⏳';
+  if (/^exit |^SIGTERM|^SIGINT/.test(line)) return '⚙️';
+  return SVRICO[tag] || '⚙️';
 }
 /* R35 — LOG TIDAK DISIMPAN (owner: "log TIDAK di simpan .. tidak pernah di simpan,
    tapi siapkan Fitur export di website") — log sesi hidup di MEMORI; file log.txt
@@ -58,26 +65,26 @@ function memlog(block) { var g = (global.MODLOG || (global.MODLOG = [])); if (g.
 
 var ERRRE = /\bERROR\b|FATAL|Uncaught|exception|failed|error/i;
 var WARNRE = /\[WARN\]|warn/;
-function LOG(line) { // R19: judul + pesan rata kiri; R34: ikon emoji di depan pesan
+function LOG(line, label) { // R19: judul + pesan rata kiri; r42: body ber-label "[ LABEL ]" (format contoh owner)
   var isErr = ERRRE.test(line), isWarn = !isErr && WARNRE.test(line);
   var ic = ICON(line, isErr ? 'ERROR' : isWarn ? 'WARN' : '', __COMP__); /* r36fix: sekali */
-  line = ic + ' ' + line;
+  line = ic + ' [ ' + (label || __COMP__) + ' ] ' + line;
   console.log("[" + __COMP__ + "]" + (isErr ? "[ERROR]" : isWarn ? "[WARN]" : "") + "\n" + line);
   memlog("[" + ts() + "] " + ic + " [" + __COMP__ + "]" + (isErr ? "[ERROR]" : isWarn ? "[WARN]" : "") + "\n" + line + "\n"); /* r35: memori · r36: ikon judul gaya r31 */
   if (isErr) S.err++;
   else if (isWarn) S.warn++;
 }
-function LOGV(line) { // [V] dilepas (r17) · ikon r34 di depan pesan
+function LOGV(line, label) { // [V] dilepas (r17) · ikon r34 di depan pesan
   var ic = ICON(line, '', __COMP__);
-  line = ic + ' ' + line;
+  line = ic + ' [ ' + (label || __COMP__) + ' ] ' + line;
   console.log("[" + __COMP__ + "]\n" + line);
   memlog("[" + ts() + "] " + ic + " [" + __COMP__ + "]\n" + line + "\n"); /* r35: memori · r36: ikon judul */
 }
-function LOGE(line) { S.err++; var ic = ICON(line, 'ERROR', __COMP__); line = ic + ' ' + line; console.log("[" + __COMP__ + "][ERROR]\n" + line); memlog("[" + ts() + "] " + ic + " [" + __COMP__ + "][ERROR]\n" + line + "\n"); } /* r36: ikon judul (sekali) */
+function LOGE(line, label) { S.err++; var ic = ICON(line, 'ERROR', __COMP__); line = ic + ' [ ' + (label || __COMP__) + ' ] ' + line; console.log("[" + __COMP__ + "][ERROR]\n" + line); memlog("[" + ts() + "] " + ic + " [" + __COMP__ + "][ERROR]\n" + line + "\n"); }
 
 var T0 = Date.now();
 var TSRE = /^\[(\d{2}:\d{2}:\d{2})\]/;
-var COMPRE = /^\[\d{2}:\d{2}:\d{2}\] (?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🧹|✅|🌐|❌|📨|🔌|⏳|▸|⚠|-)? ?\[([a-z-]+)\]/u; // R19 ikon; r36: + ✅🌐❌📨🔌⏳ (judul ber-ikon pulang)
+var COMPRE = /^\[\d{2}:\d{2}:\d{2}\] (?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🧹|✅|🌐|❌|📨|🔌|⏳|🛠️|📄|▸|⚠|-)? ?\[([a-z-]+)\]/u; // R19 ikon; r36 + ✅🌐❌📨🔌⏳; r42 + 🛠️📄
 function readLines(f, max) {
   try {
     var d = FS.readFileSync(f, 'utf8').split('\n');
@@ -109,7 +116,7 @@ function normEntry(l) {
     msg = String(msg).replace(/^\[V\] /, '');
     return '[' + t + '] [' + comp + ']' + (sev || '') + '\n' + msg;
   }
-  if (/^\[\d{2}:\d{2}:\d{2}\] (?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🧹|✅|🌐|❌|📨|🔌|⏳)? ?\[[a-z-]+\]/u.test(l) && l.indexOf('\n') >= 0) return l; // r36: judul ber-ikon (gaya r31 pulang) / r32 tanpa ikon — sudah 2 baris
+  if (/^\[\d{2}:\d{2}:\d{2}\] (?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🧹|✅|🌐|❌|📨|🔌|⏳|🛠️|📄)? ?\[[a-z-]+\]/u.test(l) && l.indexOf('\n') >= 0) return l; // judul ber-ikon — sudah 2 baris
   if ((m = /^\[(\d{2}:\d{2}:\d{2})\] (?:▸|⚠|🚨) \[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?\n?(?:   └─ )?([\s\S]*)$/.exec(l)))
     return mk(m[1], m[2], m[3], m[4]);                                     // R18 lama (▸ + └─)
   if ((m = /^\[(\d{2}:\d{2}:\d{2})\] - \[([a-z-]+)\](\[ERROR\]|\[WARN\])?\n?([\s\S]*)$/.exec(l)))
@@ -200,7 +207,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R40', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R42', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
@@ -221,7 +228,7 @@ var hs = HTTP.createServer(function (req, res) {
       return res.end(raw);
     }
     if (gp('fmt', '') === 'pretty') { // R21: ekspor format cantik — TEMPLATE OWNER (R22: nama komponen PENUH)
-      var REN = /^\[(\d{2}:\d{2}:\d{2})\] ((?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️) ?)?\[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?\n?([\s\S]*)$/u;
+      var REN = /^\[(\d{2}:\d{2}:\d{2})\] ((?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🛠️|📄) ?)?\[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?\n?([\s\S]*)$/u;
       var pretty = mergedLines('all', 100000, '', '').map(function (l) {
         var m = REN.exec(l);
         if (m) { var s = m[4] === '[ERROR]' ? ' - [ ⚠️ ERROR ]' : m[4] === '[WARN]' ? ' - [ ⚠️ WARN ]' : '';
@@ -287,11 +294,11 @@ var hs = HTTP.createServer(function (req, res) {
         });
         for (var kk in obj) if (obj[kk] && typeof obj[kk] === 'object' && obj[kk].port != null && obj[kk].port !== '' && (typeof obj[kk].port !== 'number' || obj[kk].port < 1024 || obj[kk].port > 65535)) throw new Error('port ' + kk + ' invalid (must be 1024-65535 or empty)');
         FS.writeFileSync(P.join(ROOT, 'sistem', 'config.json'), JSON.stringify(obj, null, 2) + '\n');
-        LOG('config save · ' + Object.keys(obj).length + ' section · process restart to apply'); /* r37 kaya -> r41 */
+        LOG('config save SUCCESS!!! · section:' + Object.keys(obj).length + ' — process restart to apply'); /* r42 */
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, note: 'saved — press RESTART ENGINE to apply' }));
       } catch (e) {
-        LOGE('config error: ' + ((e && e.message) || e));
+        LOGE('config save FAILED!!! · ' + ((e && e.message) || e) + ' — config rejected to keep services alive');
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: String((e && e.message) || e) }));
       }
@@ -328,7 +335,7 @@ var hs = HTTP.createServer(function (req, res) {
     return res.end(JSON.stringify({ ok: true }));
   }
   if (url === '/restart' && req.method === 'POST') {
-    LOG('restart · process.exit(0) · node stop · wait 2000ms · start again'); /* r37 kaya -> r41: urutan jelas */
+    LOG('restart SUCCESS!!! · node stop · wait 2000ms · start again'); /* r42 */
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true, note: 'service exits in 2s — reconnects automatically once console is online' }));
     setTimeout(function () { process.exit(0); }, 2000);
@@ -344,16 +351,16 @@ function __panelBind() {
   hs.listen(CFGD.port, CFGD.host || '0.0.0.0', function () {
     if (__panelReady) return;
     __panelReady = true;
-    LOG("debug online on :" + CFGD.port + " · console · report" + (CFGD.token ? " · token" : "") + "\npanel web console · log + config + restart"); /* r37 kaya -> r41: isi panel disebut */
+    LOG("debug online · :" + CFGD.port + " · folder debug" + (CFGD.token ? " · token" : "") + " — 5 server report log here · log save in folder debug", 'SISTEM'); /* r42: format contoh owner */
   });
 }
 hs.on('error', function (e) {
   if (e && e.code === 'EADDRINUSE' && !__panelReady && __panelTries < 150) {
     __panelTries++;
-    LOGV("debug :" + CFGD.port + " EADDRINUSE · port used by previous process · wait 2000ms · Retry " + __panelTries); /* r37 kaya -> r41: sebab EADDRINUSE dijelaskan */
+    LOGV("debug :" + CFGD.port + " EADDRINUSE · port used by previous process · wait 2000ms · Retry " + __panelTries, 'SISTEM');
     setTimeout(__panelBind, 2000);
   } else if (!__panelReady) {
-    LOGE('debug listen failed: ' + e.message);
+    LOGE('debug listen FAILED!!! · ' + e.message + ' — panel web console not online', 'SISTEM');
   }
 });
 __panelBind();
@@ -416,25 +423,25 @@ var rpt = HTTP.createServer(function (req, res) {
         } else {
           /* r33 FULL (owner: "kok lognya pecah gak full?") — SATU entri utuh:
              header + stack penuh + isi laporan penuh — NOL potongan, NOL file terpisah */
-          LOGE('[' + kind + '] ' + msg + (src ? ' @ ' + src.split('/').pop() : '') +
+          LOGE('js-error FAILED!!! · kind:' + kind + ' · ' + msg + (src ? ' @ ' + src.split('/').pop() : '') +
             (stack ? '\n' + stack : '') + '\njs-error full: ' + body);
         }
       }
     } else if (/error|exception|crash|fail/i.test(body)) {
-      LOG('client report ' + req.url + ' · ' + body.length + 'B · from game client'); /* r41 */
+      LOG('client report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length + ' — from game client');
     } else {
-      LOGV('client report ' + req.url + ' · ' + body.length + 'B · from game client'); /* r41 */
+      LOGV('client report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length + ' — from game client');
     }
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');
   });
 });
 var __rptReady = false;
-rpt.on('error', function (e) { if (!__rptReady) LOGE(':' + RPORT + ' listen failed: ' + e.message); });
+  rpt.on('error', function (e) { if (!__rptReady) LOGE('debug report :' + RPORT + ' listen FAILED!!! · ' + e.message + ' — client report fail'); });
 rpt.listen(RPORT, (CFGD && CFGD.host) || '127.0.0.1', function () {
   if (__rptReady) return;
   __rptReady = true;
-  LOGV("debug online on :" + RPORT + " · http client report\nreceive game client error → panel log"); /* r37 kaya -> r41: alur laporan dijelaskan */
+  LOGV("debug online · :" + RPORT + " · http client report — receive game client error → panel log", 'SISTEM'); /* r42 */
 });
 
 };

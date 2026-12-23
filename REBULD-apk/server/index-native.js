@@ -61,38 +61,45 @@ function append(f, s) { try { FS.appendFileSync(f, s); } catch (e) { } }
    http=🌐 rpc=⚔️ http-rpc=📨 koneksi=🔌 verify=🎫 bug klien=🐞
    karantina=🧹 warn=⚠️ error=❌; tanpa cocok → ikon komponen
    (chat 💬 dungeon 🏰 sdk 🛰️ login 🎫 lainnya ⚙️). */
+/* r42 — IKON dari ISI PESAN (format contoh owner: "🚀 [ SISTEM ] server start SUCCESS!!! · …",
+   "🎫 [ login-server ] online · …", "⚔️ [ main-server ] user.enterGame SUCCESS!!! · …").
+   Marker SUCCESS!!!/FAILED!!! = keluarga rpc → ikon per server; keputusan r34 tetap. */
+var SVRICO = { 'login-server': '🎫', 'main-server': '⚔️', 'chat-server': '💬', 'dungeon-server': '⚔️',
+  'sdk-server': '🛰️', 'debug': '🛠️', 'process': '⚙️', 'resource': '📄' };
 function ICON(line, sev, tag) {
-  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '🚨'; /* r36: 🚨 error gaya r31, 🐞 bug klien */
+  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '🚨';
   if (sev === 'WARN') return '⚠️';
-  if (/^handler\.process/.test(line)) return '⚔️';
-  if (/^httpReqHandler/.test(line)) return '📨';
-  if (/client loading|^http |^GET |^POST /.test(line)) return '🌐';
-  if (/^connect/.test(line)) return '🔌';
-  if (/^disconnect/.test(line)) return '🔌';
-  if (/verify/.test(line)) return '🎫';
-  if (/stub-arsip/.test(line)) return '🧹';
-  if (/^VERSION=/.test(line)) return '🚀'; /* header proses = start */
-  if (/:90\d\d · /.test(line)) return '✅'; /* layanan :900x naik */
-  if (/online|ready|listen/.test(line)) return '✅';
-  if (/start/i.test(line)) return '🚀';
-  if (/busy|wait|retry/i.test(line)) return '⏳';
-  return { 'chat-server': '💬', 'dungeon-server': '🏰', 'sdk-server': '🛰️', 'login-server': '🎫' }[tag] || '⚙️';
+  if (/^server start/.test(line)) return '🚀';
+  if (/^post error/.test(line)) return '⚙️';
+  if (/^stub-arsip|harvest\.pack/.test(line)) return '🧹';
+  if (/^debug online/.test(line)) return '🛠️';
+  if (/^game file server/.test(line)) return '✅';
+  if (/^GET |^POST /.test(line)) return '📄';
+  if (/^http /.test(line)) return '🌐';
+  if (/^connect /.test(line) || /^server disconnect/.test(line) || /^disconnect/.test(line)) return '🔌';
+  if (/^loginchecknative|^verify /.test(line)) return '🎫';
+  if (/^online /.test(line)) return '🎫';
+  if (/^########Battle/.test(line)) return '⚔️';
+  if (/ SUCCESS!!!| FAILED!!!/.test(line)) return SVRICO[tag] || '⚙️';
+  if (/wait|Retry/.test(line)) return '⏳';
+  if (/^exit |^SIGTERM|^SIGINT/.test(line)) return '⚙️';
+  return SVRICO[tag] || '⚙️';
 }
-function emit(tag, line) { // r36: judul "[HH:MM:SS] IKON [tag][SEV]" — gaya r31 pulang (IKON DI JUDUL) + ikon semantik tetap di pesan (r34)
+function emit(tag, line, label) { // r42: body ber-label "IKON [ LABEL ] pesan" — LABEL = SISTEM (proses host) / resource / nama komponen (format contoh owner)
   var m = /^(\[ERROR\] |\[WARN\] |\[V\] )/.exec(line), sev = m ? m[1].trim() : '';
   if (m) { if (sev === '[V]') sev = ''; line = line.slice(m[1].length); } // [V] dilepas (keputusan r17)
-  var ic = ICON(line, sev === '[ERROR]' ? 'ERROR' : sev === '[WARN]' ? 'WARN' : '', tag); /* r36fix: sekali, sebelum prepend */
-  line = ic + ' ' + line;
+  var ic = ICON(line, sev === '[ERROR]' ? 'ERROR' : sev === '[WARN]' ? 'WARN' : '', tag);
+  line = ic + ' [ ' + (label || (tag === 'process' ? 'SISTEM' : tag)) + ' ] ' + line;
   console.log("[" + tag + "]" + (sev ? sev : '') + "\n" + line);
-  memlog("[" + ts() + "] " + ic + " [" + tag + "]" + (sev ? sev : '') + "\n" + line + "\n"); /* r35: memori · r36: ikon di judul */
+  memlog("[" + ts() + "] " + ic + " [" + tag + "]" + (sev ? sev : '') + "\n" + line + "\n");
 }
-function bootlog(m) {
-  var isErr = /FATAL|error|failed/.test(m);
-  emit('game', (isErr ? '[ERROR] ' : '') + m); /* r37: tag 'game' (asli, 16 di main.min.js; probe: 'game :9000') — [boot] dihapus */
-  if (isErr) global.MODSTATS.err++; // R18: [ERROR] sudah tercatat di log.txt (satu file)
+function bootlog(m) { /* r42: tag 'process' (kategori contoh owner) — body label [ SISTEM ] */
+  var isErr = /FATAL|error|failed/i.test(m);
+  emit('process', (isErr ? '[ERROR] ' : '') + m, 'SISTEM');
+  if (isErr) global.MODSTATS.err++;
 }
-function bootlogV(m) { emit('game', '[V] ' + m); } /* r37: game */
-function bootlogW(m) { global.MODSTATS.warn++; emit('game', '[WARN] ' + m); } /* r37: game */
+function bootlogV(m) { emit('process', '[V] ' + m, 'SISTEM'); }
+function bootlogW(m) { global.MODSTATS.warn++; emit('process', '[WARN] ' + m, 'SISTEM'); }
 
 /* R18 — MIGRASI LOG ke SATU FILE (owner 21 Des: "cukup 1 file log yaitu log.txt
    ada di sistem/debug/log/log.txt — MOHON PINDAHAN"): isi lama server/debug/log/*
@@ -106,7 +113,7 @@ try {
       try { if (FS.existsSync(pf)) { var c = FS.readFileSync(pf, 'utf8'); if (c) memlog(c.slice(-1) === '\n' ? c : c + '\n'); } } catch (x) { }
     });
     (function rmdirRec(p) { FS.readdirSync(p).forEach(function (x) { var q = P.join(p, x); if (FS.statSync(q).isDirectory()) rmdirRec(q); else FS.unlinkSync(q); }); FS.rmdirSync(p); })(OLDLOG);
-    bootlog('old log server/debug/log → sistem/debug/log/log.txt'); /* r37: kaya (old 69 di bundle) */
+    bootlog('old log server/debug/log — log moved to sistem/debug/log/log.txt');
   }
 } catch (e) { }
 
@@ -144,7 +151,7 @@ try {
   });
   if (moved > 0) {
     var det = COMPS.map(function (c) { return perComp[c] ? c + ' ' + perComp[c] : null; }).filter(Boolean).join(' · ');
-    bootlog('stub-arsip ' + moved + ' · ' + det + ' · ret=5 ERROR_INVALID_COMMAND');
+    bootlog('stub-arsip SUCCESS!!! · moved:' + moved + ' · ' + det + ' — stub moved to stub-arsip · endpoint answer ret:5');
   }
 })();
 
@@ -166,21 +173,22 @@ process.on('uncaughtException', function (e) {
   /* r35 (owner: "kalau bisa rinci juga lah di baris BAWAHNYA") — stack PENUH
      di dalam entri yang sama, bukan file terpisah */
   var st = (e && e.stack) ? String(e.stack) : String(e);
-  bootlog('uncaughtException · node stop · process.exit(1) · 1200ms\n' + st); /* r41 */
+  bootlog('uncaughtException FAILED!!! · ' + ((e && e.message) || '') + ' — node stop · process.exit(1) · 1200ms\n' + st);
   setTimeout(function () { process.exit(1); }, 1200);
 });
 process.on('unhandledRejection', function (r) {
-  bootlog('unhandledRejection\n' + String((r && r.stack) || r)); /* r35: stack PENUH, tanpa potongan */
+  bootlog('unhandledRejection FAILED!!!\n' + String((r && r.stack) || r)); /* stack PENUH, tanpa potongan */
 });
 process.on('warning', function (w) { bootlogW('warn ' + (w && w.message || w)); });
-process.on('SIGTERM', function () { bootlog('SIGTERM · node stop · process.exit(0)'); process.exit(0); }); /* r41 */
-process.on('SIGINT', function () { bootlog('SIGINT · node stop · process.exit(0)'); process.exit(0); }); /* r41 */
-process.on('exit', function (code) { memlog("[" + ts() + "] [game]\nexit code=" + code + "\n"); }); /* r37 */
+process.on('SIGTERM', function () { bootlog('SIGTERM — node stop · process.exit(0)'); process.exit(0); });
+process.on('SIGINT', function () { bootlog('SIGINT — node stop · process.exit(0)'); process.exit(0); });
+process.on('exit', function (code) { memlog("[" + ts() + "] ⚙️ [process]\n⚙️ [ SISTEM ] exit code:" + code + " — node stop\n"); });
 
-bootlog("server start · VERSION=" + FS.readFileSync(P.join(__dirname, 'VERSION'), 'utf8').trim()
-  + " · pid=" + process.pid + " · MOD_TZOFF=" + (process.env.MOD_TZOFF || '0')
-  + "\ngame files at /bs/ · panel web console :4000 · 5 server + report open next"); /* r41: rencana boot dijelaskan */
-bootlogV("process · console.error · stderr · uncaughtException · unhandledRejection\ncatch every error · full detail prints in the same line"); /* r35 INFO; r41: perilaku monitor dijelaskan (owner: baris jangan minimalis) */
+bootlog("server start SUCCESS!!! · VERSION:" + FS.readFileSync(P.join(__dirname, 'VERSION'), 'utf8').trim()
+  + " · pid:" + process.pid + " · MOD_TZOFF:" + (process.env.MOD_TZOFF || '0')
+  + " · serverurl:http://" + ((CFG.server && CFG.server.host) || '127.0.0.1') + ':' + ((CFG.server && CFG.server.port) || 9000)
+  + " · setting.loginserver:http://" + ((CFG['login-server'] && CFG['login-server'].host) || '127.0.0.1') + ':' + ((CFG['login-server'] && CFG['login-server'].port) || 9001)); /* r42: format contoh owner (serverurl + setting.loginserver verbatim main.min.js) */
+bootlogV("post error : console.error · stderr · uncaughtException · unhandledRejection — catch every error · full detail prints in the same line"); /* r42: format contoh owner */
 
 /* ---------- :9000 — statis /bs/* dari sistem/ (R8) ---------- */
 var CT = { '.js': 'application/javascript', '.json': 'application/json', '.html': 'text/html; charset=utf-8',
@@ -215,7 +223,7 @@ if (CFG.server && CFG.server.active) {
         made++;
       }
       FS.renameSync(PK, PK + '.done');
-      bootlog('harvest.pack ' + made + ' pack files → sistem/'); /* r37: kaya (pack 12 · files 1) */
+      bootlog('harvest.pack SUCCESS!!! · pack files:' + made + ' — resource extract done · game files ready');
     } catch (e) { bootlog('harvest.pack error: ' + e.message); }
   })();
   var bootSrv = HTTP.createServer(function (req, res) {
@@ -231,17 +239,19 @@ if (CFG.server && CFG.server.active) {
       var RING = global.MODNET || (global.MODNET = []);
       RING.unshift({ m: req.method, u: url, s: res.statusCode, ms: ms, t: ts() });
       if (RING.length > 300) RING.length = 300;
-      var line = req.method + ' ' + url + ' → ' + res.statusCode + ' · ' + ms + 'ms';
+      var line = req.method + ' ' + url + ' · ' + res.statusCode + ' · ' + ms + 'ms';
       if (res.statusCode >= 400) {
         global.MODSTATS.httpErr++;
         if (url.indexOf('/bs/') === 0) { // R29: catat 404 terakhir (nama resource → waktu) untuk dedup gema klien di :9005 — satu kejadian = satu entri
           global.__404RECENT = global.__404RECENT || {};
           global.__404RECENT[url.slice(4)] = Date.now();
         }
-        bootlogW(line + ' · no file in server · client request asset fail'); /* r41: arti 4xx dijelaskan */
+        emit('resource', '[WARN] ' + line + ' · FAILED!!! — no file in server · client request asset fail', 'resource'); /* r42: format contoh owner */
       }
-      else if (gate) bootlog('client loading · ' + line);
-      else if (ms >= 2000) bootlog('client loading · ' + line + ' · 2000ms+');
+      else if (gate) emit('resource', line + ' · SUCCESS!!! — ' + (url.indexOf('setting_BS_Android.bin') >= 0 ? 'setting file send to client'
+        : url.indexOf('serversetting.json') >= 0 ? 'server setting send to client'
+        : url.indexOf('.version') >= 0 ? 'version file send to client' : 'game client start page'), 'resource'); /* r42 */
+      else if (ms >= 2000) emit('resource', line + ' · SUCCESS!!! — client loading · 2000ms+', 'resource'); /* r42 */
       /* R29 (owner: "log saat ini gak jelas … jelas bikin sesat"): aset 200 NORMAL
          TIDAK lagi menjadi entri log — bukti log HP r28: ±180 baris "🌐 GET … 200"
          per sesi menenggelamkan 1-2 error asli di panel (default tampil 500 baris).
@@ -283,10 +293,10 @@ if (CFG.server && CFG.server.active) {
     if (req.method === 'HEAD') return res.end();
     FS.createReadStream(f).pipe(res);
   });
-  bootSrv.on('clientError', function (e, sock) { bootlog(':9000 clientError: ' + ((e && e.message) || e)); try { sock.end('400'); } catch (x) { } });
-  bootSrv.on('error', function (e) { bootlog(":9000 listen failed: " + e.message); });
+  bootSrv.on('clientError', function (e, sock) { emit('resource', '[ERROR] clientError FAILED!!! · ' + ((e && e.message) || e) + ' — request broken', 'resource'); try { sock.end('400'); } catch (x) { } });
+  bootSrv.on('error', function (e) { emit('resource', '[ERROR] game file server :9000 listen FAILED!!! · ' + e.message + ' — resource server not online', 'resource'); });
   bootSrv.listen(CFG.server.port, CFG.server.host || '127.0.0.1', function () {
-    bootlog(":9000 online · game files at /bs/\ngame files serve · index-native.html + upgrade + resource"); /* r36 kaya -> r41: baris kedua = isi host (owner: jangan minimalis) */
+    emit('resource', 'game file server :9000 online SUCCESS!!! · serve all client game files at /bs/ · index-native.html + upgrade + resource ready', 'resource'); /* r42: format contoh owner */
   });
 }
 

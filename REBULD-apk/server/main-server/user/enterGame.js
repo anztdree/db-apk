@@ -51,7 +51,7 @@ function entlog(line, isWarn) { /* r38 (owner: "ada Main-server yg polosss .. ad
   var flat = String(line); /* r40: struktur multi-baris RAPI dipertahankan — dulu diratakan ' | ' (r38) */
   var ic = isWarn ? '⚠️' : '⚔️'; /* ⚔️ = keluarga rpc (spt handler.process); ⚠️ = warn kontrak */
   var title = '[main-server]' + (isWarn ? '[WARN]' : '');
-  var out = ic + ' ' + flat;
+  var out = ic + ' [ main-server ] ' + flat; /* r42: label body — format contoh owner */
   console.log(title + '\n' + out); /* pipe mesin: bentuk 2 baris komponen (ikon di body, r31) */
   try {
     var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000);
@@ -2726,25 +2726,29 @@ module.exports = function (msg, ctx) {
   }
   var taskKeys = Object.keys(st.curMainTask);
   var lvl = (st.totalProps._items[String(PLAYER_LEVEL_ITEM)] || {})._num;
-  entlog('user.enterGame · userId=' + userId + ' · result.ret:0 · ' + (Date.now() - t0) + 'ms · OK · ' + (bytes / 1024).toFixed(1) + 'KB · ' +
-    'field=' + Object.keys(r).length + ' · data=' + (79 - missing.length) + '/79' + /* r40: RAPI 2 baris TANPA debug internal (owner: "kenapa log.txt ada debug log? .. ini tidak rapi!!") — L1 status format handler.process WIRE, L2 data; detail kontrak hanya di baris WARN terpisah */
-    ' · ERROR_TYPE=' + bad.length + ' · ERROR_INVALID=' + fvBad.length + ' · ERROR_STATE_ERROR=' + orderBad.length +
-    '\nnewUser=' + (r.newUser ? 'true' : 'false') +
-    ' · hero=[' + heroDesc.join(', ') + ']' +
-    ' · curMainTask=[' + taskKeys.join(',') + (st.curMainTask[String(MAIN_TASK_FIRST)] ? '→' + st.curMainTask[String(MAIN_TASK_FIRST)]._targetCount : '') + ']' +
-    ' · level=' + (lvl === undefined ? '?' : lvl) +
-    ' · item.102=' + (st.totalProps._items['102'] || {})._num +
-    ' · item.131=' + (st.totalProps._items['131'] || {})._num +
-    ' · lastTeam=' + Object.keys(st.lastTeam._lastTeamInfo || {}).length +
-    ' · hangup._curLess=' + st.hangup._curLess +
-    ' · __ver=28', false);
+  /* r42 — FORMAT CONTOH OWNER: "⚔️ [ main-server ] user.enterGame SUCCESS!!! · userId:1001 ·
+     45ms · newUser:false · hero:[1205 lvl1] · curMainTask:[6001→10102] · level:1 — player enter
+     game" — L1 persis contoh; L2 rincian kontrak tetap ada (owner r40: rincian jangan dipotong);
+     kontrak error = baris ⚠️ terpisah di bawah. */
+  entlog('user.enterGame SUCCESS!!! · userId:' + userId + ' · ' + (Date.now() - t0) + 'ms' +
+    ' · newUser:' + (r.newUser ? 'true' : 'false') +
+    ' · hero:[' + heroDesc.join(', ') + ']' +
+    ' · curMainTask:[' + taskKeys.join(',') + (st.curMainTask[String(MAIN_TASK_FIRST)] ? '→' + st.curMainTask[String(MAIN_TASK_FIRST)]._targetCount : '') + ']' +
+    ' · level:' + (lvl === undefined ? '?' : lvl) +
+    ' — player enter game' +
+    '\nfield:' + Object.keys(r).length + ' · data:' + (79 - missing.length) + '/79 · ' + (bytes / 1024).toFixed(1) + 'KB' +
+    ' · item.102:' + (st.totalProps._items['102'] || {})._num +
+    ' · item.131:' + (st.totalProps._items['131'] || {})._num +
+    ' · lastTeam:' + Object.keys(st.lastTeam._lastTeamInfo || {}).length +
+    ' · hangup._curLess:' + st.hangup._curLess +
+    ' · __ver:28', false);
   if (missing.length)
-    entlog('user.enterGame ERROR_DATA_NO_FIND: ' + missing.join(', '), true);
+    entlog('user.enterGame ERROR_DATA_NO_FIND · ' + missing.join(', ') + ' — enterGame 79 field check · client data fail', true);
   if (bad.length)
-    entlog('user.enterGame ERROR_TYPE: ' + bad.slice(0, 12).map(consumerHint).join(' | ') + (bad.length > 12 ? ' | … +' + (bad.length - 12) : ''), true);
+    entlog('user.enterGame ERROR_TYPE · ' + bad.slice(0, 12).map(consumerHint).join(' | ') + (bad.length > 12 ? ' | … +' + (bad.length - 12) : '') + ' — enterGame data type check · client data fail', true);
   if (fvBad.length)
-    entlog('user.enterGame ERROR_INVALID: ' + fvBad.join(' | '), true);
+    entlog('user.enterGame ERROR_INVALID · ' + fvBad.join(' | ') + ' — enterGame value check · client data fail', true);
   if (orderBad.length)
-    entlog('user.enterGame ERROR_STATE_ERROR: ' + orderBad.join(', '), true);
+    entlog('user.enterGame ERROR_STATE_ERROR · ' + orderBad.join(', ') + ' — enterGame field order check · client data fail', true);
   return W.ok(r);
 };

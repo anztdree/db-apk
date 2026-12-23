@@ -66,6 +66,9 @@ var TEA = (function () {
 })();
 
   function pkt(msg) { return (msg && msg.type) + "." + (msg && msg.action); }
+  /* r42 — ekor per rpc (format contoh owner: "— server list send to client") —
+     kata dari contoh owner + main.min.js; per server (blok WIRE tetap salinan). */
+  var TAILP = { 'teamDungeonTeam.startBattle': 'dungeon battle request open · team data send', 'teamDungeonTeam.clientConnect': 'dungeon client connect · team ready', 'teamDungeonTeam.queryTodayMap': 'dungeon today map send to client', 'teamDungeonTeam.queryRobot': 'dungeon robot team send to client', 'teamDungeonTeam.queryHistoryMap': 'dungeon history map send to client', 'teamDungeonTeam.queryUserTeam': 'dungeon team data send to client', 'teamDungeonTeam.queryBattleRecord': 'battle record send to client' };
 
   // respons amplop 1:1: {ret, data:"<string JSON>", compress} (R11)
   function ok(obj, compress) {
@@ -97,7 +100,7 @@ var TEA = (function () {
         if (global.MODSTATS) global.MODSTATS.missing++;
         if (!global.__MISSSEEN[key]) {
           global.__MISSSEEN[key] = true;
-          LOGE('type=' + type + ' action=' + action + ' ret=5 ERROR_INVALID_COMMAND · ShowErrorTips');
+          global.__MISSFRESH = key; /* r42: entri 🚨 FAILED!!! pertama dicetak logger handler.process (dengan ms) — bukan di sini */
         }
         return { ret: 5, data: '', compress: false };
       }
@@ -109,14 +112,14 @@ var TEA = (function () {
 
   function attach(hs, opts) {
     var io = require('socket.io')(hs, { serveClient: false });
-    hs.on('clientError', function (e, sk) { LOGE('http clientError · request broken: ' + ((e && e.message) || e)); /* r41: sebab jelas */ try { sk.end('400'); } catch (x) { } });
+    hs.on('clientError', function (e, sk) { LOGE('clientError FAILED!!! · ' + ((e && e.message) || e) + ' — request broken'); try { sk.end('400'); } catch (x) { } });
     if (io.engine && io.engine.on) io.engine.on('connection_error', function (err) {
-      LOGE('engine.io connection_error code=' + err.code + ' · ' + err.message + (err.context ? ' · ' + JSON.stringify(err.context).slice(0, 160) : ''));
+      LOGE('engine.io connection_error FAILED!!! · code:' + err.code + ' · ' + err.message + (err.context ? ' · ' + JSON.stringify(err.context).slice(0, 160) : '') + ' — engine.io fail · client not connected');
     });
     io.on('connection', function (s) {
       var since = Date.now();
       if (global.MODSTATS) { global.MODSTATS.conn++; global.MODSTATS.connTotal++; }
-      LOG('connect id=' + s.id + ' · socket open · clientsCount=' + io.engine.clientsCount + (opts.verify ? ' · verify on' : ' · verify=false') + ' · session start'); /* r41: kaya — owner: baris log jangan minimalis */
+      LOG('connect id:' + s.id + ' · socket open · session start'); /* r42: format contoh owner — clientsCount di baris disconnect */
       if (opts.verify) {
         var chal = CRYPTO.randomUUID(); // challenge UUID — persis pola probe server asli
         s.emit('verify', chal);
@@ -124,8 +127,8 @@ var TEA = (function () {
           var ok = false;
           try { ok = new TEA().decrypt(String(ans), 'verification') === chal; } catch (e) { }
           if (ack) ack({ ret: ok ? 0 : 2 });
-          if (ok) { if (global.MODSTATS) global.MODSTATS.verifyOk++; LOG('verify ret=0 id=' + s.id + ' · security clear · request open'); /* r41: arti ret=0 dijelaskan */ }
-          else { if (global.MODSTATS) global.MODSTATS.verifyFail++; LOGE('verify ret=2 id=' + s.id + ' · security check FAILED · disconnect now'); /* r41: sebab + akibat */ s.disconnect(true); }
+          if (ok) { if (global.MODSTATS) global.MODSTATS.verifyOk++; LOG('verify ret:0 SUCCESS!!! · id:' + s.id + ' — security clear · request open'); }
+          else { if (global.MODSTATS) global.MODSTATS.verifyFail++; LOGE('verify ret:2 FAILED!!! · id:' + s.id + ' — security check FAILED · disconnect now'); s.disconnect(true); }
         });
       }
       s.on('handler.process', function (msg, cb) {
@@ -134,7 +137,7 @@ var TEA = (function () {
         try { resp = opts.dispatch(msg, s); }
         catch (e) {
           if (global.MODSTATS) global.MODSTATS.rpcErr++;
-          LOGE('handler.process error ' + pkt(msg) + ': ' + ((e && e.stack) || e));
+          LOGE(pkt(msg) + ' FAILED!!! · handler error · ' + ((e && e.message) || e) + '\n' + ((e && e.stack) || e));
           resp = { ret: 1, data: '', compress: false }; /* ERROR_UNKNOWN — errorDefine.json id=1 */
         }
         /* logger handler.process — gaya log ASLI klien (grep main.min.js):
@@ -152,16 +155,33 @@ var TEA = (function () {
           try { errc = JSON.parse(resp.data).errorCode; } catch (e) { }
         }
         var __u = (msg && (msg.userId || msg.uid)) || '-';
-        if (errc > 0 && resp.ret !== 5) LOGW('handler.process ' + pkt(msg) + ' · userId=' + __u + ' · result.ret:' + resp.ret + ' · errorCode:' + errc + ' · ' + (Date.now() - t0) + 'ms' + note);
-        else LOGV('handler.process ' + pkt(msg) + ' · userId=' + __u + ' · result.ret:' + resp.ret + ' · ' + (Date.now() - t0) + 'ms' + note + (resp.ret === 5 ? ' · ERROR_INVALID_COMMAND' : ''));
+        var __ms = Date.now() - t0, __pk = pkt(msg);
+        /* r42 — FORMAT BARIS = contoh owner ("⚔️ [ main-server ] user.enterGame SUCCESS!!! ·
+           userId:1001 · 45ms — player enter game" / "🚨 [ main-server ] friend.friendServerAction
+           FAILED!!! · userId:1001 · ret:5 · ERROR_INVALID_COMMAND · ShowErrorTips · 1ms — no
+           handler in server · client show error tips") — panggilan pertama tanpa handler = entri
+           🚨 (waktu diukur logger); ulangan = baris dim (MODSTATS.missing tetap dihitung). */
+        if (resp.ret === 5) {
+          if (global.__MISSFRESH === __pk) {
+            global.__MISSFRESH = null;
+            LOGE(__pk + ' FAILED!!! · userId:' + __u + ' · ret:5 · ERROR_INVALID_COMMAND · ShowErrorTips · ' + __ms + 'ms — no handler in server · client show error tips');
+          } else {
+            LOGV(__pk + ' · userId:' + __u + ' · ret:5 · ERROR_INVALID_COMMAND · ' + __ms + 'ms — no handler in server');
+          }
+        } else if (errc > 0) {
+          LOGW(__pk + ' FAILED!!! · userId:' + __u + ' · ret:' + resp.ret + ' · errorCode:' + errc + ' · ' + __ms + 'ms' + note + ' — client show error tips');
+        } else {
+          if (__pk !== 'user.enterGame') LOG(__pk + ' SUCCESS!!! · userId:' + __u + ' · ' + __ms + 'ms' + note + (TAILP[__pk] ? ' — ' + TAILP[__pk] : '')); /* r42: enterGame = baris kaya entlog sendiri — tanpa baris tipis dobel */
+          if (__pk === 'teamDungeonTeam.startBattle') LOG('########BattleStart#########' + Date.now() + ' · teamDungeonTeam · userId:' + __u + ' — dungeon battle start · team ready'); /* r42: contoh owner */
+          if (__pk === 'teamDungeonTeam.queryBattleRecord') LOG('########BattleEnd#########' + Date.now() + ' · SUCCESS!!! · userId:' + __u + ' — battle end · result send to client'); /* r42: contoh owner */
+        }
         if (cb) cb(resp);
       });
-      s.on('disconnect', function () {
+      s.on('disconnect', function (reason) {
         if (global.MODSTATS && global.MODSTATS.conn > 0) global.MODSTATS.conn--;
-        var dur = Math.floor((Date.now() - since) / 1000);
-        LOG('disconnect id=' + s.id + ' · session ' + (Date.now() - since) + 'ms · clientsCount=' + io.engine.clientsCount + ' · socket close'); /* r41: lama sesi + akhir jelas */
+        LOG('server disconnect reason · id:' + s.id + ' · session:' + (Date.now() - since) + 'ms · clientsCount:' + Math.max(0, io.engine.clientsCount - 1) + ' — ' + (reason === 'client namespace disconnect' || reason === 'transport close' ? 'client close socket · server ready for next connect' : reason === 'transport error' ? 'connection fail · server ready for next connect' : reason === 'ping timeout' ? 'ping timeout · server ready for next connect' : 'server disconnect · server ready for next connect')); /* r42: "server disconnect reason" verbatim main.min.js (format contoh owner); clientsCount-1 = socket penutup masih terhitung engine */
       });
-      s.on('error', function (e) { LOGE('socket error id=' + s.id + ' · connection fail: ' + e); /* r41: label sebab */ });
+      s.on('error', function (e) { LOGE('socket error FAILED!!! · id:' + s.id + ' · ' + e + ' — connection fail'); });
     });
     return io;
   }
@@ -172,7 +192,7 @@ var TEA = (function () {
     hs._httpHandled = true; // default-404 menuruni diri
     hs.on('request', function (req, res) {
       var path = (req.url || '/').split('?')[0];
-      if (path !== '/' && path !== '') { LOGV('http 404 ' + req.method + ' ' + path + ' · no file at path · request fail'); /* r41: arti 404 */ res.writeHead(404); return res.end('404'); }
+      if (path !== '/' && path !== '') { LOGV('http ' + req.method + ' ' + path + ' · 404 · FAILED!!! — no file at path · request fail'); res.writeHead(404); return res.end('404'); }
       var chunks = [];
       req.on('data', function (b) { chunks.push(b); });
       req.on('end', function () {
@@ -190,8 +210,21 @@ var TEA = (function () {
         }
         if (global.MODSTATS) global.MODSTATS.http++;
         var ecH; try { ecH = JSON.parse(resp.data).errorCode; } catch (e) { }
-        LOG('httpReqHandler ' + (payload ? pkt(payload) : '') + ' · result.ret:' + resp.ret + ' · ' + (Date.now() - t0) + 'ms' +
-          (resp.ret === 5 ? ' · ERROR_INVALID_COMMAND' : ecH > 0 ? ' · errorCode:' + ecH : ''));
+        var __pk2 = payload ? pkt(payload) : '', __u2 = (payload && (payload.userId || payload.uid || payload.accountToken)) || '-', __ms2 = Date.now() - t0;
+        if (resp.ret === 5) {
+          if (global.__MISSFRESH === __pk2) {
+            global.__MISSFRESH = null;
+            LOGE(__pk2 + ' FAILED!!! · userId:' + __u2 + ' · ret:5 · ERROR_INVALID_COMMAND · ShowErrorTips · ' + __ms2 + 'ms — no handler in server · client show error tips');
+          } else {
+            LOGV(__pk2 + ' · userId:' + __u2 + ' · ret:5 · ERROR_INVALID_COMMAND · ' + __ms2 + 'ms — no handler in server');
+          }
+        } else if (ecH > 0) {
+          LOGW(__pk2 + ' FAILED!!! · userId:' + __u2 + ' · ret:' + resp.ret + ' · errorCode:' + ecH + ' · ' + __ms2 + 'ms — client show error tips');
+        } else {
+          LOG(__pk2 + ' SUCCESS!!! · userId:' + __u2 + ' · ' + __ms2 + 'ms' + (TAILP[__pk2] ? ' — ' + TAILP[__pk2] : ''));
+          if (__pk2 === 'teamDungeonTeam.startBattle') LOG('########BattleStart#########' + Date.now() + ' · teamDungeonTeam · userId:' + __u2 + ' — dungeon battle start · team ready');
+          if (__pk2 === 'teamDungeonTeam.queryBattleRecord') LOG('########BattleEnd#########' + Date.now() + ' · SUCCESS!!! · userId:' + __u2 + ' — battle end · result send to client');
+        }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(resp));
       });
@@ -224,22 +257,29 @@ function memlog(block) { var g = (global.MODLOG || (global.MODLOG = [])); if (g.
    http=🌐 rpc=⚔️ http-rpc=📨 koneksi=🔌 verify=🎫 bug klien=🐞
    karantina=🧹 warn=⚠️ error=❌; tanpa cocok → ikon komponen
    (chat 💬 dungeon 🏰 sdk 🛰️ login 🎫 lainnya ⚙️). */
+/* r42 — IKON dari ISI PESAN (format contoh owner: "🚀 [ SISTEM ] server start SUCCESS!!! · …",
+   "🎫 [ login-server ] online · …", "⚔️ [ main-server ] user.enterGame SUCCESS!!! · …").
+   Marker SUCCESS!!!/FAILED!!! = keluarga rpc → ikon per server; keputusan r34 tetap. */
+var SVRICO = { 'login-server': '🎫', 'main-server': '⚔️', 'chat-server': '💬', 'dungeon-server': '⚔️',
+  'sdk-server': '🛰️', 'debug': '🛠️', 'process': '⚙️', 'resource': '📄' };
 function ICON(line, sev, tag) {
-  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '🚨'; /* r36: 🚨 error gaya r31, 🐞 bug klien */
+  if (sev === 'ERROR') return /\[onerror\]|\[unhandledrejection\]|\[console\.error\]|js-error full/.test(line) ? '🐞' : '🚨';
   if (sev === 'WARN') return '⚠️';
-  if (/^handler\.process/.test(line)) return '⚔️';
-  if (/^httpReqHandler/.test(line)) return '📨';
-  if (/client loading|^http |^GET |^POST /.test(line)) return '🌐';
-  if (/^connect/.test(line)) return '🔌';
-  if (/^disconnect/.test(line)) return '🔌';
-  if (/verify/.test(line)) return '🎫';
-  if (/stub-arsip/.test(line)) return '🧹';
-  if (/^VERSION=/.test(line)) return '🚀'; /* header proses = start */
-  if (/:90\d\d · /.test(line)) return '✅'; /* layanan :900x naik */
-  if (/online|ready|listen/.test(line)) return '✅';
-  if (/start/i.test(line)) return '🚀';
-  if (/busy|wait|retry/i.test(line)) return '⏳';
-  return { 'chat-server': '💬', 'dungeon-server': '🏰', 'sdk-server': '🛰️', 'login-server': '🎫' }[tag] || '⚙️';
+  if (/^server start/.test(line)) return '🚀';
+  if (/^post error/.test(line)) return '⚙️';
+  if (/^stub-arsip|harvest\.pack/.test(line)) return '🧹';
+  if (/^debug online/.test(line)) return '🛠️';
+  if (/^game file server/.test(line)) return '✅';
+  if (/^GET |^POST /.test(line)) return '📄';
+  if (/^http /.test(line)) return '🌐';
+  if (/^connect /.test(line) || /^server disconnect/.test(line) || /^disconnect/.test(line)) return '🔌';
+  if (/^loginchecknative|^verify /.test(line)) return '🎫';
+  if (/^online /.test(line)) return '🎫';
+  if (/^########Battle/.test(line)) return '⚔️';
+  if (/ SUCCESS!!!| FAILED!!!/.test(line)) return SVRICO[tag] || '⚙️';
+  if (/wait|Retry/.test(line)) return '⏳';
+  if (/^exit |^SIGTERM|^SIGINT/.test(line)) return '⚙️';
+  return SVRICO[tag] || '⚙️';
 }
 /* LOG — SATU KONSOL, SATU FILE (owner 17+21 Des): sistem/debug/log/log.txt.
    GAYA R19 (owner 21 Des: "tambah └─ malah makin jelek!! di percantik — emoji
@@ -250,21 +290,21 @@ function LOG(line) {
   var isErr = /\bERROR\b|FATAL|Uncaught|exception|failed|error/i.test(line);
   if (global.MODSTATS && isErr) global.MODSTATS.err++;
   var ic = ICON(line, isErr ? 'ERROR' : '', __COMP__); /* r36fix: sekali, sebelum prepend */
-  line = ic + ' ' + line; /* R34: ikon semantik di pesan */
+  line = ic + ' [ ' + __COMP__ + ' ] ' + line; /* r42: label body — format contoh owner "🎫 [ login-server ] …" */
   console.log("[" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line);
   memlog("[" + ts + "] " + ic + " [" + __COMP__ + "]" + (isErr ? "[ERROR]" : "") + "\n" + line + "\n"); /* r35: memori · r36: ikon judul gaya r31 */
 }
 function TS0() { var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000); return ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2); }
 function LOGE(line) { // error eksplisit — 🐞/🚨 di judul (r36 gaya r31) + ikon semantik di pesan
   var ic = ICON(line, 'ERROR', __COMP__);
-  line = ic + ' ' + line;
+  line = ic + ' [ ' + __COMP__ + ' ] ' + line;
   console.log("[" + __COMP__ + "][ERROR]\n" + line);
   memlog("[" + TS0() + "] " + ic + " [" + __COMP__ + "][ERROR]\n" + line + "\n"); /* r35: memori */
   if (global.MODSTATS) global.MODSTATS.err++;
 }
 function LOGW(line) { // peringatan — ⚠️ di judul (r36 gaya r31) + di pesan
   var ic = ICON(line, 'WARN', __COMP__);
-  line = ic + ' ' + line;
+  line = ic + ' [ ' + __COMP__ + ' ] ' + line;
   console.log("[" + __COMP__ + "][WARN]\n" + line);
   memlog("[" + TS0() + "] " + ic + " [" + __COMP__ + "][WARN]\n" + line + "\n"); /* r35: memori */
   if (global.MODSTATS) global.MODSTATS.warn++;
@@ -272,19 +312,19 @@ function LOGW(line) { // peringatan — ⚠️ di judul (r36 gaya r31) + di pesa
 function LOGV(line) { // verbose — [V] dilepas (r17) · ikon r34 di depan pesan
   var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000), ts = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
   var ic = ICON(line, '', __COMP__);
-  line = ic + ' ' + line;
+  line = ic + ' [ ' + __COMP__ + ' ] ' + line;
   console.log("[" + __COMP__ + "]\n" + line);
   memlog("[" + ts + "] " + ic + " [" + __COMP__ + "]\n" + line + "\n"); /* r35: memori · r36: ikon judul */
 }
 
 var ctx = { hotAction: CFGD.hotAction !== false, config: CFGD, allConfig: env.allConfig || {}, ROOT: ROOT };
 var dispatch = W.makeDispatch(ROOT, LOG, ctx);
-var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; LOGV('🌐 http ' + req.method + ' ' + (req.url || '/') + ' → 404 · no file at path'); /* r41: arti 404 */ res.writeHead(404); res.end(); });
+var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; LOGV('http ' + req.method + ' ' + (req.url || '/') + ' · 404 · FAILED!!! — no file at path · request fail'); res.writeHead(404); res.end(); });
 W.attachHttp(hs, { name: 'dungeon-server', dispatch: dispatch }); // lapisan HTTP teamDungeonTeam
 W.attach(hs, { name: 'dungeon-server', verify: true, dispatch: dispatch });
-hs.on('error', function (e) { LOGE('dungeon-server listen failed: ' + e.message); });
+hs.on('error', function (e) { LOGE('dungeon-server listen FAILED!!! · ' + e.message + ' — dungeon server not online'); });
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('dungeon-server online on :' + CFGD.port + ' · verify=true · teamDungeonTeam\nteamDungeonTeam + teamDungeonGame · dungeon battle request from game'); /* r37 kaya -> r41: baris kedua = wilayah rpc nyata */
+  LOG('online · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready: teamDungeonTeam + teamDungeonGame — dungeon battle request from game client'); /* r42: format contoh owner */
 });
 
 
