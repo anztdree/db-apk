@@ -346,7 +346,7 @@ var hs = HTTP.createServer(function (req, res) {
 W.attach(hs, { name: 'login-server', verify: false, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('login-server listen FAILED!!! · ' + e.message + ' — login server not online'); });
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('online · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:false (login check off) · ready: User.GetServerList + User.LoginAnnounce + User.SaveHistory + loginchecknative — first socket every game client open'); /* r42: format contoh owner */
+  LOG('login-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:false (login check off) · ready: User.GetServerList + User.LoginAnnounce + User.SaveHistory + loginchecknative — fase login game client · first socket every game client open'); /* r45: nama server + fase (owner: "log kok cuma tulisan online?") */
 });
 
 

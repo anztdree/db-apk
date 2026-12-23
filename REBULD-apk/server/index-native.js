@@ -72,7 +72,7 @@ function ICON(line, sev, tag) {
   if (/^server start/.test(line)) return '🚀';
   if (/^post error/.test(line)) return '⚙️';
   if (/^stub-arsip|harvest\.pack/.test(line)) return '🧹';
-  if (/^debug online/.test(line)) return '🛠️';
+  if (/^debug server/.test(line)) return '🛠️';
   if (/^game file server/.test(line)) return '✅';
   if (/^GET |^POST /.test(line)) return '📄';
   if (/^http /.test(line)) return '🌐';
@@ -184,6 +184,11 @@ process.on('SIGTERM', function () { bootlog('SIGTERM — node stop · process.ex
 process.on('SIGINT', function () { bootlog('SIGINT — node stop · process.exit(0)'); process.exit(0); });
 process.on('exit', function (code) { memlog("[" + ts() + "] ⚙️ [process]\n⚙️ [ SISTEM ] exit code:" + code + " — node stop\n"); });
 
+(function () { /* r45: fase config — log jelas (owner: "game baca config CONFIG apa log nya gak ada") */
+  var NM = { debug: 'debug', server: 'resource', 'login-server': 'loginserver', 'main-server': 'mainserver', 'chat-server': 'chatserver', 'dungeon-server': 'dungeonserver', 'sdk-server': 'sdkserver' }, tk = [], nk;
+  for (nk in NM) if (CFG[nk] && CFG[nk].port) tk.push('port.' + NM[nk] + ':' + CFG[nk].port);
+  bootlog('config load SUCCESS!!! · file:sistem/config.json · ' + tk.join(' · ') + ' — konfigurasi semua server terbaca · boot fase config');
+})();
 bootlog("server start SUCCESS!!! · VERSION:" + FS.readFileSync(P.join(__dirname, 'VERSION'), 'utf8').trim()
   + " · pid:" + process.pid + " · MOD_TZOFF:" + (process.env.MOD_TZOFF || '0')
   + " · serverurl:http://" + ((CFG.server && CFG.server.host) || '127.0.0.1') + ':' + ((CFG.server && CFG.server.port) || 9000)
@@ -248,8 +253,8 @@ if (CFG.server && CFG.server.active) {
         }
         emit('resource', '[WARN] ' + line + ' · FAILED!!! — no file in server · client request asset fail', 'resource'); /* r42: format contoh owner */
       }
-      else if (gate) emit('resource', line + ' · SUCCESS!!! — ' + (url.indexOf('setting_BS_Android.bin') >= 0 ? 'setting file send to client'
-        : url.indexOf('serversetting.json') >= 0 ? 'server setting send to client'
+      else if (gate) emit('resource', line + ' · SUCCESS!!! — ' + (url.indexOf('setting_BS_Android.bin') >= 0 ? 'config setting game send to client · fase config game'
+        : url.indexOf('serversetting.json') >= 0 ? 'config server setting send to client · fase config game'
         : url.indexOf('.version') >= 0 ? 'version file send to client' : 'game client start page'), 'resource'); /* r42 */
       else if (ms >= 2000) emit('resource', line + ' · SUCCESS!!! — client loading · 2000ms+', 'resource'); /* r42 */
       /* R29 (owner: "log saat ini gak jelas … jelas bikin sesat"): aset 200 NORMAL
@@ -296,7 +301,7 @@ if (CFG.server && CFG.server.active) {
   bootSrv.on('clientError', function (e, sock) { emit('resource', '[ERROR] clientError FAILED!!! · ' + ((e && e.message) || e) + ' — request broken', 'resource'); try { sock.end('400'); } catch (x) { } });
   bootSrv.on('error', function (e) { emit('resource', '[ERROR] game file server :9000 listen FAILED!!! · ' + e.message + ' — resource server not online', 'resource'); });
   bootSrv.listen(CFG.server.port, CFG.server.host || '127.0.0.1', function () {
-    emit('resource', 'game file server :9000 online SUCCESS!!! · serve all client game files at /bs/ · index-native.html + upgrade + resource ready', 'resource'); /* r42: format contoh owner */
+    emit('resource', 'game file server :9000 online SUCCESS!!! · serve all client game files at /bs/ · index-native.html + upgrade + resource ready — fase resource game client · semua file game diambil dari sini', 'resource'); /* r42: format contoh owner */
   });
 }
 

@@ -45,7 +45,7 @@ function ICON(line, sev, tag) {
   if (/^server start/.test(line)) return '🚀';
   if (/^post error/.test(line)) return '⚙️';
   if (/^stub-arsip|harvest\.pack/.test(line)) return '🧹';
-  if (/^debug online/.test(line)) return '🛠️';
+  if (/^debug server/.test(line)) return '🛠️';
   if (/^game file server/.test(line)) return '✅';
   if (/^GET |^POST /.test(line)) return '📄';
   if (/^http /.test(line)) return '🌐';
@@ -207,7 +207,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R44', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R45', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
@@ -351,7 +351,7 @@ function __panelBind() {
   hs.listen(CFGD.port, CFGD.host || '0.0.0.0', function () {
     if (__panelReady) return;
     __panelReady = true;
-    LOG("debug online · :" + CFGD.port + " · folder debug" + (CFGD.token ? " · token" : "") + " — 5 server report log here · log save in folder debug", 'SISTEM'); /* r42: format contoh owner */
+    LOG("debug server :" + CFGD.port + " online SUCCESS!!! · semua server kirim log ke sini" + (CFGD.token ? " · token" : "") + " — pusat debug · log tiap server bisa dibaca terpisah di panel", 'SISTEM'); /* r45: nama + peran pusat (owner: setiap server punya log sendiri) */
   });
 }
 hs.on('error', function (e) {

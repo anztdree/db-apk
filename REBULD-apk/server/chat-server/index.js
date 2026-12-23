@@ -324,7 +324,7 @@ var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; re
 W.attach(hs, { name: 'chat-server', verify: true, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('chat-server listen FAILED!!! · ' + e.message + ' — chat server not online'); });
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('online · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready: chat.login + joinRoom + sendMsg — room + channel message socket'); /* r42: format contoh owner */
+  LOG('chat-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready: chat.login + joinRoom + sendMsg — fase chat game client · room + channel message socket'); /* r45: nama server + fase */
 });
 
 /* ruang chat + push Notify (event "Notify" — klien listenNotify) */

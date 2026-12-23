@@ -122,6 +122,12 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .kvv{color:var(--ink);font-family:var(--mono);font-size:11.5px;word-break:break-word;line-height:1.45}
 .ktail{color:var(--dim);font-size:11px;font-style:italic;margin-top:3px;word-break:break-word}
 .kpre{font-family:var(--mono);font-size:11px;color:#aeb9c9;white-space:pre-wrap;word-break:break-word;margin-top:4px}
+/* r45 — chip per-server: log sendiri tiap server urut alur game (owner: "setiap server
+   punya log sendiri! baru setiap server kirim log ke pusat debug") — ALUR = gabungan */
+#srvchips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 4px;scrollbar-width:none}
+#srvchips::-webkit-scrollbar{display:none}
+.schip{flex:none;font-size:10px;font-weight:700;letter-spacing:.5px;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);color:var(--dim);cursor:pointer;font-family:var(--sans);text-transform:uppercase}
+.schip.on{color:#fff;background:rgba(79,140,255,.22);border-color:rgba(79,140,255,.55)}
 .ln.e{border-left-color:var(--red);background:linear-gradient(90deg,rgba(255,77,109,.10),rgba(255,77,109,.02) 70%,transparent)}
 .ln.e .bd{color:#ffb9c6}
 .ln.w{border-left-color:var(--orange);background:linear-gradient(90deg,rgba(255,176,32,.09),rgba(255,176,32,.02) 70%,transparent)}
@@ -230,6 +236,17 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
       <div class="chip on" data-f="all">ALL<span class="n" id="alln">0</span></div>
       <div class="chip c-err" data-f="err">ERROR<span class="n" id="errn">0</span></div>
     </div>
+    <div id="srvchips">
+      <div class="schip on" data-s="">ALUR</div>
+      <div class="schip" data-s="resource">resource</div>
+      <div class="schip" data-s="sdk-server">sdk</div>
+      <div class="schip" data-s="login-server">login</div>
+      <div class="schip" data-s="main-server">main</div>
+      <div class="schip" data-s="chat-server">chat</div>
+      <div class="schip" data-s="dungeon-server">dungeon</div>
+      <div class="schip" data-s="process">process</div>
+      <div class="schip" data-s="debug">debug</div>
+    </div>
     <div id="logwrap"><div id="console"><div class="empty">(menunggu aktivitas…)</div></div></div>
     <div id="conbar">
       <div class="ab" id="b-reload"><i>↻</i>Muat</div>
@@ -266,7 +283,7 @@ function isErr(s){return /🚨|❌|\[ERROR\]|crashed|GAGAL|FATAL/i.test(s);}
 function isWarn(s){return /⚠️|\[WARN\]|⏳/.test(s);}
 /* r28 — FILTER PERSIS ERUDA: ALL & ERROR saja (keputusan owner). HD hanya menyulap
    tampilannya: pil gradien + badge jumlah entri live (client-side). */
-var ALL=[]; var FILTER='all', Q='';
+var ALL=[]; var FILTER='all', Q='', SRV=''; /* r45: SRV = log sendiri per server */
 function parseEntry(l){
   var m=RE2.exec(l),m2=null;
   if(!m)m2=RE.exec(l);
@@ -369,7 +386,8 @@ function entryHtml(e){
 }
 function visible(e){
   if(FILTER==='err')return e.sev==='err';
-  return true; /* ALL */
+  if(SRV&&e.comp!==SRV)return false; /* r45: hanya log server yang dipilih */
+  return true; /* ALL / ALUR */
 }
 /* r31 — URUTAN LOG: mengalir waktu ATAS→BAWAH (terlama di atas, terbaru di bawah,
    persis log.txt & log game) — owner: "kenapa log nya terbalik.. seharusnya dari
@@ -418,6 +436,13 @@ document.getElementById('conhead').addEventListener('click',function(ev){
   if(!c)return;
   document.querySelectorAll('.chip').forEach(function(x){x.classList.remove('on');});
   c.classList.add('on');FILTER=c.dataset.f;render();
+});
+/* r45 — klik chip server → hanya log server itu (pusat debug tetap menerima semuanya) */
+document.getElementById('srvchips').addEventListener('click',function(ev){
+  var c=ev.target.closest('.schip');
+  if(!c)return;
+  document.querySelectorAll('.schip').forEach(function(x){x.classList.remove('on');});
+  c.classList.add('on');SRV=c.dataset.s;render();
 });
 var qT=null;
 document.getElementById('search').addEventListener('input',function(ev){

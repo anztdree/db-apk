@@ -324,7 +324,7 @@ var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; LO
 W.attach(hs, { name: 'main-server', verify: true, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('main-server listen FAILED!!! · ' + e.message + ' — main server not online'); });
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('online · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready: user.enterGame + backpack.plus + friend + hero + teamInfo + market — every user request start here'); /* r42: format contoh owner */
+  LOG('main-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready: user.enterGame + backpack.plus + friend + hero + teamInfo + market — fase dalam game · every user request start here'); /* r45: nama server + fase */
 });
 
 

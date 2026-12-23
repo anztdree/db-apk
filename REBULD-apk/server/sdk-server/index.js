@@ -122,8 +122,8 @@ function ICON(line, sev, tag) {
   srv.on('clientError', function (e, sock) { try { sock.end('400'); } catch (x) { } });
   srv.on('error', function (e) { LOGE('sdk-server listen failed: ' + e.message); }); /* r37: judul [sdk-server][ERROR], bukan [boot] */
   srv.listen(c.port, c.host || '127.0.0.1', function () {
-    LOG('online · http /v1/* · no socket · ready: system/init + getNotice + autoLogin — channel login + notice answer'); /* r42: format contoh owner */
+    LOG('sdk-server :' + c.port + ' online SUCCESS!!! · http /v1/* · no socket · ready: system/init + getNotice + autoLogin — fase sdk game client · channel login + notice answer'); /* r45: nama server + fase (owner: log jelas, bukan minimalis) */
     LOG('sdk config SUCCESS!!! · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
-        ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '?') + ' — answer from config · login types ready'); /* r42 */
+        ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '?') + ' — game client fetch sdk config · answer from config · login types ready'); /* r45: fase sdk disebut jelas */
   });
 };

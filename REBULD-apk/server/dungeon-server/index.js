@@ -324,7 +324,7 @@ W.attachHttp(hs, { name: 'dungeon-server', dispatch: dispatch }); // lapisan HTT
 W.attach(hs, { name: 'dungeon-server', verify: true, dispatch: dispatch });
 hs.on('error', function (e) { LOGE('dungeon-server listen FAILED!!! · ' + e.message + ' — dungeon server not online'); });
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('online · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready: teamDungeonTeam + teamDungeonGame — dungeon battle request from game client'); /* r42: format contoh owner */
+  LOG('dungeon-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready: teamDungeonTeam + teamDungeonGame — fase dungeon game client · dungeon battle request from game client'); /* r45: nama server + fase */
 });
 
 
