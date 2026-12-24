@@ -106,12 +106,43 @@ function ICON(line, sev, tag) {
           return res.end(page);
         }
         var rb = Buffer.concat(chunks).toString('utf8');
-        if (rb) { try { rb = JSON.stringify(JSON.parse(rb)); } catch (e) { } req.__sdkReq = rb; } /* r53: payload klien masuk log — tanpa potongan */
+        if (rb) {
+          /* r55 (owner: "nah di log masih aja data mentah!!!" · "acuan main.min.js") — body SDK =
+             form sv=v2&data=<base64 terbungkus %0A>&sign=<md5>; log menampilkan request DECODED:
+             sv + sign + data JSON (base64 di-URI-decode lalu di-decode, baris %0A diabaikan
+             Buffer base64) — bukan lagi blob mentah. body JSON polos tetap compact, raw tetap utuh. */
+          try {
+            var parts = {}, kv = rb.split('&'), pi, eq;
+            for (pi = 0; pi < kv.length; pi++) { eq = kv[pi].indexOf('='); if (eq > 0) parts[kv[pi].slice(0, eq)] = kv[pi].slice(eq + 1); }
+            if (parts.data !== undefined) {
+              var dj = Buffer.from(decodeURIComponent(parts.data), 'base64').toString('utf8');
+              var djo = null; try { djo = JSON.parse(dj); } catch (e2) { }
+              var dec = { sv: parts.sv !== undefined ? decodeURIComponent(parts.sv) : '', sign: parts.sign !== undefined ? decodeURIComponent(parts.sign) : '' };
+              dec.data = (djo !== null) ? djo : dj;
+              rb = JSON.stringify(dec);
+            } else { try { rb = JSON.stringify(JSON.parse(rb)); } catch (e3) { } }
+          } catch (e4) { }
+          req.__sdkReq = rb;
+        }
         var f = P.join(__dirname, url + '.js');        // URL → file 1:1
         if (f.indexOf(__dirname + P.sep) !== 0) { LOG('http ' + req.method + ' ' + url + ' · 404 · FAILED!!!'); res.writeHead(404); return res.end('404'); }
         if (!FS.existsSync(f)) { req.__sdkEmpty = true; return send(res, {}); } /* r42: satu entri di res.on(finish) — tanpa entri dobel */
-        if (c.hotAction) delete require.cache[require.resolve(f)]; // hot: edit endpoint tanpa restart
-        var mod = require(f);
+        if (c.hotAction) { try { delete require.cache[require.resolve(f)]; } catch (e5) { } } // hot: edit endpoint tanpa restart
+        var mod;
+        try { mod = require(f); }
+        catch (e6) {
+          /* r55 (owner: "perbaiki dan juga Error itu!!" · EACCES di HP: file hasil salinan manual
+             tidak bisa dibaca) — percobaan sekali: chmod 0644 lalu require ulang; tetap gagal =
+             error jelas + cara betulkan, tanpa stub (aturan r30 tetap). */
+          if (e6 && (e6.code === 'EACCES' || /EACCES/.test(String(e6.message || '')))) {
+            try { FS.chmodSync(f, 0o644); mod = require(f); }
+            catch (e7) {
+              LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · file tidak bisa dibaca (EACCES): ' + ((e7 && e7.message) || e7) + ' — betulkan: chmod 644 ' + f + ' atau salin ulang filenya ke server');
+              try { sendErr(res, 'file endpoint tidak bisa dibaca (EACCES) — chmod 644 atau salin ulang: ' + f); } catch (x) { }
+              return;
+            }
+          } else { throw e6; }
+        }
         return mod({ config: c, req: req, res: res, body: Buffer.concat(chunks).toString('utf8'), send: send, sendErr: sendErr, bootlog: bootlog });
       } catch (e) {
         LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · ' + ((e && e.message) || e));
