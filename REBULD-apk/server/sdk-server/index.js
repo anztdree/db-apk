@@ -153,12 +153,17 @@ function ICON(line, sev, tag) {
         catch (e6) {
           /* r55/r56 (owner: "perbaiki dan juga Error itu!!" · "suruh bikin sdk yg bener malah banyak
              ngawurnya") — file endpoint salinan manual di HP bisa bukan milik app: open = EACCES,
-             chmod = EPERM (bukti log 21:23:38). Urutan: chmod 0644 (cukup bila cuma mode salah)
+             chmod = EPERM (bukti log 21:23:38). Urutan: chmod 0666 (cukup bila cuma mode salah)
              → bila tetap gagal, router MEMASANG ULANG filenya: hapus file asing (izin tulis folder
-             milik app), tulis ulang dari sumber terverifikasi yang dibawa router, chmod 0644,
-             require ulang. Bukan stub — file di disk tetap satu-satunya implementasi. */
+             milik app), tulis ulang dari sumber terverifikasi yang dibawa router, chmod 0666,
+             require ulang. Bukan stub — file di disk tetap satu-satunya implementasi.
+             r59 (bukti screenshot 25 Des: manager gagal TIMPA registerUser.js — open failed
+             EACCES): file hasil pasang-ulang r56 ternyata 0644 milik app → TIDAK BISA ditimpa
+             manager (uid lain butuh izin w pada FILE itu; hapus = izin FOLDER, jadi hapus-dulu
+             lalu copy selalu berhasil). Mode 0666 world-writable membuat file hasil heal selalu
+             bisa ditimpa manager lagi — kasus "cuma 1 file error" tak terulang. */
           if (e6 && (e6.code === 'EACCES' || /EACCES|EPERM/.test(String(e6.message || '')))) {
-            try { FS.chmodSync(f, 0o644); mod = require(f); }
+            try { FS.chmodSync(f, 0o666); mod = require(f); } /* r59: 0666 — bila chmod ini berhasil, file langsung bisa ditimpa manager */
             catch (e7) {
               var healed = false;
               /* r28: sumber = FILE ASLI yang dibawa deployment (baca saat butuh) —
@@ -170,10 +175,10 @@ function ICON(line, sev, tag) {
                   var srcBytes = FS.readFileSync(SRCFILE, 'utf8');
                   try { FS.unlinkSync(f); } catch (x1) { }
                   FS.writeFileSync(f, srcBytes);
-                  FS.chmodSync(f, 0o644);
+                  FS.chmodSync(f, 0o666); /* r59: world-writable — manager bisa menimpa lagi di masa depan (bukti EACCES screenshot 25 Des) */
                   mod = require(f);
                   healed = true;
-                  bootlog('🛠️ [ sdk-server ] registerUser.js dipasang ulang oleh server SUCCESS!!! · file salinan manual tidak terbaca (EACCES · chmod EPERM) · file dibuat baru milik app mode 0644 · isi = file asli deployment (dibaca dari disk, tak bisa usang) · endpoint siap');
+                  bootlog('🛠️ [ sdk-server ] registerUser.js dipasang ulang oleh server SUCCESS!!! · file salinan manual tidak terbaca (EACCES · chmod EPERM) · file dibuat baru milik app mode 0666 world-writable (r59 — bisa ditimpa manager) · isi = file asli deployment (dibaca dari disk, tak bisa usang) · endpoint siap');
                 } catch (e8) { }
               }
               if (!healed) {
