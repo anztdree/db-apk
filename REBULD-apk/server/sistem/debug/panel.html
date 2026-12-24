@@ -383,6 +383,16 @@ function tryJson(v){
 var KLBL={osName:'OS',osVersion:'Versi OS',osLanguage:'Bahasa OS',deviceName:'Nama Perangkat',deviceId:'ID Perangkat',devIDShort:'ID Perangkat (model)',androidId:'Android ID',imei:'IMEI',imsi:'IMSI',serialNum:'Nomor Seri',gaid:'GAID (ID Iklan)',adId:'ID Iklan',pushToken:'Token Push',bluetoothMac:'MAC Bluetooth',screenWidth:'Lebar Layar',screenHeight:'Tinggi Layar',dpi:'DPI',netType:'Jenis Jaringan',countryCode:'Kode Negara',clientLang:'Bahasa Klien',channelCode:'Kanal',productCode:'Kode Produk',gameVersion:'Versi Game',sdkVersion:'Versi SDK',platform:'Platform',isjailbroken:'Status Root',javasupport:'Dukungan Java',ismobiledevice:'Perangkat Mobile',flashversion:'Versi Flash',defaultbrowser:'Browser Bawaan',suggestCurrency:'Mata Uang',latitude:'Lintang',longitude:'Bujur',time:'Waktu (ms)',authToken:'Auth Token',token:'Token',uid:'UID',username:'Nama Pengguna',nickName:'Nama Pengguna',displayUid:'UID Tampil',isGuest:'Akun Tamu',openType:'Tipe Buka',isNewUser:'Pengguna Baru',sv:'Versi Protokol',sign:'Tanda Tangan'};
 function jsonRows(o,pre){
   var out=[],k,v,i;
+  /* r29 (owner: "data.data.loginTypes[0].0 ini apa !!!") — elemen PRIMITIF (angka/
+     string/boolean/null) = SATU baris nilainya sendiri: data.loginTypes[0] | 1.
+     Akar bug: string punya kunci indeks lewat for-in ('0','1',…), jadi elemen "1"
+     diproses cabang objek → path bocor berakhiran '.0'. Guard ini memutus sebelum
+     cabang objek; string berisi JSON tetap diekspansi (perilaku lama dipertahankan). */
+  if(o===null||typeof o!=='object'){
+    if(typeof o==='string'&&o.length>1&&o.length<20000){var vo0=tryJson(o);if(vo0)return out.concat(jsonRows(vo0,pre));}
+    out.push([pre,o===null?'null':(o===''?'—':String(o))]);
+    return out;
+  }
   if(o instanceof Array){
     if(!o.length){out.push([pre,'[]']);return out;}
     for(i=0;i<o.length;i++)out=out.concat(jsonRows(o[i],pre+'['+i+']'));
