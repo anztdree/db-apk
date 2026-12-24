@@ -195,7 +195,8 @@ function checks() {
       ['42.26 main 404', 'xx-no-file · 404 · FAILED!!!'],
       ['42.27 post error', 'post error : console.error · stderr · uncaughtException · unhandledRejection'],
       ['53.06 registerUser di log', 'http POST /v1/user/registerUser · 200 · '],
-      ['53.07 registerUser req+data utuh', ' · SUCCESS!!! · req:{"uid":"1001","channel":"local"} · data:{"result":true,"msg":"","data":"']
+      ['53.07 registerUser req+data utuh', ' · SUCCESS!!! · req:{"uid":"1001","channel":"local"} · data:{"result":true,"msg":"","data":"'],
+
     ];
     EXP.forEach(function (e) { ok(e[0], BIG.indexOf(e[1]) >= 0, 'tidak ada: ' + e[1]); });
 
@@ -242,6 +243,16 @@ function checks() {
     ok('53.03 login SUCCESS tanpa data = data:{}', LG.split(": ' · data:{}'").length >= 2, 'baris tipis masih ada');
     ok('53.04 panel dtoggle + dwrap + copy filter aktif', PN.indexOf('class="dtoggle"') >= 0 && PN.indexOf('.dwrap.off{display:none}') >= 0 && PN.indexOf('if(visible(ALL[i]))SRC.push(ALL[i])') >= 0, 'show/hide atau copy filter hilang');
     ok('53.05 panel muat n=200000', PN.indexOf('tab=all&n=200000') >= 0, 'n masih lama');
+
+    /* r54 (owner: "NGAPAI STUB ARSIP DI BALIKIN LAGI!!! file udah saya hapus malah di balikin lagi" ·
+       "yg di upload cuma file sempurna dan tidak pernah di hapus!! kalau sudah sempurna ya biarin di github") */
+    function rekursif(d){ var o=[]; try{ FS.readdirSync(d).forEach(function(x){ var f=P.join(d,x); try{ if(FS.statSync(f).isDirectory()) o=o.concat(rekursif(f)); else o.push(f);}catch(e){} }); }catch(e){} return o; }
+    var REPOSERVER = P.join('/home/z/my-project', 'REBULD-apk', 'server');
+    var repoFiles = rekursif(REPOSERVER);
+    ok('54.01 repo stub-arsip 0', repoFiles.every(function(f){ return f.indexOf('stub-arsip') < 0; }), 'stub-arsip dibalikin lagi');
+    ok('54.02 repo 31 file kurasi owner + registerUser', repoFiles.length === 31, 'isi repo: ' + repoFiles.length + ' file');
+    ok('54.03 repo backpack/plus.js 0', repoFiles.every(function(f){ return f.indexOf(P.join('main-server','backpack')) < 0; }), 'plus.js masuk repo lagi');
+    ok('54.04 salinan owner stub-arsip 0', rekursif('/home/z/my-project/download/upload-REBULD-server').every(function(f){ return f.indexOf('stub-arsip') < 0; }), 'stub-arsip di salinan');
 
     /* r35/r40 regresi: Ekspor menulis log.txt */
     var LOGF = P.join(ENV, 'sistem', 'debug', 'log', 'log.txt');
