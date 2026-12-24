@@ -1,0 +1,1181 @@
+{
+ "userId": "1001",
+ "history": [
+  "1"
+ ],
+ "lastLoginDay": "2026-12-24",
+ "todayLoginCount": 2,
+ "state": {
+  "user": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_pwd": "d0c7896a23e3b3157268e8d15cb32c65",
+   "_nickName": "Player1001",
+   "_headImage": "",
+   "_lastLoginTime": 1798073442444,
+   "_createTime": 1797861485355,
+   "_bulletinVersions": {},
+   "_oriServerId": 1,
+   "_nickChangeTimes": 0,
+   "_oldName": "",
+   "_account": "1001",
+   "_channelId": "local",
+   "_privilege": 0,
+   "_attribute": {
+    "_items": {
+     "101": {
+      "_id": 101,
+      "_num": 0
+     },
+     "102": {
+      "_id": 102,
+      "_num": 0
+     },
+     "103": {
+      "_id": 103,
+      "_num": 0
+     },
+     "104": {
+      "_id": 104,
+      "_num": 1
+     },
+     "105": {
+      "_id": 105,
+      "_num": 0
+     },
+     "106": {
+      "_id": 106,
+      "_num": 0
+     },
+     "111": {
+      "_id": 111,
+      "_num": 0
+     },
+     "112": {
+      "_id": 112,
+      "_num": 0
+     },
+     "113": {
+      "_id": 113,
+      "_num": 0
+     },
+     "114": {
+      "_id": 114,
+      "_num": 0
+     }
+    }
+   },
+   "_offlineTime": 1798068088923,
+   "_levelChangeTime": 0,
+   "_vipLevelVersion": "201912301726",
+   "_os": "other",
+   "_oldUserBackTime": 0
+  },
+  "hangup": {
+   "_curLess": 10101,
+   "_maxPassLesson": 0,
+   "_haveGotChapterReward": {},
+   "_maxPassChapter": 0,
+   "_clickGlobalWarBuffTag": "",
+   "_buyFund": false,
+   "_haveGotFundReward": {},
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_lastGainTime": 1797888036474,
+   "_waitGain": {
+    "_items": {}
+   },
+   "_waitRand": {
+    "_items": {}
+   },
+   "_actReward": {
+    "_items": {}
+   },
+   "_passLessonTime": 0,
+   "_lastNormalGainTime": 1797888036474,
+   "_lastRandGainTime": 1797888036474,
+   "_firstGain": true
+  },
+  "summon": {
+   "_energy": 0,
+   "_wishList": [],
+   "_wishVersion": 0,
+   "_canCommonFreeTime": 0,
+   "_canSuperFreeTime": 0,
+   "_summonTimes": {},
+   "_logicInfo": {},
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_haveCommonGuide": false,
+   "_haveSuperGuide": false,
+   "_firstDiamond10": true
+  },
+  "totalProps": {
+   "_items": {
+    "101": {
+     "_id": 101,
+     "_num": 0
+    },
+    "102": {
+     "_id": 102,
+     "_num": 0
+    },
+    "103": {
+     "_id": 103,
+     "_num": 0
+    },
+    "104": {
+     "_id": 104,
+     "_num": 1
+    },
+    "105": {
+     "_id": 105,
+     "_num": 0
+    },
+    "106": {
+     "_id": 106,
+     "_num": 0
+    },
+    "111": {
+     "_id": 111,
+     "_num": 0
+    },
+    "112": {
+     "_id": 112,
+     "_num": 0
+    },
+    "113": {
+     "_id": 113,
+     "_num": 0
+    },
+    "114": {
+     "_id": 114,
+     "_num": 0
+    },
+    "131": {
+     "_id": 131,
+     "_num": 0
+    },
+    "134": {
+     "_id": 134,
+     "_num": 50
+    },
+    "9015": {
+     "_id": 9015,
+     "_num": 1
+    }
+   }
+  },
+  "scheduleInfo": {
+   "_marketDiamondRefreshCount": 0,
+   "_vipMarketDiamondRefreshCount": 0,
+   "_arenaAttackTimes": 5,
+   "_arenaBuyTimesCount": 0,
+   "_snakeResetTimes": 1,
+   "_snakeSweepCount": 0,
+   "_cellGameHaveGotReward": false,
+   "_cellGameHaveTimes": 1,
+   "_cellgameHaveSetHero": 0,
+   "_strongEnemyTimes": 6,
+   "_strongEnemyBuyCount": 0,
+   "_mergeBossBuyCount": 0,
+   "_dungeonTimes": {
+    "1": 2,
+    "2": 2,
+    "4": 2,
+    "5": 2,
+    "7": 2,
+    "8": 2
+   },
+   "_dungeonBuyTimesCount": {
+    "1": 0,
+    "2": 0,
+    "4": 0,
+    "5": 0,
+    "7": 0,
+    "8": 0
+   },
+   "_karinBattleTimes": 10,
+   "_karinBuyBattleTimesCount": 0,
+   "_karinBuyFeetCount": 0,
+   "_entrustResetTimes": 1,
+   "_dragonExchangeSSPoolId": 0,
+   "_dragonExchangeSSSPoolId": 0,
+   "_teamDugeonUsedRobots": [],
+   "_timeTrialBuyTimesCount": 0,
+   "_monthCardHaveGotReward": {},
+   "_goldBuyCount": 0,
+   "_likeRank": {},
+   "_mahaAttackTimes": 10,
+   "_mahaBuyTimesCount": 0,
+   "_mineResetTimes": 3,
+   "_mineBuyResetTimesCount": 0,
+   "_mineBuyStepCount": 0,
+   "_guildBossTimes": 2,
+   "_guildBossTimesBuyCount": 0,
+   "_treasureTimes": 3,
+   "_guildCheckInType": 0,
+   "_templeBuyCount": 0,
+   "_trainingBuyCount": 0,
+   "_bossCptTimes": 3,
+   "_bossCptBuyCount": 0,
+   "_ballWarBuyCount": 0,
+   "_topBattleTimes": 5,
+   "_topBattleBuyCount": 0,
+   "_gravityTrialBuyTimesCount": 0,
+   "_clickExpedition": 0,
+   "_templeDailyReward": false,
+   "_templeYesterdayLess": 0,
+   "_giveHearts": [],
+   "_getHearts": [],
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_refreshTime": 1798048962459,
+   "_arenaHaveJoinToday": false,
+   "_clickTimeGift": false,
+   "_commentedHeroes": {},
+   "_expeditionEvents": {},
+   "_expeditionSpeedUpCost": 0,
+   "_keyItemCount": {}
+  },
+  "heros": {
+   "_heros": {
+    "c8096eca-4a43-4f19-b24f-4c48d3b8e100": {
+     "_heroId": "c8096eca-4a43-4f19-b24f-4c48d3b8e100",
+     "_heroDisplayId": 1205,
+     "_heroStar": 0,
+     "_expeditionMaxLevel": 0,
+     "_heroTag": [],
+     "_fragment": 0,
+     "_superSkillResetCount": 0,
+     "_potentialResetCount": 0,
+     "_superSkillLevel": 0,
+     "_potentialLevel": 0,
+     "_qigongStage": 1,
+     "_heroBaseAttr": {
+      "_level": 1,
+      "_evolveLevel": 0
+     },
+     "_qigong": {
+      "_items": {}
+     },
+     "_qigongTmp": {
+      "_items": {}
+     },
+     "_qigongTmpPower": 0,
+     "_breakInfo": {
+      "_breakLevel": 1,
+      "_level": 0,
+      "_attr": {
+       "_items": {}
+      },
+      "_version": ""
+     },
+     "_totalCost": {
+      "_wakeUp": {
+       "_items": {}
+      },
+      "_earring": {
+       "_items": {}
+      },
+      "_levelUp": {
+       "_items": {}
+      },
+      "_evolve": {
+       "_items": {}
+      },
+      "_skill": {
+       "_items": {}
+      },
+      "_qigong": {
+       "_items": {}
+      },
+      "_heroBreak": {
+       "_items": {}
+      }
+     },
+     "_gemstoneSuitId": 0,
+     "_linkTo": [],
+     "_linkFrom": "",
+     "_resonanceType": 0,
+     "_version": "202010131125"
+    }
+   },
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_maxPower": 0,
+   "_maxPowerChangeTime": 0
+  },
+  "superSkill": {
+   "_skills": {
+    "1120561": {
+     "_skillId": 1120561,
+     "_level": 1,
+     "_needEvolve": false,
+     "_totalCost": {
+      "_items": {}
+     }
+    }
+   },
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928"
+  },
+  "currency": "USD",
+  "backpackLevel": 1,
+  "curMainTask": {
+   "6001": {
+    "_id": 6001,
+    "_state": 0,
+    "_curCount": 0,
+    "_targetCount": 10102
+   }
+  },
+  "lastTeam": {
+   "_lastTeamInfo": {
+    "1": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "2": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "3": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "4": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "5": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "6": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "7": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "8": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "9": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "10": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "11": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "12": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "13": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "14": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "15": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "16": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "17": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "18": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "19": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "20": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "21": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "22": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "23": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    },
+    "24": {
+     "_team": [
+      {
+       "_heroId": 1205,
+       "_position": 1
+      }
+     ],
+     "_superSkill": []
+    }
+   },
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928"
+  },
+  "imprint": {
+   "_items": [],
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928"
+  },
+  "equip": {
+   "_suits": {},
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928"
+  },
+  "weapon": {
+   "_items": [],
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928"
+  },
+  "dungeon": {
+   "_dungeons": {
+    "1": {
+     "_type": 1,
+     "_lastLevel": 0,
+     "_curMaxLevel": 0
+    },
+    "2": {
+     "_type": 2,
+     "_lastLevel": 0,
+     "_curMaxLevel": 0
+    },
+    "4": {
+     "_type": 4,
+     "_lastLevel": 0,
+     "_curMaxLevel": 0
+    },
+    "5": {
+     "_type": 5,
+     "_lastLevel": 0,
+     "_curMaxLevel": 0
+    },
+    "6": {
+     "_type": 6,
+     "_lastLevel": 0,
+     "_curMaxLevel": 0
+    },
+    "7": {
+     "_type": 7,
+     "_lastLevel": 0,
+     "_curMaxLevel": 0
+    },
+    "8": {
+     "_type": 8,
+     "_lastLevel": 0,
+     "_curMaxLevel": 0
+    }
+   },
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928"
+  },
+  "summonLog": [],
+  "dragonEquiped": {},
+  "vipLog": [],
+  "cardLog": [],
+  "clickSystem": {
+   "_clickSys": {}
+  },
+  "giftInfo": {
+   "_gotChannelWeeklyRewardTag": "",
+   "_fristRecharge": {
+    "_canGetReward": false,
+    "_haveGotReward": false
+   },
+   "_haveGotVipRewrd": {},
+   "_buyVipGiftCount": {},
+   "_onlineGift": {
+    "_curId": 0,
+    "_nextTime": 1797888336474
+   },
+   "_gotBSAddToHomeReward": false,
+   "_clickHonghuUrlTime": 0,
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_isBuyFund": false,
+   "_levelGiftCount": {},
+   "_fundGiftCount": {}
+  },
+  "monthCard": {
+   "_id": 0,
+   "_card": {}
+  },
+  "recharge": {
+   "_id": 0,
+   "_haveBought": {}
+  },
+  "timesInfo": {
+   "marketRefreshTimes": 0,
+   "marketRefreshTimesRecover": 0,
+   "vipMarketRefreshTimes": 0,
+   "vipMarketRefreshTimesRecover": 0,
+   "templeTimes": 10,
+   "templeTimesRecover": 0,
+   "mahaTimes": 0,
+   "mahaTimesRecover": 0,
+   "mineSteps": 0,
+   "mineStepsRecover": 0,
+   "karinFeet": 5,
+   "karinFeetRecover": 0
+  },
+  "userDownloadReward": {
+   "_isClick": false,
+   "_haveGotDlReward": false,
+   "_isBind": false,
+   "_haveGotBindReward": false
+  },
+  "_arenaTeam": {},
+  "_arenaSuper": [],
+  "timeBonusInfo": {
+   "_id": 0,
+   "_timeBonus": []
+  },
+  "onlineBulletin": [],
+  "karinStartTime": 1798025352308,
+  "karinEndTime": 1798169352308,
+  "heroImageVersion": 0,
+  "superImageVersion": 0,
+  "serverId": "1",
+  "channelSpecial": {
+   "_honghuUrl": "",
+   "_honghuUrlStartTime": 0,
+   "_honghuUrlEndTime": 0,
+   "_hideHeroes": [],
+   "_id": "",
+   "_show": false,
+   "_icon": "",
+   "_bg": "",
+   "_btn1Url": "",
+   "_btn2Url": "",
+   "_vip": 0,
+   "_weeklyReward": {
+    "_items": {}
+   },
+   "_weeklyRewardTag": "",
+   "_bsAddToHomeIcon": "",
+   "_bsAddToHomeReward": {
+    "_items": {}
+   }
+  },
+  "hideHeroes": [],
+  "enableShowQQ": false,
+  "showQQVip": false,
+  "showQQ": false,
+  "showQQImg1": "",
+  "showQQImg2": "",
+  "showQQUrl": "",
+  "shopNewHeroes": {},
+  "teamDungeon": {
+   "_myTeam": 0,
+   "_canCreateTeamTime": 0,
+   "_nextCanJoinTime": 0
+  },
+  "teamDungeonSplBcst": {},
+  "teamDungeonNormBcst": {},
+  "teamDungeonInvitedFriends": [],
+  "templeLess": 0,
+  "blacklist": [],
+  "globalWarBuffTag": "",
+  "globalWarBuff": 0,
+  "globalWarBuffEndTime": 0,
+  "globalWarLastRank": {},
+  "fastTeam": {
+   "_teamInfo": {}
+  },
+  "__userUuid": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+  "userGuild": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_satanGift": {
+    "_exp": 0,
+    "_level": 1,
+    "_canRewardTime": {}
+   },
+   "_tech": {
+    "1": {
+     "_firstRest": true,
+     "_totalCost": {
+      "_items": {}
+     },
+     "_totalLevel": 0,
+     "techItems": {
+      "31": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "32": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "33": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "34": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "35": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "36": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "37": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "38": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "39": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "40": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "41": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      }
+     }
+    },
+    "2": {
+     "_firstRest": true,
+     "_totalCost": {
+      "_items": {}
+     },
+     "_totalLevel": 0,
+     "techItems": {
+      "1": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "2": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "3": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "4": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "5": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "6": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "7": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "8": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "9": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "10": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "11": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      }
+     }
+    },
+    "3": {
+     "_firstRest": true,
+     "_totalCost": {
+      "_items": {}
+     },
+     "_totalLevel": 0,
+     "techItems": {
+      "61": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "62": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "63": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "64": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "65": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "66": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "67": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "68": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "69": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "70": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      },
+      "71": {
+       "_level": 0,
+       "_attrs": {
+        "_items": {}
+       },
+       "_version": "201912101403"
+      }
+     }
+    }
+   }
+  },
+  "userGuildPub": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_guildId": "",
+   "_haveReadBulletin": false,
+   "_requestedGuild": [],
+   "_canJoinGuildTime": 0,
+   "_createGuildCD": false,
+   "_ballWarJoin": false,
+   "_lastRefreshTime": 1797888036474
+  },
+  "guildLevel": 0,
+  "guildTreasureMatchRet": 0,
+  "guide": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_steps": {}
+  },
+  "training": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_type": 0,
+   "_cfgId": 0,
+   "_questionId": 0,
+   "_enemyId": 0,
+   "_enemyHp": {},
+   "_times": 10,
+   "_timesStartRecover": 1798048962459
+  },
+  "userWar": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_session": 0,
+   "_worldId": 0,
+   "_areaId": 0,
+   "_auditionWinCount": 0,
+   "_gotAuditionReward": {},
+   "_bet": {},
+   "_liked": false,
+   "_championCount": 0
+  },
+  "headEffect": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_curBox": 0,
+   "_curEffect": 0,
+   "_effects": []
+  },
+  "userBallWar": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_times": 0,
+   "_timesStartRecover": 0,
+   "_fieldId": "",
+   "_readRecordTime": 0,
+   "_nextCanFightTime": 0
+  },
+  "expedition": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_passLesson": {
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "_machines": {},
+   "_collection": [],
+   "_teams": {},
+   "_times": 10,
+   "_timesStartRecover": 0
+  },
+  "retrieve": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_finishDungeons": {},
+   "_calHangupTime": 0,
+   "_retrieveHangupReward": {
+    "_items": {}
+   },
+   "_retrieveHangupTime": 0,
+   "_retrieveDungeons": {},
+   "_finishTime": 0
+  },
+  "battleMedal": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_battleMedalId": "945013cd-04d2-4f14-8301-20014d478dc3",
+   "_cycle": 1,
+   "_nextRefreshTime": 1800393636474,
+   "_level": 0,
+   "_curExp": 0,
+   "_openSuper": false,
+   "_task": {},
+   "_levelReward": {},
+   "_shopBuyTimes": {},
+   "_buyLevelCount": 0
+  },
+  "teamTraining": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_levels": {},
+   "_unlock": false,
+   "_version": ""
+  },
+  "heroSkin": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_skins": {},
+   "_curSkin": {}
+  },
+  "teamDungeonTask": {
+   "_achievement": {
+    "101": {
+     "_version": "202603021000",
+     "_tasks": {},
+     "_type": 101
+    },
+    "102": {
+     "_version": "202607241013",
+     "_tasks": {},
+     "_type": 102
+    },
+    "103": {
+     "_version": "202612081155",
+     "_tasks": {},
+     "_type": 103
+    },
+    "104": {
+     "_version": "202605111505",
+     "_tasks": {},
+     "_type": 104
+    },
+    "105": {
+     "_version": "202609291709",
+     "_tasks": {},
+     "_type": 105
+    },
+    "106": {
+     "_version": "202508081025",
+     "_tasks": {},
+     "_type": 106
+    },
+    "107": {
+     "_version": "202510151400",
+     "_tasks": {},
+     "_type": 107
+    },
+    "108": {
+     "_version": "202512261000",
+     "_tasks": {},
+     "_type": 108
+    }
+   },
+   "_dailyRefreshTime": 1798048962459,
+   "_daily": {},
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928"
+  },
+  "userTopBattle": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_teams": {},
+   "_teamTag": "",
+   "_nextSetTeamTime": 0,
+   "_lastPoint": 0,
+   "_history": [],
+   "_records": [],
+   "_areaId": 0,
+   "_season": 0,
+   "_bet": {},
+   "_liked": false,
+   "_gotRankReward": []
+  },
+  "timeTrial": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_levelStars": {},
+   "_gotStarReward": {},
+   "_totalStars": 0,
+   "_totalStarChangeTime": 0,
+   "_haveTimes": 0,
+   "_timesStartRecover": 0,
+   "_startTime": 1797256685355
+  },
+  "userYouTuberRecruit": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_hasJoin": false,
+   "_gotReward": false,
+   "_nextRefreshTime": 0,
+   "_mailAddr": "",
+   "_joinTime": 0
+  },
+  "checkin": {
+   "_id": "b4bf1951-d090-4c1c-8d6c-d9991a88a928",
+   "_activeItem": [
+    1
+   ],
+   "_curCycle": 1,
+   "_maxActiveDay": 1,
+   "_lastActiveDate": 1797888036474
+  },
+  "cellgameHaveSetHero": false,
+  "forbiddenChat": {
+   "users": [],
+   "finishTime": {}
+  },
+  "__ver": 28,
+  "__day": "Thu Dec 24 2026",
+  "__timeTrialNextOpenTime": 1798492836474,
+  "__teamDungeonOpenTime": 1800480036474
+ },
+ "lastLogin": "2026-12-24T00:50:42.444Z",
+ "enterGameCount": 47,
+ "nickName": "Player1001"
+}
