@@ -5,7 +5,7 @@
  "channel": "",
  "subChannel": "",
  "created": "2026-12-23T12:29:07.467Z",
- "lastLogin": "2026-12-24T08:21:25.640Z",
+ "lastLogin": "2026-12-24T08:46:30.256Z",
  "isCreated": true,
  "state": {
   "user": {
@@ -61,8 +61,8 @@
      }
     }
    },
-   "_lastLoginTime": 1798100485640,
-   "_offlineTime": 1798100468600,
+   "_lastLoginTime": 1798101990256,
+   "_offlineTime": 1798101931565,
    "_nickChangeTimes": 0,
    "_levelChangeTime": 0,
    "_createTime": 1798028947467,
@@ -217,7 +217,7 @@
     }
    }
   },
-  "backpackLevel": 11,
+  "backpackLevel": 16,
   "imprint": {
    "_id": "d06dc8d7-2841-405d-ad29-073e656a6fd0",
    "_items": []
@@ -904,5 +904,5 @@
   "__timeTrialNextOpenTime": 1798633747467,
   "__teamDungeonOpenTime": 1800620947467
  },
- "enterGameCount": 10
+ "enterGameCount": 15
 }

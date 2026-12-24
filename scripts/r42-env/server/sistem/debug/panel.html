@@ -148,6 +148,11 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .kvr{display:grid;grid-template-columns:minmax(74px,auto) 1fr;gap:9px;padding:4px 9px;border-top:1px solid rgba(255,255,255,.055)}
 .kvr:first-child{border-top:0}
 .kvr.kvr1{grid-template-columns:1fr}
+/* r53 — show/hide khusus enterGame: data respons sangat panjang, satu klik sembunyikan/tampilkan */
+.dtoggle{margin:3px 0 1px;padding:5px 10px;border:1px dashed rgba(197,168,107,.45);border-radius:8px;
+  color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.4px;cursor:pointer;user-select:none}
+.dtoggle:hover{background:rgba(197,168,107,.12)}
+.dwrap.off{display:none}
 /* r51+r52 — baris JSON path utuh: kunci path biru redup, nilai putih — tabel fakta */
 .kvr.ksub{padding-top:3px;padding-bottom:3px}
 .kvr.ksub .kvv{color:#dfe6ef}
@@ -395,6 +400,7 @@ function jsonRows(o,pre){
   return out;
 }
 function prettyBody(body,comp){
+  var isEG = comp==='main-server' && body.indexOf('user.enterGame SUCCESS')>=0; /* r53: show/hide khusus enterGame — datanya sangat panjang (body berawalan emoji, pakai indexOf) */
   var im=/^(\S{1,4} )?\[ [^\]]+ \] /.exec(body);
   var rest=im?body.slice(im[0].length):body;
   if(comp&&/^(login-server|main-server|chat-server|dungeon-server|sdk-server|debug|engine-java|client-java)$/.test(comp)){
@@ -432,7 +438,10 @@ function prettyBody(body,comp){
       var jo=rows[i][0]?tryJson(rows[i][1]):null;
       if(jo){ /* r52: JSON → baris path utuh k:v — data.serverList[0].name = Server 1 */
         var jr=jsonRows(jo,rows[i][0]);
+        var wEG = isEG && rows[i][0]==='data' && jr.length>30; /* r53: hanya data enterGame yang panjang */
+        if(wEG)h+='<div class="dtoggle">▾ DATA RESPONS SERVER · '+jr.length+' baris — klik untuk sembunyikan</div><div class="dwrap">';
         for(var q=0;q<jr.length;q++)h+='<div class="kvr ksub"><span class="kvk">'+esc(jr[q][0])+'</span><span class="kvv">'+esc(jr[q][1])+'</span></div>';
+        if(wEG)h+='</div>';
       } else h+=rows[i][0]
         /* r48 (owner: "ngapain tanda + kalau ada ratusan, jejer samping!! di list yg rapi!!") —
            nilai berisi ' + ' dirender sebagai LIST vertikal: tiap item satu baris rapi */
@@ -490,7 +499,7 @@ function render(){
 }
 /* --- fetch + loop --- */
 function load(){
-  var url='/console?tab=all&n=100000'; /* r33: FULL */
+  var url='/console?tab=all&n=200000'; /* r33: FULL · r53: di atas ceiling memlog 20000 */
   if(Q)url+='&q='+encodeURIComponent(Q);
   fetch(url).then(function(r){return r.json();}).then(function(j){
     ALL=j.lines.map(parseEntry);
@@ -523,6 +532,16 @@ document.getElementById('srvchips').addEventListener('click',function(ev){
   document.querySelectorAll('.schip').forEach(function(x){x.classList.remove('on');});
   if(same){SRV='';render();return;} /* toggle off → log semua server */
   c.classList.add('on');SRV=c.dataset.s;render();
+});
+/* r53 (owner: "ada show hide khusus enterGame!! karena data sangat panjang!!!") */
+document.getElementById('logwrap').addEventListener('click',function(ev){
+  var t=ev.target.closest('.dtoggle');
+  if(!t)return;
+  var w=t.nextElementSibling;
+  if(!w||!w.classList.contains('dwrap'))return;
+  w.classList.toggle('off');
+  var n=w.querySelectorAll('.kvr').length;
+  t.textContent=w.classList.contains('off')?('▸ DATA RESPONS SERVER · '+n+' baris — klik untuk tampilkan'):('▾ DATA RESPONS SERVER · '+n+' baris — klik untuk sembunyikan');
 });
 var qT=null;
 document.getElementById('search').addEventListener('input',function(ev){
@@ -650,19 +669,21 @@ document.getElementById('b-export').addEventListener('click',function(){
   }).catch(function(){toast('gagal ekspor');});
 });
 document.getElementById('b-copy').addEventListener('click',function(){
+  var SRC=[]; /* r53: Copy = HANYA entri yang tampil di layar — chip server / ERROR / ALL aktif */
+  for(var i=0;i<ALL.length;i++)if(visible(ALL[i]))SRC.push(ALL[i]);
   var out=[];
-  for(var i=0;i<ALL.length;i++){
-    var e=ALL[i];
+  for(var i=0;i<SRC.length;i++){
+    var e=SRC[i];
     out.push('⏱️['+e.t+'] - ['+e.comp.toUpperCase()+']'+(e.sev==='err'?' - [ERROR]':e.sev==='warn'?' - [WARN]':'')+'\n'+e.body);
   }
   var txt=out.join('\n');
   function fb(t){
     var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
-    try{document.execCommand('copy');toast('log tersalin ('+ALL.length+' entri)');}catch(e){toast('gagal menyalin');}
+    try{document.execCommand('copy');toast('log tersalin ('+SRC.length+' entri — filter aktif)');}catch(e){toast('gagal menyalin');}
     document.body.removeChild(ta);
   }
   if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(txt).then(function(){toast('log tersalin ('+ALL.length+' entri)');},function(){fb(txt);});
+    navigator.clipboard.writeText(txt).then(function(){toast('log tersalin ('+SRC.length+' entri — filter aktif)');},function(){fb(txt);});
   } else fb(txt);
 });
 document.getElementById('b-dl').addEventListener('click',function(){
