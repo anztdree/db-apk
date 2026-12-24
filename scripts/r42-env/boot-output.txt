@@ -1,0 +1,22 @@
+[process]
+⚙️ [ SISTEM ] config load SUCCESS!!! · file:sistem/config.json · port.debug:4000 · port.resource:9000 · port.loginserver:9001 · port.mainserver:9002 · port.chatserver:9003 · port.dungeonserver:9004 · port.sdkserver:9006
+[process]
+🚀 [ SISTEM ] server start SUCCESS!!! · VERSION:v4.9.4-20261221 · pid:1607 · MOD_TZOFF:420 · serverurl:http://127.0.0.1:9000 · setting.loginserver:http://127.0.0.1:9001
+[process]
+⚙️ [ SISTEM ] post error : console.error · stderr · uncaughtException · unhandledRejection
+[resource][ERROR]
+🚨 [ resource ] game file server :9000 listen FAILED!!! · listen EADDRINUSE: address already in use 127.0.0.1:9000
+[login-server][ERROR]
+🚨 [ login-server ] login-server listen FAILED!!! · listen EADDRINUSE: address already in use 127.0.0.1:9001
+[main-server][ERROR]
+🚨 [ main-server ] main-server listen FAILED!!! · listen EADDRINUSE: address already in use 127.0.0.1:9002
+[chat-server][ERROR]
+🚨 [ chat-server ] chat-server listen FAILED!!! · listen EADDRINUSE: address already in use 127.0.0.1:9003
+[dungeon-server][ERROR]
+🚨 [ dungeon-server ] dungeon-server listen FAILED!!! · listen EADDRINUSE: address already in use 127.0.0.1:9004
+[debug]
+⏳ [ SISTEM ] debug :4000 EADDRINUSE · port used by previous process · wait 2000ms · Retry 1
+[debug][ERROR]
+🚨 [ debug ] debug report :9005 listen FAILED!!! · listen EADDRINUSE: address already in use 0.0.0.0:9005
+[sdk-server][ERROR]
+🚨 [ sdk-server ] sdk-server listen failed: listen EADDRINUSE: address already in use 127.0.0.1:9006

@@ -1,0 +1,452 @@
+<!DOCTYPE HTML>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>DragonBall</title>
+    <meta name="viewport"
+        content="width=device-width,initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="full-screen" content="true" />
+    <meta name="screen-orientation" content="portrait" />
+    <meta name="x5-fullscreen" content="true" />
+    <meta name="360-fullscreen" content="true" />
+    <style>
+        html,
+        body {
+            -ms-touch-action: none;
+            background: #888888;
+            padding: 0;
+            border: 0;
+            margin: 0;
+            height: 100%;
+        }
+    </style>
+</head>
+
+<body>
+    <script>
+        /* client error reporting: JS errors are reported to the local server (:9005)
+           and shown on the console (:4000). Fully guarded — if an API is missing,
+           the hook stays silent and never affects the game. */
+        (function () {
+            try {
+                var R = 'http://127.0.0.1:9005/js-error';
+                function send(p) {
+                    try {
+                        if (typeof XMLHttpRequest === 'undefined') return;
+                        var x = new XMLHttpRequest();
+                        x.open('POST', R, true);
+                        x.setRequestHeader('Content-Type', 'text/plain');
+                        x.send(JSON.stringify(p).slice(0, 4000));
+                    } catch (e) { }
+                }
+                try {
+                    var oce = console.error;
+                    console.error = function () {
+                        try {
+                            var st = '';
+                            for (var i = 0; i < arguments.length; i++)   /* stack ASLI objek error
+                               (lokasi throw di game) — lebih akurat daripada call-site */
+                                if (arguments[i] && arguments[i].stack) { st = String(arguments[i].stack); break; }
+                            send({ kind: 'console.error',
+                                msg: Array.prototype.map.call(arguments, function (a) { return String(a); }).join(' ').slice(0, 800),
+                                stack: (st || String((new Error()).stack || '')).slice(0, 1200) });
+                        } catch (e) { }
+                        try { if (typeof oce === 'function') oce.apply(console, arguments); } catch (e2) { }
+                    };
+                } catch (e) { }
+                try {
+                    window.addEventListener('offline', function () { send({ kind: 'net', msg: 'browser reports OFFLINE (airplane mode?)' }); });
+                    window.addEventListener('online', function () { send({ kind: 'net', msg: 'browser reports ONLINE' }); });
+                } catch (e) { }
+                var old = null;
+                try { old = window.onerror; } catch (e) { }
+                window.onerror = function (m, s, l, c, e) {
+                    send({ kind: 'onerror', msg: String(m), src: String(s || ''), line: l || 0, col: c || 0,
+                        stack: (e && e.stack) ? String(e.stack).slice(0, 1200) : '' });
+                    if (typeof old === 'function') { try { old(m, s, l, c, e); } catch (x2) { } }
+                };
+                try {
+                    window.addEventListener('unhandledrejection', function (ev) {
+                        var r = ev && ev.reason;
+                        send({ kind: 'promise', msg: String((r && r.message) || r || ''),
+                            stack: (r && r.stack) ? String(r.stack).slice(0, 1200) : '' });
+                    });
+                } catch (e) { }
+            } catch (e) { }
+        })();
+    </script>
+    <div style="margin: auto;width: 100%;height: 100%;" class="egret-player" data-entry-class="Main"
+        data-orientation="portrait" data-scale-mode="showAll" data-frame-rate="60" data-content-width="750"
+        data-content-height="1334" data-show-paint-rect="false" data-multi-fingered="2" data-show-fps="false"
+        data-show-log="false" data-show-fps-style="x:0,y:0,size:12,textColor:0xffffff,bgAlpha:0.9">
+    </div>
+    <script>
+        /* R23-DIAGNOSTIK (?simNative=1): tiru jembatan shell Android — egret WebView
+           ExternalInterface meneruskan call() ke __global.ExternalInterface; shell asli
+           membalas via invokeCallback("startGame", JSON). Mode ini membuat game bisa
+           direproduksi HEADLESS di chromium untuk diagnosis error klien (stack via pipe
+           js-error). Tanpa parameter → tidak berjalan; alur normal TIDAK tersentuh. */
+        if (/[?&]simNative=1/.test(location.search)) (function () {
+            try {
+                var START = {
+                    version: '20261208_184404-EN', versionConfig: {}, language: 'en', thirdChannel: 'bs',
+                    loginServer: 'http://127.0.0.1:9001',
+                    thirdParams: JSON.stringify({ osType: 'Android', sdkType: 'BS',
+                        data: { sdk: 'BS', nickname: 'Player1001', userid: '1001', securityCode: 'sim-r23' } }),
+                    clientParams: JSON.stringify({ gameIcon: 'bs', supportLang: ['en'], battleAudio: 1,
+                        sdkNativeChannel: 'BS', showCurChannel: 'BS', show18Login: false, show18Home: false })
+                };
+                /* chromium: egret memakai ExternalInterface no-op → ganti dengan shim yang
+                   bekerja SETELAH semua skrip termuat (Main terdefinisi), lalu jawab startGame
+                   seperti shell. Bila pendaftaran html terlewat, jalankan isi callback-nya
+                   verbatim (kode sama persis dengan blok addCallback html di bawah). */
+                var RUNBODY = function () {
+                    var json = START;
+                    thirdParams = JSON.parse(json.thirdParams);
+                    window["osType"] = thirdParams.osType;
+                    loginServer = json.loginServer;
+                    window["gameIcon"] = json.thirdChannel;
+                    if (json.clientParams && json.clientParams != "") {
+                        clientParams = JSON.parse(json.clientParams);
+                        window["hideList"] = clientParams["hideList"];
+                        window["gameIcon"] = clientParams["gameIcon"];
+                        window["supportLang"] = clientParams["supportLang"];
+                        window["battleAudio"] = clientParams["battleAudio"];
+                        window["sdkNativeChannel"] = clientParams["sdkNativeChannel"];
+                        window["showCurChannel"] = clientParams["showCurChannel"];
+                    }
+                    if (window["osType"]) window["version"] = json.version + " for " + window["osType"];
+                    else window["version"] = json.version;
+                    window["versionConfig"] = json.versionConfig;
+                    window["debugLanguage"] = json.language;
+                    egret.runEgret({
+                        renderMode: "webgl", audioType: 0,
+                        calculateCanvasScaleFactor: function (context) {
+                            var b = context.backingStorePixelRatio || context.webkitBackingStorePixelRatio ||
+                                context.mozBackingStorePixelRatio || context.msBackingStorePixelRatio ||
+                                context.oBackingStorePixelRatio || context.backingStorePixelRatio || 1;
+                            return (window.devicePixelRatio || 1) / b;
+                        }
+                    });
+                };
+                var tries = 0, iv = setInterval(function () {
+                    if (typeof egret === 'undefined' || typeof Main === 'undefined') {
+                        if (++tries > 400) clearInterval(iv); return;
+                    }
+                    clearInterval(iv);
+                    /* diagnostik: game menelan pengecualian via console.log (catch senyap) —
+                       tangkap agar penyebab macet terlihat di panel */
+                    try {
+                        var ocl = console.log;
+                        console.log = function () {
+                            try { (window.__simSend || function (p) {
+                                var x = new XMLHttpRequest(); x.open('POST', 'http://127.0.0.1:9005/js-error', true);
+                                x.setRequestHeader('Content-Type', 'text/plain');
+                                x.send(JSON.stringify({ kind: 'console.log',
+                                    msg: Array.prototype.map.call(arguments, function (a) {
+                                        return (a && a.stack) ? String(a.stack) : String(a); }).join(' ').slice(0, 1000) }));
+                            })(null); } catch (e) { }
+                            try { ocl.apply(console, arguments); } catch (e2) { }
+                        };
+                    } catch (e) { }
+                    var _m = {};
+                    egret.ExternalInterface = {
+                        call: function (t, m) { if (t === 'startGame') setTimeout(function () {
+                            try { egret.ExternalInterface.invokeCallback('startGame', JSON.stringify(START)); } catch (e) { } }, 30); },
+                        addCallback: function (t, f) { _m[t] = f; },
+                        invokeCallback: function (t, m) { if (_m[t]) _m[t].call(null, m); }
+                    };
+                    setTimeout(function () { if (thirdParams === null) { try { RUNBODY(); } catch (e) { } } }, 400);
+                    /* r23-instrument: bungkus metode layar login begitu instance ada →
+                       THROW + stack terkirim ke :9005; lalu picu ulang alur masuk */
+                    var SIM = function (m) {
+                        try { var x = new XMLHttpRequest(); x.open('POST', 'http://127.0.0.1:9005/js-error', true);
+                            x.setRequestHeader('Content-Type', 'text/plain');
+                            x.send(JSON.stringify({ kind: 'console.log', msg: String(m).slice(0, 1500) })); } catch (e) { }
+                    };
+                    var tries2 = 0, iv2 = setInterval(function () {
+                        var inst = null;
+                        try { inst = ts && ts.guiLayer && ts.guiLayer.$children && ts.guiLayer.$children[0]; } catch (e) { }
+                        if (!inst || typeof inst.selectNewServer !== 'function') {
+                            if (++tries2 > 120) clearInterval(iv2); return;
+                        }
+                        clearInterval(iv2);
+                        var proto = Object.getPrototypeOf(inst), done = false;
+                        ['filterByWhiteList', 'changeServerInfo', 'selectNewServer', 'onLoginSuccess',
+                            'showLoginSuccessStatus', 'startBtnTap', 'selectServer', 'getNotice',
+                            'sdkLoginSuccess', 'checkLastLogin', 'doOriginLoginRequest', 'doLoginLogic'
+                        ].forEach(function (m) {
+                            var orig = proto[m];
+                            if (typeof orig !== 'function') return;
+                            proto[m] = function () {
+                                var a = arguments; SIM('ENTER ' + m);
+                                try { var r = orig.apply(this, a); SIM('EXIT  ' + m); return r; }
+                                catch (e) { SIM('THROW ' + m + ' :: ' + (e && e.message) + '\n' + String((e && e.stack) || '').slice(0, 1000)); throw e; }
+                            };
+                            done = true;
+                        });
+                        if (done) {
+                            SIM('r23-instrument terpasang pada layar login');
+                            /* level-2: inti alur pasca-enterGame */
+                            try {
+                                var wrapFn = function (obj, m, tag) {
+                                    var orig = obj[m];
+                                    if (typeof orig !== 'function') return;
+                                    obj[m] = function () {
+                                        var a = arguments; SIM('ENTER ' + tag + '.' + m + (a[0] && a[0].action ? ' [' + a[0].action + ']' : ''));
+                                        try { var r = orig.apply(this, a); SIM('EXIT  ' + tag + '.' + m); return r; }
+                                        catch (e) { SIM('THROW ' + tag + '.' + m + ' :: ' + (e && e.message) + '\n' + String((e && e.stack) || '').slice(0, 1000)); throw e; }
+                                    };
+                                };
+                                ['runScene', 'processHandler', 'processHandlerWithLogin', 'processHandlerWithChat',
+                                    'clientStartChat', 'registChat', 'chatJoinRecord', 'chatJoinRequest', 'readJsonFile'
+                                ].forEach(function (m) { wrapFn(ts, m, 'ts'); });
+                                ['loginSuccessCallBack', 'reportToLoginEnterInfo'].forEach(function (m) { wrapFn(proto, m, 'login'); });
+                                if (typeof UserDataParser !== 'undefined') wrapFn(UserDataParser, 'saveUserData', 'UserDataParser');
+                                SIM('instrument level-2 terpasang (ts.runScene/processHandler/saveUserData)');
+                            } catch (e) { SIM('lvl2-ERR ' + e); }
+                            setTimeout(function () {
+                                try {
+                                    SIM('picu ulang clientRequestServerList');
+                                    ts.clientRequestServerList(ts.loginInfo.userInfo.userId, 'BS', function (resp) {
+                                        SIM('CB-GetServerList · history=' + (resp && resp.history ? resp.history.length : '?'));
+                                        try { inst.selectNewServer(ts.loginInfo.userInfo, resp); }
+                                        catch (e) { SIM('CB-THROW :: ' + (e && e.message) + '\n' + String((e && e.stack) || '').slice(0, 1000)); }
+                                    });
+                                } catch (e) { SIM('REQ-THROW :: ' + ((e && e.stack) || e)); }
+                            }, 2500);
+                        }
+                    }, 500);
+                }, 100);
+            } catch (e) { }
+        })();
+        window["Log_Clean"] = false;
+        window["debug"] = false;
+        window["CacheNum"] = 20;
+        window["reportBattlleLog"] = "http://127.0.0.1:9005/error/battle/client";
+        window["privacyUrl"] = "http://www.parajoymobile.com/privacy_en.html";
+        var thirdParams = null; //第三方sdk的参数
+        var loginServer = null; //登录服
+        var clientParams = null; //透传参数
+
+        var getLoginServer = function () {
+            return loginServer;
+        }
+        var loadScript = function (list, callback) {
+            var loaded = 0;
+            var loadNext = function () {
+                loadSingleScript(list[loaded], function () {
+                    loaded++;
+                    if (loaded >= list.length) {
+                        callback();
+                    } else {
+                        loadNext();
+                    }
+                })
+            };
+            loadNext();
+        };
+
+        var loadSingleScript = function (src, callback) {
+            var s = document.createElement('script');
+            s.async = false;
+            s.src = src;
+            s.addEventListener('load', function () {
+                s.parentNode.removeChild(s);
+                s.removeEventListener('load', arguments.callee, false);
+                callback();
+            }, false);
+            document.body.appendChild(s);
+        };
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', './manifest.json?v=' + Math.random(), true);
+        xhr.addEventListener("load", function () {
+            var manifest = JSON.parse(xhr.response);
+            var list = manifest.initial.concat(manifest.game);
+            loadScript(list, function () {
+                /**
+                 * {
+                 * "renderMode":, //Engine rendering mode, "canvas" or "webgl"
+                 * "audioType": 0 //Use the audio type, 0: default, 2: web audio, 3: audio
+                 * "antialias": //Whether the anti-aliasing is enabled in WebGL mode, true: on, false: off, defaults to false
+                 * "calculateCanvasScaleFactor": //a function return canvas scale factor
+                 * }
+                 **/
+
+                window["loadJsonFunc"] = function (path) {
+                    return RES.getRes(path);
+                }
+                window["refreshPage"] = function () {
+                    egret.ExternalInterface.call("refresh", "refresh");
+                    window["show18Login"] = clientParams["show18Login"];
+                    window["show18Home"] = clientParams["show18Home"];
+                    window["sdkNativeChannel"] = clientParams["sdkNativeChannel"];
+                    window["showCurChannel"] = clientParams["showCurChannel"];
+                }
+                egret.ExternalInterface.addCallback("refresh", function (msg) {
+                    window.location.reload();
+                });
+                egret.ExternalInterface.addCallback("startGame", function (msg) {
+                    var json = JSON.parse(msg);
+                    if (json.thirdParams && json.thirdParams != "") {
+                        thirdParams = JSON.parse(json.thirdParams);
+                        window["osType"] = thirdParams.osType;
+                    }
+                    loginServer = json.loginServer;
+                    window["gameIcon"] = json.thirdChannel;
+                    if (json.clientParams && json.clientParams != "") {
+                        clientParams = JSON.parse(json.clientParams);
+                        window["hideList"] = clientParams["hideList"];
+                        window["gameIcon"] = clientParams["gameIcon"];
+                        window["supportLang"] = clientParams["supportLang"];
+                        window["battleAudio"] = clientParams["battleAudio"];
+                        // window["showUserCenterSdk"] = clientParams["showUserCenterSdk"];
+                        // window["showContact"] = clientParams["showContact"];
+                        // window["switchAccount"] = clientParams["switchAccount"];
+                        window["sdkNativeChannel"] = clientParams["sdkNativeChannel"];
+                        window["showCurChannel"] = clientParams["showCurChannel"];
+                    }
+                    if (window["osType"]) {
+                        window["version"] = json.version + " for " + window["osType"];
+                    } else {
+                        window["version"] = json.version;
+                    }
+                    window["versionConfig"] = json.versionConfig;
+                    window["debugLanguage"] = json.language;
+                    egret.runEgret({
+                        renderMode: "webgl",
+                        audioType: 0,
+                        calculateCanvasScaleFactor: function (context) {
+                            var backingStore = context.backingStorePixelRatio ||
+                                context.webkitBackingStorePixelRatio ||
+                                context.mozBackingStorePixelRatio ||
+                                context.msBackingStorePixelRatio ||
+                                context.oBackingStorePixelRatio ||
+                                context.backingStorePixelRatio || 1;
+                            return (window.devicePixelRatio || 1) / backingStore;
+                        }
+                    });
+                });
+                egret.ExternalInterface.call("startGame", "get Sdk Channel");
+
+            });
+        });
+        xhr.send(null);
+    </script>
+    <script>
+        var checkSDK = function () {
+            egret.ExternalInterface.call("changeView", "change view");
+            return true;
+        }
+        var getSdkLoginInfo = function () {
+            var sdkData = thirdParams.data;
+            if (sdkData && sdkData.securityCode) { 
+                // 这是配合海贼、乱斗的登录服务器
+                return {sdk:sdkData.sdk,nickName:sdkData.nickname,userId:sdkData.userid,security:sdkData.securityCode};
+            }
+            return thirdParams;
+        }
+
+        var checkFromNative = function () {
+            // 增加这个方法，支付的时候全部都只能一个一个买（不能设置数量）
+            return true;
+        }
+        var paySdk = function (data) {
+            data.power = data.money;
+            if (data.h5payParam) {
+                // 越南渠道特有的处理
+                data.serverName = data.serverId;
+            }
+            egret.ExternalInterface.call("pei", JSON.stringify(data));
+        }
+        var switchUser = function () {
+            egret.ExternalInterface.call("refresh", "switch usr");
+        };
+        //facebook 分享 serverId    roleName  extra  需要把这三个字段传一下  extra 可以为空
+        var giveLikeSdk = function (data) {
+            egret.ExternalInterface.call("giveLike", JSON.stringify(data));
+        };
+        //客服中心
+        var contactSdk = function () {
+            egret.ExternalInterface.call("contact", "contact");
+        };
+
+        //切换账户 贪玩en
+        var switchAccountSdk = function () {
+            egret.ExternalInterface.call("switchAccount", "switchAccount");
+        };
+
+        //fb 点赞
+        var fbGiveLiveSdk = function () {
+            egret.ExternalInterface.call("fbGiveLive", "fbGiveLive");
+        };
+
+        //用户中心
+        var userCenterSdk = function () {
+            egret.ExternalInterface.call("userCenter", "userCenter");
+        };
+        //领取礼包
+        var gifBagSdk = function () {
+            egret.ExternalInterface.call("gifBag", "gifBag");
+        };
+
+        var report2Sdk = function (data) {
+            data.powerNum = data.moneyNum;
+            egret.ExternalInterface.call("report2Third", JSON.stringify(data));
+        };
+        var gameChapterFinish = function (lessonId) {
+            if (thirdParams && thirdParams.sdkType == "PP") {
+                var data = {
+                    dataType: 12,
+                    level: lessonId
+                };
+                egret.ExternalInterface.call("report2Third", JSON.stringify(data));
+            }
+        }
+        var openShopPage = function () {
+            if (thirdParams && thirdParams.sdkType == "PP") {
+                var data = {
+                    dataType: 13
+                };
+                egret.ExternalInterface.call("report2Third", JSON.stringify(data));
+            }
+        }
+        var gameLevelUp = function (level) {
+            if (thirdParams && thirdParams.sdkType == "PP") {
+                var data = {
+                    dataType: 11,
+                    level: level
+                };
+                egret.ExternalInterface.call("report2Third", JSON.stringify(data));
+            }
+        }
+        var tutorialFinish = function () {
+            if (thirdParams && thirdParams.sdkType == "PP") {
+                var data = {
+                    dataType: 14
+                };
+                egret.ExternalInterface.call("report2Third", JSON.stringify(data));
+            }
+        }
+        var reload = function () {
+            egret.ExternalInterface.call("refresh", "reload game");
+        };
+
+        var changeLanguage = function (lang) {
+            egret.ExternalInterface.call("changeLanguage", lang);
+            window.location.reload();
+        }
+        var openURL = function (url) {
+            egret.ExternalInterface.call("openURL", url);
+        }
+
+        var open = function (url, target) {
+            egret.ExternalInterface.call("openURL", url);
+        }
+    </script>
+</body>
+
+</html>

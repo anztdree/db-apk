@@ -1,0 +1,127 @@
+{
+  "debug": {
+    "active": true,
+    "port": 4000,
+    "host": "0.0.0.0",
+    "token": "",
+    "port-report": 9005
+  },
+  "server": {
+    "active": true,
+    "port": 9000,
+    "host": "127.0.0.1"
+  },
+  "login-server": {
+    "active": true,
+    "port": 9001,
+    "host": "127.0.0.1",
+    "hotAction": true
+  },
+  "main-server": {
+    "active": true,
+    "port": 9002,
+    "host": "127.0.0.1",
+    "hotAction": true
+  },
+  "chat-server": {
+    "active": true,
+    "port": 9003,
+    "host": "127.0.0.1",
+    "hotAction": true
+  },
+  "dungeon-server": {
+    "active": true,
+    "port": 9004,
+    "host": "127.0.0.1",
+    "hotAction": true
+  },
+  "sdk-server": {
+    "active": true,
+    "port": 9006,
+    "host": "127.0.0.1",
+    "note": "port from asset QHinfo → 127.0.0.1:9006 (QuickGameManager.initThirdDataSDK reads ACCESS_URLS[0])",
+    "answer": {
+      "user": {
+        "uid": "1001",
+        "username": "Player1001",
+        "displayUid": "1001",
+        "token": "local-token-1001",
+        "authToken": "local-token-1001",
+        "isGuest": "1",
+        "openType": "1",
+        "isNewUser": 0,
+        "isTrash": 0
+      },
+      "loginTypes": [
+        "1"
+      ],
+      "payTypes": [
+        {
+          "payTypeId": "1",
+          "payName": "Local"
+        }
+      ],
+      "init": {
+        "isNotGift": 1,
+        "showShare": 0,
+        "showDiscount": 0,
+        "webUrl": "",
+        "requestIp": "127.0.0.1",
+        "otherpayType": "",
+        "payFast": "0",
+        "nodes": {
+          "serverInfo": 0,
+          "serverInfoData": [],
+          "removeEmail": 0,
+          "deleteAccount": 0
+        },
+        "productConfig": {
+          "useServiceCenter": "0",
+          "title": "",
+          "logo": "",
+          "useSms": "0",
+          "serviceInfo": "",
+          "isShowFloat": "0"
+        },
+        "lightPackage": {
+          "mustUpdate": "0",
+          "packageName": "",
+          "versionNum": "0",
+          "signKey": "",
+          "downloadUrl": ""
+        },
+        "version": {
+          "versionNo": "0",
+          "versionName": "",
+          "versionUrl": "",
+          "isMust": "0",
+          "updateTips": "",
+          "updateTime": ""
+        }
+      },
+      "notice": {
+        "content": "",
+        "showNode": 0
+      },
+      "ckRegVistor": {
+        "isReged": 0,
+        "cdkey": ""
+      },
+      "native_setting": {
+        "connect_url": "http://127.0.0.1:9006/",
+        "connect_start": 1,
+        "authToken": "local",
+        "url": "http://127.0.0.1:9006/",
+        "host": "127.0.0.1",
+        "port": 9006
+      },
+      "userInfo": {
+        "nickName": "Player1001",
+        "sexType": "0",
+        "phone": "",
+        "isBindPhone": 0,
+        "useWallet": 0
+      }
+    }
+  }
+}

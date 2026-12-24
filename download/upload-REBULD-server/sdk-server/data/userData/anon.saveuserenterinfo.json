@@ -1,0 +1,14 @@
+{
+ "userId": "anon",
+ "saved": "2026-12-24T08:03:01.738Z",
+ "data": {
+  "type": "User",
+  "action": "SaveUserEnterInfo",
+  "accountToken": "1001",
+  "channelCode": "BS",
+  "subChannel": "",
+  "createTime": 1797861485355,
+  "userLevel": 1,
+  "version": "1.0"
+ }
+}
