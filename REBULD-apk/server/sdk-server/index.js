@@ -71,11 +71,13 @@ function ICON(line, sev, tag) {
 
   function send(res, data) {
     var body = JSON.stringify({ result: true, msg: '', data: data });
+    res.__body = body; /* r53 (owner: "bagian sdk ... masih mentah!!") — jawaban server masuk log */
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body) });
     res.end(body);
   }
   function sendErr(res, msg) {
     var body = JSON.stringify({ result: false, msg: String(msg || 'error'), data: null });
+    res.__body = body; /* r53: jawaban error juga masuk log */
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body) });
     res.end(body);
   }
@@ -103,6 +105,8 @@ function ICON(line, sev, tag) {
           res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(page) });
           return res.end(page);
         }
+        var rb = Buffer.concat(chunks).toString('utf8');
+        if (rb) { try { rb = JSON.stringify(JSON.parse(rb)); } catch (e) { } req.__sdkReq = rb; } /* r53: payload klien masuk log — tanpa potongan */
         var f = P.join(__dirname, url + '.js');        // URL → file 1:1
         if (f.indexOf(__dirname + P.sep) !== 0) { LOG('http ' + req.method + ' ' + url + ' · 404 · FAILED!!!'); res.writeHead(404); return res.end('404'); }
         if (!FS.existsSync(f)) { req.__sdkEmpty = true; return send(res, {}); } /* r42: satu entri di res.on(finish) — tanpa entri dobel */
@@ -116,7 +120,7 @@ function ICON(line, sev, tag) {
     });
     res.on('finish', function () {
       /* r36 (owner: 'itu sdk kok bisa masuk ke judul boot?') — permintaan :9006 dicatat di nama sendiri, bukan [boot] */
-      LOG('http ' + req.method + ' ' + (req.url || '?') + ' · ' + res.statusCode + ' · ' + (Date.now() - t0) + 'ms · ' + (res.statusCode >= 400 ? 'FAILED!!!' : 'SUCCESS!!!' + (req.__sdkEmpty ? ' · data:{} empty' : '')));
+      LOG('http ' + req.method + ' ' + (req.url || '?') + ' · ' + res.statusCode + ' · ' + (Date.now() - t0) + 'ms · ' + (res.statusCode >= 400 ? 'FAILED!!!' : 'SUCCESS!!!') + (req.__sdkReq ? ' · req:' + req.__sdkReq : '') + (res.__body ? ' · data:' + res.__body : '') + (req.__sdkEmpty ? ' · data:{} empty' : '')); /* r53: req klien + jawaban server UTUH di log */
     });
   });
   srv.on('clientError', function (e, sock) { try { sock.end('400'); } catch (x) { } });

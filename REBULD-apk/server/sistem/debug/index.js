@@ -98,7 +98,7 @@ function readLines(f, max) {
       if (out.length && !TSRE.test(d[i]) && !/^[║╚╔]/.test(d[i])) out[out.length - 1] += '\n' + d[i]; // R17: entri baru = baris ber-waktu; selain itu = lanjutan (judul + sub-judul)
       else out.push(d[i]);
     }
-    return out.length > max ? out.slice(-max) : out;
+    return out; /* r53: cap DIHAPUS di sini juga — nol potongan */
   } catch (e) { return []; }
 }
 /* mergedLines — R18: SATU FILE log.txt (owner 21 Des) — mesin Java r18 menulis ke
@@ -141,7 +141,7 @@ function normEntry(l) {
 function collectBlocks() {
   return (global.MODLOG || []).slice();
 }
-function allLines(max) { // blok → baris logikal (judul + lanjutan digabung \n) — menggantikan readLines file
+function allLines(max) { // blok → baris logikal (judul + lanjutan digabung \n) — menggantikan readLines file /* r53: cap DIHAPUS — owner "ngapain di batasin pula!!!" */
   var flat = [], out = [], i, k;
   collectBlocks().forEach(function (b) {
     var ls = b.replace(/\n$/, '').split('\n');
@@ -151,10 +151,10 @@ function allLines(max) { // blok → baris logikal (judul + lanjutan digabung \n
     if (out.length && !TSRE.test(flat[k]) && !/^[║╚╔]/.test(flat[k])) out[out.length - 1] += '\n' + flat[k];
     else out.push(flat[k]);
   }
-  return out.length > max ? out.slice(-max) : out;
+  return out; /* r53: NOL batasan — semua baris logikal kembali utuh */
 }
 function mergedLines(tab, n, q, comp) {
-  var all = allLines(2000000).map(normEntry); /* r50 (owner: "log wajib lengkap jangan di potong!!") — log utuh, nol potongan */
+  var all = allLines().map(normEntry); /* r50 (owner: "log wajib lengkap jangan di potong!!") — log utuh, nol potongan */
   var i, l;
   if (tab === 'error') { var fe = []; for (i = 0; i < all.length; i++) if (all[i].indexOf('[ERROR]') >= 0) fe.push(all[i]); all = fe; }
   else if (tab === 'warn') { var fw = []; for (i = 0; i < all.length; i++) if (all[i].indexOf('[ERROR]') < 0 && WARNRE.test(all[i])) fw.push(all[i]); all = fw; }
@@ -172,13 +172,13 @@ function mergedLines(tab, n, q, comp) {
   return out.length > n ? out.slice(-n) : out;
 }
 function countAll() { // jumlah baris + error + warn (r35: memori + blok file)
-  var a = allLines(2000000);
+  var a = allLines();
   var e = 0, w = 0;
   for (var i = 0; i < a.length; i++) { if (a[i].indexOf('[ERROR]') >= 0) e++; else if (WARNRE.test(a[i])) w++; }
   return { lines: a.length, err: e, warn: w };
 }
 function lastError() {
-  var a = allLines(2000000); /* r35: memori + blok file */
+  var a = allLines(); /* r35: memori + blok file */
   for (var i = a.length - 1; i >= 0; i--) if (a[i].indexOf('[ERROR]') >= 0) return a[i];
   return null;
 }
@@ -207,7 +207,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R52', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R53', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
@@ -223,13 +223,13 @@ var hs = HTTP.createServer(function (req, res) {
     var q = gp('q', '');
     var comp = gp('comp', '');
     if (gp('fmt', '') === 'raw') { // unduh penuh (teks polos)
-      var raw = mergedLines('all', 2000000, '', '').join('\n');
+      var raw = mergedLines('all', 0, '', '').join('\n');
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': 'attachment; filename="console-export.log"', 'Cache-Control': 'no-store, max-age=0' });
       return res.end(raw);
     }
     if (gp('fmt', '') === 'pretty') { // R21: ekspor format cantik — TEMPLATE OWNER (R22: nama komponen PENUH)
       var REN = /^\[(\d{2}:\d{2}:\d{2})\] ((?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🛠️|📄) ?)?\[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?\n?([\s\S]*)$/u;
-      var pretty = mergedLines('all', 2000000, '', '').map(function (l) {
+      var pretty = mergedLines('all', 0, '', '').map(function (l) {
         var m = REN.exec(l);
         if (m) { var s = m[4] === '[ERROR]' ? ' - [ ⚠️ ERROR ]' : m[4] === '[WARN]' ? ' - [ ⚠️ WARN ]' : '';
           return '⏱️[' + m[1] + '] - [' + (m[2] ? m[2] + ' ' : '') + m[3].toUpperCase() + ']' + s + '\n' + m[5].replace(/^\n/, ''); }

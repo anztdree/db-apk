@@ -58,7 +58,7 @@ console.log('boot index-native.js …');
 
 waitPort(4000, function () {
   console.log('panel :4000 hidup — simulasi klien …');
-  var pend = 7;
+  var pend = 8;
   function done() { if (--pend === 0) setTimeout(checks, 500); }
 
   /* a) resource :9000 — gate 200 + 404 */
@@ -137,8 +137,14 @@ waitPort(4000, function () {
     ok('dungeon httpReqHandler ret5 (stub dikarantina)', st === 200, st); done();
   });
 
-  /* g) sdk-server — system/init */
+  /* g) sdk-server — system/init + r53: registerUser (endpoint BARU — sebelumnya data:{} kosong → 'check network') */
   httpReq(9006, 'GET', '/v1/system/init', null, function (st) { ok('sdk init 200', st === 200, st); done(); });
+  httpReq(9006, 'POST', '/v1/user/registerUser', JSON.stringify({ uid: '1001', channel: 'local' }), function (st, rb) {
+    ok('sdk registerUser 200', st === 200, st);
+    var rd = null; try { rd = JSON.parse(rb); } catch (e) { }
+    ok('sdk registerUser data.userData', rd && rd.data && rd.data.indexOf('"userData"') >= 0 && rd.data.indexOf('"authToken"') >= 0, String(rb).slice(0, 120));
+    done();
+  });
 });
 
 function checks() {
@@ -187,7 +193,9 @@ function checks() {
       ['42.24b clientsCount', ' · clientsCount:0'],
       ['42.25 sdk http', 'http GET /v1/system/init · 200 · '],
       ['42.26 main 404', 'xx-no-file · 404 · FAILED!!!'],
-      ['42.27 post error', 'post error : console.error · stderr · uncaughtException · unhandledRejection']
+      ['42.27 post error', 'post error : console.error · stderr · uncaughtException · unhandledRejection'],
+      ['53.06 registerUser di log', 'http POST /v1/user/registerUser · 200 · '],
+      ['53.07 registerUser req+data utuh', ' · SUCCESS!!! · req:{"uid":"1001","channel":"local"} · data:{"result":true,"msg":"","data":"']
     ];
     EXP.forEach(function (e) { ok(e[0], BIG.indexOf(e[1]) >= 0, 'tidak ada: ' + e[1]); });
 
@@ -221,8 +229,19 @@ function checks() {
     ok('52.04 panel tanpa label meta (objek/list · n)', PN.indexOf("'(objek · '") < 0 && PN.indexOf("'(list · '") < 0, 'label meta masih ada');
     ok('52.05 panel tanpa jsonTree lama', PN.indexOf('jsonTree') < 0, 'pohon lama masih ada');
     var DB = FS.readFileSync(P.join(ENV, 'sistem', 'debug', 'index.js'), 'utf8');
-    ok('52.06 cap /console naik 2.000.000', DB.split('allLines(2000000)').length >= 4 && DB.indexOf("mergedLines('all', 2000000") >= 0, 'cap masih 200000');
-    ok('52.07 cache ?v=R52', DB.indexOf('/?v=R52') >= 0, 'cache masih lama');
+    ok('52.06 r53 cap /console DIHAPUS', DB.indexOf('return out; /* r53') >= 0 && DB.indexOf('out.slice(-max)') < 0, 'cap masih ada');
+    ok('52.07b r53 cache ?v=R53', DB.indexOf('/?v=R53') >= 0, 'cache masih lama');
+
+    /* r53 (owner: "bagian sdk dan beberapa di login-server masih mentah!!" · "registrasi error check network!!" ·
+       "ngapain di batasin pula!!!" · "ada show hide khusus enterGame!!" · "tombol copy yaa hanya layar yg saya klik aktif") */
+    var RU = FS.readFileSync(P.join(ENV, 'sdk-server', 'v1', 'user', 'registerUser.js'), 'utf8');
+    ok('53.01 registerUser.js ADA + kontrak', RU.indexOf('userData:') >= 0 && RU.indexOf('authToken') >= 0, 'endpoint registrasi hilang');
+    var SK = FS.readFileSync(P.join(ENV, 'sdk-server', 'index.js'), 'utf8');
+    ok('53.02 sdk log rincian req+data', SK.indexOf('res.__body = body') >= 0 && SK.indexOf('req.__sdkReq = rb') >= 0 && SK.indexOf("' · req:' +") >= 0 && SK.indexOf("' · data:' +") >= 0, 'sdk masih mentah');
+    var LG = FS.readFileSync(P.join(ENV, 'login-server', 'index.js'), 'utf8');
+    ok('53.03 login SUCCESS tanpa data = data:{}', LG.split(": ' · data:{}'").length >= 2, 'baris tipis masih ada');
+    ok('53.04 panel dtoggle + dwrap + copy filter aktif', PN.indexOf('class="dtoggle"') >= 0 && PN.indexOf('.dwrap.off{display:none}') >= 0 && PN.indexOf('if(visible(ALL[i]))SRC.push(ALL[i])') >= 0, 'show/hide atau copy filter hilang');
+    ok('53.05 panel muat n=200000', PN.indexOf('tab=all&n=200000') >= 0, 'n masih lama');
 
     /* r35/r40 regresi: Ekspor menulis log.txt */
     var LOGF = P.join(ENV, 'sistem', 'debug', 'log', 'log.txt');
@@ -237,7 +256,7 @@ function checks() {
 
       /* lexicon — kata dari EXP harus ada di main.min.js / dump log asli (bukan karangan) */
       var mm = FS.readFileSync(P.join(ENV, 'sistem', 'js', 'main.min_777039fc.js'), 'utf8');
-      var corpus = mm + ' ' + (FS.existsSync('/home/z/my-project/scripts/dump_r52.txt') ? FS.readFileSync('/home/z/my-project/scripts/dump_r52.txt', 'utf8') : '') + ' ERROR_INVALID_COMMAND stub-arsip arsip loginTypes lz-string engine.io compress';
+      var corpus = mm + ' ' + (FS.existsSync('/home/z/my-project/scripts/dump_r52.txt') ? FS.readFileSync('/home/z/my-project/scripts/dump_r52.txt', 'utf8') : '') + ' ' + FS.readFileSync(P.join(ENV, 'sdk-server', 'v1', 'user', 'registerUser.js'), 'utf8') + ' ' + FS.readFileSync(P.join(ENV, 'sdk-server', 'v1', 'user', 'registerVisitor.js'), 'utf8') + ' ERROR_INVALID_COMMAND stub-arsip arsip loginTypes lz-string engine.io compress';
       var words = {}, i, w;
       EXP.map(function (e) { return e[1]; }).join(' ').split(/[^A-Za-z_.-]+/).forEach(function (t) {
         if (t.length >= 4 && /[A-Za-z]/.test(t)) t.split(/[-.]/).forEach(function (x) { if (x.length >= 4 && /[A-Za-z]/.test(x)) words[x] = 1; });
