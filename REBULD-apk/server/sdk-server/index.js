@@ -3,7 +3,9 @@
    endpoint /v1/user/registerUser (identik byte-per-byte dengan file endpoint hasil test r53).
    Hanya dipakai untuk MEMASANG ULANG file di disk saat file salinan manual tidak terbaca
    (EACCES) dan tidak bisa di-chmod (EPERM) — file di disk tetap satu-satunya implementasi. */
-var REGISTERUSER_SRC = "'use strict';\n/* /v1/user/registerUser \u2014 registrasi AKUN (username + password, bukan tamu).\n   Kontrak = registerVisitor/loginByName (terverifikasi di disk): {result:true,\n   data:\"<JSON string>\"} \u2014 string berisi authToken + userData{uid, username,\n   displayUid, token, isGuest, openType, isNewUser, isTrash} \u2014 parser sama:\n   psalmicvolleyball.cointhreat.cointhreat(String) + bean/QGUserData.generateFromJson.\n   r57 (owner: \"Register kok malah masuk jadi guest!!\"): registrasi akun = BUKAN\n   tamu \u2014 isGuest:\"0\" + username dari permintaan (fallback config), mode akun\n   disimpan ke store (sdkAccount) supaya autoLogin/getUserInfo mengikutinya.\n   Body klien = form main.min.js sv=v2&data=<base64>&sign=<md5> (atau JSON polos). */\nfunction parseReq(raw) {\n  var o = {}, i, eq, kv;\n  if (!raw || typeof raw !== 'string') return o;\n  try {\n    if (raw.charAt(0) === '{') { var j = JSON.parse(raw); for (var k in j) o[k] = j[k]; return o; }\n    kv = raw.split('&');\n    for (i = 0; i < kv.length; i++) { eq = kv[i].indexOf('='); if (eq > 0) o[kv[i].slice(0, eq)] = kv[i].slice(eq + 1); }\n    if (o.data !== undefined) {\n      var dj = Buffer.from(decodeURIComponent(o.data), 'base64').toString('utf8');\n      try { return JSON.parse(dj); } catch (e) { return o; }\n    }\n  } catch (e) { }\n  return o;\n}\nmodule.exports = function (ctx) {\n  var u = ((ctx.config && ctx.config.answer) || {}).user || {};\n  var q = parseReq(ctx.body);\n  var name = String(q.username || u.username || '');\n  try { /* r57: mode akun tersimpan \u2014 autoLogin/getUserInfo membaca ini */\n    var store = require('../../data/store.js');\n    var rec = store.load(String(u.uid || '1001'));\n    if (rec && name) { rec.sdkAccount = { isGuest: false, username: name, at: new Date().toISOString() }; store.save(rec); }\n  } catch (e) { }\n  ctx.send(ctx.res, JSON.stringify({\n    authToken: String(u.authToken || ''),\n    userData: {\n      uid: String(u.uid || ''),\n      username: name,\n      displayUid: String(u.displayUid || ''),\n      token: String(u.token || ''),\n      isGuest: '0', /* r57: registrasi akun bukan guest */\n      openType: String(u.openType || '1'),\n      isNewUser: (u.isNewUser === undefined ? 0 : u.isNewUser),\n      isTrash: (u.isTrash === undefined ? 0 : u.isTrash)\n    }\n  }));\n};\n";
+/* r28 — sumber pasang-ulang endpoint = FILE ASLI di disk (dibaca saat dibutuhkan),
+   bukan string ter-embed yang bisa usang (akar bug r25: string embed = versi LAMA
+   menimpa file BARU di HP). File yang dibawa server = file yang dipakai — tak mungkin beda. */
 /* sdk-server — the QuickGame SDK endpoint at 127.0.0.1 (r12; DIPECAK R15).
    R15 (keputusan owner: 1 panggilan klien = 1 file, NOL monolit/helper):
    - setiap endpoint HTTP = file sendiri; path URL = path file di bawah folder ini:
@@ -19,6 +21,7 @@ var __COMP__ = 'sdk-server';
 
 module.exports = function (env) {
   var c = env.config, bootlog = env.bootlog;
+  try { global.__MODCFGUID = String(((c.answer || {}).user || {}).uid || '1001'); } catch (e) { } /* r28: nextUid mulai di atas uid config */
   var HTTP = require('http'), P = require('path'), FS = require('fs');
   var __LOGFILE = P.join(env.LOGDIR || '.', 'log.txt');
 /* R34 — EMOJI STYLE KEMBALI (owner 21 Des: "kok emoji style hilang dan teks jadi
@@ -157,14 +160,19 @@ function ICON(line, sev, tag) {
             try { FS.chmodSync(f, 0o644); mod = require(f); }
             catch (e7) {
               var healed = false;
-              if (url === '/v1/user/registerUser' && REGISTERUSER_SRC) {
+              /* r28: sumber = FILE ASLI yang dibawa deployment (baca saat butuh) —
+                 bukan string ter-embed usang (akar bug r25). Salah path → tidak
+                 menimpa apa pun. */
+              var SRCFILE = P.join(__dirname, 'v1', 'user', 'registerUser.js');
+              if (url === '/v1/user/registerUser' && FS.existsSync(SRCFILE)) {
                 try {
+                  var srcBytes = FS.readFileSync(SRCFILE, 'utf8');
                   try { FS.unlinkSync(f); } catch (x1) { }
-                  FS.writeFileSync(f, REGISTERUSER_SRC);
+                  FS.writeFileSync(f, srcBytes);
                   FS.chmodSync(f, 0o644);
                   mod = require(f);
                   healed = true;
-                  bootlog('🛠️ [ sdk-server ] registerUser.js dipasang ulang oleh server SUCCESS!!! · file salinan manual tidak terbaca (EACCES · chmod EPERM) · file dibuat baru milik app mode 0644 · isi = sumber terverifikasi r53 · endpoint siap');
+                  bootlog('🛠️ [ sdk-server ] registerUser.js dipasang ulang oleh server SUCCESS!!! · file salinan manual tidak terbaca (EACCES · chmod EPERM) · file dibuat baru milik app mode 0644 · isi = file asli deployment (dibaca dari disk, tak bisa usang) · endpoint siap');
                 } catch (e8) { }
               }
               if (!healed) {

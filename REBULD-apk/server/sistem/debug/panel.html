@@ -148,11 +148,9 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .kvr{display:grid;grid-template-columns:minmax(74px,auto) 1fr;gap:9px;padding:4px 9px;border-top:1px solid rgba(255,255,255,.055)}
 .kvr:first-child{border-top:0}
 .kvr.kvr1{grid-template-columns:1fr}
-/* r53 — show/hide khusus enterGame: data respons sangat panjang, satu klik sembunyikan/tampilkan */
-.dtoggle{margin:3px 0 1px;padding:5px 10px;border:1px dashed rgba(197,168,107,.45);border-radius:8px;
-  color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.4px;cursor:pointer;user-select:none}
-.dtoggle:hover{background:rgba(197,168,107,.12)}
-.dwrap.off{display:none}
+/* r58 (owner: "siapa yg suruh pake acuan klik untuk lihat detail ??") — SEMUA baris
+   tampil LANGSUNG: .dtoggle/.dwrap (klik buka/sembunyikan enterGame + grup >8 baris)
+   DIHAPUS TOTAL — tidak ada detail yang tersembunyi di balik klik. */
 /* r51+r52 — baris JSON path utuh: kunci path biru redup, nilai putih — tabel fakta */
 .kvr.ksub{padding-top:3px;padding-bottom:3px}
 .kvr.ksub .kvv{color:#dfe6ef}
@@ -441,12 +439,10 @@ function prettyBody(body,comp){
       var jo=rows[i][0]?tryJson(rows[i][1]):null;
       if(jo){ /* r52: JSON → baris path utuh k:v — data.serverList[0].name = Server 1 */
         var jr=jsonRows(jo,rows[i][0]);
-        var wEG = isEG && rows[i][0]==='data' && jr.length>30; /* r53: hanya data enterGame yang panjang */
-        var wLIPAT = !wEG && jr.length>8; /* r57: grup panjang dilipat — entri tetap rapi */
-        if(wEG)h+='<div class="dtoggle" data-label="DATA RESPONS SERVER">▾ DATA RESPONS SERVER · '+jr.length+' baris — klik untuk sembunyikan</div><div class="dwrap">';
-        if(wLIPAT)h+='<div class="dtoggle" data-label="DETAIL '+esc(rows[i][0])+'">▸ DETAIL '+esc(rows[i][0])+' · '+jr.length+' baris — klik untuk buka</div><div class="dwrap off">';
+        /* r58 (owner: "siapa yg suruh pake acuan klik untuk lihat detail ??") — TANPA lipatan:
+           semua baris JSON dirender LANGSUNG (enterGame panjang maupun grup besar) —
+           wEG/wLIPAT/dtoggle DIHAPUS. */
         for(var q=0;q<jr.length;q++)h+='<div class="kvr ksub"><span class="kvk">'+esc(jr[q][0])+'</span><span class="kvv">'+esc(jr[q][1])+'</span></div>';
-        if(wEG||wLIPAT)h+='</div>';
       } else h+=rows[i][0]
         /* r48 (owner: "ngapain tanda + kalau ada ratusan, jejer samping!! di list yg rapi!!") —
            nilai berisi ' + ' dirender sebagai LIST vertikal: tiap item satu baris rapi */
@@ -541,17 +537,9 @@ document.getElementById('srvchips').addEventListener('click',function(ev){
   if(same){SRV='';render();return;} /* toggle off → log semua server */
   c.classList.add('on');SRV=c.dataset.s;render();
 });
-/* r53 (owner: "ada show hide khusus enterGame!! karena data sangat panjang!!!") */
-document.getElementById('logwrap').addEventListener('click',function(ev){
-  var t=ev.target.closest('.dtoggle');
-  if(!t)return;
-  var w=t.nextElementSibling;
-  if(!w||!w.classList.contains('dwrap'))return;
-  w.classList.toggle('off');
-  var n=w.querySelectorAll('.kvr').length;
-  var lb=t.getAttribute('data-label')||'DATA RESPONS SERVER';
-  t.textContent=(w.classList.contains('off')?'▸ ':'▾ ')+lb+' · '+n+' baris — klik untuk '+(w.classList.contains('off')?'tampilkan':'sembunyikan');
-});
+/* r58 (owner: "siapa yg suruh pake acuan klik untuk lihat detail ??") — handler klik
+   .dtoggle DIHAPUS: tidak ada lagi elemen yang bisa diklik untuk buka/sembunyikan
+   detail. Semua baris tampil langsung. */
 var qT=null;
 document.getElementById('search').addEventListener('input',function(ev){
   clearTimeout(qT);var v=ev.target.value;

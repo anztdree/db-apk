@@ -22,18 +22,29 @@ module.exports = function (ctx) {
   var u = ((ctx.config && ctx.config.answer) || {}).user || {};
   var q = parseReq(ctx.body);
   var name = String(q.username || u.username || '');
+  /* r28: login akun yang SAMA → uid yang SAMA — dari registry akun (bukan uid
+     config tamu). Akun belum terdaftar → dibuatkan dulu (login pertama =
+     otomatis terdaftar), lalu jawab dengan uid akun itu. */
+  var store = require('../../data/store.js');
+  var acc = (name && store.loadAccount(name)) || null;
+  if (!acc && name) {
+    var nud = store.nextUid();
+    acc = { uid: nud, username: name, password: String(q.password || ''), authToken: String(u.authToken || ''), token: String(u.token || ''), isGuest: false, created: new Date().toISOString() };
+    store.saveAccount(name, acc);
+    try { var rc = store.load(nud); if (!rc) store.create(nud, { nickName: name, fromChannel: (q.channelCode || 'BS') }); } catch (e) { }
+  }
+  var uid = String((acc && acc.uid) || u.uid || '');
   try { /* r57: mode akun tersimpan */
-    var store = require('../../data/store.js');
-    var rec = store.load(String(u.uid || '1001'));
+    var rec = store.load(uid);
     if (rec && name) { rec.sdkAccount = { isGuest: false, username: name, at: new Date().toISOString() }; store.save(rec); }
   } catch (e) { }
   ctx.send(ctx.res, JSON.stringify({
-    authToken: String(u.authToken || ''),
+    authToken: String((acc && acc.authToken) || u.authToken || ''),
     userData: {
-      uid: String(u.uid || ''),
+      uid: uid,
       username: name,
       displayUid: String(u.displayUid || ''),
-      token: String(u.token || ''),
+      token: String((acc && acc.token) || u.token || ''),
       isGuest: '0', /* r57: login akun bukan guest */
       openType: String(u.openType || '1'),
       isNewUser: (u.isNewUser === undefined ? 0 : u.isNewUser),

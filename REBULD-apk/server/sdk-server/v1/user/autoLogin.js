@@ -7,18 +7,24 @@
    Nilai dari config.json → "sdk-server"."answer".user. */
 module.exports = function (ctx) {
   var u = ((ctx.config && ctx.config.answer) || {}).user || {};
-  var acc = null;
-  try { var store = require('../../data/store.js'); var rec = store.load(String(u.uid || '1001')); acc = (rec && rec.sdkAccount) || null; } catch (e) { }
+  var store = require('../../data/store.js');
+  /* r28: autoLogin = lanjut sesi akun TERAKHIR yang login (lastLogin, fallback
+     created) — tamu tanpa akun → uid config (1001). Tanpa loop rumit: helper
+     lastAccount() di store. */
+  var acc = store.lastAccount && store.lastAccount();
+  var uid = String((acc && acc.uid) || u.uid || '');
+  var rec = null; try { rec = store.load(uid); } catch (e) { }
+  var sdkAcc = (rec && rec.sdkAccount) || null;
   /* r57: autoLogin mengikuti mode akun di store — registerUser/loginByName = akun (0), registerVisitor = tamu (1) */
-  var guest = (acc && typeof acc.isGuest === 'boolean') ? (acc.isGuest ? '1' : '0') : String(u.isGuest === undefined ? '1' : u.isGuest);
-  var name = String((acc && acc.username) || u.username || '');
+  var guest = (sdkAcc && typeof sdkAcc.isGuest === 'boolean') ? (sdkAcc.isGuest ? '1' : '0') : String(u.isGuest === undefined ? '1' : u.isGuest);
+  var name = String((sdkAcc && sdkAcc.username) || (acc && acc.username) || u.username || '');
   ctx.send(ctx.res, JSON.stringify({
-    authToken: String(u.authToken || ''),
+    authToken: String((acc && acc.authToken) || u.authToken || ''),
     userData: {
-      uid: String(u.uid || ''),
+      uid: uid,
       username: name,
       displayUid: String(u.displayUid || ''),
-      token: String(u.token || ''),
+      token: String((acc && acc.token) || u.token || ''),
       isGuest: guest,
       openType: String(u.openType || '1'),
       isNewUser: (u.isNewUser === undefined ? 0 : u.isNewUser),

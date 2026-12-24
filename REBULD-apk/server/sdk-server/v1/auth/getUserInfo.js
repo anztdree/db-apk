@@ -5,11 +5,15 @@
 module.exports = function (ctx) {
   var A = (ctx.config && ctx.config.answer) || {};
   var ui = A.userInfo || {}, u = A.user || {};
-  var acc = null;
-  try { var store = require('../../data/store.js'); var rec = store.load(String(u.uid || '1001')); acc = (rec && rec.sdkAccount) || null; } catch (e) { }
+  var store = require('../../data/store.js');
+  /* r28: info user mengikuti akun terakhir yang login (registry akun) — bukan
+     uid config tamu. getUserInfo = info akun sesi berjalan. */
+  var acc = (store.lastAccount && store.lastAccount()) || null;
+  var rec = null; try { rec = store.load(String((acc && acc.uid) || u.uid || '1001')); } catch (e) { }
+  var sdkAcc = (rec && rec.sdkAccount) || null;
   ctx.send(ctx.res, {
     /* r57: nama profil mengikuti akun terdaftar di store (fallback config) */
-    nickName: String((acc && acc.username) || ui.nickName || (u.username || '')),
+    nickName: String((sdkAcc && sdkAcc.username) || (acc && acc.username) || ui.nickName || (u.username || '')),
     sexType: String(ui.sexType === undefined ? '0' : ui.sexType),
     phone: String(ui.phone || ''),
     isBindPhone: (ui.isBindPhone === undefined ? 0 : ui.isBindPhone),
