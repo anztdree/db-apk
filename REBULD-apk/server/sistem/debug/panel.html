@@ -382,6 +382,7 @@ function tryJson(v){
   if(c!=='{'&&c!=='[')return null;
   try{var o=JSON.parse(s);return(o&&typeof o==='object')?o:null;}catch(e){return null;}
 }
+var KLBL={osName:'OS',osVersion:'Versi OS',osLanguage:'Bahasa OS',deviceName:'Nama Perangkat',deviceId:'ID Perangkat',devIDShort:'ID Perangkat (model)',androidId:'Android ID',imei:'IMEI',imsi:'IMSI',serialNum:'Nomor Seri',gaid:'GAID (ID Iklan)',adId:'ID Iklan',pushToken:'Token Push',bluetoothMac:'MAC Bluetooth',screenWidth:'Lebar Layar',screenHeight:'Tinggi Layar',dpi:'DPI',netType:'Jenis Jaringan',countryCode:'Kode Negara',clientLang:'Bahasa Klien',channelCode:'Kanal',productCode:'Kode Produk',gameVersion:'Versi Game',sdkVersion:'Versi SDK',platform:'Platform',isjailbroken:'Status Root',javasupport:'Dukungan Java',ismobiledevice:'Perangkat Mobile',flashversion:'Versi Flash',defaultbrowser:'Browser Bawaan',suggestCurrency:'Mata Uang',latitude:'Lintang',longitude:'Bujur',time:'Waktu (ms)',authToken:'Auth Token',token:'Token',uid:'UID',username:'Nama Pengguna',nickName:'Nama Pengguna',displayUid:'UID Tampil',isGuest:'Akun Tamu',openType:'Tipe Buka',isNewUser:'Pengguna Baru',sv:'Versi Protokol',sign:'Tanda Tangan'};
 function jsonRows(o,pre){
   var out=[],k,v,i;
   if(o instanceof Array){
@@ -394,8 +395,10 @@ function jsonRows(o,pre){
   for(k in o){
     v=o[k];
     if(v===undefined)continue;
-    if(v!==null&&typeof v==='object')out=out.concat(jsonRows(v,pre?pre+'.'+k:String(k)));
-    else out.push([pre?pre+'.'+k:String(k), v===null?'null':String(v)]);
+    var kk=pre?pre+'.'+(KLBL[k]||k):(KLBL[k]||k);
+    if(v!==null&&typeof v==='object')out=out.concat(jsonRows(v,kk));
+    else if(typeof v==='string'&&(v.charAt(0)==='{'||v.charAt(0)==='[')&&v.length>1&&v.length<20000){var vo=tryJson(v);if(vo)out=out.concat(jsonRows(vo,kk));else out.push([kk,v]);}
+    else out.push([kk, v===null?'null':(v===''?'—':String(v))]);
   }
   return out;
 }
@@ -439,9 +442,11 @@ function prettyBody(body,comp){
       if(jo){ /* r52: JSON → baris path utuh k:v — data.serverList[0].name = Server 1 */
         var jr=jsonRows(jo,rows[i][0]);
         var wEG = isEG && rows[i][0]==='data' && jr.length>30; /* r53: hanya data enterGame yang panjang */
-        if(wEG)h+='<div class="dtoggle">▾ DATA RESPONS SERVER · '+jr.length+' baris — klik untuk sembunyikan</div><div class="dwrap">';
+        var wLIPAT = !wEG && jr.length>8; /* r57: grup panjang dilipat — entri tetap rapi */
+        if(wEG)h+='<div class="dtoggle" data-label="DATA RESPONS SERVER">▾ DATA RESPONS SERVER · '+jr.length+' baris — klik untuk sembunyikan</div><div class="dwrap">';
+        if(wLIPAT)h+='<div class="dtoggle" data-label="DETAIL '+esc(rows[i][0])+'">▸ DETAIL '+esc(rows[i][0])+' · '+jr.length+' baris — klik untuk buka</div><div class="dwrap off">';
         for(var q=0;q<jr.length;q++)h+='<div class="kvr ksub"><span class="kvk">'+esc(jr[q][0])+'</span><span class="kvv">'+esc(jr[q][1])+'</span></div>';
-        if(wEG)h+='</div>';
+        if(wEG||wLIPAT)h+='</div>';
       } else h+=rows[i][0]
         /* r48 (owner: "ngapain tanda + kalau ada ratusan, jejer samping!! di list yg rapi!!") —
            nilai berisi ' + ' dirender sebagai LIST vertikal: tiap item satu baris rapi */
@@ -544,7 +549,8 @@ document.getElementById('logwrap').addEventListener('click',function(ev){
   if(!w||!w.classList.contains('dwrap'))return;
   w.classList.toggle('off');
   var n=w.querySelectorAll('.kvr').length;
-  t.textContent=w.classList.contains('off')?('▸ DATA RESPONS SERVER · '+n+' baris — klik untuk tampilkan'):('▾ DATA RESPONS SERVER · '+n+' baris — klik untuk sembunyikan');
+  var lb=t.getAttribute('data-label')||'DATA RESPONS SERVER';
+  t.textContent=(w.classList.contains('off')?'▸ ':'▾ ')+lb+' · '+n+' baris — klik untuk '+(w.classList.contains('off')?'tampilkan':'sembunyikan');
 });
 var qT=null;
 document.getElementById('search').addEventListener('input',function(ev){

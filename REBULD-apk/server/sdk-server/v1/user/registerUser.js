@@ -1,22 +1,44 @@
 'use strict';
-/* /v1/user/registerUser — r53 (owner: "sekalian juga SDK di perbaiki!! registrasi error
-   check network!!"): endpoint ini TIDAK PERNAH ADA — fallback router menjawab data:{}
-   kosong, parser SDK Java gagal, klien menampilkan error check network. Kontrak =
-   registerVisitor (kontrak registrasi terverifikasi di disk): {result:true,
-   data:"<JSON string>"} — string berisi authToken + userData{uid, username, displayUid,
-   token, isGuest, openType, isNewUser, isTrash} — parser sama:
-   psalmivevoli... cointhreat(String) + bean/QGUserData.generateFromJson.
-   Nilai dari config.json -> "sdk-server"."answer".user. */
+/* /v1/user/registerUser — registrasi AKUN (username + password, bukan tamu).
+   Kontrak = registerVisitor/loginByName (terverifikasi di disk): {result:true,
+   data:"<JSON string>"} — string berisi authToken + userData{uid, username,
+   displayUid, token, isGuest, openType, isNewUser, isTrash} — parser sama:
+   psalmicvolleyball.cointhreat.cointhreat(String) + bean/QGUserData.generateFromJson.
+   r57 (owner: "Register kok malah masuk jadi guest!!"): registrasi akun = BUKAN
+   tamu — isGuest:"0" + username dari permintaan (fallback config), mode akun
+   disimpan ke store (sdkAccount) supaya autoLogin/getUserInfo mengikutinya.
+   Body klien = form main.min.js sv=v2&data=<base64>&sign=<md5> (atau JSON polos). */
+function parseReq(raw) {
+  var o = {}, i, eq, kv;
+  if (!raw || typeof raw !== 'string') return o;
+  try {
+    if (raw.charAt(0) === '{') { var j = JSON.parse(raw); for (var k in j) o[k] = j[k]; return o; }
+    kv = raw.split('&');
+    for (i = 0; i < kv.length; i++) { eq = kv[i].indexOf('='); if (eq > 0) o[kv[i].slice(0, eq)] = kv[i].slice(eq + 1); }
+    if (o.data !== undefined) {
+      var dj = Buffer.from(decodeURIComponent(o.data), 'base64').toString('utf8');
+      try { return JSON.parse(dj); } catch (e) { return o; }
+    }
+  } catch (e) { }
+  return o;
+}
 module.exports = function (ctx) {
   var u = ((ctx.config && ctx.config.answer) || {}).user || {};
+  var q = parseReq(ctx.body);
+  var name = String(q.username || u.username || '');
+  try { /* r57: mode akun tersimpan — autoLogin/getUserInfo membaca ini */
+    var store = require('../../data/store.js');
+    var rec = store.load(String(u.uid || '1001'));
+    if (rec && name) { rec.sdkAccount = { isGuest: false, username: name, at: new Date().toISOString() }; store.save(rec); }
+  } catch (e) { }
   ctx.send(ctx.res, JSON.stringify({
     authToken: String(u.authToken || ''),
     userData: {
       uid: String(u.uid || ''),
-      username: String(u.username || ''),
+      username: name,
       displayUid: String(u.displayUid || ''),
       token: String(u.token || ''),
-      isGuest: String(u.isGuest === undefined ? '1' : u.isGuest),
+      isGuest: '0', /* r57: registrasi akun bukan guest */
       openType: String(u.openType || '1'),
       isNewUser: (u.isNewUser === undefined ? 0 : u.isNewUser),
       isTrash: (u.isTrash === undefined ? 0 : u.isTrash)

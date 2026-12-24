@@ -5,8 +5,11 @@
 module.exports = function (ctx) {
   var A = (ctx.config && ctx.config.answer) || {};
   var ui = A.userInfo || {}, u = A.user || {};
+  var acc = null;
+  try { var store = require('../../data/store.js'); var rec = store.load(String(u.uid || '1001')); acc = (rec && rec.sdkAccount) || null; } catch (e) { }
   ctx.send(ctx.res, {
-    nickName: String(ui.nickName || (u.username || '')),
+    /* r57: nama profil mengikuti akun terdaftar di store (fallback config) */
+    nickName: String((acc && acc.username) || ui.nickName || (u.username || '')),
     sexType: String(ui.sexType === undefined ? '0' : ui.sexType),
     phone: String(ui.phone || ''),
     isBindPhone: (ui.isBindPhone === undefined ? 0 : ui.isBindPhone),

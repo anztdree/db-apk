@@ -7,6 +7,11 @@
    Nilai dari config.json → "sdk-server"."answer".user. */
 module.exports = function (ctx) {
   var u = ((ctx.config && ctx.config.answer) || {}).user || {};
+  try { /* r57: sesi tamu tersimpan — autoLogin mengikuti (isGuest true) */
+    var store = require('../../data/store.js');
+    var rec = store.load(String(u.uid || '1001'));
+    if (rec) { rec.sdkAccount = { isGuest: true, username: String(u.username || ''), at: new Date().toISOString() }; store.save(rec); }
+  } catch (e) { }
   ctx.send(ctx.res, JSON.stringify({
     authToken: String(u.authToken || ''),
     userData: {
