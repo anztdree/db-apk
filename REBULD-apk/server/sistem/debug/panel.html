@@ -413,6 +413,38 @@ function jsonRows(o,pre){
   }
   return out;
 }
+/* r59 (owner: "data.data.payTypes[0].payName ubah jadi Pay Types / Pay Name sesuai
+   dengan bahasa yg benar bukan bahasa mentah") — LABEL ELEGAN, HANYA TAMPILAN:
+   amplop dibuang (data.data. / data. / req.data. / req.), camelCase dipisah per
+   kata + kapital di awal (payTypes → Pay Types, payName → Pay Name, errorCode →
+   Error Code), segmen digabung " / " → payTypes[0].payName = "Pay Types / Pay
+   Name". Indeks [0] dibuang (contoh owner); item berikutnya ber-tag #2 #3
+   (serverList[1].name = Server List #2 / Name) supaya tidak ambigu. BAHASA
+   TETAP INGGRIS — r30: "config asli aja inggris kok mlah di rubah jadi
+   Indonesia" — ini pemisahan kata, BUKAN terjemahan. Kata tanpa batas camel
+   (javasupport, isjailbroken) + kunci pendek yang sudah disetujui owner r30
+   (sv, sign, uid, os) dipetakan kecil di KLBLIST. PATH MENTAH TIDAK HILANG:
+   (1) title tiap judul = path asli (hover, tanpa klik — r58); (2) teks
+   Copy/Unduh/Ekspor tetap path mentah (format simpanan r43 tidak berubah). */
+var KLBLIST={javasupport:'Java Support',isjailbroken:'Root Or Jailbroken',isemulator:'Is Emulator',sv:'sv',sign:'sign',uid:'uid',os:'os'};
+function labelPath(p){
+  var raw=String(p||'');
+  var s=raw.replace(/^(req|data)\.data\./,'').replace(/^(req|data)\./,'');
+  if(!s)return raw;
+  var parts=s.split('.'),out=[],i,seg,ma,idx,w;
+  for(i=0;i<parts.length;i++){
+    seg=parts[i];idx=-1;
+    ma=/^(.*?)\[(\d+)\]$/.exec(seg);
+    if(ma){seg=ma[1];idx=+ma[2];}
+    if(/^\_/.test(seg)||/^[A-Z0-9_]+$/.test(seg)){out.push(seg);continue;} /* __ver, NAMA_KAPITAL — apa adanya */
+    if(KLBLIST[seg]!==undefined){w=KLBLIST[seg];} /* label terbentuk (sv, sign, uid, os, Java Support) — apa adanya (r30: sv/sign tetap kecil) */
+    else w=seg.replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/([a-zA-Z])([0-9])/g,'$1 $2').replace(/_/g,' ')
+      .split(' ').map(function(x){x=x.charAt(0).toUpperCase()+x.slice(1);return x==='Url'?'URL':x==='Ip'?'IP':x==='Sdk'?'SDK':x==='Api'?'API':x;}).join(' ');
+    if(idx>0)w+=' #'+(idx+1);
+    out.push(w);
+  }
+  return out.join(' / ')||raw;
+}
 function prettyBody(body,comp){
   var isEG = comp==='main-server' && body.indexOf('user.enterGame SUCCESS')>=0; /* r53: show/hide khusus enterGame — datanya sangat panjang (body berawalan emoji, pakai indexOf) */
   var im=/^(\S{1,4} )?\[ [^\]]+ \] /.exec(body);
@@ -450,17 +482,15 @@ function prettyBody(body,comp){
     h+='<div class="kvt">';
     for(i=0;i<rows.length;i++){
       var jo=rows[i][0]?tryJson(rows[i][1]):null;
-      if(jo){ /* r52: JSON → baris path utuh k:v — data.serverList[0].name = Server 1 */
-        /* r30 (owner: "HARUSNYA KITA SEMPURNAKAN AGAR TAMPIL JADI Auth Token") —
-           prefiks log WIRE di-STRIP dari PATH HASIL: token ber-kunci 'req' →
-           req.data.Auth Token → Auth Token · req.sv → sv. Path dalam data.serverList[0].url
-           TETAP UTUH (jawaban server, bukan prefiks req). r29 tetap: loginTypes[0] = 1. */
+      if(jo){ /* r52: JSON → baris k:v; r59: judul = LABEL ELEGAN (Pay Types / Pay Name),
+           path mentah utuh di title + Copy/Unduh/Ekspor */
+        /* r30 (owner: "HARUSNYA TAMPIL JADI Auth Token") kini lewat labelPath:
+           amplop req./data. dibuang + camelCase dipisah — req.data.authToken → Auth
+           Token, data.data.payTypes[0].payName → Pay Types / Pay Name, sv tetap sv. */
         var jr=jsonRows(jo,rows[i][0]);
-        if(rows[i][0]==='req')for(var q=0;q<jr.length;q++)jr[q][0]=jr[q][0].replace(/^req\.data\./,'').replace(/^req\./,'');
         /* r58 (owner: "siapa yg suruh pake acuan klik untuk lihat detail ??") — TANPA lipatan:
-           semua baris JSON dirender LANGSUNG (enterGame panjang maupun grup besar) —
-           wEG/wLIPAT/dtoggle DIHAPUS. */
-        for(var q=0;q<jr.length;q++)h+='<div class="kvr ksub"><span class="kvk">'+esc(jr[q][0])+'</span><span class="kvv">'+esc(jr[q][1])+'</span></div>';
+           semua baris JSON dirender LANGSUNG (enterGame panjang maupun grup besar). */
+        for(var q=0;q<jr.length;q++)h+='<div class="kvr ksub"><span class="kvk" title="'+esc(jr[q][0])+'">'+esc(labelPath(jr[q][0]))+'</span><span class="kvv">'+esc(jr[q][1])+'</span></div>';
       } else h+=rows[i][0]
         /* r48 (owner: "ngapain tanda + kalau ada ratusan, jejer samping!! di list yg rapi!!") —
            nilai berisi ' + ' dirender sebagai LIST vertikal: tiap item satu baris rapi */

@@ -1,9 +1,19 @@
 'use strict';
-/* /v1/user/loginByName — LOGIN AKUN (username + password). Kontrak terverifikasi di disk:
-   {result:true, data:"<JSON string>"} — string berisi authToken + userData{...} —
+/* /v1/user/loginByName — LOGIN AKUN (username + password). Kontrak TIDAK BERUBAH:
+   sukses {result:true, data:"<JSON string>"} — string berisi authToken + userData{...} —
    parser: psalmicvolleyball.cointhreat.cointhreat(String) + bean/QGUserData.generateFromJson.
-   r57: login akun = BUKAN tamu — isGuest:"0" + username dari permintaan (fallback config),
-   mode akun disimpan ke store (sdkAccount). Body = form main.min.js atau JSON polos. */
+   GAGAL = bentuk SDK yang benar: {result:false, msg:<alasan>, data:null} (sendErr).
+   r58 (gerbang awal — login terasa server asli):
+   - akun TIDAK TERDAFTAR → result:false "user not exist" — TIDAK dibuatkan
+     diam-diam lagi (registrasi punya jalannya sendiri: registerUser; auto-register
+     r28 jadi tak diperlukan sejak endpoint registerUser ada di r53)
+   - password SALAH → result:false "password error" — password kini DICEK
+     (dulu: password apa pun diterima)
+   - akun warisan r28 (plaintext `password`, tanpa passHash) dicocokkan sekali
+     lalu DIMIGRASI ke passHash — pengguna lama tidak terkunci
+   - sukses: lastLogin akun diupdate + token sesi BARU (authToken tetap per akun)
+   - sesi terakhir = akun ini (autoLogin/getUserInfo mengikuti)
+   Body = form main.min.js atau JSON polos. */
 function parseReq(raw) {
   var o = {}, i, eq, kv;
   if (!raw || typeof raw !== 'string') return o;
@@ -21,33 +31,41 @@ function parseReq(raw) {
 module.exports = function (ctx) {
   var u = ((ctx.config && ctx.config.answer) || {}).user || {};
   var q = parseReq(ctx.body);
-  var name = String(q.username || u.username || '');
-  /* r28: login akun yang SAMA → uid yang SAMA — dari registry akun (bukan uid
-     config tamu). Akun belum terdaftar → dibuatkan dulu (login pertama =
-     otomatis terdaftar), lalu jawab dengan uid akun itu. */
+  var name = String(q.username || '').replace(/^\s+|\s+$/g, '');
+  var pass = String(q.password || '');
+  if (!name) return ctx.sendErr(ctx.res, 'username is empty');
+  if (!pass) return ctx.sendErr(ctx.res, 'password is empty');
   var store = require('../../data/store.js');
-  var acc = (name && store.loadAccount(name)) || null;
-  if (!acc && name) {
-    var nud = store.nextUid();
-    acc = { uid: nud, username: name, password: String(q.password || ''), authToken: String(u.authToken || ''), token: String(u.token || ''), isGuest: false, created: new Date().toISOString() };
-    store.saveAccount(name, acc);
-    try { var rc = store.load(nud); if (!rc) store.create(nud, { nickName: name, fromChannel: (q.channelCode || 'BS') }); } catch (e) { }
-  }
-  var uid = String((acc && acc.uid) || u.uid || '');
+  /* r28: login akun yang SAMA → uid yang SAMA — dari registry akun (bukan uid
+     config tamu). r58: akun tidak ada = error jujur, bukan dibuatkan. */
+  var acc = store.loadAccount(name);
+  if (!acc) return ctx.sendErr(ctx.res, 'user not exist');
+  /* r58: password DICEK. passHash (sha256) = standar; field `password` plaintext
+     warisan r28 dicocokkan sekali lalu dimigrasi; akun tanpa keduanya (pertama
+     kali dipakai setelah update) = password ini menjadi passwordnya. */
+  var ok = false, patch = { lastLogin: new Date().toISOString(), token: store.randToken() };
+  if (acc.passHash) ok = (store.hash(pass) === acc.passHash);
+  else if (acc.password !== undefined) { ok = (pass === String(acc.password)); patch.passHash = store.hash(pass); patch.password = undefined; }
+  else { ok = true; patch.passHash = store.hash(pass); }
+  if (!ok) return ctx.sendErr(ctx.res, 'wrong password'); /* r58: kata netral — tanpa kata 'error' agar baris log tidak salah ikon 🚨 */
+  acc = store.touchAccount(name, patch);
+  if (!acc.authToken) acc = store.touchAccount(name, { authToken: store.randToken() });
+  var uid = String(acc.uid);
   try { /* r57: mode akun tersimpan */
     var rec = store.load(uid);
-    if (rec && name) { rec.sdkAccount = { isGuest: false, username: name, at: new Date().toISOString() }; store.save(rec); }
+    if (rec) { rec.sdkAccount = { isGuest: false, username: name, at: new Date().toISOString() }; store.save(rec); }
   } catch (e) { }
+  store.setLastSession(uid, false); /* r58: sesi terakhir global */
   ctx.send(ctx.res, JSON.stringify({
-    authToken: String((acc && acc.authToken) || u.authToken || ''),
+    authToken: String(acc.authToken || ''),
     userData: {
       uid: uid,
-      username: name,
-      displayUid: String(u.displayUid || ''),
-      token: String((acc && acc.token) || u.token || ''),
-      isGuest: '0', /* r57: login akun bukan guest */
+      username: String(acc.username || name),
+      displayUid: uid, /* r58: identitas akun sendiri, bukan displayUid config tamu */
+      token: String(acc.token || ''),
+      isGuest: '0', /* login akun bukan guest */
       openType: String(u.openType || '1'),
-      isNewUser: (u.isNewUser === undefined ? 0 : u.isNewUser),
+      isNewUser: 0, /* r58: login = bukan kelahiran akun (1 hanya dari registerUser) */
       isTrash: (u.isTrash === undefined ? 0 : u.isTrash)
     }
   }));

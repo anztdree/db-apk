@@ -95,5 +95,36 @@ function lastAccount() {
   }); } catch (e) { }
   return out;
 }
+/* ── r58 (gerbang awal: registrasi/login/guest terasa server asli) —
+   1. Password TIDAK PERNAH disimpan mentah lagi: passHash = sha256 hex.
+      Akun lama (field `password` warisan r28) dimigrasi otomatis saat
+      login pertama — file akun baru tidak punya teks password.
+   2. Sesi terakhir GLOBAL (lastSession.json): autoLogin/getUserInfo mengikuti
+      sesi yang BENAR-BENAR terakhir — TAMU pun dihitung (r28 hanya melihat
+      registry akun, tamu hilang begitu ada akun terdaftar).
+   3. touchAccount = satu tempat update akun (lastLogin/token/rotasi) —
+      lastAccount() jadi benar tanpa mengubah pemanggil lama. */
+var CRYPTO = require('crypto');
+function hash(pw) { return CRYPTO.createHash('sha256').update(String(pw), 'utf8').digest('hex'); }
+function randToken() { return CRYPTO.randomBytes(16).toString('hex'); }
+function touchAccount(username, patch) {
+  var a = loadAccount(username);
+  if (!a) return null;
+  var k;
+  for (k in patch || {}) { if (patch[k] === undefined) delete a[k]; else a[k] = patch[k]; }
+  return saveAccount(username, a);
+}
+var SESSFILE = P.join(DIR, 'lastSession.json');
+function setLastSession(uid, isGuest) {
+  var tmp = SESSFILE + '.tmp';
+  FS.writeFileSync(tmp, JSON.stringify({ uid: String(uid), isGuest: !!isGuest, at: new Date().toISOString() }));
+  FS.renameSync(tmp, SESSFILE);
+  return true;
+}
+function getLastSession() {
+  try { var s = JSON.parse(FS.readFileSync(SESSFILE, 'utf8')); if (s && s.uid) return s; } catch (e) { }
+  return null;
+}
 module.exports = { load: load, save: save, create: create, savePart: savePart, pathOf: pathOf,
-  loadAccount: loadAccount, saveAccount: saveAccount, nextUid: nextUid, findAccountByUid: findAccountByUid, lastAccount: lastAccount };
+  loadAccount: loadAccount, saveAccount: saveAccount, nextUid: nextUid, findAccountByUid: findAccountByUid, lastAccount: lastAccount,
+  hash: hash, randToken: randToken, touchAccount: touchAccount, setLastSession: setLastSession, getLastSession: getLastSession };

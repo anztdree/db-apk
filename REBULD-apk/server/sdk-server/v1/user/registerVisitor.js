@@ -7,17 +7,22 @@
    Nilai dari config.json → "sdk-server"."answer".user. */
 module.exports = function (ctx) {
   var u = ((ctx.config && ctx.config.answer) || {}).user || {};
+  var uid = String(u.uid || '1001');
   try { /* r57: sesi tamu tersimpan — autoLogin mengikuti (isGuest true) */
     var store = require('../../data/store.js');
-    var rec = store.load(String(u.uid || '1001'));
+    var rec = store.load(uid);
     if (rec) { rec.sdkAccount = { isGuest: true, username: String(u.username || ''), at: new Date().toISOString() }; store.save(rec); }
+    /* r58 (gerbang awal): sesi terakhir GLOBAL — tamu dihitung. Akar bug lama:
+       autoLogin hanya melihat registry akun, jadi begitu ada akun terdaftar,
+       tamu tidak pernah menang kembali. Kini lastSession.json mencatat mode. */
+    store.setLastSession(uid, true);
   } catch (e) { }
   ctx.send(ctx.res, JSON.stringify({
     authToken: String(u.authToken || ''),
     userData: {
-      uid: String(u.uid || ''),
+      uid: uid,
       username: String(u.username || ''),
-      displayUid: String(u.displayUid || ''),
+      displayUid: uid, /* r58: identitas = uid sendiri (config sudah 1001 — dijaga konsisten) */
       token: String(u.token || ''),
       isGuest: String(u.isGuest === undefined ? '1' : u.isGuest),
       openType: String(u.openType || '1'),

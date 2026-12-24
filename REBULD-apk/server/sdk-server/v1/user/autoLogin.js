@@ -3,27 +3,36 @@
    {"authToken":str(required),"tips":optional,"userData":{"username":str(required),
     "uid":str(required),"displayUid":str,"token":str(required),"isGuest":"1"(string),
     "openType":str,"isNewUser":int,"isTrash":int,"bindInfo":optional}}
-   parser: psalmicvolleyball.cointhreat.cointhreat(String) + bean/QGUserData.generateFromJson.
-   Nilai dari config.json → "sdk-server"."answer".user. */
+   parser: psalmicvolleyball.cointhreat.cointhroat(String) + bean/QGUserData.generateFromJson.
+   r58 (gerbang awal — autoLogin mengikuti SESI TERAKHIR yang sebenarnya):
+   - lastSession.json (global) menentukan: TAMU → uid config isGuest:"1";
+     AKUN → akun dengan uid itu (dicari di registry, BUKAN sekadar terbaru dibuat)
+   - fallback (tanpa lastSession): perilaku r28 (lastAccount), lalu config tamu
+   - akar bug lama: lastAccount() hanya memindai registry akun — begitu ada akun
+     terdaftar, sesi tamu tidak pernah dijawab lagi */
 module.exports = function (ctx) {
   var u = ((ctx.config && ctx.config.answer) || {}).user || {};
   var store = require('../../data/store.js');
-  /* r28: autoLogin = lanjut sesi akun TERAKHIR yang login (lastLogin, fallback
-     created) — tamu tanpa akun → uid config (1001). Tanpa loop rumit: helper
-     lastAccount() di store. */
-  var acc = store.lastAccount && store.lastAccount();
-  var uid = String((acc && acc.uid) || u.uid || '');
+  var ls = (store.getLastSession && store.getLastSession()) || null;
+  var acc = null, guest = null;
+  if (ls && ls.isGuest) {
+    guest = '1'; /* r58: sesi tamu — uid config */
+  } else {
+    /* sesi akun: akun PERSIS dari sesi itu; tanpa sesi → lastAccount (r28) */
+    acc = (ls ? (store.findAccountByUid && store.findAccountByUid(ls.uid)) : null) || (store.lastAccount && store.lastAccount()) || null;
+    if (acc) guest = '0';
+  }
+  if (!acc && guest !== '1') guest = String(u.isGuest === undefined ? '1' : u.isGuest); /* fallback config */
+  var uid = guest === '1' ? String(u.uid || '1001') : String((acc && acc.uid) || u.uid || '');
   var rec = null; try { rec = store.load(uid); } catch (e) { }
   var sdkAcc = (rec && rec.sdkAccount) || null;
-  /* r57: autoLogin mengikuti mode akun di store — registerUser/loginByName = akun (0), registerVisitor = tamu (1) */
-  var guest = (sdkAcc && typeof sdkAcc.isGuest === 'boolean') ? (sdkAcc.isGuest ? '1' : '0') : String(u.isGuest === undefined ? '1' : u.isGuest);
-  var name = String((sdkAcc && sdkAcc.username) || (acc && acc.username) || u.username || '');
+  var name = guest === '1' ? String(u.username || '') : String((sdkAcc && sdkAcc.username) || (acc && acc.username) || u.username || '');
   ctx.send(ctx.res, JSON.stringify({
     authToken: String((acc && acc.authToken) || u.authToken || ''),
     userData: {
       uid: uid,
       username: name,
-      displayUid: String(u.displayUid || ''),
+      displayUid: uid, /* r58: identitas = uid sendiri */
       token: String((acc && acc.token) || u.token || ''),
       isGuest: guest,
       openType: String(u.openType || '1'),

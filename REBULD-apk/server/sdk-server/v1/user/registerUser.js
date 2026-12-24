@@ -1,12 +1,21 @@
 'use strict';
 /* /v1/user/registerUser — registrasi AKUN (username + password, bukan tamu).
-   Kontrak = registerVisitor/loginByName (terverifikasi di disk): {result:true,
-   data:"<JSON string>"} — string berisi authToken + userData{uid, username,
-   displayUid, token, isGuest, openType, isNewUser, isTrash} — parser sama:
+   Kontrak TIDAK BERUBAH (terverifikasi di disk): {result:true, data:"<JSON string>"} —
+   string berisi authToken + userData{uid, username, displayUid, token, isGuest,
+   openType, isNewUser, isTrash} — parser sama:
    psalmicvolleyball.cointhreat.cointhreat(String) + bean/QGUserData.generateFromJson.
-   r57 (owner: "Register kok malah masuk jadi guest!!"): registrasi akun = BUKAN
-   tamu — isGuest:"0" + username dari permintaan (fallback config), mode akun
-   disimpan ke store (sdkAccount) supaya autoLogin/getUserInfo mengikutinya.
+   Jawaban GAGAL kini bentuk SDK yang benar juga: {result:false, msg:<alasan>,
+   data:null} (sendErr) — parser SDK membaca result dulu, msg tampil.
+   r58 (gerbang awal — registrasi terasa server asli; owner: "server kita
+   harusnya sudah cukup untuk membuat sistem login/registrasi terasa nyata"):
+   - username/password KOSONG → result:false (bukan diam-diam jatuh ke config)
+   - username SUDAH TERDAFTAR + password BEDA → result:false "user already exist"
+   - username SUDAH TERDAFTAR + password SAMA → jawab uid lama (idempoten — retry
+     registrasi tidak membuat akun ganda, perilaku r28 dijaga)
+   - password disimpan passHash (sha256) — TIDAK pernah plaintext lagi
+   - akun baru: isNewUser:1 (sekali, saat lahir), displayUid = uid sendiri
+     (bukan displayUid config tamu), token/authToken BARU milik akun
+   - sesi terakhir = akun ini (autoLogin/getUserInfo mengikuti)
    Body klien = form main.min.js sv=v2&data=<base64>&sign=<md5> (atau JSON polos). */
 function parseReq(raw) {
   var o = {}, i, eq, kv;
@@ -25,34 +34,51 @@ function parseReq(raw) {
 module.exports = function (ctx) {
   var u = ((ctx.config && ctx.config.answer) || {}).user || {};
   var q = parseReq(ctx.body);
-  var name = String(q.username || u.username || '');
-  /* r28 (owner: "setiap registrasi semua id 1001 .jelas ini cacat !") — akun BARU =
-     uid BARU (bukan uid config tamu): dicari dulu di registry akun — sudah ada →
-     uid lama (registrasi ulang akun sama tidak membuat id ganda), belum → 1002, 1003, …
-     File user store dibuat per uid — enterGame membuat data user sendiri per id. */
+  var name = String(q.username || '').replace(/^\s+|\s+$/g, '');
+  var pass = String(q.password || '');
+  /* r58: validasi JUJUR — registrasi tanpa nama/password = error, bukan akun bayangan */
+  if (!name) return ctx.sendErr(ctx.res, 'username is empty');
+  if (!pass) return ctx.sendErr(ctx.res, 'password is empty');
   var store = require('../../data/store.js');
-  var acc = (name && store.loadAccount(name)) || null;
-  if (!acc && name) {
+  var acc = store.loadAccount(name);
+  if (acc) {
+    /* registrasi ulang: password SAMA → uid lama (idempoten); BEDA → ditolak.
+       Akun lama tanpa passHash (warisan r28, plaintext `password`) dicocokkan
+       lalu DIMIGRASI ke passHash. */
+    var same = acc.passHash ? (store.hash(pass) === acc.passHash)
+             : (acc.password !== undefined ? (pass === String(acc.password)) : true);
+    if (!same) return ctx.sendErr(ctx.res, 'user already exist');
+    acc = store.touchAccount(name, {
+      passHash: store.hash(pass), password: undefined,
+      lastLogin: new Date().toISOString(), token: store.randToken(),
+      authToken: acc.authToken || store.randToken(), isNewUser: false
+    });
+  } else {
+    /* r28 (owner: "setiap registrasi semua id 1001 .jelas ini cacat !") — akun
+       BARU = uid BARU (di atas uid config tamu): 1002, 1003, … */
     var uid = store.nextUid();
-    acc = { uid: uid, username: name, password: String(q.password || ''), authToken: String(u.authToken || ''), token: String(u.token || ''), isGuest: false, created: new Date().toISOString() };
+    acc = { uid: uid, username: name, passHash: store.hash(pass), password: undefined,
+      authToken: store.randToken(), token: store.randToken(), isGuest: false,
+      isNewUser: true, created: new Date().toISOString(), lastLogin: new Date().toISOString() };
     store.saveAccount(name, acc);
-    try { var rec = store.load(uid); if (!rec) store.create(uid, { nickName: name, fromChannel: (q.channelCode || 'BS') }); } catch (e) { }
+    try { var rec0 = store.load(uid); if (!rec0) store.create(uid, { nickName: name, fromChannel: (q.channelCode || 'BS') }); } catch (e) { }
   }
-  var uid = String((acc && acc.uid) || u.uid || '');
+  var uid = String(acc.uid);
   try { /* r57: mode akun tersimpan — autoLogin/getUserInfo membaca ini */
     var rec = store.load(uid);
-    if (rec && name) { rec.sdkAccount = { isGuest: false, username: name, at: new Date().toISOString() }; store.save(rec); }
+    if (rec) { rec.sdkAccount = { isGuest: false, username: name, at: new Date().toISOString() }; store.save(rec); }
   } catch (e) { }
+  store.setLastSession(uid, false); /* r58: sesi terakhir global */
   ctx.send(ctx.res, JSON.stringify({
-    authToken: String((acc && acc.authToken) || u.authToken || ''),
+    authToken: String(acc.authToken || ''),
     userData: {
       uid: uid,
-      username: name,
-      displayUid: String(u.displayUid || ''),
-      token: String((acc && acc.token) || u.token || ''),
-      isGuest: '0', /* r57: registrasi akun bukan guest */
+      username: String(acc.username || name),
+      displayUid: uid, /* r58: identitas akun sendiri, bukan displayUid config tamu */
+      token: String(acc.token || ''),
+      isGuest: '0', /* registrasi akun bukan guest */
       openType: String(u.openType || '1'),
-      isNewUser: (u.isNewUser === undefined ? 0 : u.isNewUser),
+      isNewUser: (acc.isNewUser ? 1 : 0), /* r58: 1 hanya di kelahiran akun */
       isTrash: (u.isTrash === undefined ? 0 : u.isTrash)
     }
   }));

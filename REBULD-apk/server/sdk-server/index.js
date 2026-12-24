@@ -96,7 +96,8 @@ function ICON(line, sev, tag) {
       '<p>One endpoint = one file under this folder (URL path = file path, R15). ' +
       'All answer values live in <b>server/sistem/config.json</b> → "sdk-server"."answer".</p>' +
       '<p>Endpoints: /v1/system/init · /v1/system/getNotice · /v1/user/ckRegVistor · ' +
-      '/v1/user/registerVisitor · /v1/user/loginByName · /v1/user/autoLogin · /v1/auth/getUserInfo · ' +
+      '/v1/user/registerVisitor · /v1/user/registerUser · /v1/user/loginByName · /v1/user/autoLogin · ' +
+      '/v1/auth/getUserInfo · /v1/auth/setGameRoleInfo · /v1/data/report · ' +
       '/bs/sdk/native_setting/Android</p>' +
       '<p>Live log: server/sistem/debug/log/log.txt (R18 — satu file: node + mesin Java)</p></body></html>';
   }
