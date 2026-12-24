@@ -380,7 +380,10 @@ function tryJson(v){
   if(c!=='{'&&c!=='[')return null;
   try{var o=JSON.parse(s);return(o&&typeof o==='object')?o:null;}catch(e){return null;}
 }
-var KLBL={osName:'OS',osVersion:'Versi OS',osLanguage:'Bahasa OS',deviceName:'Nama Perangkat',deviceId:'ID Perangkat',devIDShort:'ID Perangkat (model)',androidId:'Android ID',imei:'IMEI',imsi:'IMSI',serialNum:'Nomor Seri',gaid:'GAID (ID Iklan)',adId:'ID Iklan',pushToken:'Token Push',bluetoothMac:'MAC Bluetooth',screenWidth:'Lebar Layar',screenHeight:'Tinggi Layar',dpi:'DPI',netType:'Jenis Jaringan',countryCode:'Kode Negara',clientLang:'Bahasa Klien',channelCode:'Kanal',productCode:'Kode Produk',gameVersion:'Versi Game',sdkVersion:'Versi SDK',platform:'Platform',isjailbroken:'Status Root',javasupport:'Dukungan Java',ismobiledevice:'Perangkat Mobile',flashversion:'Versi Flash',defaultbrowser:'Browser Bawaan',suggestCurrency:'Mata Uang',latitude:'Lintang',longitude:'Bujur',time:'Waktu (ms)',authToken:'Auth Token',token:'Token',uid:'UID',username:'Nama Pengguna',nickName:'Nama Pengguna',displayUid:'UID Tampil',isGuest:'Akun Tamu',openType:'Tipe Buka',isNewUser:'Pengguna Baru',sv:'Versi Protokol',sign:'Tanda Tangan'};
+/* r30 (owner: "ngapain juga di ubah jadi bahasa Indonesia .. config asli aja
+   inggris kok mlah di rubah jadi Indonesia") — KLBL DIHAPUS TOTAL: judul tabel =
+   KUNCI ASLI dari config/klien APA ADANYA (productCode, time, gameVersion, sv, sign),
+   BUKAN terjemahan. r29 tetap: satu baris = satu fakta utuh. */
 function jsonRows(o,pre){
   var out=[],k,v,i;
   /* r29 (owner: "data.data.loginTypes[0].0 ini apa !!!") — elemen PRIMITIF (angka/
@@ -403,7 +406,7 @@ function jsonRows(o,pre){
   for(k in o){
     v=o[k];
     if(v===undefined)continue;
-    var kk=pre?pre+'.'+(KLBL[k]||k):(KLBL[k]||k);
+    var kk=pre?pre+'.'+k:k;
     if(v!==null&&typeof v==='object')out=out.concat(jsonRows(v,kk));
     else if(typeof v==='string'&&(v.charAt(0)==='{'||v.charAt(0)==='[')&&v.length>1&&v.length<20000){var vo=tryJson(v);if(vo)out=out.concat(jsonRows(vo,kk));else out.push([kk,v]);}
     else out.push([kk, v===null?'null':(v===''?'—':String(v))]);
@@ -448,7 +451,12 @@ function prettyBody(body,comp){
     for(i=0;i<rows.length;i++){
       var jo=rows[i][0]?tryJson(rows[i][1]):null;
       if(jo){ /* r52: JSON → baris path utuh k:v — data.serverList[0].name = Server 1 */
+        /* r30 (owner: "HARUSNYA KITA SEMPURNAKAN AGAR TAMPIL JADI Auth Token") —
+           prefiks log WIRE di-STRIP dari PATH HASIL: token ber-kunci 'req' →
+           req.data.Auth Token → Auth Token · req.sv → sv. Path dalam data.serverList[0].url
+           TETAP UTUH (jawaban server, bukan prefiks req). r29 tetap: loginTypes[0] = 1. */
         var jr=jsonRows(jo,rows[i][0]);
+        if(rows[i][0]==='req')for(var q=0;q<jr.length;q++)jr[q][0]=jr[q][0].replace(/^req\.data\./,'').replace(/^req\./,'');
         /* r58 (owner: "siapa yg suruh pake acuan klik untuk lihat detail ??") — TANPA lipatan:
            semua baris JSON dirender LANGSUNG (enterGame panjang maupun grup besar) —
            wEG/wLIPAT/dtoggle DIHAPUS. */
