@@ -2716,11 +2716,12 @@ module.exports = function (msg, ctx) {
   var bad = deepCheck(r);
   var fvBad = r.newUser ? freshValueCheck(r) : [];
   var orderBad = checkFieldOrder(r);
-  var bytes = JSON.stringify(r).length;
+  var rjson = JSON.stringify(r); /* r52 (owner: "SERVER MENGIRIM APA KE KITA ITU PENTING!!") — stringified sekali, dipakai utk ukuran + log */
+  var bytes = rjson.length;
   var heroKeys = Object.keys(st.heros._heros);
   var heroDesc = [];
   var hi;
-  for (hi = 0; hi < heroKeys.length && hi < 4; hi++) {
+  for (hi = 0; hi < heroKeys.length; hi++) {
     var hh = st.heros._heros[heroKeys[hi]];
     heroDesc.push(hh._heroDisplayId + (hh._heroBaseAttr && hh._heroBaseAttr._level !== undefined ? ' lvl' + hh._heroBaseAttr._level : ''));
   }
@@ -2735,20 +2736,21 @@ module.exports = function (msg, ctx) {
     ' · hero:[' + heroDesc.join(', ') + ']' +
     ' · curMainTask:[' + taskKeys.join(',') + (st.curMainTask[String(MAIN_TASK_FIRST)] ? '→' + st.curMainTask[String(MAIN_TASK_FIRST)]._targetCount : '') + ']' +
     ' · level:' + (lvl === undefined ? '?' : lvl) +
-    ' — player enter game' +
-    '\nfield:' + Object.keys(r).length + ' · data:' + (79 - missing.length) + '/79 · ' + (bytes / 1024).toFixed(1) + 'KB' +
+    '' +
+    '\nfield:' + Object.keys(r).length + ' · kontrak:' + (79 - missing.length) + '/79 · size:' + (bytes / 1024).toFixed(1) + 'KB' +
     ' · item.102:' + (st.totalProps._items['102'] || {})._num +
     ' · item.131:' + (st.totalProps._items['131'] || {})._num +
     ' · lastTeam:' + Object.keys(st.lastTeam._lastTeamInfo || {}).length +
     ' · hangup._curLess:' + st.hangup._curLess +
-    ' · __ver:28', false);
+    ' · __ver:28' +
+    '\ndata:' + rjson, false); /* r52: ISI PENUH respons server di log — bukan lagi sekadar 79/79 · 13.9KB */
   if (missing.length)
-    entlog('user.enterGame ERROR_DATA_NO_FIND · ' + missing.join(', ') + ' — enterGame 79 field check · client data fail', true);
+    entlog('user.enterGame ERROR_DATA_NO_FIND · ' + missing.join(', ') + '', true);
   if (bad.length)
-    entlog('user.enterGame ERROR_TYPE · ' + bad.slice(0, 12).map(consumerHint).join(' | ') + (bad.length > 12 ? ' | … +' + (bad.length - 12) : '') + ' — enterGame data type check · client data fail', true);
+    entlog('user.enterGame ERROR_TYPE · ' + bad.map(consumerHint).join(' | '), true); /* r50: daftar PENUH tanpa potongan */
   if (fvBad.length)
-    entlog('user.enterGame ERROR_INVALID · ' + fvBad.join(' | ') + ' — enterGame value check · client data fail', true);
+    entlog('user.enterGame ERROR_INVALID · ' + fvBad.join(' | '), true);
   if (orderBad.length)
-    entlog('user.enterGame ERROR_STATE_ERROR · ' + orderBad.join(', ') + ' — enterGame field order check · client data fail', true);
+    entlog('user.enterGame ERROR_STATE_ERROR · ' + orderBad.join(', '), true);
   return W.ok(r);
 };

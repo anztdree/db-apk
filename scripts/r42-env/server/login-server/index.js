@@ -68,7 +68,6 @@ var TEA = (function () {
   function pkt(msg) { return (msg && msg.type) + "." + (msg && msg.action); }
   /* r42 — ekor per rpc (format contoh owner: "— server list send to client") —
      kata dari contoh owner + main.min.js; per server (blok WIRE tetap salinan). */
-  var TAILP = { 'User.GetServerList': 'server list send to client', 'User.LoginAnnounce': 'login announce send to client', 'User.SaveHistory': 'login history save' };
 
   // respons amplop 1:1: {ret, data:"<string JSON>", compress} (R11)
   function ok(obj, compress) {
@@ -112,9 +111,9 @@ var TEA = (function () {
 
   function attach(hs, opts) {
     var io = require('socket.io')(hs, { serveClient: false });
-    hs.on('clientError', function (e, sk) { LOGE('clientError FAILED!!! · ' + ((e && e.message) || e) + ' — request broken'); try { sk.end('400'); } catch (x) { } });
+    hs.on('clientError', function (e, sk) { LOGE('clientError FAILED!!! · ' + ((e && e.message) || e)); try { sk.end('400'); } catch (x) { } });
     if (io.engine && io.engine.on) io.engine.on('connection_error', function (err) {
-      LOGE('engine.io connection_error FAILED!!! · code:' + err.code + ' · ' + err.message + (err.context ? ' · ' + JSON.stringify(err.context).slice(0, 160) : '') + ' — engine.io fail · client not connected');
+      LOGE('engine.io connection_error FAILED!!! · code:' + err.code + ' · ' + err.message + (err.context ? ' · ' + JSON.stringify(err.context) : ''));
     });
     io.on('connection', function (s) {
       var since = Date.now();
@@ -127,8 +126,8 @@ var TEA = (function () {
           var ok = false;
           try { ok = new TEA().decrypt(String(ans), 'verification') === chal; } catch (e) { }
           if (ack) ack({ ret: ok ? 0 : 2 });
-          if (ok) { if (global.MODSTATS) global.MODSTATS.verifyOk++; LOG('verify ret:0 SUCCESS!!! · id:' + s.id + ' — security clear · request open'); }
-          else { if (global.MODSTATS) global.MODSTATS.verifyFail++; LOGE('verify ret:2 FAILED!!! · id:' + s.id + ' — security check FAILED · disconnect now'); s.disconnect(true); }
+          if (ok) { if (global.MODSTATS) global.MODSTATS.verifyOk++; LOG('verify ret:0 SUCCESS!!! · id:' + s.id); }
+          else { if (global.MODSTATS) global.MODSTATS.verifyFail++; LOGE('verify ret:2 FAILED!!! · id:' + s.id); s.disconnect(true); }
         });
       }
       s.on('handler.process', function (msg, cb) {
@@ -147,52 +146,69 @@ var TEA = (function () {
            flow tertentu (SaveLanguage 0===t.errorCode, prePayRet.errorCode).
            ret=5 (ERROR_INVALID_COMMAND) cukup INFO — entri [ERROR] pertamanya
            sudah dari makeDispatch. */
-        var errc, note = '';
+        var errc, note = '', __dataTxt = ''; /* r50: isi data jawaban server — utk log utuh */
         if (resp.compress) {
           note = ' · compress';
-          try { errc = JSON.parse(require('lz-string').decompressFromUTF16(resp.data)).errorCode; } catch (e) { }
+          try { __dataTxt = require('lz-string').decompressFromUTF16(resp.data) || ''; errc = JSON.parse(__dataTxt).errorCode; } catch (e) { }
         } else {
+          __dataTxt = resp.data || '';
           try { errc = JSON.parse(resp.data).errorCode; } catch (e) { }
         }
         var __u = (msg && (msg.userId || msg.uid || msg.accountToken)) || '-';
         var __ms = Date.now() - t0, __pk = pkt(msg);
         /* r42 — FORMAT BARIS = contoh owner ("⚔️ [ main-server ] user.enterGame SUCCESS!!! ·
-           userId:1001 · 45ms — player enter game" / "🚨 [ main-server ] friend.friendServerAction
-           FAILED!!! · userId:1001 · ret:5 · ERROR_INVALID_COMMAND · ShowErrorTips · 1ms — no
-           handler in server · client show error tips") — panggilan pertama tanpa handler = entri
-           🚨 (waktu diukur logger); ulangan = baris dim (MODSTATS.missing tetap dihitung). */
+           userId:1001 · 45ms — player enter game") — panggilan pertama tanpa handler = entri
+           🚨 (waktu diukur logger); ulangan = baris dim (MODSTATS.missing tetap dihitung).
+           r48: entri FAILED dijelaskan utuh di tabel (lihat blok r48 di bawah). */
         if (resp.ret === 5) {
+          /* r48 (owner: "JELASIN ERRORNYA!!" · "ngapain ada showErrorTips" · ekor
+             "— no handler in server · client show error tips" = karangan, dihapus):
+             error dijelaskan utuh di dalam tabel — nama + id errorDefine + file yang
+             dicari dan memang tidak ada; tanpa token kosong, tanpa ekor karangan. */
+          var __f = (msg && msg.type) + '/' + (msg && msg.action) + '.js';
           if (global.__MISSFRESH === __pk) {
             global.__MISSFRESH = null;
-            LOGE(__pk + ' FAILED!!! · userId:' + __u + ' · ret:5 · ERROR_INVALID_COMMAND · ShowErrorTips · ' + __ms + 'ms — no handler in server · client show error tips');
+            LOGE(__pk + ' FAILED!!! · ' + kvOf(msg) + 'ret:5 · error:ERROR_INVALID_COMMAND (id:5, no file in server) · file:' + __f + ' not found · ' + __ms + 'ms');
           } else {
-            LOGV(__pk + ' · userId:' + __u + ' · ret:5 · ERROR_INVALID_COMMAND · ' + __ms + 'ms — no handler in server');
+            LOGV(__pk + ' · ' + kvOf(msg) + 'ret:5 · error:ERROR_INVALID_COMMAND (id:5, no file in server) · file:' + __f + ' not found · ' + __ms + 'ms');
           }
         } else if (errc > 0) {
-          LOGW(__pk + ' FAILED!!! · userId:' + __u + ' · ret:' + resp.ret + ' · errorCode:' + errc + ' · ' + __ms + 'ms' + note + ' — client show error tips');
+          LOGW(__pk + ' FAILED!!! · ' + kvOf(msg) + 'ret:' + resp.ret + ' · errorCode:' + errc + ' · ' + __ms + 'ms' + note + (__dataTxt ? ' · data:' + __dataTxt : ''));
         } else {
-          if (__pk !== 'user.enterGame') LOG(__pk + ' SUCCESS!!! · userId:' + __u + ' · ' + __ms + 'ms' + note + (TAILP[__pk] ? ' — ' + TAILP[__pk] : '')); /* r42: enterGame = baris kaya entlog sendiri — tanpa baris tipis dobel */
-          if (__pk === 'teamDungeonTeam.startBattle') LOG('########BattleStart#########' + Date.now() + ' · teamDungeonTeam · userId:' + __u + ' — dungeon battle start · team ready'); /* r42: contoh owner */
-          if (__pk === 'teamDungeonTeam.queryBattleRecord') LOG('########BattleEnd#########' + Date.now() + ' · SUCCESS!!! · userId:' + __u + ' — battle end · result send to client'); /* r42: contoh owner */
+          if (__pk !== 'user.enterGame') LOG(__pk + ' SUCCESS!!! · ' + kvOf(msg) + __ms + 'ms' + note + ' · ret:' + resp.ret + (__dataTxt ? ' · data:' + __dataTxt : '')); /* r42: enterGame = baris kaya entlog sendiri — tanpa baris tipis dobel */
+          if (__pk === 'teamDungeonTeam.startBattle') LOG('########BattleStart#########' + Date.now() + ' · teamDungeonTeam · userId:' + __u); /* r42: contoh owner */
+          if (__pk === 'teamDungeonTeam.queryBattleRecord') LOG('########BattleEnd#########' + Date.now() + ' · SUCCESS!!! · userId:' + __u); /* r42: contoh owner */
         }
         if (cb) cb(resp);
       });
       s.on('disconnect', function (reason) {
         if (global.MODSTATS && global.MODSTATS.conn > 0) global.MODSTATS.conn--;
-        LOG('server disconnect reason · id:' + s.id + ' · session:' + (Date.now() - since) + 'ms · clientsCount:' + Math.max(0, io.engine.clientsCount - 1) + ' — ' + (reason === 'client namespace disconnect' || reason === 'transport close' ? 'client close socket · server ready for next connect' : reason === 'transport error' ? 'connection fail · server ready for next connect' : reason === 'ping timeout' ? 'ping timeout · server ready for next connect' : 'server disconnect · server ready for next connect')); /* r42: "server disconnect reason" verbatim main.min.js (format contoh owner); clientsCount-1 = socket penutup masih terhitung engine */
+        LOG('server disconnect reason · id:' + s.id + ' · session:' + (Date.now() - since) + 'ms · clientsCount:' + Math.max(0, io.engine.clientsCount - 1)); /* r42: "server disconnect reason" verbatim main.min.js (format contoh owner); clientsCount-1 = socket penutup masih terhitung engine */
       });
-      s.on('error', function (e) { LOGE('socket error FAILED!!! · id:' + s.id + ' · ' + e + ' — connection fail'); });
+      s.on('error', function (e) { LOGE('socket error FAILED!!! · id:' + s.id + ' · ' + e); });
     });
     return io;
   }
 
+  /* r50 (owner: "rincian berdasarkan main.min.js !! bukan dari asumsi" · "log itu
+     penting wajib lengkaps jangan di potong!!") — SEMUA field payload ASLI klien
+     masuk baris log: k:v utk skalar, k:JSON utk objek/array — tanpa potongan. */
+  function kvOf(o) {
+    var a = [], k;
+    for (k in o) {
+      var v = o[k];
+      if (v === undefined) continue;
+      a.push(k + ':' + (v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v)));
+    }
+    return a.length ? a.join(' · ') + ' · ' : '';
+  }
   // HTTP POST (lapisan teamDungeonTeam — httpReqHandler klien):
   // POST url, Content-Type: application/x-www-form-urlencoded, body "data=<JSON>"
   function attachHttp(hs, opts) {
     hs._httpHandled = true; // default-404 menuruni diri
     hs.on('request', function (req, res) {
       var path = (req.url || '/').split('?')[0];
-      if (path !== '/' && path !== '') { LOGV('http ' + req.method + ' ' + path + ' · 404 · FAILED!!! — no file at path · request fail'); res.writeHead(404); return res.end('404'); }
+      if (path !== '/' && path !== '') { LOGV('http ' + req.method + ' ' + path + ' · 404 · FAILED!!!'); res.writeHead(404); return res.end('404'); }
       var chunks = [];
       req.on('data', function (b) { chunks.push(b); });
       req.on('end', function () {
@@ -212,18 +228,21 @@ var TEA = (function () {
         var ecH; try { ecH = JSON.parse(resp.data).errorCode; } catch (e) { }
         var __pk2 = payload ? pkt(payload) : '', __u2 = (payload && (payload.userId || payload.uid || payload.accountToken)) || '-', __ms2 = Date.now() - t0;
         if (resp.ret === 5) {
+          /* r48 (owner: "JELASIN ERRORNYA!!") — sama seperti jalur socket: error
+             utuh di tabel, tanpa ShowErrorTips, tanpa ekor karangan. */
+          var __f2 = (payload && payload.type) + '/' + (payload && payload.action) + '.js';
           if (global.__MISSFRESH === __pk2) {
             global.__MISSFRESH = null;
-            LOGE(__pk2 + ' FAILED!!! · userId:' + __u2 + ' · ret:5 · ERROR_INVALID_COMMAND · ShowErrorTips · ' + __ms2 + 'ms — no handler in server · client show error tips');
+            LOGE(__pk2 + ' FAILED!!! · ' + kvOf(payload) + 'ret:5 · error:ERROR_INVALID_COMMAND (id:5, no file in server) · file:' + __f2 + ' not found · ' + __ms2 + 'ms');
           } else {
-            LOGV(__pk2 + ' · userId:' + __u2 + ' · ret:5 · ERROR_INVALID_COMMAND · ' + __ms2 + 'ms — no handler in server');
+            LOGV(__pk2 + ' · ' + kvOf(payload) + 'ret:5 · error:ERROR_INVALID_COMMAND (id:5, no file in server) · file:' + __f2 + ' not found · ' + __ms2 + 'ms');
           }
         } else if (ecH > 0) {
-          LOGW(__pk2 + ' FAILED!!! · userId:' + __u2 + ' · ret:' + resp.ret + ' · errorCode:' + ecH + ' · ' + __ms2 + 'ms — client show error tips');
+          LOGW(__pk2 + ' FAILED!!! · ' + kvOf(payload) + 'ret:' + resp.ret + ' · errorCode:' + ecH + ' · ' + __ms2 + 'ms' + (resp.data ? ' · data:' + resp.data : ''));
         } else {
-          LOG(__pk2 + ' SUCCESS!!! · userId:' + __u2 + ' · ' + __ms2 + 'ms' + (TAILP[__pk2] ? ' — ' + TAILP[__pk2] : ''));
-          if (__pk2 === 'teamDungeonTeam.startBattle') LOG('########BattleStart#########' + Date.now() + ' · teamDungeonTeam · userId:' + __u2 + ' — dungeon battle start · team ready');
-          if (__pk2 === 'teamDungeonTeam.queryBattleRecord') LOG('########BattleEnd#########' + Date.now() + ' · SUCCESS!!! · userId:' + __u2 + ' — battle end · result send to client');
+          LOG(__pk2 + ' SUCCESS!!! · ' + kvOf(payload) + __ms2 + 'ms' + ' · ret:' + resp.ret + (resp.data ? ' · data:' + resp.data : ''));
+          if (__pk2 === 'teamDungeonTeam.startBattle') LOG('########BattleStart#########' + Date.now() + ' · teamDungeonTeam · userId:' + __u2);
+          if (__pk2 === 'teamDungeonTeam.queryBattleRecord') LOG('########BattleEnd#########' + Date.now() + ' · SUCCESS!!! · userId:' + __u2);
         }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(resp));
@@ -287,7 +306,7 @@ function ICON(line, sev, tag) {
    + sub-judul pesan RATA KIRI (└─ dan indent dihapus). 🚨 = error, ⚠️ = warn. */
 function LOG(line) {
   var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000), ts = ("0" + d.getUTCHours()).slice(-2) + ":" + ("0" + d.getUTCMinutes()).slice(-2) + ":" + ("0" + d.getUTCSeconds()).slice(-2);
-  var isErr = /\bERROR\b|FATAL|Uncaught|exception|failed|error/i.test(line);
+  var isErr = /\bERROR\b|FATAL|Uncaught|exception|\bfailed\b|\berror\b/i.test(line); /* r50: kata utuh — errorCode di data JSON tidak lagi dianggap error */
   if (global.MODSTATS && isErr) global.MODSTATS.err++;
   var ic = ICON(line, isErr ? 'ERROR' : '', __COMP__); /* r36fix: sekali, sebelum prepend */
   line = ic + ' [ ' + __COMP__ + ' ] ' + line; /* r42: label body — format contoh owner "🎫 [ login-server ] …" */
@@ -317,6 +336,16 @@ function LOGV(line) { // verbose — [V] dilepas (r17) · ikon r34 di depan pesa
   memlog("[" + ts + "] " + ic + " [" + __COMP__ + "]\n" + line + "\n"); /* r35: memori · r36: ikon judul */
 }
 
+/* r50: kvOf di scope entry — loginchecknative di luar W juga memakai rincian penuh */
+function kvOf(o) {
+  var a = [], k;
+  for (k in o) {
+    var v = o[k];
+    if (v === undefined) continue;
+    a.push(k + ':' + (v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v)));
+  }
+  return a.length ? a.join(' · ') + ' · ' : '';
+}
 var ctx = { hotAction: CFGD.hotAction !== false, config: CFGD, allConfig: env.allConfig || {}, ROOT: ROOT };
 var dispatch = W.makeDispatch(ROOT, LOG, ctx);
 var hs = HTTP.createServer(function (req, res) {
@@ -334,19 +363,30 @@ var hs = HTTP.createServer(function (req, res) {
     var t0w = Date.now();
     var body = { code: 0, msg: '', osType: 'Android',
       data: { sdk: q.sdk || 'BS', nickname: q.username || '', userid: q.uid || '', securityCode: q.token || '' } };
-    LOG('loginchecknative SUCCESS!!! · user:' + (q.username || '?') + ' · uid:' + (q.uid || '?') + ' · code:0 · ' + (Date.now() - t0w) + 'ms — web login check done · client get session'); /* r42: format contoh owner */
+    LOG('loginchecknative SUCCESS!!! · ' + kvOf(q) + 'code:0 · ' + (Date.now() - t0w) + 'ms'); /* r42: format contoh owner */
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
     return res.end(JSON.stringify(body));
   }
   if (hs._httpHandled) return;
-  if (u !== '/favicon.ico') LOGV('http ' + req.method + ' ' + u + ' · 404 · FAILED!!! — no file at path · request fail');
+  if (u !== '/favicon.ico') LOGV('http ' + req.method + ' ' + u + ' · 404 · FAILED!!!');
   res.writeHead(404); res.end();
 });
 
 W.attach(hs, { name: 'login-server', verify: false, dispatch: dispatch });
-hs.on('error', function (e) { LOGE('login-server listen FAILED!!! · ' + e.message + ' — login server not online'); });
+hs.on('error', function (e) { LOGE('login-server listen FAILED!!! · ' + e.message); });
+/* r47 (owner: "tidak pakai ASUMSI!! cek fakta baru improve") — daftar ready = FAKTA DISK:
+   dispatch r10 menjawab dari folder <type>/<action>.js — handler sesungguhnya = file yang
+   ADA, dibaca ulang tiap boot (tambah/hapus file → log ikut benar; tanpa file → ret:5 jujur) */
+var ACTS = [];
+(function () {
+  try { FS.readdirSync(ROOT).forEach(function (t) {
+    var td = P.join(ROOT, t); try { if (!FS.statSync(td).isDirectory()) return; } catch (e) { return; }
+    try { FS.readdirSync(td).forEach(function (a) { if (/\.js$/.test(a)) ACTS.push(t + '.' + a.slice(0, -3)); }); } catch (e) { }
+  }); } catch (e) { }
+})();
+ACTS.sort();
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('online · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:false (login check off) · ready: User.GetServerList + User.LoginAnnounce + User.SaveHistory + loginchecknative — first socket every game client open'); /* r42: format contoh owner */
+  LOG('login-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:false (login check off) · http:/loginchecknative · ready:' + (ACTS.length ? ACTS.join(' + ') : 'files:0 · answer ret:5 ERROR_INVALID_COMMAND')); /* r45 · r47: ready dari disk (loginchecknative = endpoint HTTP asli r13) */
 });
 
 

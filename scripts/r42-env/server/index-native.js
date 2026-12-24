@@ -72,7 +72,7 @@ function ICON(line, sev, tag) {
   if (/^server start/.test(line)) return '🚀';
   if (/^post error/.test(line)) return '⚙️';
   if (/^stub-arsip|harvest\.pack/.test(line)) return '🧹';
-  if (/^debug online/.test(line)) return '🛠️';
+  if (/^debug server/.test(line)) return '🛠️';
   if (/^game file server/.test(line)) return '✅';
   if (/^GET |^POST /.test(line)) return '📄';
   if (/^http /.test(line)) return '🌐';
@@ -113,7 +113,7 @@ try {
       try { if (FS.existsSync(pf)) { var c = FS.readFileSync(pf, 'utf8'); if (c) memlog(c.slice(-1) === '\n' ? c : c + '\n'); } } catch (x) { }
     });
     (function rmdirRec(p) { FS.readdirSync(p).forEach(function (x) { var q = P.join(p, x); if (FS.statSync(q).isDirectory()) rmdirRec(q); else FS.unlinkSync(q); }); FS.rmdirSync(p); })(OLDLOG);
-    bootlog('old log server/debug/log — log moved to sistem/debug/log/log.txt');
+    bootlog('old log · moved:sistem/debug/log/log.txt');
   }
 } catch (e) { }
 
@@ -151,7 +151,7 @@ try {
   });
   if (moved > 0) {
     var det = COMPS.map(function (c) { return perComp[c] ? c + ' ' + perComp[c] : null; }).filter(Boolean).join(' · ');
-    bootlog('stub-arsip SUCCESS!!! · moved:' + moved + ' · ' + det + ' — stub moved to stub-arsip · endpoint answer ret:5');
+    bootlog('stub-arsip SUCCESS!!! · moved:' + moved + ' · ' + det);
   }
 })();
 
@@ -173,22 +173,27 @@ process.on('uncaughtException', function (e) {
   /* r35 (owner: "kalau bisa rinci juga lah di baris BAWAHNYA") — stack PENUH
      di dalam entri yang sama, bukan file terpisah */
   var st = (e && e.stack) ? String(e.stack) : String(e);
-  bootlog('uncaughtException FAILED!!! · ' + ((e && e.message) || '') + ' — node stop · process.exit(1) · 1200ms\n' + st);
+  bootlog('uncaughtException FAILED!!! · ' + ((e && e.message) || '') + '\n' + st);
   setTimeout(function () { process.exit(1); }, 1200);
 });
 process.on('unhandledRejection', function (r) {
   bootlog('unhandledRejection FAILED!!!\n' + String((r && r.stack) || r)); /* stack PENUH, tanpa potongan */
 });
 process.on('warning', function (w) { bootlogW('warn ' + (w && w.message || w)); });
-process.on('SIGTERM', function () { bootlog('SIGTERM — node stop · process.exit(0)'); process.exit(0); });
-process.on('SIGINT', function () { bootlog('SIGINT — node stop · process.exit(0)'); process.exit(0); });
-process.on('exit', function (code) { memlog("[" + ts() + "] ⚙️ [process]\n⚙️ [ SISTEM ] exit code:" + code + " — node stop\n"); });
+process.on('SIGTERM', function () { bootlog('SIGTERM · exit code:0'); process.exit(0); });
+process.on('SIGINT', function () { bootlog('SIGINT · exit code:0'); process.exit(0); });
+process.on('exit', function (code) { memlog("[" + ts() + "] ⚙️ [process]\n⚙️ [ SISTEM ] exit code:" + code + "\n"); });
 
+(function () { /* r45: fase config — log jelas (owner: "game baca config CONFIG apa log nya gak ada") */
+  var NM = { debug: 'debug', server: 'resource', 'login-server': 'loginserver', 'main-server': 'mainserver', 'chat-server': 'chatserver', 'dungeon-server': 'dungeonserver', 'sdk-server': 'sdkserver' }, tk = [], nk;
+  for (nk in NM) if (CFG[nk] && CFG[nk].port) tk.push('port.' + NM[nk] + ':' + CFG[nk].port);
+  bootlog('config load SUCCESS!!! · file:sistem/config.json · ' + tk.join(' · '));
+})();
 bootlog("server start SUCCESS!!! · VERSION:" + FS.readFileSync(P.join(__dirname, 'VERSION'), 'utf8').trim()
   + " · pid:" + process.pid + " · MOD_TZOFF:" + (process.env.MOD_TZOFF || '0')
   + " · serverurl:http://" + ((CFG.server && CFG.server.host) || '127.0.0.1') + ':' + ((CFG.server && CFG.server.port) || 9000)
   + " · setting.loginserver:http://" + ((CFG['login-server'] && CFG['login-server'].host) || '127.0.0.1') + ':' + ((CFG['login-server'] && CFG['login-server'].port) || 9001)); /* r42: format contoh owner (serverurl + setting.loginserver verbatim main.min.js) */
-bootlogV("post error : console.error · stderr · uncaughtException · unhandledRejection — catch every error · full detail prints in the same line"); /* r42: format contoh owner */
+bootlogV("post error : console.error · stderr · uncaughtException · unhandledRejection"); /* r42: format contoh owner */
 
 /* ---------- :9000 — statis /bs/* dari sistem/ (R8) ---------- */
 var CT = { '.js': 'application/javascript', '.json': 'application/json', '.html': 'text/html; charset=utf-8',
@@ -223,7 +228,7 @@ if (CFG.server && CFG.server.active) {
         made++;
       }
       FS.renameSync(PK, PK + '.done');
-      bootlog('harvest.pack SUCCESS!!! · pack files:' + made + ' — resource extract done · game files ready');
+      bootlog('harvest.pack SUCCESS!!! · pack files:' + made);
     } catch (e) { bootlog('harvest.pack error: ' + e.message); }
   })();
   var bootSrv = HTTP.createServer(function (req, res) {
@@ -246,12 +251,10 @@ if (CFG.server && CFG.server.active) {
           global.__404RECENT = global.__404RECENT || {};
           global.__404RECENT[url.slice(4)] = Date.now();
         }
-        emit('resource', '[WARN] ' + line + ' · FAILED!!! — no file in server · client request asset fail', 'resource'); /* r42: format contoh owner */
+        emit('resource', '[WARN] ' + line + ' · FAILED!!!', 'resource'); /* r42: format contoh owner */
       }
-      else if (gate) emit('resource', line + ' · SUCCESS!!! — ' + (url.indexOf('setting_BS_Android.bin') >= 0 ? 'setting file send to client'
-        : url.indexOf('serversetting.json') >= 0 ? 'server setting send to client'
-        : url.indexOf('.version') >= 0 ? 'version file send to client' : 'game client start page'), 'resource'); /* r42 */
-      else if (ms >= 2000) emit('resource', line + ' · SUCCESS!!! — client loading · 2000ms+', 'resource'); /* r42 */
+      else if (gate) emit('resource', line + ' · SUCCESS!!!', 'resource'); /* r42 */
+      else if (ms >= 2000) emit('resource', line + ' · SUCCESS!!!', 'resource'); /* r42 */
       /* R29 (owner: "log saat ini gak jelas … jelas bikin sesat"): aset 200 NORMAL
          TIDAK lagi menjadi entri log — bukti log HP r28: ±180 baris "🌐 GET … 200"
          per sesi menenggelamkan 1-2 error asli di panel (default tampil 500 baris).
@@ -293,10 +296,24 @@ if (CFG.server && CFG.server.active) {
     if (req.method === 'HEAD') return res.end();
     FS.createReadStream(f).pipe(res);
   });
-  bootSrv.on('clientError', function (e, sock) { emit('resource', '[ERROR] clientError FAILED!!! · ' + ((e && e.message) || e) + ' — request broken', 'resource'); try { sock.end('400'); } catch (x) { } });
-  bootSrv.on('error', function (e) { emit('resource', '[ERROR] game file server :9000 listen FAILED!!! · ' + e.message + ' — resource server not online', 'resource'); });
+  bootSrv.on('clientError', function (e, sock) { emit('resource', '[ERROR] clientError FAILED!!! · ' + ((e && e.message) || e), 'resource'); try { sock.end('400'); } catch (x) { } });
+  bootSrv.on('error', function (e) { emit('resource', '[ERROR] game file server :9000 listen FAILED!!! · ' + e.message, 'resource'); });
+  /* r47 (owner: "tidak pakai ASUMSI!! cek fakta baru improve") — fakta DARI DISK saat boot:
+     jumlah + ukuran aset yang BOLEH dilayani (aturan allowlist r17, dibaca ulang dari folder),
+     bukan daftar karangan. Folder bukan-aset (debug/, config.json, harvest.pack) tidak dihitung. */
+  var NF = 0, NB = 0;
+  (function walkBs(d, rel) {
+    try { FS.readdirSync(d).forEach(function (x) {
+      if (x === 'debug' || x === 'config.json' || x.indexOf('harvest.pack') === 0) return;
+      var f2 = P.join(d, x), st2; try { st2 = FS.statSync(f2); } catch (e) { return; }
+      if (st2.isDirectory()) return walkBs(f2, rel || x); /* folder aset: js/ resource/ db/ upgrade/ — nama level-1 dibawa ke bawah */
+      if (rel === 'js' || rel === 'resource' || rel === 'db' || rel === 'upgrade') { NF++; NB += st2.size; }
+    }); } catch (e) { }
+  })(SYS, '');
+  try { var IH = FS.statSync(P.join(SYS, 'index-native.html')); NF++; NB += IH.size; } catch (e) { }
+  try { var MJ = FS.statSync(P.join(SYS, 'manifest.json')); NF++; NB += MJ.size; } catch (e) { }
   bootSrv.listen(CFG.server.port, CFG.server.host || '127.0.0.1', function () {
-    emit('resource', 'game file server :9000 online SUCCESS!!! · serve all client game files at /bs/ · index-native.html + upgrade + resource ready', 'resource'); /* r42: format contoh owner */
+    emit('resource', 'game file server :9000 online SUCCESS!!! · serve all client game files at /bs/ · serve:index-native.html + manifest.json + js/ + resource/ + db/ + upgrade/ · files:' + NF + ' · size:' + (NB >= 1048576 ? (NB / 1048576).toFixed(1) + 'MB' : Math.round(NB / 1024) + 'KB') + ' · watch:setting_BS_Android.bin + serversetting.json + base.version + resource.version', 'resource'); /* r42: format contoh owner · r47: serve/files/size/watch = fakta disk, bukan daftar karangan */
   });
 }
 

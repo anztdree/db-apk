@@ -5,7 +5,7 @@
  "channel": "",
  "subChannel": "",
  "created": "2026-12-23T12:29:07.467Z",
- "lastLogin": "2026-12-23T12:36:12.828Z",
+ "lastLogin": "2026-12-24T08:21:25.640Z",
  "isCreated": true,
  "state": {
   "user": {
@@ -61,8 +61,8 @@
      }
     }
    },
-   "_lastLoginTime": 1798029372828,
-   "_offlineTime": 1798029286772,
+   "_lastLoginTime": 1798100485640,
+   "_offlineTime": 1798100468600,
    "_nickChangeTimes": 0,
    "_levelChangeTime": 0,
    "_createTime": 1798028947467,
@@ -217,7 +217,7 @@
     }
    }
   },
-  "backpackLevel": 5,
+  "backpackLevel": 11,
   "imprint": {
    "_id": "d06dc8d7-2841-405d-ad29-073e656a6fd0",
    "_items": []
@@ -589,7 +589,7 @@
   "dragonEquiped": {},
   "scheduleInfo": {
    "_id": "d06dc8d7-2841-405d-ad29-073e656a6fd0",
-   "_refreshTime": 1798028947467,
+   "_refreshTime": 1798100158516,
    "_templeBuyCount": 0,
    "_marketDiamondRefreshCount": 0,
    "_vipMarketDiamondRefreshCount": 0,
@@ -683,7 +683,7 @@
    "_enemyId": 0,
    "_enemyHp": {},
    "_times": 10,
-   "_timesStartRecover": 1798028947467
+   "_timesStartRecover": 1798100158516
   },
   "superSkill": {
    "_id": "d06dc8d7-2841-405d-ad29-073e656a6fd0",
@@ -835,7 +835,7 @@
      "_type": 108
     }
    },
-   "_dailyRefreshTime": 1798028947467,
+   "_dailyRefreshTime": 1798100158516,
    "_daily": {},
    "_id": "d06dc8d7-2841-405d-ad29-073e656a6fd0"
   },
@@ -898,11 +898,11 @@
   "superImageVersion": 0,
   "templeLess": 0,
   "__ver": 28,
-  "__day": "Wed Dec 23 2026",
+  "__day": "Thu Dec 24 2026",
   "karinStartTime": 1798025347467,
   "karinEndTime": 1798169347467,
   "__timeTrialNextOpenTime": 1798633747467,
   "__teamDungeonOpenTime": 1800620947467
  },
- "enterGameCount": 4
+ "enterGameCount": 10
 }

@@ -45,7 +45,7 @@ function ICON(line, sev, tag) {
   if (/^server start/.test(line)) return '🚀';
   if (/^post error/.test(line)) return '⚙️';
   if (/^stub-arsip|harvest\.pack/.test(line)) return '🧹';
-  if (/^debug online/.test(line)) return '🛠️';
+  if (/^debug server/.test(line)) return '🛠️';
   if (/^game file server/.test(line)) return '✅';
   if (/^GET |^POST /.test(line)) return '📄';
   if (/^http /.test(line)) return '🌐';
@@ -154,7 +154,7 @@ function allLines(max) { // blok → baris logikal (judul + lanjutan digabung \n
   return out.length > max ? out.slice(-max) : out;
 }
 function mergedLines(tab, n, q, comp) {
-  var all = allLines(16000).map(normEntry);
+  var all = allLines(2000000).map(normEntry); /* r50 (owner: "log wajib lengkap jangan di potong!!") — log utuh, nol potongan */
   var i, l;
   if (tab === 'error') { var fe = []; for (i = 0; i < all.length; i++) if (all[i].indexOf('[ERROR]') >= 0) fe.push(all[i]); all = fe; }
   else if (tab === 'warn') { var fw = []; for (i = 0; i < all.length; i++) if (all[i].indexOf('[ERROR]') < 0 && WARNRE.test(all[i])) fw.push(all[i]); all = fw; }
@@ -172,13 +172,13 @@ function mergedLines(tab, n, q, comp) {
   return out.length > n ? out.slice(-n) : out;
 }
 function countAll() { // jumlah baris + error + warn (r35: memori + blok file)
-  var a = allLines(40000);
+  var a = allLines(2000000);
   var e = 0, w = 0;
   for (var i = 0; i < a.length; i++) { if (a[i].indexOf('[ERROR]') >= 0) e++; else if (WARNRE.test(a[i])) w++; }
   return { lines: a.length, err: e, warn: w };
 }
 function lastError() {
-  var a = allLines(40000); /* r35: memori + blok file */
+  var a = allLines(2000000); /* r35: memori + blok file */
   for (var i = a.length - 1; i >= 0; i--) if (a[i].indexOf('[ERROR]') >= 0) return a[i];
   return null;
 }
@@ -207,7 +207,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R42', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
+      res.writeHead(302, { Location: '/?v=R52', 'Cache-Control': 'no-store, max-age=0' }); return res.end();
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
@@ -223,13 +223,13 @@ var hs = HTTP.createServer(function (req, res) {
     var q = gp('q', '');
     var comp = gp('comp', '');
     if (gp('fmt', '') === 'raw') { // unduh penuh (teks polos)
-      var raw = mergedLines('all', 100000, '', '').join('\n');
+      var raw = mergedLines('all', 2000000, '', '').join('\n');
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': 'attachment; filename="console-export.log"', 'Cache-Control': 'no-store, max-age=0' });
       return res.end(raw);
     }
     if (gp('fmt', '') === 'pretty') { // R21: ekspor format cantik — TEMPLATE OWNER (R22: nama komponen PENUH)
       var REN = /^\[(\d{2}:\d{2}:\d{2})\] ((?:🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🛠️|📄) ?)?\[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?\n?([\s\S]*)$/u;
-      var pretty = mergedLines('all', 100000, '', '').map(function (l) {
+      var pretty = mergedLines('all', 2000000, '', '').map(function (l) {
         var m = REN.exec(l);
         if (m) { var s = m[4] === '[ERROR]' ? ' - [ ⚠️ ERROR ]' : m[4] === '[WARN]' ? ' - [ ⚠️ WARN ]' : '';
           return '⏱️[' + m[1] + '] - [' + (m[2] ? m[2] + ' ' : '') + m[3].toUpperCase() + ']' + s + '\n' + m[5].replace(/^\n/, ''); }
@@ -294,11 +294,11 @@ var hs = HTTP.createServer(function (req, res) {
         });
         for (var kk in obj) if (obj[kk] && typeof obj[kk] === 'object' && obj[kk].port != null && obj[kk].port !== '' && (typeof obj[kk].port !== 'number' || obj[kk].port < 1024 || obj[kk].port > 65535)) throw new Error('port ' + kk + ' invalid (must be 1024-65535 or empty)');
         FS.writeFileSync(P.join(ROOT, 'sistem', 'config.json'), JSON.stringify(obj, null, 2) + '\n');
-        LOG('config save SUCCESS!!! · section:' + Object.keys(obj).length + ' — process restart to apply'); /* r42 */
+        LOG('config save SUCCESS!!! · section:' + Object.keys(obj).length); /* r42 */
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, note: 'saved — press RESTART ENGINE to apply' }));
       } catch (e) {
-        LOGE('config save FAILED!!! · ' + ((e && e.message) || e) + ' — config rejected to keep services alive');
+        LOGE('config save FAILED!!! · ' + ((e && e.message) || e));
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: String((e && e.message) || e) }));
       }
@@ -351,7 +351,7 @@ function __panelBind() {
   hs.listen(CFGD.port, CFGD.host || '0.0.0.0', function () {
     if (__panelReady) return;
     __panelReady = true;
-    LOG("debug online · :" + CFGD.port + " · folder debug" + (CFGD.token ? " · token" : "") + " — 5 server report log here · log save in folder debug", 'SISTEM'); /* r42: format contoh owner */
+    LOG("debug server :" + CFGD.port + " online SUCCESS!!! · api:/console + /net + /status + /config + /export + /clear + /restart · report:" + ((CFGD && CFGD['port-report']) || 9005), 'SISTEM'); /* r45: nama + peran pusat · r47: daftar api + report = endpoint asli file ini */
   });
 }
 hs.on('error', function (e) {
@@ -360,7 +360,7 @@ hs.on('error', function (e) {
     LOGV("debug :" + CFGD.port + " EADDRINUSE · port used by previous process · wait 2000ms · Retry " + __panelTries, 'SISTEM');
     setTimeout(__panelBind, 2000);
   } else if (!__panelReady) {
-    LOGE('debug listen FAILED!!! · ' + e.message + ' — panel web console not online', 'SISTEM');
+    LOGE('debug listen FAILED!!! · ' + e.message, 'SISTEM');
   }
 });
 __panelBind();
@@ -428,20 +428,20 @@ var rpt = HTTP.createServer(function (req, res) {
         }
       }
     } else if (/error|exception|crash|fail/i.test(body)) {
-      LOG('client report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length + ' — from game client');
+      LOG('client report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length);
     } else {
-      LOGV('client report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length + ' — from game client');
+      LOGV('client report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length);
     }
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');
   });
 });
 var __rptReady = false;
-  rpt.on('error', function (e) { if (!__rptReady) LOGE('debug report :' + RPORT + ' listen FAILED!!! · ' + e.message + ' — client report fail'); });
+  rpt.on('error', function (e) { if (!__rptReady) LOGE('debug report :' + RPORT + ' listen FAILED!!! · ' + e.message); });
 rpt.listen(RPORT, (CFGD && CFGD.host) || '127.0.0.1', function () {
   if (__rptReady) return;
   __rptReady = true;
-  LOGV("debug online · :" + RPORT + " · http client report — receive game client error → panel log", 'SISTEM'); /* r42 */
+  LOGV("debug online · :" + RPORT + " · http client report", 'SISTEM'); /* r42 */
 });
 
 };
