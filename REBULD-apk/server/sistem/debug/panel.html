@@ -453,6 +453,9 @@ function prettyBody(body,comp){
     h+='</div>';
   }
   if(pre.length)h+='<div class="kpre">'+esc(pre.join('\n'))+'</div>'; /* stack/full — utuh, mono */
+  /* r56 (owner: "di bawah tabel ngapain masih ada teks seperti ini lagi terulang!!") — ekor yang
+     isinya persis sudah ditampilkan di tabel/pesan tidak dirender ulang di bawah tabel */
+  if(tail){var rtxt=msg.join(' ')+' · '+rows.map(function(r){return r[0]+' '+r[1]}).join(' · ');if(rtxt.indexOf(tail)>=0)tail='';}
   if(tail)h+='<div class="ktail">— '+esc(tail)+'</div>';
   if(!rows.length&&!pre.length&&!tail&&!im)h='<div class="msgline">'+esc(body)+'</div>'; /* format asing — apa adanya */
   return h;

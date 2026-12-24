@@ -1,4 +1,9 @@
 'use strict';
+/* r56 (owner: "suruh bikin sdk yg bener malah banyak ngawurnya") — sumber terverifikasi
+   endpoint /v1/user/registerUser (identik byte-per-byte dengan file endpoint hasil test r53).
+   Hanya dipakai untuk MEMASANG ULANG file di disk saat file salinan manual tidak terbaca
+   (EACCES) dan tidak bisa di-chmod (EPERM) — file di disk tetap satu-satunya implementasi. */
+var REGISTERUSER_SRC = "'use strict';\n/* /v1/user/registerUser \u2014 r53 (owner: \"sekalian juga SDK di perbaiki!! registrasi error\n   check network!!\"): endpoint ini TIDAK PERNAH ADA \u2014 fallback router menjawab data:{}\n   kosong, parser SDK Java gagal, klien menampilkan error check network. Kontrak =\n   registerVisitor (kontrak registrasi terverifikasi di disk): {result:true,\n   data:\"<JSON string>\"} \u2014 string berisi authToken + userData{uid, username, displayUid,\n   token, isGuest, openType, isNewUser, isTrash} \u2014 parser sama:\n   psalmivevoli... cointhreat(String) + bean/QGUserData.generateFromJson.\n   Nilai dari config.json -> \"sdk-server\".\"answer\".user. */\nmodule.exports = function (ctx) {\n  var u = ((ctx.config && ctx.config.answer) || {}).user || {};\n  ctx.send(ctx.res, JSON.stringify({\n    authToken: String(u.authToken || ''),\n    userData: {\n      uid: String(u.uid || ''),\n      username: String(u.username || ''),\n      displayUid: String(u.displayUid || ''),\n      token: String(u.token || ''),\n      isGuest: String(u.isGuest === undefined ? '1' : u.isGuest),\n      openType: String(u.openType || '1'),\n      isNewUser: (u.isNewUser === undefined ? 0 : u.isNewUser),\n      isTrash: (u.isTrash === undefined ? 0 : u.isTrash)\n    }\n  }));\n};\n";
 /* sdk-server — the QuickGame SDK endpoint at 127.0.0.1 (r12; DIPECAK R15).
    R15 (keputusan owner: 1 panggilan klien = 1 file, NOL monolit/helper):
    - setiap endpoint HTTP = file sendiri; path URL = path file di bawah folder ini:
@@ -131,15 +136,31 @@ function ICON(line, sev, tag) {
         var mod;
         try { mod = require(f); }
         catch (e6) {
-          /* r55 (owner: "perbaiki dan juga Error itu!!" · EACCES di HP: file hasil salinan manual
-             tidak bisa dibaca) — percobaan sekali: chmod 0644 lalu require ulang; tetap gagal =
-             error jelas + cara betulkan, tanpa stub (aturan r30 tetap). */
-          if (e6 && (e6.code === 'EACCES' || /EACCES/.test(String(e6.message || '')))) {
+          /* r55/r56 (owner: "perbaiki dan juga Error itu!!" · "suruh bikin sdk yg bener malah banyak
+             ngawurnya") — file endpoint salinan manual di HP bisa bukan milik app: open = EACCES,
+             chmod = EPERM (bukti log 21:23:38). Urutan: chmod 0644 (cukup bila cuma mode salah)
+             → bila tetap gagal, router MEMASANG ULANG filenya: hapus file asing (izin tulis folder
+             milik app), tulis ulang dari sumber terverifikasi yang dibawa router, chmod 0644,
+             require ulang. Bukan stub — file di disk tetap satu-satunya implementasi. */
+          if (e6 && (e6.code === 'EACCES' || /EACCES|EPERM/.test(String(e6.message || '')))) {
             try { FS.chmodSync(f, 0o644); mod = require(f); }
             catch (e7) {
-              LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · file tidak bisa dibaca (EACCES): ' + ((e7 && e7.message) || e7) + ' — betulkan: chmod 644 ' + f + ' atau salin ulang filenya ke server');
-              try { sendErr(res, 'file endpoint tidak bisa dibaca (EACCES) — chmod 644 atau salin ulang: ' + f); } catch (x) { }
-              return;
+              var healed = false;
+              if (url === '/v1/user/registerUser' && REGISTERUSER_SRC) {
+                try {
+                  try { FS.unlinkSync(f); } catch (x1) { }
+                  FS.writeFileSync(f, REGISTERUSER_SRC);
+                  FS.chmodSync(f, 0o644);
+                  mod = require(f);
+                  healed = true;
+                  bootlog('🛠️ [ sdk-server ] registerUser.js dipasang ulang oleh server SUCCESS!!! · file salinan manual tidak terbaca (EACCES · chmod EPERM) · file dibuat baru milik app mode 0644 · isi = sumber terverifikasi r53 · endpoint siap');
+                } catch (e8) { }
+              }
+              if (!healed) {
+                LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · file endpoint tidak terbaca (EACCES · chmod EPERM) · path:' + f + ' · gagal dipasang ulang · ' + ((e7 && e7.message) || e7));
+                try { sendErr(res, 'file endpoint tidak terbaca dan gagal dipasang ulang: ' + f); } catch (x) { }
+                return;
+              }
             }
           } else { throw e6; }
         }
