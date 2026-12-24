@@ -2716,7 +2716,8 @@ module.exports = function (msg, ctx) {
   var bad = deepCheck(r);
   var fvBad = r.newUser ? freshValueCheck(r) : [];
   var orderBad = checkFieldOrder(r);
-  var bytes = JSON.stringify(r).length;
+  var rjson = JSON.stringify(r); /* r52 (owner: "SERVER MENGIRIM APA KE KITA ITU PENTING!!") — stringified sekali, dipakai utk ukuran + log */
+  var bytes = rjson.length;
   var heroKeys = Object.keys(st.heros._heros);
   var heroDesc = [];
   var hi;
@@ -2736,12 +2737,13 @@ module.exports = function (msg, ctx) {
     ' · curMainTask:[' + taskKeys.join(',') + (st.curMainTask[String(MAIN_TASK_FIRST)] ? '→' + st.curMainTask[String(MAIN_TASK_FIRST)]._targetCount : '') + ']' +
     ' · level:' + (lvl === undefined ? '?' : lvl) +
     '' +
-    '\nfield:' + Object.keys(r).length + ' · data:' + (79 - missing.length) + '/79 · ' + (bytes / 1024).toFixed(1) + 'KB' +
+    '\nfield:' + Object.keys(r).length + ' · kontrak:' + (79 - missing.length) + '/79 · size:' + (bytes / 1024).toFixed(1) + 'KB' +
     ' · item.102:' + (st.totalProps._items['102'] || {})._num +
     ' · item.131:' + (st.totalProps._items['131'] || {})._num +
     ' · lastTeam:' + Object.keys(st.lastTeam._lastTeamInfo || {}).length +
     ' · hangup._curLess:' + st.hangup._curLess +
-    ' · __ver:28', false);
+    ' · __ver:28' +
+    '\ndata:' + rjson, false); /* r52: ISI PENUH respons server di log — bukan lagi sekadar 79/79 · 13.9KB */
   if (missing.length)
     entlog('user.enterGame ERROR_DATA_NO_FIND · ' + missing.join(', ') + '', true);
   if (bad.length)

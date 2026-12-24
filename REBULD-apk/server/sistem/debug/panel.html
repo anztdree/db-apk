@@ -148,9 +148,11 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .kvr{display:grid;grid-template-columns:minmax(74px,auto) 1fr;gap:9px;padding:4px 9px;border-top:1px solid rgba(255,255,255,.055)}
 .kvr:first-child{border-top:0}
 .kvr.kvr1{grid-template-columns:1fr}
-/* r51 — pohon JSON rapi: anak menjorok, kepala (objek/list · n) redup */
-.ktree{margin:2px 0 2px 12px;border-left:1px solid rgba(255,255,255,.10);padding-left:6px}
+/* r51+r52 — baris JSON path utuh: kunci path biru redup, nilai putih — tabel fakta */
 .kvr.ksub{padding-top:3px;padding-bottom:3px}
+.kvr.ksub .kvv{color:#dfe6ef}
+/* r52: kunci path panjang & nilai URL wajib boleh potong baris — HP sempit tak melebar */
+.kvk,.kvv{overflow-wrap:anywhere;min-width:0}
 .kvr.ksub .kvk{color:#8fa0b8;font-weight:600}
 .kdim{color:#6b7688;font-size:11px}
 /* r48 — list vertikal utk nilai ' + ' (ready/serve/api): tiap item satu baris rapi */
@@ -364,44 +366,33 @@ function iconFor(e){
    ("login-server :9001 online…" → ":9001 online…") + baris HTTP "GET /path · 200 ·
    21ms" tampil utuh di baris pesan (bukan 'GET' sendirian). TEKS TIDAK DIPANGKAS —
    format simpanan/Copy/Unduh/Ekspor TIDAK berubah — hanya tampilan panel. */
-/* r51 (owner: "BUKAN JSON MENTAH YG TAMPIL!! .. NGAPAI DARI TADI SAYA SURUH RAPI!!") —
-   nilai berbentuk JSON (data jawaban server) dirender sebagai POHON k:v rapi berjenjang:
-   (objek · n) / (list · n) sebagai kepala, tiap kunci anak satu baris, list objek dipecah
-   per [i] — TIDAK ada lagi JSON mentah satu baris di tabel */
+/* r51+r52 (owner: "BUKAN JSON MENTAH YG TAMPIL!! .. DATA HARUS JELAS!! HARUS NATURAL!!
+   SERVER MENGIRIM APA KE KITA ITU PENTING!!") — nilai berbentuk JSON dirender baris k:v
+   dengan PATH UTUH: data.errorCode, data.serverList[0].url, ... — satu baris = satu fakta
+   lengkap yang tinggal dibaca, TANPA label meta (objek/list) dan TANPA baris [i] kosong —
+   semua isi respons server tampil penuh, nol potongan */
 function tryJson(v){
   if(typeof v!=='string')return null;
   var s=v.replace(/^\s+|\s+$/g,''),c=s.charAt(0);
   if(c!=='{'&&c!=='[')return null;
   try{var o=JSON.parse(s);return(o&&typeof o==='object')?o:null;}catch(e){return null;}
 }
-function jsonTree(o){
-  var h='',k,v,i;
+function jsonRows(o,pre){
+  var out=[],k,v,i;
   if(o instanceof Array){
-    if(!o.length)return '<div class="kvr ksub"><span class="kvv kdim">(kosong)</span></div>';
-    var scal=true;
-    for(i=0;i<o.length;i++)if(o[i]&&typeof o[i]==='object'){scal=false;break;}
-    if(scal)return '<div class="kvr ksub"><span class="kvv">'+esc(o.map(function(x){return x===null?'null':String(x)}).join(', '))+'</span></div>';
-    for(i=0;i<o.length;i++){
-      if(o[i]&&typeof o[i]==='object'){
-        var n=o[i] instanceof Array?o[i].length:Object.keys(o[i]).length;
-        h+='<div class="kvr ksub"><span class="kvk kdim">['+i+']</span><span class="kvv kdim">('+(o[i] instanceof Array?'list':'objek')+' · '+n+')</span></div>';
-        if(n)h+=jsonTree(o[i]);
-      } else h+='<div class="kvr ksub"><span class="kvk kdim">['+i+']</span><span class="kvv">'+(o[i]===null?'null':esc(String(o[i])))+'</span></div>';
-    }
-    return h;
+    if(!o.length){out.push([pre,'[]']);return out;}
+    for(i=0;i<o.length;i++)out=out.concat(jsonRows(o[i],pre+'['+i+']'));
+    return out;
   }
   var keys=Object.keys(o);
-  if(!keys.length)return '<div class="kvr ksub"><span class="kvv kdim">(kosong)</span></div>';
+  if(!keys.length){out.push([pre,'{}']);return out;}
   for(k in o){
     v=o[k];
     if(v===undefined)continue;
-    if(v!==null&&typeof v==='object'){
-      var arr=v instanceof Array, n=arr?v.length:Object.keys(v).length;
-      h+='<div class="kvr ksub"><span class="kvk">'+esc(k)+'</span><span class="kvv kdim">('+(arr?'list':'objek')+' · '+n+')</span></div>';
-      if(n)h+=jsonTree(v);
-    } else h+='<div class="kvr ksub"><span class="kvk">'+esc(k)+'</span><span class="kvv">'+(v===null?'null':esc(String(v)))+'</span></div>';
+    if(v!==null&&typeof v==='object')out=out.concat(jsonRows(v,pre?pre+'.'+k:String(k)));
+    else out.push([pre?pre+'.'+k:String(k), v===null?'null':String(v)]);
   }
-  return h;
+  return out;
 }
 function prettyBody(body,comp){
   var im=/^(\S{1,4} )?\[ [^\]]+ \] /.exec(body);
@@ -439,10 +430,9 @@ function prettyBody(body,comp){
     h+='<div class="kvt">';
     for(i=0;i<rows.length;i++){
       var jo=rows[i][0]?tryJson(rows[i][1]):null;
-      if(jo){ /* r51: JSON → kepala + pohon k:v rapi (bukan JSON mentah) */
-        var isA=jo instanceof Array, n=isA?jo.length:Object.keys(jo).length;
-        h+='<div class="kvr"><span class="kvk">'+esc(rows[i][0])+'</span><span class="kvv kdim">('+(isA?'list':'objek')+' · '+n+')</span></div>';
-        if(n)h+='<div class="ktree">'+jsonTree(jo)+'</div>';
+      if(jo){ /* r52: JSON → baris path utuh k:v — data.serverList[0].name = Server 1 */
+        var jr=jsonRows(jo,rows[i][0]);
+        for(var q=0;q<jr.length;q++)h+='<div class="kvr ksub"><span class="kvk">'+esc(jr[q][0])+'</span><span class="kvv">'+esc(jr[q][1])+'</span></div>';
       } else h+=rows[i][0]
         /* r48 (owner: "ngapain tanda + kalau ada ratusan, jejer samping!! di list yg rapi!!") —
            nilai berisi ' + ' dirender sebagai LIST vertikal: tiap item satu baris rapi */

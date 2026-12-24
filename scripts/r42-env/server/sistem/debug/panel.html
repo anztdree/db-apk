@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0d13">
+<title>Debug Console HD</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════════
+   DEBUG CONSOLE HD — ronde-30 (owner: "upgrade website logger jadi HD.
+   itu masih terlalu polos kaku"). Kulit visual premium di atas mesin
+   yang sama: API (/console /status /config /restart), 4 tab, 2 FILTER
+   (ALL & ERROR — keputusan r28 tetap), COPY/Unduh/Bersihkan, editor
+   config, responsif — semuanya TIDAK berubah. Yang berubah hanya tampilan:
+   tema gelap kedalaman tinggi (glass, gradien, glow, animasi halus),
+   tipografi tajam, badge jumlah error live, LED status berdenyut.
+   Offline penuh — nol aset eksternal (font sistem + SVG inline).
+   ═══════════════════════════════════════════════════════════════════ */
+:root{
+  --bg:#0a0d13;--bg2:#11151d;--panel:rgba(255,255,255,.045);--panel2:rgba(255,255,255,.07);
+  --glass:rgba(17,21,29,.72);--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.12);
+  --ink:#e8ecf3;--dim:#8a93a6;--dim2:#5c6577;
+  --accent:#4f8cff;--accent2:#22d3ee;--accent-soft:rgba(79,140,255,.14);
+  --red:#ff4d6d;--red-soft:rgba(255,77,109,.12);
+  --orange:#ffb020;--orange-soft:rgba(255,176,32,.12);
+  --green:#2dd4a8;--purple:#b48cff;--pink:#ff7eb0;
+  --mono:'SF Mono',ui-monospace,'JetBrains Mono',Menlo,Consolas,monospace;
+  --sans:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
+  background:#0a0d13;
+  background-image:radial-gradient(1100px 520px at -8% -12%,rgba(79,140,255,.13),transparent 60%),
+                   radial-gradient(900px 500px at 108% 112%,rgba(180,140,255,.10),transparent 60%),
+                   radial-gradient(700px 400px at 50% 130%,rgba(34,211,238,.06),transparent 60%)}
+::selection{background:rgba(79,140,255,.35)}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.22);background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+#app{height:100%;display:flex;flex-direction:column;max-width:980px;margin:0 auto}
+
+/* ─── header kaca: LED berdenyut + brand gradien + pill versi ─── */
+#top{display:flex;align-items:center;gap:10px;padding:12px 14px;flex:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green);flex:none;position:relative}
+.dot::after{content:'';position:absolute;inset:-4px;border-radius:50%;
+  background:radial-gradient(circle,rgba(45,212,168,.5),transparent 70%);animation:pulse 2.2s ease-out infinite}
+.dot.bad{background:var(--red)}
+.dot.bad::after{background:radial-gradient(circle,rgba(255,77,109,.55),transparent 70%)}
+@keyframes pulse{0%{transform:scale(.6);opacity:.9}70%{transform:scale(1.5);opacity:0}100%{opacity:0}}
+.brand{font-size:14px;font-weight:800;letter-spacing:.3px;
+  background:linear-gradient(92deg,#e8ecf3 20%,var(--accent) 55%,var(--accent2) 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.brand-sub{font-size:9px;font-weight:700;letter-spacing:1.6px;color:var(--dim2);text-transform:uppercase;margin-top:-2px}
+.ver{font-family:var(--mono);font-size:10px;color:var(--dim);margin-left:auto;white-space:nowrap;
+  padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:var(--panel)}
+
+/* ─── tab bar: segmented kaca, tab aktif = pil gradien + glow ─── */
+#tabs{display:flex;gap:4px;margin:10px 12px 0;padding:4px;flex:none;
+  background:var(--panel);border:1px solid var(--line);border-radius:15px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#tabs .tb{flex:1;min-width:0;padding:8px 2px 7px;text-align:center;color:var(--dim);cursor:pointer;user-select:none;
+  font-size:10px;font-weight:700;letter-spacing:.5px;border-radius:11px;transition:color .18s,background .18s,box-shadow .18s}
+#tabs .tb svg{display:block;width:17px;height:17px;margin:0 auto 3px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs .tb:hover{color:var(--ink)}
+#tabs .tb.on{color:#fff;background:linear-gradient(135deg,rgba(79,140,255,.30),rgba(34,211,238,.16));
+  box-shadow:0 0 18px rgba(79,140,255,.22),inset 0 0 0 1px rgba(120,170,255,.25)}
+.tabpane{display:none;flex:1;min-height:0;flex-direction:column}
+.tabpane.on{display:flex;animation:fadeUp .2s ease-out}
+
+/* ─── console head: search kaca + 2 FILTER (ALL · ERROR) + badge jumlah error ─── */
+#conhead{display:flex;align-items:center;gap:8px;padding:9px 12px;flex:none}
+#search{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  color:var(--ink);padding:8px 14px;font-family:var(--sans);font-size:12.5px;transition:border-color .18s,box-shadow .18s}
+#search:focus{outline:none;border-color:rgba(79,140,255,.55);box-shadow:0 0 0 3px rgba(79,140,255,.16);background:var(--panel2)}
+#search::placeholder{color:var(--dim2)}
+.chip{flex:none;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.4px;
+  padding:7px 14px;border-radius:18px;cursor:pointer;user-select:none;
+  background:var(--panel);border:1px solid var(--line2);color:var(--dim);transition:all .18s}
+.chip:hover{color:var(--ink)}
+.chip .n{font-family:var(--mono);font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:10px;
+  background:rgba(255,255,255,.08);color:var(--dim)}
+.chip.on{color:#fff;background:linear-gradient(135deg,rgba(79,140,255,.85),rgba(34,211,238,.55));
+  border-color:transparent;box-shadow:0 2px 14px rgba(79,140,255,.35)}
+.chip.on .n{background:rgba(255,255,255,.22);color:#fff}
+.chip.c-err.on{background:linear-gradient(135deg,rgba(255,77,109,.9),rgba(255,128,80,.6));
+  box-shadow:0 2px 14px rgba(255,77,109,.35)}
+.chip.c-err .n{background:rgba(255,77,109,.18);color:var(--red)}
+.chip.c-err.on .n{background:rgba(255,255,255,.25);color:#fff}
+
+/* ─── log: baris tajam, bar severity bercahaya, animasi masuk halus ─── */
+#logwrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  margin:0 12px;border:1px solid var(--line);border-radius:var(--r);background:rgba(10,13,19,.55);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#console{font-family:var(--mono);font-size:12px;padding:2px 0 8px}
+.ln{padding:8px 12px 8px 11px;border-bottom:1px solid rgba(255,255,255,.035);border-left:3px solid transparent;
+  white-space:pre-wrap;word-break:break-word;line-height:1.6;animation:fadeUp .18s ease-out}
+.ln:hover{background:rgba(255,255,255,.028)}
+.ln .h{display:flex;align-items:center;gap:8px;font-family:var(--sans)}
+.ln .lv{width:18px;height:18px;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:800;color:#fff;font-family:var(--sans)}
+.lv.log{background:linear-gradient(135deg,#4f8cff,#22d3ee);box-shadow:0 0 8px rgba(79,140,255,.35)}
+.lv.rpc{background:linear-gradient(135deg,#2dd4a8,#3aa0ff);box-shadow:0 0 8px rgba(45,212,168,.3)}
+.lv.net{background:linear-gradient(135deg,#b48cff,#7dd3fc);box-shadow:0 0 8px rgba(180,140,255,.3)}
+.lv.warn{background:linear-gradient(135deg,#ffb020,#ff8a3d);box-shadow:0 0 8px rgba(255,176,32,.35)}
+.lv.err{background:linear-gradient(135deg,#ff4d6d,#ff8a3d);box-shadow:0 0 10px rgba(255,77,109,.45)}
+.ln .t{color:var(--dim2);font-size:10px;margin-left:auto;font-family:var(--mono)}
+.comp{font-size:8.5px;font-weight:800;letter-spacing:.6px;border-radius:5px;padding:2px 7px;text-transform:uppercase;font-family:var(--sans)}
+.bd{margin-top:3px;color:#c7cfdb}
+.ln.e{border-left-color:var(--red);background:linear-gradient(90deg,rgba(255,77,109,.10),rgba(255,77,109,.02) 70%,transparent)}
+.ln.e .bd{color:#ffb9c6}
+.ln.w{border-left-color:var(--orange);background:linear-gradient(90deg,rgba(255,176,32,.09),rgba(255,176,32,.02) 70%,transparent)}
+.ln.w .bd{color:#ffd9a0}
+/* r39 (owner: "jika baris log di klik maka akan muncul rincian itu jauh lebih bagus lagi") — chevron + blok rincian */
+.ln{cursor:pointer}
+.chev{color:var(--dim2);font-size:11px;flex:none;transition:transform .15s;font-family:var(--sans)}
+.ln.open .chev{transform:rotate(180deg)}
+.detail{display:none;margin-top:8px;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px 11px;background:rgba(8,12,20,.78)}
+.ln.open .detail{display:block}
+.dhead{font-size:9px;letter-spacing:1.2px;color:var(--accent2);font-weight:800;margin-bottom:7px;font-family:var(--sans)}
+.krow{display:flex;gap:8px;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.06);font-size:11px;font-family:var(--mono)}
+.krow .k{flex:none;width:36%;color:var(--dim2);word-break:break-all}
+.krow .v{flex:1;color:#dbe3ee;word-break:break-all}
+.dtext{margin:8px 0 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.35);font-size:10.5px;font-family:var(--mono);white-space:pre-wrap;word-break:break-all;color:#aeb9c9} /* r40: TANPA max-height — rincian tidak terpotong (owner: "rincian di bawah masih anda potong!!") */
+.empty{color:var(--dim2);padding:42px 18px;text-align:center;font-size:12.5px;font-family:var(--sans)}
+.empty::before{content:'⌘';display:block;font-size:22px;margin-bottom:8px;color:var(--dim2);opacity:.6}
+
+/* ─── dock aksi bawah: kaca mengambang ─── */
+#conbar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex:none}
+.ab{flex:1;padding:10px 0;text-align:center;font-size:12px;font-weight:700;color:#dbe7ff;
+  background:var(--panel);border:1px solid var(--line2);border-radius:12px;cursor:pointer;user-select:none;
+  transition:transform .12s,border-color .18s,box-shadow .18s;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ab:hover{border-color:rgba(79,140,255,.5);box-shadow:0 0 16px rgba(79,140,255,.15)}
+.ab:active{transform:scale(.96)}
+.ab i{font-style:normal;margin-right:6px}
+
+/* ─── network: baris mono, badge metode & pil status ─── */
+#netwrap{flex:1;min-height:0;overflow:auto;margin:0 12px;border:1px solid var(--line);border-radius:var(--r);
+  background:rgba(10,13,19,.55);padding:2px 0 10px}
+.nrow{display:flex;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.035);
+  font-size:11.5px;cursor:pointer;font-family:var(--mono);transition:background .15s}
+.nrow:hover,.nrow.open{background:var(--accent-soft)}
+.nrow .m{flex:none;font-weight:800;color:var(--accent2);min-width:38px;font-size:10px}
+.nrow .m.rpc{color:var(--green)}
+.nrow .p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c7cfdb}
+.nrow .s{flex:none;font-weight:800;font-size:10.5px;padding:2px 9px;border-radius:10px}
+.s.ok{color:var(--green);background:rgba(45,212,168,.12)}
+.s.er{color:var(--red);background:var(--red-soft)}
+.s.wn{color:var(--orange);background:var(--orange-soft)}
+.nrow .ms{flex:none;color:var(--dim2)}
+.ndet{display:none;padding:8px 14px 10px;color:var(--dim);font-size:11px;white-space:pre-wrap;word-break:break-word;
+  border-bottom:1px solid rgba(255,255,255,.05);font-family:var(--mono);background:rgba(255,255,255,.02)}
+.nrow.open + .ndet{display:block}
+
+/* ─── system: kartu kaca + ubin statistik angka besar ─── */
+#syswrap{flex:1;min-height:0;overflow:auto;padding:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:12px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card h4{margin:0 0 10px;font-size:10px;letter-spacing:1.2px;color:var(--dim);text-transform:uppercase;font-weight:800;
+  display:flex;align-items:center;gap:7px}
+.card h4::before{content:'';width:14px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:12.5px;border-bottom:1px dashed rgba(255,255,255,.05)}
+.kv:last-child{border-bottom:none}
+.kv b{color:var(--dim);font-weight:500}
+.kv span{color:var(--ink);text-align:right;word-break:break-all;font-family:var(--mono);font-size:11.5px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
+.tile .v{font-family:var(--mono);font-size:19px;font-weight:700;color:var(--ink)}
+.tile .v.bad{color:var(--red)} .tile .v.warnv{color:var(--orange)} .tile .v.okv{color:var(--green)}
+.tile .k{font-size:9px;letter-spacing:.8px;color:var(--dim2);text-transform:uppercase;margin-top:3px;font-weight:700}
+.alive{color:var(--green)} .dead{color:var(--red)}
+#lasterr{white-space:pre-wrap;word-break:break-word;font-size:11px;color:#ffb9c6;background:var(--red-soft);
+  border:1px solid rgba(255,77,109,.25);border-radius:10px;padding:9px;max-height:200px;overflow:auto;font-family:var(--mono)}
+
+/* ─── setting ─── */
+#setwrap{flex:1;min-height:0;overflow:auto;padding:12px}
+#cfg{width:100%;height:44vh;background:rgba(10,13,19,.6);border:1px solid var(--line2);border-radius:12px;
+  color:#c7cfdb;font:11.5px/1.55 var(--mono);padding:11px;resize:vertical;transition:border-color .18s,box-shadow .18s}
+#cfg:focus{outline:none;border-color:rgba(79,140,255,.55);box-shadow:0 0 0 3px rgba(79,140,255,.14)}
+.sbtn{margin-top:8px}
+.sbtn.re{background:var(--red-soft);color:#ffb9c6;border-color:rgba(255,77,109,.3)}
+.hint{font-size:10.5px;color:var(--dim2);margin:7px 0 0;font-family:var(--sans)}
+#toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(16px);
+  background:rgba(28,34,46,.92);color:#e8ecf3;padding:10px 18px;border-radius:12px;font-size:12px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:0 8px 28px rgba(0,0,0,.5);
+  border:1px solid var(--line2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media (max-width:380px){.brand{font-size:12.5px}.ver{display:none}.tiles{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div style="display:flex;flex-direction:column">
+      <span class="brand">Debug Console <span style="letter-spacing:2px">HD</span></span>
+      <span class="brand-sub">dragonball · local engine</span>
+    </div>
+    <span class="ver" id="c-ver">–</span>
+    <div class="dot" id="dot" title="status konsol"></div>
+  </div>
+
+  <div id="tabs">
+    <div class="tb on" data-t="con"><svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Console</div>
+    <div class="tb" data-t="net"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3c2.5 2.6 4 5.7 4 9s-1.5 6.4-4 9c-2.5-2.6-4-5.7-4-9s1.5-6.4 4-9z"/></svg>Network</div>
+    <div class="tb" data-t="sys"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12" y2="8.01"/></svg>System</div>
+    <div class="tb" data-t="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.09a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg>Setting</div>
+  </div>
+
+  <div class="tabpane on" id="p-con">
+    <div id="conhead">
+      <input id="search" type="search" placeholder="Cari log…">
+      <div class="chip on" data-f="all">ALL<span class="n" id="alln">0</span></div>
+      <div class="chip c-err" data-f="err">ERROR<span class="n" id="errn">0</span></div>
+    </div>
+    <div id="logwrap"><div id="console"><div class="empty">(menunggu aktivitas…)</div></div></div>
+    <div id="conbar">
+      <div class="ab" id="b-reload"><i>↻</i>Muat</div>
+      <div class="ab" id="b-clear"><i>🧹</i>Bersihkan</div>
+      <div class="ab" id="b-copy"><i>📋</i>Copy</div>
+      <div class="ab" id="b-dl"><i>⬇️</i>Unduh</div>
+      <div class="ab" id="b-export"><i>🧾</i>Ekspor</div>
+    </div>
+  </div>
+
+  <div class="tabpane" id="p-net"><div id="netwrap"><div class="empty">(memuat…)</div></div></div>
+
+  <div class="tabpane" id="p-sys"><div id="syswrap"><div class="empty">(memuat…)</div></div></div>
+
+  <div class="tabpane" id="p-set"><div id="setwrap">
+    <div class="card"><h4>config.json</h4>
+      <textarea id="cfg" spellcheck="false"></textarea>
+      <div class="ab sbtn" id="b-save">💾 Save Config</div>
+      <div class="ab sbtn re" id="b-restart">🔁 Restart Engine</div>
+      <p class="hint">Save menulis sistem/config.json — berlaku setelah Restart Engine. Port 1024–65535.</p>
+    </div>
+  </div></div>
+</div>
+<div id="toast"></div>
+<script>
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
+var CC={'engine':'#4f8cff','game':'#4f8cff','process':'#4f8cff','resource':'#22d3ee','login-server':'#ffb020','main-server':'#2dd4a8', /* r42: + process/resource (kategori contoh owner) */
+        'chat-server':'#b48cff','dungeon-server':'#ff8a3d','sdk-server':'#7dd3fc','debug':'#ff7eb0',
+        'engine-java':'#8a93a6','client-java':'#b48cff'};
+/* gaya R19-R22: regex emoji WAJIB alternation literal + u-flag (bukan charclass — bug surrogate r19) */
+var RE2=new RegExp('^\\[(\\d{2}:\\d{2}:\\d{2})\\] (🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🧹|✅|🌐|❌|📨|🔌|⏳|🛠️|📄) \\[([a-z-]+)\\](\\[ERROR\\]|\\[WARN\\])? ?\\n?([\\s\\S]*)$','u'); /* r42: + 🛠️📄 — ikon baru process/resource/debug */
+var RE=/^\[(\d{2}:\d{2}:\d{2})\] \[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?(.*)$/;
+function isErr(s){return /🚨|❌|\[ERROR\]|crashed|GAGAL|FATAL/i.test(s);}
+function isWarn(s){return /⚠️|\[WARN\]|⏳/.test(s);}
+/* r28 — FILTER PERSIS ERUDA: ALL & ERROR saja (keputusan owner). HD hanya menyulap
+   tampilannya: pil gradien + badge jumlah entri live (client-side). */
+var ALL=[]; var FILTER='all', Q='';
+function parseEntry(l){
+  var m=RE2.exec(l),m2=null;
+  if(!m)m2=RE.exec(l);
+  var t='',ico='',comp='',tag='',body=l;
+  if(m){t=m[1];ico=m[2];comp=m[3];tag=m[4]||'';body=m[5].replace(/^\n/,'');}
+  else if(m2){t=m2[1];ico='';comp=m2[2];tag=m2[3]||'';body=m2[4];}
+  var isEcho=false; /* r32: baris gema ↳ dihapus — gema 404 kini teks ASLI klien, INFO */
+  var isE=!isEcho&&(tag==='[ERROR]'||isErr(body)),isW=!isEcho&&!isE&&(tag==='[WARN]'||isWarn(body));
+  /* r42: body ber-label "[ label ]" (format contoh owner) — klasifikasi rpc/net dari PESAN setelah label */
+  var lm=/ \[ [^\]]+ \] /.exec(body);var msg=lm?body.slice(lm.index+lm[0].length):body;
+  var sev=isE?'err':isW?'warn':/^GET |^POST |^http /.test(msg)?'net':/ SUCCESS!!!| FAILED!!!/.test(msg)||/^connect |^server disconnect|^verify /.test(msg)?'rpc':'log';
+  var lv=sev==='err'?'×':sev==='warn'?'!':sev==='net'?'⇅':sev==='rpc'?'→':'›';
+  var cls='ln'+(isE?' e':isW?' w':'');
+  return {raw:l,t:t,ico:ico,comp:comp,body:body,cls:cls,lv:lv,sev:sev};
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function pairRows(body){ /* r39: pecah token 'key=value' / 'key:value' (pemisah ' · ') utk tabel rincian */
+  var out=[],toks=String(body).split(' · ');
+  for(var i=0;i<toks.length;i++){
+    var m=/^([A-Za-z_][\w.]{0,40})\s*(?:[=:]|←)\s*(.+)$/.exec(toks[i]); /* r40: ← (verbatim kontrak) ikut jadi baris rincian */
+    if(m)out.push([m[1],m[2]]);
+  }
+  return out;
+}
+function entryHtml(e){
+  if(/^\[V\] /.test(e.body))return ''; /* verbose disembunyikan; error/warn TETAP tampil */
+  var b=e.body.split('\n'),head=b[0],rest=b.slice(1);
+  var col=CC[e.comp]||'#8a93a6';
+  var h='<div class="'+e.cls+'"><div class="h"><span class="lv '+e.sev+'">'+e.lv+'</span>'+
+    '<span class="comp" style="color:'+col+';border:1px solid '+col+'44;background:'+col+'14">'+esc(e.comp)+'</span>'+
+    '<span class="t">'+e.t+'</span><span class="chev">▾</span></div>';
+  h+='<div class="bd">'+esc(head);
+  if(rest.length){
+    /* r33 FULL (owner: "kok lognya pecah gak full?") — SEMUA baris lanjutan tampil */
+    h+='\n'+esc(rest.join('\n'));
+  }
+  h+='</div>';
+  /* r39→r40 (owner: "jika baris log di klik maka akan muncul rincian .. jauh lebih bagus" +
+     "gk perlu ada teks salin di dalam baris rincian buat apa!!! salin semua kode dan export itu ada") —
+     klik entri → RINCIAN: status · ikon · komponen · waktu · TABEL pasangan key=value
+     (baris utama & lanjutan, ← ikut) · teks utuh TANPA potongan — tanpa tombol salin */
+  var rows=pairRows(head),d='<div class="detail"><div class="dhead">RINCIAN</div>';
+  d+='<div class="krow"><span class="k">status</span><span class="v">'+(e.sev==='err'?'ERROR':e.sev==='warn'?'WARNING':'INFO')+'</span></div>';
+  if(e.ico)d+='<div class="krow"><span class="k">ikon</span><span class="v">'+esc(e.ico)+'</span></div>';
+  if(e.comp)d+='<div class="krow"><span class="k">komponen</span><span class="v" style="color:'+col+'">'+esc(e.comp)+'</span></div>';
+  if(e.t)d+='<div class="krow"><span class="k">waktu</span><span class="v">'+esc(e.t)+'</span></div>';
+  var i2,j2;
+  for(i2=0;i2<rows.length;i2++)d+='<div class="krow"><span class="k">'+esc(rows[i2][0])+'</span><span class="v">'+esc(rows[i2][1])+'</span></div>';
+  for(i2=0;i2<rest.length;i2++){rows=pairRows(rest[i2]);for(j2=0;j2<rows.length;j2++)d+='<div class="krow"><span class="k">'+esc(rows[j2][0])+'</span><span class="v">'+esc(rows[j2][1])+'</span></div>';}
+  d+='<pre class="dtext">'+esc(e.body)+'</pre>';
+  return h+d+'</div></div>';
+}
+function visible(e){
+  if(FILTER==='err')return e.sev==='err';
+  return true; /* ALL */
+}
+/* r31 — URUTAN LOG: mengalir waktu ATAS→BAWAH (terlama di atas, terbaru di bawah,
+   persis log.txt & log game) — owner: "kenapa log nya terbalik.. seharusnya dari
+   atas ke bawah". View = terminal: otomatis pin ke bawah (entri baru langsung
+   terlihat); scroll ke atas untuk membaca sejarah, kembali ke bawah untuk pin. */
+var followBottom=true;
+document.getElementById('logwrap').addEventListener('scroll',function(){
+  var lw=document.getElementById('logwrap');
+  followBottom=lw.scrollTop+lw.clientHeight>=lw.scrollHeight-30;
+});
+function render(){
+  var el=document.getElementById('console');
+  var lw=document.getElementById('logwrap');
+  var h='',n=0,errs=0,shown=0;
+  for(var i=0;i<ALL.length;i++){ /* r33 FULL — SEMUA entri, tanpa jendela */
+    var e=ALL[i];
+    if(/^\[V\] /.test(e.body))continue;
+    if(e.sev==='err')errs++;
+    if(!visible(e))continue;
+    if(Q&&e.raw.toLowerCase().indexOf(Q)<0)continue;
+    shown++;
+    h+=entryHtml(e);n++;
+  }
+  document.getElementById('errn').textContent=errs;
+  document.getElementById('alln').textContent=shown;
+  el.innerHTML=h||'<div class="empty">'+(ALL.length?(FILTER==='err'?'(tidak ada error — engine sehat)':'(tidak ada entri untuk pencarian ini)'):'(menunggu aktivitas…)')+'</div>';
+  if(followBottom)lw.scrollTop=lw.scrollHeight;
+}
+/* --- fetch + loop --- */
+function load(){
+  var url='/console?tab=all&n=100000'; /* r33: FULL */
+  if(Q)url+='&q='+encodeURIComponent(Q);
+  fetch(url).then(function(r){return r.json();}).then(function(j){
+    ALL=j.lines.map(parseEntry);
+    document.getElementById('dot').classList.remove('bad');
+    render();
+  }).catch(function(){document.getElementById('dot').classList.add('bad');});
+}
+var current='con';
+/* r33 TANPA auto-refresh (owner: "jangan auto-refresh dong malah bikin berat") —
+   log dimuat saat panel dibuka, saat tab Console di-tap, via tombol Muat, atau saat
+   mengetik pencarian. TIDAK ADA timer di panel ini sama sekali. */
+/* --- 2 chip filter + search --- */
+document.getElementById('conhead').addEventListener('click',function(ev){
+  var c=ev.target.closest('.chip');
+  if(!c)return;
+  document.querySelectorAll('.chip').forEach(function(x){x.classList.remove('on');});
+  c.classList.add('on');FILTER=c.dataset.f;render();
+});
+var qT=null;
+document.getElementById('search').addEventListener('input',function(ev){
+  clearTimeout(qT);var v=ev.target.value;
+  qT=setTimeout(function(){Q=v.trim().toLowerCase();load();},350);
+});
+/* r39→r40: klik entri = buka/tutup RINCIAN (seluruh kartu); tanpa tombol salin (owner: "salin semua kode dan export itu ada" — dock Copy/Ekspor) */
+document.getElementById('console').addEventListener('click',function(ev){
+  var ln=ev.target.closest('.ln');
+  if(ln&&!ev.target.closest('.detail'))ln.classList.toggle('open');
+});
+/* --- tab switching --- */
+document.getElementById('tabs').addEventListener('click',function(ev){
+  var tb=ev.target.closest('.tb');
+  if(!tb)return;
+  document.querySelectorAll('#tabs .tb').forEach(function(x){x.classList.remove('on');});
+  document.querySelectorAll('.tabpane').forEach(function(x){x.classList.remove('on');});
+  tb.classList.add('on');
+  current=tb.dataset.t;
+  document.getElementById('p-'+current).classList.add('on');
+  if(current==='net')loadNet();
+  if(current==='sys')loadSys();
+  if(current==='set')loadSet();
+  if(current==='con')load();
+});
+/* --- NETWORK tab: HTTP PENUH dari /net (ring :9000 — termasuk aset 200 yang
+   senyap di log Console sejak r29) + RPC dari log — urut waktu atas→bawah --- */
+function loadNet(){
+  Promise.all([
+    fetch('/net?_='+Date.now()).then(function(r){return r.json();}),
+    fetch('/console?tab=all&n=500').then(function(r){return r.json();})
+  ]).then(function(res){
+    var rows=[];
+    (res[0].lines||[]).forEach(function(n){
+      rows.push({t:n.t,m:n.m,rpc:false,p:esc(n.u),s:+n.s,ms:n.ms});
+    });
+    var j=res[1];
+    for(var i=j.lines.length-1;i>=0;i--){
+      var b=j.lines[i],t='',m;
+      if((m=RE2.exec(b))){t=m[1];b=m[5].replace(/^\n/,'');}
+      else if((m=RE.exec(b))){t=m[1];b=m[4];}
+      else continue;
+      var lm2=/ \[ [^\]]+ \] /.exec(b);var mm=lm2?b.slice(lm2.index+lm2[0].length):b; /* r42: pesan setelah label */
+      var rn=/^([\w.]+) (?:SUCCESS|FAILED)!!!/.exec(mm);
+      if(rn){
+        var rum=/ · (?:userId:|user:|uid:)([^\s·]+)/.exec(mm);
+        var rret=/ · (?:ret|code):(\d+)/.exec(mm);
+        var rms=/ · (\d+)ms/.exec(mm);
+        var miss=/FAILED!!!/.test(mm)&&/ret:5/.test(mm);
+        rows.push({t:t,m:'rpc',rpc:true,p:esc(rn[1])+(rum&&rum[1]!=='-'?' · u'+esc(rum[1]):''),s:miss?5:(rret?+rret[1]:0),ms:rms?rms[1]:'0'});
+      }
+    }
+    rows.sort(function(a,b){return a.t>b.t?1:-1;}); /* r31: urut waktu atas→bawah */
+    var h='',from=Math.max(0,rows.length-220); /* 220 trafik TERAKHIR */
+    for(var k=from;k<rows.length;k++){
+      var r=rows[k];
+      var cls=r.s>=500?'er':(r.s>=400||r.s===5)?'wn':'ok';
+      var sTxt=r.s===5?'ret=5':r.s===0?(r.rpc?'ret 0':'200'):String(r.s);
+      h+='<div class="nrow"><span class="m'+(r.rpc?' rpc':'')+'">'+esc(r.m)+'</span><span class="p">'+r.p+'</span>'+
+         '<span class="s '+cls+'">'+sTxt+'</span><span class="ms">'+r.ms+'ms</span></div>';
+    }
+    var nw=document.getElementById('netwrap');
+    nw.innerHTML=h||'<div class="empty">(belum ada trafik)</div>';
+    nw.scrollTop=nw.scrollHeight;
+  }).catch(function(){document.getElementById('netwrap').innerHTML='<div class="empty">(konsol tak terjangkau)</div>';});
+}
+/* --- SYSTEM tab: ubin statistik + kartu kaca --- */
+function loadSys(){
+  fetch('/status?_='+Date.now()).then(function(r){return r.json();}).then(function(s){
+    function kv(k,v){return '<div class="kv"><b>'+k+'</b><span>'+v+'</span></div>';}
+    function tile(v,k,cls){return '<div class="tile"><div class="v '+(cls||'')+'">'+v+'</div><div class="k">'+k+'</div></div>';}
+    var up=s.uptimeSec||0,hu=Math.floor(up/3600),mu=Math.floor(up%3600/60),su=up%60;
+    var ports=(s.ports||[]).map(function(p){
+      var k=p.replace(':',''),ok=s.alive&&s.alive[k]!==undefined?s.alive[k]:true;
+      return '<span class="'+(ok?'alive':'dead')+'">'+p+'</span>';}).join(' · ');
+    var st=s.stats||{};
+    document.getElementById('syswrap').innerHTML=
+      '<div class="tiles">'+
+      tile(s.errorCount||0,'error',(s.errorCount?'bad':'okv'))+
+      tile(s.warnCount||0,'warn',(s.warnCount?'warnv':''))+
+      tile((st.missing||0),'ret=5',(st.missing?'warnv':''))+
+      tile((st.http||0),'http req','')+
+      tile((st.httpErr||0),'http err',(st.httpErr?'bad':''))+
+      tile((st.jserr||0),'js-error',(st.jserr?'warnv':''))+
+      '</div>'+
+      '<div style="height:12px"></div>'+
+      '<div class="card"><h4>Server</h4>'+kv('version',esc(s.version||'–'))+kv('uptime',hu+'j '+mu+'m '+su+'d')+
+      kv('mem',(s.memMB||0)+' MB')+kv('node',esc(s.node||''))+kv('pid',s.pid||'–')+kv('port',ports||'–')+
+      kv('handler.process',(st.rpc||0))+kv('verify ret 0 / ret 2',(st.verifyOk||0)+' / '+(st.verifyFail||0))+
+      kv('connect',(st.conn||0))+kv('connect count',(st.connTotal||0))+
+      kv('404',(st.echo||0))+'</div>'+
+      '<div class="card"><h4>Error terakhir</h4><div id="lasterr">'+esc(s.lastError||'(belum ada error)')+'</div></div>';
+    document.getElementById('c-ver').textContent=(s.version||'–');
+    document.getElementById('dot').classList.remove('bad');
+  }).catch(function(){document.getElementById('syswrap').innerHTML='<div class="empty">(status tak terjangkau)</div>';});
+}
+/* --- SETTING tab --- */
+function loadSet(){
+  fetch('/config').then(function(r){return r.json();}).then(function(j){
+    document.getElementById('cfg').value=JSON.stringify(j.config,null,2);
+  }).catch(function(){toast('config tak terjangkau');});
+}
+document.getElementById('b-save').addEventListener('click',function(){
+  var v=document.getElementById('cfg').value,obj;
+  try{obj=JSON.parse(v);}catch(e){toast('JSON tidak sah: '+e.message);return;}
+  fetch('/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)})
+    .then(function(r){return r.json();})
+    .then(function(j){toast(j.ok?'config tersimpan — RESTART untuk aktif':'DITOLAK: '+j.error);loadSet();})
+    .catch(function(){toast('gagal simpan');});
+});
+document.getElementById('b-restart').addEventListener('click',function(){
+  if(!confirm('RESTART ENGINE sekarang?'))return;
+  fetch('/restart',{method:'POST'}).then(function(r){return r.json();})
+    .then(function(){toast('engine di-restart — tunggu 10–20 dtk');});
+});
+/* --- aksi bawah: bersihkan · copy · unduh --- */
+document.getElementById('b-reload').addEventListener('click',function(){load();});
+document.getElementById('b-clear').addEventListener('click',function(){
+  /* r33 (owner: "fungsi clear log apa kalau log.txt gk ikut bersih") — POST /clear
+     mengosongkan log.txt di disk; panel lalu kosong betulan */
+  fetch('/clear',{method:'POST'}).then(function(r){return r.json();}).then(function(j){
+    ALL=[];render();toast(j.ok?'log.txt dikosongkan':'gagal kosongkan log.txt');
+  }).catch(function(){toast('gagal kosongkan log.txt');});
+});
+document.getElementById('b-export').addEventListener('click',function(){
+  /* r35 (owner): log tidak pernah tersimpan — Ekspor = satu-satunya saat log.txt ditulis */
+  fetch('/export',{method:'POST'}).then(function(r){return r.json();}).then(function(j){
+    toast(j.ok?'log.txt ditulis ('+j.entries+' entri)':'gagal ekspor');
+  }).catch(function(){toast('gagal ekspor');});
+});
+document.getElementById('b-copy').addEventListener('click',function(){
+  var out=[];
+  for(var i=0;i<ALL.length;i++){
+    var e=ALL[i];
+    out.push('⏱️['+e.t+'] - ['+e.comp.toUpperCase()+']'+(e.sev==='err'?' - [ERROR]':e.sev==='warn'?' - [WARN]':'')+'\n'+e.body);
+  }
+  var txt=out.join('\n');
+  function fb(t){
+    var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast('log tersalin ('+ALL.length+' entri)');}catch(e){toast('gagal menyalin');}
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){toast('log tersalin ('+ALL.length+' entri)');},function(){fb(txt);});
+  } else fb(txt);
+});
+document.getElementById('b-dl').addEventListener('click',function(){
+  window.open('/console?fmt=pretty','_blank');toast('unduhan dimulai');
+});
+load();
+</script>
+</body>
+</html>
