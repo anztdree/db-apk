@@ -148,6 +148,11 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .kvr{display:grid;grid-template-columns:minmax(74px,auto) 1fr;gap:9px;padding:4px 9px;border-top:1px solid rgba(255,255,255,.055)}
 .kvr:first-child{border-top:0}
 .kvr.kvr1{grid-template-columns:1fr}
+/* r51 — pohon JSON rapi: anak menjorok, kepala (objek/list · n) redup */
+.ktree{margin:2px 0 2px 12px;border-left:1px solid rgba(255,255,255,.10);padding-left:6px}
+.kvr.ksub{padding-top:3px;padding-bottom:3px}
+.kvr.ksub .kvk{color:#8fa0b8;font-weight:600}
+.kdim{color:#6b7688;font-size:11px}
 /* r48 — list vertikal utk nilai ' + ' (ready/serve/api): tiap item satu baris rapi */
 .klist{display:block;min-width:0}
 .kli{display:block;padding:1.5px 0 1.5px 11px;position:relative;word-break:break-word}
@@ -359,6 +364,45 @@ function iconFor(e){
    ("login-server :9001 online…" → ":9001 online…") + baris HTTP "GET /path · 200 ·
    21ms" tampil utuh di baris pesan (bukan 'GET' sendirian). TEKS TIDAK DIPANGKAS —
    format simpanan/Copy/Unduh/Ekspor TIDAK berubah — hanya tampilan panel. */
+/* r51 (owner: "BUKAN JSON MENTAH YG TAMPIL!! .. NGAPAI DARI TADI SAYA SURUH RAPI!!") —
+   nilai berbentuk JSON (data jawaban server) dirender sebagai POHON k:v rapi berjenjang:
+   (objek · n) / (list · n) sebagai kepala, tiap kunci anak satu baris, list objek dipecah
+   per [i] — TIDAK ada lagi JSON mentah satu baris di tabel */
+function tryJson(v){
+  if(typeof v!=='string')return null;
+  var s=v.replace(/^\s+|\s+$/g,''),c=s.charAt(0);
+  if(c!=='{'&&c!=='[')return null;
+  try{var o=JSON.parse(s);return(o&&typeof o==='object')?o:null;}catch(e){return null;}
+}
+function jsonTree(o){
+  var h='',k,v,i;
+  if(o instanceof Array){
+    if(!o.length)return '<div class="kvr ksub"><span class="kvv kdim">(kosong)</span></div>';
+    var scal=true;
+    for(i=0;i<o.length;i++)if(o[i]&&typeof o[i]==='object'){scal=false;break;}
+    if(scal)return '<div class="kvr ksub"><span class="kvv">'+esc(o.map(function(x){return x===null?'null':String(x)}).join(', '))+'</span></div>';
+    for(i=0;i<o.length;i++){
+      if(o[i]&&typeof o[i]==='object'){
+        var n=o[i] instanceof Array?o[i].length:Object.keys(o[i]).length;
+        h+='<div class="kvr ksub"><span class="kvk kdim">['+i+']</span><span class="kvv kdim">('+(o[i] instanceof Array?'list':'objek')+' · '+n+')</span></div>';
+        if(n)h+=jsonTree(o[i]);
+      } else h+='<div class="kvr ksub"><span class="kvk kdim">['+i+']</span><span class="kvv">'+(o[i]===null?'null':esc(String(o[i])))+'</span></div>';
+    }
+    return h;
+  }
+  var keys=Object.keys(o);
+  if(!keys.length)return '<div class="kvr ksub"><span class="kvv kdim">(kosong)</span></div>';
+  for(k in o){
+    v=o[k];
+    if(v===undefined)continue;
+    if(v!==null&&typeof v==='object'){
+      var arr=v instanceof Array, n=arr?v.length:Object.keys(v).length;
+      h+='<div class="kvr ksub"><span class="kvk">'+esc(k)+'</span><span class="kvv kdim">('+(arr?'list':'objek')+' · '+n+')</span></div>';
+      if(n)h+=jsonTree(v);
+    } else h+='<div class="kvr ksub"><span class="kvk">'+esc(k)+'</span><span class="kvv">'+(v===null?'null':esc(String(v)))+'</span></div>';
+  }
+  return h;
+}
 function prettyBody(body,comp){
   var im=/^(\S{1,4} )?\[ [^\]]+ \] /.exec(body);
   var rest=im?body.slice(im[0].length):body;
@@ -393,13 +437,20 @@ function prettyBody(body,comp){
   var h='<div class="msgline">'+esc(msg.join(' '))+'</div>';
   if(rows.length){
     h+='<div class="kvt">';
-    for(i=0;i<rows.length;i++)h+=rows[i][0]
-      /* r48 (owner: "ngapain tanda + kalau ada ratusan, jejer samping!! di list yg rapi!!") —
-         nilai berisi ' + ' dirender sebagai LIST vertikal: tiap item satu baris rapi */
-      ?'<div class="kvr"><span class="kvk">'+esc(rows[i][0])+'</span><span class="kvv">'+(rows[i][1].indexOf(' + ')>=0
-        ?'<span class="klist">'+rows[i][1].split(' + ').map(function(x){return '<span class="kli">'+esc(x)+'</span>'}).join('')+'</span>'
-        :esc(rows[i][1]))+'</span></div>'
-      :'<div class="kvr kvr1"><span class="kvv">'+esc(rows[i][1])+'</span></div>';
+    for(i=0;i<rows.length;i++){
+      var jo=rows[i][0]?tryJson(rows[i][1]):null;
+      if(jo){ /* r51: JSON → kepala + pohon k:v rapi (bukan JSON mentah) */
+        var isA=jo instanceof Array, n=isA?jo.length:Object.keys(jo).length;
+        h+='<div class="kvr"><span class="kvk">'+esc(rows[i][0])+'</span><span class="kvv kdim">('+(isA?'list':'objek')+' · '+n+')</span></div>';
+        if(n)h+='<div class="ktree">'+jsonTree(jo)+'</div>';
+      } else h+=rows[i][0]
+        /* r48 (owner: "ngapain tanda + kalau ada ratusan, jejer samping!! di list yg rapi!!") —
+           nilai berisi ' + ' dirender sebagai LIST vertikal: tiap item satu baris rapi */
+        ?'<div class="kvr"><span class="kvk">'+esc(rows[i][0])+'</span><span class="kvv">'+(rows[i][1].indexOf(' + ')>=0
+          ?'<span class="klist">'+rows[i][1].split(' + ').map(function(x){return '<span class="kli">'+esc(x)+'</span>'}).join('')+'</span>'
+          :esc(rows[i][1]))+'</span></div>'
+        :'<div class="kvr kvr1"><span class="kvv">'+esc(rows[i][1])+'</span></div>';
+    }
     h+='</div>';
   }
   if(pre.length)h+='<div class="kpre">'+esc(pre.join('\n'))+'</div>'; /* stack/full — utuh, mono */
@@ -466,13 +517,21 @@ document.getElementById('conhead').addEventListener('click',function(ev){
   var c=ev.target.closest('.chip');
   if(!c)return;
   document.querySelectorAll('.chip').forEach(function(x){x.classList.remove('on');});
-  c.classList.add('on');FILTER=c.dataset.f;render();
+  c.classList.add('on');FILTER=c.dataset.f;
+  if(FILTER==='all'){ /* r51 (owner: "saat di klik tombol all itu log semua tampil baik server main, chat login") — ALL = SEMUA server: chip server dilepas + log dimuat ulang utuh */
+    SRV='';
+    document.querySelectorAll('.schip').forEach(function(x){x.classList.remove('on');});
+    load();
+  } else render();
 });
-/* r45 — klik chip server → hanya log server itu (pusat debug tetap menerima semuanya) */
+/* r45 — klik chip server → hanya log server itu; r51: klik chip yang SAMA lagi = toggle off
+   (kembali semua server) — chip tidak lagi menjebak filter */
 document.getElementById('srvchips').addEventListener('click',function(ev){
   var c=ev.target.closest('.schip');
   if(!c)return;
+  var same=c.classList.contains('on');
   document.querySelectorAll('.schip').forEach(function(x){x.classList.remove('on');});
+  if(same){SRV='';render();return;} /* toggle off → log semua server */
   c.classList.add('on');SRV=c.dataset.s;render();
 });
 var qT=null;
