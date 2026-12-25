@@ -151,7 +151,7 @@ function ICON(line, sev, tag) {
             try {
               FS.writeFileSync(f, REGISTERUSER_EMBED);
               FS.chmodSync(f, 0o666); /* r59: world-writable — bisa ditimpa manager */
-              bootlog('🛠️ [ sdk-server ] registerUser.js tidak ada di disk — dipasang dari EMBED SUCCESS!!! · mode 0666 world-writable · isi = cadangan r60 byte-identik deployment · endpoint siap');
+              LOG('registerUser.js tidak ada di disk — dipasang dari EMBED SUCCESS!!! · mode 0666 world-writable · isi = cadangan r60 byte-identik deployment · endpoint siap'); /* r61: alur SDK-SERVER (LOG), bukan bootlog — bukti heal tampil di tempat owner membaca */
             } catch (eW) { }
           }
           if (!FS.existsSync(f)) {
@@ -197,7 +197,7 @@ function ICON(line, sev, tag) {
                   FS.chmodSync(f, 0o666); /* r59: world-writable — manager bisa menimpa lagi di masa depan (bukti EACCES screenshot 25 Des) */
                   mod = require(f);
                   healed = true;
-                  bootlog('🛠️ [ sdk-server ] registerUser.js dipasang ulang oleh server dari EMBED SUCCESS!!! · file tidak terbaca (EACCES · chmod EPERM) atau hilang (ENOENT) · file dibuat baru milik app mode 0666 world-writable (r59 — bisa ditimpa manager) · isi = cadangan r60 byte-identik deployment · endpoint siap');
+                  LOG('registerUser.js dipasang ulang oleh server dari EMBED SUCCESS!!! · file tidak terbaca (EACCES · chmod EPERM) atau hilang (ENOENT) · file dibuat baru milik app mode 0666 world-writable (r59 — bisa ditimpa manager) · isi = cadangan r60 byte-identik deployment · endpoint siap'); /* r61: alur SDK-SERVER (LOG), bukan bootlog — bukti heal tampil di tempat owner membaca */
                 } catch (e8) { }
               }
               if (!healed) {
