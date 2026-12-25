@@ -165,6 +165,20 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .kvk{color:var(--gold2);font-size:11px;padding-top:1px;word-break:break-word;font-family:var(--sans);opacity:.85}
 .kvv{color:var(--ink);font-family:var(--mono);font-size:11.5px;word-break:break-word;line-height:1.45}
 .kvr1 .kvv{color:#c7cfdb}
+/* r66 — EXPAND/COLLAPSE DATA SANGAT PANJANG (owner 25 Des: "ada beberapa data yg
+   sangat panjang .. khusus yg panjang mohon aktifkan pakai sistem expand collaps.
+   tp yg pendek tidak perlu") — tombol ▸/▾ hanya untuk entri > LONGTP karakter;
+   entri pendek/biasa tetap terbuka penuh (r46 tetap berlaku). Copy/Unduh/Ekspor
+   tetap teks utuh — hanya tampilan panel. */
+.xbtn{display:inline-flex;align-items:center;margin:4px 0 3px;padding:3px 11px;border-radius:999px;
+  font-size:10.5px;font-family:var(--sans);color:#ffd27a;background:rgba(255,210,122,.08);
+  border:1px solid rgba(255,210,122,.28);cursor:pointer;user-select:none}
+.xbtn:hover{background:rgba(255,210,122,.17)}
+.bd.long.open .xbtn{color:#7ee2a8;background:rgba(46,230,168,.09);border-color:rgba(46,230,168,.3)}
+.bd.long .bd-full{display:none}
+.bd.long.open .bd-full{display:block}
+.bd.long.open .bd-prev{display:none}
+.kvmore{padding:4px 9px;font-size:10.5px;color:#8fa0b8;font-style:italic;border-top:1px dashed rgba(255,255,255,.09)}
 .ktail{color:var(--dim);font-size:11px;font-style:italic;margin-top:3px;word-break:break-word}
 .kpre{font-family:var(--mono);font-size:11px;color:#aeb9c9;white-space:pre-wrap;word-break:break-word;margin-top:4px}
 .ln.e{border-left-color:var(--red);background:linear-gradient(90deg,rgba(255,77,109,.10),rgba(255,77,109,.02) 70%,transparent)}
@@ -445,7 +459,7 @@ function labelPath(p){
   }
   return out.join(' / ')||raw;
 }
-function prettyBody(body,comp){
+function prettyBody(body,comp,limitRows,totalAll){ /* r66: limitRows+totalAll = mode PRATINJAU utk entri panjang (dipakai entryHtml) */
   var isEG = comp==='main-server' && body.indexOf('user.enterGame SUCCESS')>=0; /* r53: show/hide khusus enterGame — datanya sangat panjang (body berawalan emoji, pakai indexOf) */
   var im=/^(\S{1,4} )?\[ [^\]]+ \] /.exec(body);
   var rest=im?body.slice(im[0].length):body;
@@ -480,6 +494,10 @@ function prettyBody(body,comp){
   var h='<div class="msgline">'+esc(msg.join(' '))+'</div>';
   if(rows.length){
     h+='<div class="kvt">';
+    /* r66 — pratinjau: berhenti di limitRows BARIS TER-render (JSON r52 melebar di
+       dalam — 1 kunci bisa jadi ratusan baris; sisa dihitung dari totalAll yg dikirim
+       entryHtml dari render utuh) */
+    var rendered=0,stopped=false;
     for(i=0;i<rows.length;i++){
       var jo=rows[i][0]?tryJson(rows[i][1]):null;
       if(jo){ /* r52: JSON → baris k:v; r59: judul = LABEL ELEGAN (Pay Types / Pay Name),
@@ -490,32 +508,53 @@ function prettyBody(body,comp){
         var jr=jsonRows(jo,rows[i][0]);
         /* r58 (owner: "siapa yg suruh pake acuan klik untuk lihat detail ??") — TANPA lipatan:
            semua baris JSON dirender LANGSUNG (enterGame panjang maupun grup besar). */
-        for(var q=0;q<jr.length;q++)h+='<div class="kvr ksub"><span class="kvk" title="'+esc(jr[q][0])+'">'+esc(labelPath(jr[q][0]))+'</span><span class="kvv">'+esc(jr[q][1])+'</span></div>';
-      } else h+=rows[i][0]
+        for(var q=0;q<jr.length;q++){
+          if(limitRows&&rendered>=limitRows){stopped=true;break;}
+          h+='<div class="kvr ksub"><span class="kvk" title="'+esc(jr[q][0])+'">'+esc(labelPath(jr[q][0]))+'</span><span class="kvv">'+esc(jr[q][1])+'</span></div>';rendered++;
+        }
+        if(stopped)break;
+      } else {
+        if(limitRows&&rendered>=limitRows){stopped=true;break;}
+        h+=rows[i][0]
         /* r48 (owner: "ngapain tanda + kalau ada ratusan, jejer samping!! di list yg rapi!!") —
            nilai berisi ' + ' dirender sebagai LIST vertikal: tiap item satu baris rapi */
         ?'<div class="kvr"><span class="kvk">'+esc(rows[i][0])+'</span><span class="kvv">'+(rows[i][1].indexOf(' + ')>=0
           ?'<span class="klist">'+rows[i][1].split(' + ').map(function(x){return '<span class="kli">'+esc(x)+'</span>'}).join('')+'</span>'
           :esc(rows[i][1]))+'</span></div>'
         :'<div class="kvr kvr1"><span class="kvv">'+esc(rows[i][1])+'</span></div>';
+        rendered++;
+      }
     }
+    if(limitRows&&stopped&&totalAll>rendered)h+='<div class="kvmore">… masih '+(totalAll-rendered)+' baris — klik tombol di atas untuk buka semua</div>'; /* r66 */
     h+='</div>';
   }
-  if(pre.length)h+='<div class="kpre">'+esc(pre.join('\n'))+'</div>'; /* stack/full — utuh, mono */
+  if(pre.length&&!limitRows)h+='<div class="kpre">'+esc(pre.join('\n'))+'</div>'; /* stack/full — utuh, mono; pratinjau r66 dilewati */
   /* r56 (owner: "di bawah tabel ngapain masih ada teks seperti ini lagi terulang!!") — ekor yang
      isinya persis sudah ditampilkan di tabel/pesan tidak dirender ulang di bawah tabel */
-  if(tail){var rtxt=msg.join(' ')+' · '+rows.map(function(r){return r[0]+' '+r[1]}).join(' · ');if(rtxt.indexOf(tail)>=0)tail='';}
-  if(tail)h+='<div class="ktail">— '+esc(tail)+'</div>';
+  if(tail&&!limitRows){var rtxt=msg.join(' ')+' · '+rows.map(function(r){return r[0]+' '+r[1]}).join(' · ');if(rtxt.indexOf(tail)>=0)tail='';}
+  if(tail&&!limitRows)h+='<div class="ktail">— '+esc(tail)+'</div>'; /* r66: pratinjau tanpa ekor */
   if(!rows.length&&!pre.length&&!tail&&!im)h='<div class="msgline">'+esc(body)+'</div>'; /* format asing — apa adanya */
   return h;
 }
+/* r66 — ambang "SANGAT PANJANG": entri > 2500 karakter dilipat (tombol ▸/▾);
+   enterGame data ±30–50 KB masuk sini, req/init biasa (±0.3–1 KB) tetap terbuka penuh */
+var LONGTP=2500;
 function entryHtml(e){ /* r50 (owner: "tombol all = log utuh, semua server semua log") — TIDAK ada entri yang disembunyikan */
   var col=e.sev==='err'?'var(--red)':e.sev==='warn'?'var(--orange)':(CC[e.comp]||'#8a93a6');
   var h='<div class="'+e.cls+'"><div class="h"><span class="eico" style="color:'+col+'">'+iconFor(e)+'</span>'+
     '<span class="comp" style="color:'+col+';border:1px solid '+col+'44;background:'+col+'14">'+esc(DISP[e.comp]||e.comp)+'</span>'+
     '<span class="t">'+e.t+'</span></div>';
-  /* r46 — SELALU RINCI TERBUKA: pesan + tabel k:v + ekor, tanpa klik apa pun */
-  h+='<div class="bd">'+prettyBody(e.body,e.comp)+'</div>';
+  /* r46 — SELALU RINCI TERBUKA: pesan + tabel k:v + ekor, tanpa klik apa pun.
+     r66 (owner 25 Des) — KECUALI data sangat panjang: >LONGTP → tombol expand/collapse;
+     pratinjau = baris pertama + 30 baris tabel pertama. Copy/Unduh/Ekspor tetap utuh. */
+  var bd=prettyBody(e.body,e.comp);
+  if(e.body.length>LONGTP){
+    var nr=(bd.match(/class="kvr/g)||[]).length;
+    var lb='▸ Data panjang · '+(e.body.length/1024).toFixed(1)+' KB · '+nr+' baris — klik untuk buka';
+    h+='<div class="bd long"><button type="button" class="xbtn" data-lb="'+esc(lb)+'">'+esc(lb)+'</button>'+
+       '<div class="bd-prev">'+prettyBody(e.body,e.comp,30,nr)+'</div>'+
+       '<div class="bd-full">'+bd+'</div></div>';
+  } else h+='<div class="bd">'+prettyBody(e.body,e.comp)+'</div>';
   return h+'</div>';
 }
 function visible(e){
@@ -531,6 +570,15 @@ var followBottom=true;
 document.getElementById('logwrap').addEventListener('scroll',function(){
   var lw=document.getElementById('logwrap');
   followBottom=lw.scrollTop+lw.clientHeight>=lw.scrollHeight-30;
+});
+/* r66 — toggle expand/collapse: delegasi di #console (survive render ulang —
+   render() mengganti innerHTML tiap load, listener di anak akan hilang) */
+document.getElementById('console').addEventListener('click',function(ev){
+  var b=ev.target;
+  while(b&&b!==this&&!(b.classList&&b.classList.contains('xbtn')))b=b.parentNode;
+  if(!b||b===this||!(b.classList&&b.classList.contains('xbtn')))return;
+  var w=b.parentNode,open=w.classList.toggle('open');
+  b.textContent=open?'▾ Tutup data panjang':(b.getAttribute('data-lb')||b.textContent);
 });
 function render(){
   var el=document.getElementById('console');
