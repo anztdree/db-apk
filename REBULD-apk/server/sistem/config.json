@@ -113,7 +113,9 @@
         "authToken": "local",
         "url": "http://127.0.0.1:9006/",
         "host": "127.0.0.1",
-        "port": 9006
+        "port": 9006,
+        "tapdb_appid": "modlocal0001",
+        "tapdb_channel": "qk_sdk"
       },
       "userInfo": {
         "nickName": "Player1001",
