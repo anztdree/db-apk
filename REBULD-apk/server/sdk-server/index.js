@@ -239,7 +239,7 @@ function ICON(line, sev, tag) {
   srv.listen(c.port, c.host || '127.0.0.1', function () {
     LOG('sdk-server :' + c.port + ' online SUCCESS!!! · serverurl:http://' + (c.host || '127.0.0.1') + ':' + c.port + ' · http url path = file path · no socket · ready:' + (EPS.length ? EPS.join(' + ') : 'files:0 · answer data:{} empty')); /* r45: nama server + fase · r47: ready dari disk */
     LOG('sdk config SUCCESS!!! · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
-        ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '?')); /* r45: fase sdk disebut jelas */
+        ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '1001 (tamu kode r67 — config bebas user)')); /* r45: fase sdk disebut jelas */
     /* r60: DEPLOY CHECK — endpoint kontrak (infoPage) yang filenya tidak ada di deployment
        ditandai jelas saat boot. Bukti HP 25 Des: v1/data/report.js tidak ter-copy (folder
        v1/data baru) dan ready list kehilangan /v1/data/report tanpa ada teriakan. */

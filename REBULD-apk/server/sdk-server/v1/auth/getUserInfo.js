@@ -7,7 +7,7 @@
    begitu ada akun terdaftar, info tamu tidak pernah dijawab lagi. */
 module.exports = function (ctx) {
   var A = (ctx.config && ctx.config.answer) || {};
-  var ui = A.userInfo || {}, u = A.user || {};
+  var ui = A.userInfo || {}, u = A.user || require('../../data/store.js').guest(); /* r67: tamu dari KODE — config.json bebas user */
   var store = require('../../data/store.js');
   var ls = (store.getLastSession && store.getLastSession()) || null;
   var acc = null, isGuest = null;

@@ -125,6 +125,68 @@ function getLastSession() {
   try { var s = JSON.parse(FS.readFileSync(SESSFILE, 'utf8')); if (s && s.uid) return s; } catch (e) { }
   return null;
 }
+/* ── r67 (owner 25 Des: "di bagian config.json kok bisa ada user yg di hardcode
+   jelas tidak boleh") — TAMU DEFAULT pindah dari config.json ke KODE.
+   config.json kini BEBAS data user ("answer".user & "answer".userInfo dihapus);
+   guest = konstanta kode di sini, endpoint v1/user & v1/auth memakai
+   store.guest() sebagai fallback. nextUid tetap mulai DI ATAS uid tamu (1001) —
+   tamu dan akun tidak pernah berbagi id. */
+var DEFAULT_GUEST = { uid: '1001', username: 'Player1001', displayUid: '1001',
+  token: 'local-token-1001', authToken: 'local-token-1001', isGuest: '1',
+  openType: '1', isNewUser: 0, isTrash: 0 };
+function guest() { return JSON.parse(JSON.stringify(DEFAULT_GUEST)); }
+/* ── r67 — MANAJEMEN USER (owner: "ganti tombol system dengan list user yg
+   terdaftar bisa edit hapus user") — dipakai endpoint /users debug server :4000.
+   List TANPA passHash/token (rahasia tidak pernah keluar ke panel). Edit:
+   ganti username (rename file akun + nickName/sdkAccount di data user) dan/
+   atau password (passHash sha256). Hapus: akun + seluruh data user (karakter)
+   PINDAH ke data/userData/.trash — bukan unlink, bisa dipulihkan manual. */
+function listAccounts() {
+  var out = [];
+  try { FS.readdirSync(DIRACC).forEach(function (x) {
+    if (!/\.json$/.test(x)) return;
+    var a = null; try { a = JSON.parse(FS.readFileSync(P.join(DIRACC, x), 'utf8')); } catch (e) { }
+    if (a && a.username) out.push({ username: String(a.username), uid: String(a.uid || ''),
+      isGuest: !!a.isGuest, isNewUser: !!a.isNewUser, created: String(a.created || ''),
+      lastLogin: String(a.lastLogin || ''), hasData: !!FS.existsSync(pathOf(String(a.uid || ''))) });
+  }); } catch (e) { }
+  out.sort(function (p, q) { var a = parseInt(p.uid, 10) || 0, b = parseInt(q.uid, 10) || 0; return a - b; });
+  return out;
+}
+function renameAccount(username, patch) {
+  var acc = loadAccount(username);
+  if (!acc) return null;
+  var nu = String((patch && patch.newUsername) || '').replace(/^\s+|\s+$/g, '');
+  if (nu && !/^[a-zA-Z0-9._@-]+$/.test(nu)) return { error: 'username hanya boleh huruf, angka, titik, garis' };
+  if (nu && nu !== username && loadAccount(nu)) return { error: 'username sudah dipakai' };
+  if (nu && nu !== username) {
+    try { FS.renameSync(accPath(username), accPath(nu)); } catch (e) { return { error: 'rename file gagal' }; }
+    acc.username = nu;
+    try { var rec = load(String(acc.uid)); if (rec) { rec.nickName = nu; rec.sdkAccount = { isGuest: false, username: nu, at: new Date().toISOString() }; save(rec); } } catch (e) { }
+  }
+  if (patch && patch.newPassword) { acc.passHash = hash(patch.newPassword); delete acc.password; }
+  acc.edited = new Date().toISOString();
+  return saveAccount(nu || username, acc);
+}
+function deleteAccount(username) {
+  var acc = loadAccount(username);
+  if (!acc) return null;
+  if (String(acc.uid) === '1001') return { protected: true }; /* tamu default — dilindungi */
+  var moved = [], trash = P.join(DIR, '.trash');
+  mkdirp(trash);
+  var stamp = Date.now() + '.' + safeName(username) + '.';
+  function toTrash(f) { try { if (FS.existsSync(f)) { FS.renameSync(f, P.join(trash, stamp + P.basename(f))); moved.push(P.basename(f)); } } catch (e) { } }
+  toTrash(accPath(username));
+  try { var uid = String(acc.uid);
+    FS.readdirSync(DIR).forEach(function (x) { /* data user + part + backup: uid.json, uid.xxx.json, uid.json.bak */
+      if (x === safeName(uid) + '.json' || x === safeName(uid) + '.json.bak' ||
+          (x.indexOf(safeName(uid) + '.') === 0 && /\.json(\.bak)?(\.tmp)?$/.test(x))) toTrash(P.join(DIR, x));
+    });
+    FS.readdirSync(DIRACC).forEach(function (x) { if (/\.tmp$/.test(x) && x.indexOf(safeName(username)) === 0) toTrash(P.join(DIRACC, x)); });
+  } catch (e) { }
+  return { ok: true, uid: String(acc.uid), moved: moved, trash: trash };
+}
 module.exports = { load: load, save: save, create: create, savePart: savePart, pathOf: pathOf,
   loadAccount: loadAccount, saveAccount: saveAccount, nextUid: nextUid, findAccountByUid: findAccountByUid, lastAccount: lastAccount,
-  hash: hash, randToken: randToken, touchAccount: touchAccount, setLastSession: setLastSession, getLastSession: getLastSession };
+  hash: hash, randToken: randToken, touchAccount: touchAccount, setLastSession: setLastSession, getLastSession: getLastSession,
+  guest: guest, listAccounts: listAccounts, renameAccount: renameAccount, deleteAccount: deleteAccount };

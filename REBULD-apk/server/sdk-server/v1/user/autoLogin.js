@@ -11,7 +11,8 @@
    - akar bug lama: lastAccount() hanya memindai registry akun — begitu ada akun
      terdaftar, sesi tamu tidak pernah dijawab lagi */
 module.exports = function (ctx) {
-  var u = ((ctx.config && ctx.config.answer) || {}).user || {};
+  /* r67: tamu default dari KODE (store.guest()) — config.json bebas user */
+  var u = ((ctx.config && ctx.config.answer) || {}).user || require('../../data/store.js').guest();
   var store = require('../../data/store.js');
   var ls = (store.getLastSession && store.getLastSession()) || null;
   var acc = null, guest = null;

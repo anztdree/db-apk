@@ -207,7 +207,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R59', 'Cache-Control': 'no-store, max-age=0' }); return res.end(); /* r59: label elegan panel */
+      res.writeHead(302, { Location: '/?v=R67', 'Cache-Control': 'no-store, max-age=0' }); return res.end(); /* r67: label elegan panel + kunci cache baru */
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
@@ -305,6 +305,57 @@ var hs = HTTP.createServer(function (req, res) {
     });
     return;
   }
+  /* ── r67 (owner 25 Des: "di bagian config.json kok bisa ada user yg di hardcode
+     jelas tidak boleh . lebih baik ganti tombol system dengan list user yg
+     terdaftar bisa edit hapus user") — MANAJEMEN USER di :4000: config.json kini
+     BEBAS user (tamu default pindah ke kode store.guest()), tab System panel
+     diganti tab Users. Sumber = registry akun sdk-server/data/userData/accounts/
+     via store.js (proses sama — require lintas komponen). Rahasia (passHash/
+     token) TIDAK PERNAH keluar dari sini ke panel. */
+  function userStore() {
+    try { var ST = require(P.join(ROOT, 'sdk-server', 'data', 'store.js')); return (ST && ST.listAccounts) ? ST : null; }
+    catch (e) { return null; }
+  }
+  function readJSON(cb) {
+    var b = [];
+    req.on('data', function (x) { b.push(x); });
+    req.on('end', function () { try { cb(null, JSON.parse(Buffer.concat(b).toString('utf8') || '{}')); } catch (e) { cb(e); } });
+  }
+  if (url === '/users' && req.method === 'GET') {
+    var SU0 = userStore();
+    if (!SU0) { res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'store user tidak tersedia' })); }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, max-age=0' });
+    return res.end(JSON.stringify({ ok: true, users: SU0.listAccounts(), guestUid: (SU0.guest && SU0.guest().uid) || '1001' }));
+  }
+  if (url === '/users/edit' && req.method === 'POST') {
+    return readJSON(function (je, jo) {
+      if (je) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'body bukan JSON' })); }
+      var SU = userStore(), uname = String((jo && jo.username) || '');
+      if (!SU) { res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'store user tidak tersedia' })); }
+      if (!uname) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'username kosong' })); }
+      if (!(jo.newUsername || jo.newPassword)) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'tidak ada yang diubah (username/password baru kosong)' })); }
+      var r = SU.renameAccount(uname, { newUsername: jo.newUsername ? String(jo.newUsername) : '', newPassword: jo.newPassword ? String(jo.newPassword) : '' });
+      if (!r) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'user tidak ditemukan' })); }
+      if (r.error) { LOGE('user edit FAILED!!! · username:' + uname + ' · ' + r.error); res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: r.error })); }
+      LOG('user edit SUCCESS!!! · username:' + uname + ' → ' + r.username + (jo.newPassword ? ' · password diganti' : '')); /* r42 */
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: true, user: { username: r.username, uid: String(r.uid || ''), created: r.created || '', lastLogin: r.lastLogin || '' } }));
+    });
+  }
+  if (url === '/users/delete' && req.method === 'POST') {
+    return readJSON(function (je, jo) {
+      if (je) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'body bukan JSON' })); }
+      var SU = userStore(), uname = String((jo && jo.username) || '');
+      if (!SU) { res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'store user tidak tersedia' })); }
+      if (!uname) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'username kosong' })); }
+      var r = SU.deleteAccount(uname);
+      if (!r) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'user tidak ditemukan' })); }
+      if (r.protected) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'akun tamu default (uid 1001) dilindungi — tidak bisa dihapus' })); }
+      LOG('user delete SUCCESS!!! · username:' + uname + ' · uid:' + r.uid + ' · ' + r.moved.length + ' file → .trash'); /* r42 */
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: true, uid: r.uid, moved: r.moved.length }));
+    });
+  }
   if (url === '/export' && req.method === 'POST') {
     /* R35→R40 (owner: "log baru muncul di sistem/debug/log.txt setelah export" +
        "tidak boleh mencetak log sebagai file kecuali saya export") — SATU-SATUNYA
@@ -351,7 +402,7 @@ function __panelBind() {
   hs.listen(CFGD.port, CFGD.host || '0.0.0.0', function () {
     if (__panelReady) return;
     __panelReady = true;
-    LOG("debug server :" + CFGD.port + " online SUCCESS!!! · api:/console + /net + /status + /config + /export + /clear + /restart · report:" + ((CFGD && CFGD['port-report']) || 9005), 'SISTEM'); /* r45: nama + peran pusat · r47: daftar api + report = endpoint asli file ini */
+    LOG("debug server :" + CFGD.port + " online SUCCESS!!! · api:/console + /net + /status + /users + /config + /export + /clear + /restart · report:" + ((CFGD && CFGD['port-report']) || 9005), 'SISTEM'); /* r45: nama + peran pusat · r47: daftar api + report = endpoint asli file ini · r67: + /users */
   });
 }
 hs.on('error', function (e) {

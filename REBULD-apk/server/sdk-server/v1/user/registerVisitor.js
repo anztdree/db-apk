@@ -4,9 +4,10 @@
     "uid":str(required),"displayUid":str,"token":str(required),"isGuest":"1"(string),
     "openType":str,"isNewUser":int,"isTrash":int,"bindInfo":optional}}
    parser: psalmicvolleyball.cointhreat.cointhreat(String) + bean/QGUserData.generateFromJson.
-   Nilai dari config.json → "sdk-server"."answer".user. */
+   r67: nilai tamu kini dari KODE — store.guest() (owner: config.json tidak boleh
+   berisi user hardcode); config "answer".user (kalau ada) tetap menang. */
 module.exports = function (ctx) {
-  var u = ((ctx.config && ctx.config.answer) || {}).user || {};
+  var u = ((ctx.config && ctx.config.answer) || {}).user || require('../../data/store.js').guest();
   var uid = String(u.uid || '1001');
   try { /* r57: sesi tamu tersimpan — autoLogin mengikuti (isGuest true) */
     var store = require('../../data/store.js');
