@@ -1,11 +1,13 @@
 'use strict';
-/* r56 (owner: "suruh bikin sdk yg bener malah banyak ngawurnya") — sumber terverifikasi
-   endpoint /v1/user/registerUser (identik byte-per-byte dengan file endpoint hasil test r53).
-   Hanya dipakai untuk MEMASANG ULANG file di disk saat file salinan manual tidak terbaca
-   (EACCES) dan tidak bisa di-chmod (EPERM) — file di disk tetap satu-satunya implementasi. */
-/* r28 — sumber pasang-ulang endpoint = FILE ASLI di disk (dibaca saat dibutuhkan),
-   bukan string ter-embed yang bisa usang (akar bug r25: string embed = versi LAMA
-   menimpa file BARU di HP). File yang dibawa server = file yang dipakai — tak mungkin beda. */
+/* r60 — SUMBER PASANG-ULANG registerUser.js = EMBED di file ini (REGISTERUSER_EMBED).
+   Sejarah keputusan: r28 melarang embed karena bug r25 (string embed versi LAMA menimpa
+   file BARU di HP) dan memilih "baca file asli di disk" — tapi bukti log HP 25 Des 09:55
+   membuktikan heal itu mustahil saat yang tidak terbaca MEMANG file itu sendiri: heal r56
+   membaca SRCFILE = file yang EACCES → "gagal dipasang ulang · EPERM chmod". Maka: file
+   di disk TETAP satu-satunya implementasi & sumber utama (r28 berlaku untuk kasus normal);
+   embed HANYA dipakai saat file TIDAK TERBACA (EACCES) / TIDAK ADA (ENOENT) dan chmod
+   gagal — TIDAK PERNAH menimpa file valid (r25 tidak terulang), dan kemiripan embed vs
+   disk dicek tiap boot (log ✅ sinkron / ⚠️ beda) agar embed tidak bisa usang diam-diam. */
 /* sdk-server — the QuickGame SDK endpoint at 127.0.0.1 (r12; DIPECAK R15).
    R15 (keputusan owner: 1 panggilan klien = 1 file, NOL monolit/helper):
    - setiap endpoint HTTP = file sendiri; path URL = path file di bawah folder ini:
@@ -18,6 +20,11 @@
      (dapat diubah tanpa menyentuh APK). Bukti bentuk respons tiap endpoint ada di
      file endpoint masing-masing. */
 var __COMP__ = 'sdk-server';
+
+/* r60: byte-identik dengan v1/user/registerUser.js deployment — DIBANGKITKAN SKRIP
+   (scripts/embed_registeruser_r60.py), JANGAN diedit tangan; setiap ronde yang mengubah
+   registerUser.js WAJIB regenerasi (boot log ✅/⚠️ akan berteriak bila lupa). */
+var REGISTERUSER_EMBED = "'use strict';\n/* /v1/user/registerUser \u2014 registrasi AKUN (username + password, bukan tamu).\n   Kontrak TIDAK BERUBAH (terverifikasi di disk): {result:true, data:\"<JSON string>\"} \u2014\n   string berisi authToken + userData{uid, username, displayUid, token, isGuest,\n   openType, isNewUser, isTrash} \u2014 parser sama:\n   psalmicvolleyball.cointhreat.cointhreat(String) + bean/QGUserData.generateFromJson.\n   Jawaban GAGAL kini bentuk SDK yang benar juga: {result:false, msg:<alasan>,\n   data:null} (sendErr) \u2014 parser SDK membaca result dulu, msg tampil.\n   r58 (gerbang awal \u2014 registrasi terasa server asli; owner: \"server kita\n   harusnya sudah cukup untuk membuat sistem login/registrasi terasa nyata\"):\n   - username/password KOSONG \u2192 result:false (bukan diam-diam jatuh ke config)\n   - username SUDAH TERDAFTAR + password BEDA \u2192 result:false \"user already exist\"\n   - username SUDAH TERDAFTAR + password SAMA \u2192 jawab uid lama (idempoten \u2014 retry\n     registrasi tidak membuat akun ganda, perilaku r28 dijaga)\n   - password disimpan passHash (sha256) \u2014 TIDAK pernah plaintext lagi\n   - akun baru: isNewUser:1 (sekali, saat lahir), displayUid = uid sendiri\n     (bukan displayUid config tamu), token/authToken BARU milik akun\n   - sesi terakhir = akun ini (autoLogin/getUserInfo mengikuti)\n   Body klien = form main.min.js sv=v2&data=<base64>&sign=<md5> (atau JSON polos). */\nfunction parseReq(raw) {\n  var o = {}, i, eq, kv;\n  if (!raw || typeof raw !== 'string') return o;\n  try {\n    if (raw.charAt(0) === '{') { var j = JSON.parse(raw); for (var k in j) o[k] = j[k]; return o; }\n    kv = raw.split('&');\n    for (i = 0; i < kv.length; i++) { eq = kv[i].indexOf('='); if (eq > 0) o[kv[i].slice(0, eq)] = kv[i].slice(eq + 1); }\n    if (o.data !== undefined) {\n      var dj = Buffer.from(decodeURIComponent(o.data), 'base64').toString('utf8');\n      try { return JSON.parse(dj); } catch (e) { return o; }\n    }\n  } catch (e) { }\n  return o;\n}\nmodule.exports = function (ctx) {\n  var u = ((ctx.config && ctx.config.answer) || {}).user || {};\n  var q = parseReq(ctx.body);\n  var name = String(q.username || '').replace(/^\\s+|\\s+$/g, '');\n  var pass = String(q.password || '');\n  /* r58: validasi JUJUR \u2014 registrasi tanpa nama/password = error, bukan akun bayangan */\n  if (!name) return ctx.sendErr(ctx.res, 'username is empty');\n  if (!pass) return ctx.sendErr(ctx.res, 'password is empty');\n  var store = require('../../data/store.js');\n  var acc = store.loadAccount(name);\n  if (acc) {\n    /* registrasi ulang: password SAMA \u2192 uid lama (idempoten); BEDA \u2192 ditolak.\n       Akun lama tanpa passHash (warisan r28, plaintext `password`) dicocokkan\n       lalu DIMIGRASI ke passHash. */\n    var same = acc.passHash ? (store.hash(pass) === acc.passHash)\n             : (acc.password !== undefined ? (pass === String(acc.password)) : true);\n    if (!same) return ctx.sendErr(ctx.res, 'user already exist');\n    acc = store.touchAccount(name, {\n      passHash: store.hash(pass), password: undefined,\n      lastLogin: new Date().toISOString(), token: store.randToken(),\n      authToken: acc.authToken || store.randToken(), isNewUser: false\n    });\n  } else {\n    /* r28 (owner: \"setiap registrasi semua id 1001 .jelas ini cacat !\") \u2014 akun\n       BARU = uid BARU (di atas uid config tamu): 1002, 1003, \u2026 */\n    var uid = store.nextUid();\n    acc = { uid: uid, username: name, passHash: store.hash(pass), password: undefined,\n      authToken: store.randToken(), token: store.randToken(), isGuest: false,\n      isNewUser: true, created: new Date().toISOString(), lastLogin: new Date().toISOString() };\n    store.saveAccount(name, acc);\n    try { var rec0 = store.load(uid); if (!rec0) store.create(uid, { nickName: name, fromChannel: (q.channelCode || 'BS') }); } catch (e) { }\n  }\n  var uid = String(acc.uid);\n  try { /* r57: mode akun tersimpan \u2014 autoLogin/getUserInfo membaca ini */\n    var rec = store.load(uid);\n    if (rec) { rec.sdkAccount = { isGuest: false, username: name, at: new Date().toISOString() }; store.save(rec); }\n  } catch (e) { }\n  store.setLastSession(uid, false); /* r58: sesi terakhir global */\n  ctx.send(ctx.res, JSON.stringify({\n    authToken: String(acc.authToken || ''),\n    userData: {\n      uid: uid,\n      username: String(acc.username || name),\n      displayUid: uid, /* r58: identitas akun sendiri, bukan displayUid config tamu */\n      token: String(acc.token || ''),\n      isGuest: '0', /* registrasi akun bukan guest */\n      openType: String(u.openType || '1'),\n      isNewUser: (acc.isNewUser ? 1 : 0), /* r58: 1 hanya di kelahiran akun */\n      isTrash: (u.isTrash === undefined ? 0 : u.isTrash)\n    }\n  }));\n};\n";
 
 module.exports = function (env) {
   var c = env.config, bootlog = env.bootlog;
@@ -136,6 +143,18 @@ function ICON(line, sev, tag) {
         var f = P.join(__dirname, url + '.js');        // URL → file 1:1
         if (f.indexOf(__dirname + P.sep) !== 0) { LOG('http ' + req.method + ' ' + url + ' · 404 · FAILED!!!'); res.writeHead(404); return res.end('404'); }
         if (!FS.existsSync(f)) {
+          /* r60: registerUser.js HILANG di disk (kehapus / belum ter-copy) — dipasang dulu
+             dari EMBED, BUKAN dijawab kosong: registrasi yang dijawab {} kosong membuat
+             klien mengira registrasi sukses tanpa akun terbentuk. Endpoint lain tetap
+             dapat jawab aman r57 di bawah. */
+          if (url === '/v1/user/registerUser' && REGISTERUSER_EMBED) {
+            try {
+              FS.writeFileSync(f, REGISTERUSER_EMBED);
+              FS.chmodSync(f, 0o666); /* r59: world-writable — bisa ditimpa manager */
+              bootlog('🛠️ [ sdk-server ] registerUser.js tidak ada di disk — dipasang dari EMBED SUCCESS!!! · mode 0666 world-writable · isi = cadangan r60 byte-identik deployment · endpoint siap');
+            } catch (eW) { }
+          }
+          if (!FS.existsSync(f)) {
           /* r57 (owner: "SEMUA FITUR SDK BERFUNGSI BAIK LOGIN/REGISTER/GUEST DAN LAINNYA!!" ·
              "fungsi report dan lainnya") — endpoint yang belum ada filenya TIDAK dijawab {}
              kosong diam-diam: log JELAS (permintaan klien terlihat, siap diimplement per file)
@@ -146,7 +165,8 @@ function ICON(line, sev, tag) {
           res.__body = body57;
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body57) });
           return res.end(body57);
-        } /* r57: satu entri di res.on(finish) — tanpa entri dobel */
+          } /* r60: bila heal EMBED berhasil, jatuh ke jalur require normal di bawah */
+        } /* r57/r60: satu entri di res.on(finish) — tanpa entri dobel */
         if (c.hotAction) { try { delete require.cache[require.resolve(f)]; } catch (e5) { } } // hot: edit endpoint tanpa restart
         var mod;
         try { mod = require(f); }
@@ -162,27 +182,26 @@ function ICON(line, sev, tag) {
              manager (uid lain butuh izin w pada FILE itu; hapus = izin FOLDER, jadi hapus-dulu
              lalu copy selalu berhasil). Mode 0666 world-writable membuat file hasil heal selalu
              bisa ditimpa manager lagi — kasus "cuma 1 file error" tak terulang. */
-          if (e6 && (e6.code === 'EACCES' || /EACCES|EPERM/.test(String(e6.message || '')))) {
+          if (e6 && (e6.code === 'EACCES' || e6.code === 'ENOENT' || /EACCES|EPERM|ENOENT/.test(String(e6.message || '')))) { /* r60: ENOENT ikut diheal — file kehapus/tak ter-copy → endpoint tetap hidup */
             try { FS.chmodSync(f, 0o666); mod = require(f); } /* r59: 0666 — bila chmod ini berhasil, file langsung bisa ditimpa manager */
             catch (e7) {
               var healed = false;
-              /* r28: sumber = FILE ASLI yang dibawa deployment (baca saat butuh) —
-                 bukan string ter-embed usang (akar bug r25). Salah path → tidak
-                 menimpa apa pun. */
-              var SRCFILE = P.join(__dirname, 'v1', 'user', 'registerUser.js');
-              if (url === '/v1/user/registerUser' && FS.existsSync(SRCFILE)) {
+              /* r60: sumber = EMBED (milik app — SELALU terbaca), bukan lagi SRCFILE =
+                 file yang sama yang EACCES (heal r56 → pasti gagal; bukti log HP 09:55
+                 "gagal dipasang ulang · EPERM chmod"). Hanya menyentuh file tak
+                 terbaca/hilang — file valid TIDAK pernah ditimpa (r25 tidak terulang). */
+              if (url === '/v1/user/registerUser' && REGISTERUSER_EMBED) {
                 try {
-                  var srcBytes = FS.readFileSync(SRCFILE, 'utf8');
                   try { FS.unlinkSync(f); } catch (x1) { }
-                  FS.writeFileSync(f, srcBytes);
+                  FS.writeFileSync(f, REGISTERUSER_EMBED);
                   FS.chmodSync(f, 0o666); /* r59: world-writable — manager bisa menimpa lagi di masa depan (bukti EACCES screenshot 25 Des) */
                   mod = require(f);
                   healed = true;
-                  bootlog('🛠️ [ sdk-server ] registerUser.js dipasang ulang oleh server SUCCESS!!! · file salinan manual tidak terbaca (EACCES · chmod EPERM) · file dibuat baru milik app mode 0666 world-writable (r59 — bisa ditimpa manager) · isi = file asli deployment (dibaca dari disk, tak bisa usang) · endpoint siap');
+                  bootlog('🛠️ [ sdk-server ] registerUser.js dipasang ulang oleh server dari EMBED SUCCESS!!! · file tidak terbaca (EACCES · chmod EPERM) atau hilang (ENOENT) · file dibuat baru milik app mode 0666 world-writable (r59 — bisa ditimpa manager) · isi = cadangan r60 byte-identik deployment · endpoint siap');
                 } catch (e8) { }
               }
               if (!healed) {
-                LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · file endpoint tidak terbaca (EACCES · chmod EPERM) · path:' + f + ' · gagal dipasang ulang · ' + ((e7 && e7.message) || e7));
+                LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · file endpoint tidak terbaca (EACCES/ENOENT · chmod EPERM) · path:' + f + ' · gagal dipasang ulang dari embed · ' + ((e7 && e7.message) || e7));
                 try { sendErr(res, 'file endpoint tidak terbaca dan gagal dipasang ulang: ' + f); } catch (x) { }
                 return;
               }
@@ -204,12 +223,13 @@ function ICON(line, sev, tag) {
   srv.on('error', function (e) { LOGE('sdk-server listen failed: ' + e.message); }); /* r37: judul [sdk-server][ERROR], bukan [boot] */
   /* r47 (owner: "tidak pakai ASUMSI!! cek fakta baru improve") — daftar ready = FAKTA DISK:
      router R15 = URL path → file path 1:1 — endpoint sesungguhnya = file .js yang ADA di
-     bawah folder ini (index.js & folder data/ bukan endpoint), dibaca ulang tiap boot;
+     bawah folder ini (index.js & folder data/ RUNTIME puncak bukan endpoint; r60: v1/data/
+     = endpoint resmi report — skip 'data' hanya berlaku di puncak), dibaca ulang tiap boot;
      daftar karangan (system/init + getNotice + autoLogin sebagian) dihapus */
   var EPS = [];
   (function walkEp(d, rel) {
     try { FS.readdirSync(d).forEach(function (x) {
-      if (x === 'index.js' || x === 'data') return;
+      if (x === 'index.js' || (x === 'data' && rel === '')) return; /* r60: bug — skip 'data' apa pun levelnya memakan v1/data/report dari ready list */
       var f2 = P.join(d, x), st2; try { st2 = FS.statSync(f2); } catch (e) { return; }
       if (st2.isDirectory()) return walkEp(f2, rel + '/' + x);
       if (/\.js$/.test(x)) EPS.push(rel + '/' + x.slice(0, -3));
@@ -220,5 +240,28 @@ function ICON(line, sev, tag) {
     LOG('sdk-server :' + c.port + ' online SUCCESS!!! · serverurl:http://' + (c.host || '127.0.0.1') + ':' + c.port + ' · http url path = file path · no socket · ready:' + (EPS.length ? EPS.join(' + ') : 'files:0 · answer data:{} empty')); /* r45: nama server + fase · r47: ready dari disk */
     LOG('sdk config SUCCESS!!! · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
         ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '?')); /* r45: fase sdk disebut jelas */
+    /* r60: DEPLOY CHECK — endpoint kontrak (infoPage) yang filenya tidak ada di deployment
+       ditandai jelas saat boot. Bukti HP 25 Des: v1/data/report.js tidak ter-copy (folder
+       v1/data baru) dan ready list kehilangan /v1/data/report tanpa ada teriakan. */
+    ['/bs/sdk/native_setting/Android', '/v1/auth/getUserInfo', '/v1/auth/setGameRoleInfo',
+     '/v1/system/getNotice', '/v1/system/init', '/v1/user/autoLogin', '/v1/user/ckRegVistor',
+     '/v1/user/loginByName', '/v1/user/registerUser', '/v1/user/registerVisitor',
+     '/v1/data/report'].forEach(function (u) {
+      if (!FS.existsSync(P.join(__dirname, u + '.js'))) LOGE('endpoint kontrak belum ada filenya di deployment · copy ' + u + '.js dari folder deployment · url:' + u);
+    });
+    /* r60: cek sinkron EMBED vs disk (read-only — TIDAK pernah menulis; r25 dibuat
+       KELIHATAN, bukan diam-diam): file disk tetap yang dipakai walau beda. */
+    (function checkEmbed() {
+      var EF = P.join(__dirname, 'v1', 'user', 'registerUser.js');
+      try {
+        if (!FS.existsSync(EF)) { LOGE('registerUser.js TIDAK ADA di disk · request pertama akan memasang dari EMBED (r60)'); return; }
+        var disk = FS.readFileSync(EF, 'utf8');
+        LOG(disk === REGISTERUSER_EMBED
+          ? '✅ cadangan EMBED registerUser.js = file disk (sinkron, r60)'
+          : '⚠️ cadangan EMBED registerUser.js ≠ file disk · file disk tetap dipakai · perbarui REGISTERUSER_EMBED di index.js (r60)');
+      } catch (eRU) {
+        LOGE('registerUser.js tidak terbaca di disk (EACCES) · request pertama akan memasang ulang dari EMBED (r60) · ' + ((eRU && eRU.message) || eRU));
+      }
+    })();
   });
 };
