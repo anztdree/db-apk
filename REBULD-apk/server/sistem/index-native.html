@@ -393,9 +393,42 @@
             egret.ExternalInterface.call("gifBag", "gifBag");
         };
 
+        /* r65 — REPORTING HIDUP (owner: "config sdk-server anda itu cacat bagian reporting .. dari SDK-SERVER mutlak"):
+           Dua titik putus terverifikasi (r63) kini ditutup di sisi glue TANPA menyentuh APK:
+           (1) egret.web.min memilih ExternalInterface dari UA — varian web (tanpa "egretnative")
+               = WebExternalInterface.call FUNGSI KOSONG → report2Third menguap tanpa jejak.
+               Solusi: report2Sdk JUGA kirim langsung ke sdk-server :9006 /v1/data/report
+               (endpoint r58 resmi, parseReq menerima JSON polos) — server asli juga menerima
+               data event klien, jadi tab SDK memang tempat reporting tampil.
+           (2) gameReady2Report main.min.js memanggil window.gameReady() tapi TIDAK PERNAH ada
+               glue-nya (dex pun tidak punya string "gameReady") → dipasang di sini.
+           Kunci config native_setting (tapdb_appid/tapdb_channel, commit ef72292) tetap:
+           initThirdDataSDK QG-SDK membaca ACCESS_URLS[0] = /bs/sdk/native_setting/Android
+           (config.properties EntryPoint1) — Tanpa kunci itu init data-SDK (TapDBManager
+           'initTapDB success'/'init DEV_KEY is empty') tidak pernah jalan. */
+        var sdkServerReport = function (data) {
+            try {
+                var x = new XMLHttpRequest();
+                x.open("POST", "http://127.0.0.1:9006/v1/data/report", true);
+                x.setRequestHeader("Content-Type", "application/json");
+                x.send(JSON.stringify(data));
+            } catch (e) { }
+        };
         var report2Sdk = function (data) {
             data.powerNum = data.moneyNum;
+            sdkServerReport(data);
             egret.ExternalInterface.call("report2Third", JSON.stringify(data));
+        };
+        /* r65: gameReady — dipanggil main.min.js gameReady2Report() saat UI login siap
+           (tanpa argumen). Payload menyertakan identitas bila thirdParams sudah ada. */
+        window.gameReady = function () {
+            var p = (typeof thirdParams !== "undefined" && thirdParams) ? thirdParams : {};
+            sdkServerReport({
+                dataType: "gameReady",
+                userId: p.userId || p.userid || "",
+                sdk: p.sdk || "",
+                ts: Date.now()
+            });
         };
         var gameChapterFinish = function (lessonId) {
             if (thirdParams && thirdParams.sdkType == "PP") {
