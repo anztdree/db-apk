@@ -9,7 +9,17 @@
    - jawaban = pola aman getNotice {result:true,msg:'',data:''} — parser klien
      paling tolerant, tidak memicu error check network
    - payload TIDAK ditulis ke file (aturan owner r39: log = hanya Ekspor panel)
-     — data event tetap terlihat penuh di log panel (bisa di-Copy/Unduh/Ekspor) */
+     — data event tetap terlihat penuh di log panel (bisa di-Copy/Unduh/Ekspor)
+
+   r68 (owner 26 Des: "reporitng sampai saat ini gak muncul di log") — event klien
+   kini punya BARIS LOG SENDIRI yang jelas (dulu: tenggelam di baris http generik
+   raksasa). Trigger terverifikasi dari main.min.js (sistem/js/main.min_777039fc.js):
+   ToolCommon.ReportToCpapiCreaterole = {gameId:261, userId, areaId, roleName, sign}
+   → TSBrowser.executeFunction('reportToCpapiCreaterole', e) → dex SDK →
+   HTTP /v1/data/report — jalur yang SAMA dengan bukti gameReady di log HP 26 Des
+   ({"dataType":"gameReady","userId":"",...}). Bentuk payload klien bervariasi
+   (variant BSH5: uid/userRoleId/userRoleName/serverName) — semua dipetakan.
+   createRole = KARAKTER BARU LAHIR → baris paling menonjol. 'sign' TIDAK dicetak. */
 function parseReq(raw) {
   var o = {}, i, eq, kv;
   if (!raw || typeof raw !== 'string') return o;
@@ -25,8 +35,17 @@ function parseReq(raw) {
   return o;
 }
 module.exports = function (ctx) {
-  /* terima apa pun bentuknya (JSON polos / form sv=v2) — isi penuh sudah tampil
-     di baris http router (req decoded r55); jawab aman pola getNotice */
-  parseReq(ctx.body); /* diparse agar data base64 tetap terbaca bila router melihat form mentah */
+  var d = parseReq(ctx.body);
+  var dt = String(d.dataType || d.eventType || d.type || d.event || '');
+  var uid = String(d.userId || d.uid || d.userRoleId || '');
+  var role = String(d.roleName || d.userRoleName || '');
+  var area = String(d.areaId || d.serverId || d.serverName || '');
+  if (dt || uid) { /* event tanpa nama & tanpa id (payload kosong) → cukup baris http router */
+    var born = /create/i.test(dt); /* createRole / create_role / CreateRole — kelahiran karakter */
+    ctx.LOG((born ? 'report createRole' : 'report ' + (dt || 'event')) + ' SUCCESS!!! · ' +
+      'userId:' + (uid || '-') + (role ? ' · roleName:' + role : '') +
+      (area ? ' · areaId:' + area : '') +
+      (born ? ' · KARAKTER BARU LAHIR 🎉' : '')); /* r42: SUCCESS!!! → ikon keluarga rpc */
+  }
   ctx.send(ctx.res, '');
 };

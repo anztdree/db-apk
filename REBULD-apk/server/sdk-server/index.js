@@ -28,6 +28,7 @@ var REGISTERUSER_EMBED = "'use strict';\n/* /v1/user/registerUser \u2014 registr
 
 module.exports = function (env) {
   var c = env.config, bootlog = env.bootlog;
+  var SDK_TAG = 'r68'; /* r68: tag versi sdk-server — tampil di boot (sdk config) & /status; tag beda = salinan folder tidak lengkap */
   try { global.__MODCFGUID = String(((c.answer || {}).user || {}).uid || '1001'); } catch (e) { } /* r28: nextUid mulai di atas uid config */
   var HTTP = require('http'), P = require('path'), FS = require('fs');
   var __LOGFILE = P.join(env.LOGDIR || '.', 'log.txt');
@@ -208,7 +209,7 @@ function ICON(line, sev, tag) {
             }
           } else { throw e6; }
         }
-        return mod({ config: c, req: req, res: res, body: Buffer.concat(chunks).toString('utf8'), send: send, sendErr: sendErr, bootlog: bootlog });
+        return mod({ config: c, req: req, res: res, body: Buffer.concat(chunks).toString('utf8'), send: send, sendErr: sendErr, bootlog: bootlog, LOG: LOG }); /* r68: LOG ikut ke endpoint — event klien (report createRole/gameReady) dapat baris log sendiri berlabel [ sdk-server ] */
       } catch (e) {
         LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · ' + ((e && e.message) || e));
         try { sendErr(res, (e && e.message) || 'error'); } catch (x) { }
@@ -238,8 +239,17 @@ function ICON(line, sev, tag) {
   EPS.sort();
   srv.listen(c.port, c.host || '127.0.0.1', function () {
     LOG('sdk-server :' + c.port + ' online SUCCESS!!! · serverurl:http://' + (c.host || '127.0.0.1') + ':' + c.port + ' · http url path = file path · no socket · ready:' + (EPS.length ? EPS.join(' + ') : 'files:0 · answer data:{} empty')); /* r45: nama server + fase · r47: ready dari disk */
-    LOG('sdk config SUCCESS!!! · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
-        ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '1001 (tamu kode r67 — config bebas user)')); /* r45: fase sdk disebut jelas */
+    LOG('sdk config SUCCESS!!! · sdk:' + SDK_TAG + ' · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
+        ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '1001 (tamu kode — config bebas user)')); /* r45 · r68: tag sdk di boot — beda dgn panel = salinan tidak lengkap */
+    /* r68: SELF-CHECK FILE CAMPURAN — bukti HP 26 Des: sistem/debug sudah r67 tapi
+       folder sdk-server masih lama (log "uid:?") → menu user panel KOSONG tanpa
+       jejak & visual tidak berubah. Kini tiap boot menyebut tag store + jumlah
+       akun: tag beda/lebih tua = salinan tidak lengkap, owner langsung tahu. */
+    try {
+      var ST = require('./data/store.js');
+      if (ST.listAccounts) LOG('sdk store SUCCESS!!! · store:' + (ST.tag && ST.tag()) + ' · akun terdaftar:' + ST.listAccounts().length + ' · manajemen user panel siap (list/edit/hapus)');
+      else LOG('sdk store ⚠️ store.js LAMA (tanpa listAccounts) — folder sdk-server di disk bukan ' + SDK_TAG + ': salin ulang SELURUH folder sdk-server dari repo lalu Restart Engine · selama itu menu user panel KOSONG dan edit/hapus user mati');
+    } catch (eS) { LOG('sdk store ⚠️ gagal baca data/store.js · ' + ((eS && eS.message) || eS)); }
     /* r60: DEPLOY CHECK — endpoint kontrak (infoPage) yang filenya tidak ada di deployment
        ditandai jelas saat boot. Bukti HP 25 Des: v1/data/report.js tidak ter-copy (folder
        v1/data baru) dan ready list kehilangan /v1/data/report tanpa ada teriakan. */

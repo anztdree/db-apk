@@ -54,11 +54,12 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
-  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility; /* r67: teks tajam di layar HD */
-  background:#0a0d13;
-  background-image:radial-gradient(1100px 520px at -8% -12%,rgba(232,207,154,.07),transparent 60%),
-                   radial-gradient(900px 500px at 108% 112%,rgba(79,140,255,.10),transparent 60%),
-                   radial-gradient(700px 400px at 50% 130%,rgba(34,211,238,.06),transparent 60%)}
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  background:#0a0d13; /* r68: facelift terlihat — glow emas/biru lebih hidup + kilau diagonal */
+  background-image:radial-gradient(1150px 560px at -8% -12%,rgba(232,207,154,.11),transparent 60%),
+                   radial-gradient(950px 540px at 108% 112%,rgba(79,140,255,.14),transparent 60%),
+                   radial-gradient(720px 420px at 50% 130%,rgba(34,211,238,.08),transparent 60%),
+                   linear-gradient(115deg,transparent 42%,rgba(232,207,154,.03) 50%,transparent 58%)}
 ::selection{background:rgba(232,207,154,.30)}
 :focus-visible{outline:2px solid rgba(232,207,154,.45);outline-offset:2px} /* r67: navigasi keyboard jelas */
 ::-webkit-scrollbar{width:9px;height:9px}
@@ -68,22 +69,26 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 #app{height:100%;display:flex;flex-direction:column;max-width:980px;margin:0 auto}
 
 /* ─── header kaca mewah: brand serif emas + LED berdenyut + pill versi ─── */
-#top{display:flex;align-items:center;gap:10px;padding:14px 16px 12px;flex:none;
-  background:linear-gradient(180deg,rgba(232,207,154,.055),rgba(255,255,255,.012) 60%);
+#top{display:flex;align-items:center;gap:10px;padding:14px 16px 12px;flex:none;position:relative;
+  background:linear-gradient(180deg,rgba(232,207,154,.075),rgba(255,255,255,.015) 60%);
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
   border-bottom:1px solid var(--gold-line)}
+#top::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px; /* r68: garis rambut gradien emas→biru */
+  background:linear-gradient(90deg,rgba(232,207,154,.55),rgba(79,140,255,.35) 45%,transparent 90%)}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--green);flex:none;position:relative}
 .dot::after{content:'';position:absolute;inset:-4px;border-radius:50%;
   background:radial-gradient(circle,rgba(45,212,168,.5),transparent 70%);animation:pulse 2.2s ease-out infinite}
 .dot.bad{background:var(--red)}
 .dot.bad::after{background:radial-gradient(circle,rgba(255,77,109,.55),transparent 70%)}
 @keyframes pulse{0%{transform:scale(.6);opacity:.9}70%{transform:scale(1.5);opacity:0}100%{opacity:0}}
-.brand{font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:.4px;
-  background:linear-gradient(92deg,#f4e8c8 15%,var(--gold) 50%,var(--gold2) 90%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
-.brand-sub{font-size:8.5px;font-weight:700;letter-spacing:2.4px;color:rgba(232,207,154,.55);text-transform:uppercase;margin-top:1px}
+.brand{font-family:var(--serif);font-size:18px;font-weight:700;letter-spacing:.5px;
+  background:linear-gradient(92deg,#fdf3d8 10%,var(--gold) 45%,var(--gold2) 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;
+  filter:drop-shadow(0 0 10px rgba(232,207,154,.22))} /* r68: brand bercahaya — terlihat */
+.brand-sub{font-size:8.5px;font-weight:700;letter-spacing:2.4px;color:rgba(232,207,154,.6);text-transform:uppercase;margin-top:1px}
 .ver{font-family:var(--mono);font-size:10px;color:var(--gold);margin-left:auto;white-space:nowrap;
-  padding:4px 11px;border-radius:20px;border:1px solid var(--gold-line);background:var(--gold-soft)}
+  padding:4px 11px;border-radius:20px;border:1px solid var(--gold-line);background:var(--gold-soft);
+  box-shadow:0 0 12px rgba(232,207,154,.10) inset}
 
 /* ─── tab bar: 3 tab kaca, tab aktif = pil kaca rambut emas ─── */
 #tabs{display:flex;gap:4px;margin:10px 12px 0;padding:4px;flex:none;
@@ -93,8 +98,9 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
   font-size:10px;font-weight:700;letter-spacing:.5px;border-radius:11px;transition:color .18s,background .18s,box-shadow .18s,border-color .18s;border:1px solid transparent}
 #tabs .tb svg{display:block;width:17px;height:17px;margin:0 auto 3px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tabs .tb:hover{color:var(--ink)}
-#tabs .tb.on{color:var(--gold);background:linear-gradient(135deg,rgba(232,207,154,.13),rgba(232,207,154,.05));
-  border-color:var(--gold-line);box-shadow:0 0 18px rgba(232,207,154,.10)}
+#tabs .tb.on{color:#ffe9b8;background:linear-gradient(180deg,rgba(232,207,154,.24),rgba(232,207,154,.07));
+  border-color:var(--gold-line);box-shadow:0 0 20px rgba(232,207,154,.14),inset 0 1px 0 rgba(255,255,255,.10)} /* r68: tab aktif jelas terang emas */
+#tabs .tb:not(.on):hover{background:rgba(255,255,255,.04)}
 .tabpane{display:none;flex:1;min-height:0;flex-direction:column}
 .tabpane.on{display:flex;animation:fadeUp .2s ease-out}
 
@@ -268,6 +274,8 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
   border:1px solid var(--line);background:var(--panel)}
 .ustat .pill b{color:var(--ink);font-weight:700}
 .ustat .pill.bad b{color:var(--red)} .ustat .pill.ok b{color:var(--green)}
+.uerr{margin:10px 12px 0;padding:10px 13px;border-radius:11px;border:1px solid rgba(255,77,109,.38); /* r68: error /users TAMPIL — bukan list kosong diam */
+  background:var(--red-soft);color:#ffc2cf;font:600 12px/1.55 var(--sans);overflow-wrap:anywhere}
 .urow{display:flex;align-items:center;gap:11px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.045);
   transition:background .15s;animation:fadeUp .15s ease-out}
 .urow:hover{background:rgba(255,255,255,.03)}
@@ -773,7 +781,8 @@ function loadNet(){
    (registry akun sdk-server). Rahasia (passHash/token) tidak pernah dikirim server.
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
-var USERS=[],ENGST=null;
+var USERS=[],ENGST=null,USTAG='';
+var PANEL_R='r68'; /* r68: tag panel — dibandingkan dgn storeTag/debugTag dari server; beda = salinan folder tidak lengkap (bukti HP 26 Des: menu user kosong karena sdk-server lama) */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
 function enginePills(st){
@@ -785,9 +794,14 @@ function enginePills(st){
     '<div class="pill'+((st.warnCount||0)?' bad':' ok')+'">warn <b>'+(st.warnCount||0)+'</b></div>'+
     '<div class="pill">port <b>'+esc((st.ports||[]).join(' ')||'–')+'</b></div>';
 }
-function renderUsers(){
-  var h='<div class="ustat">'+enginePills(ENGST)+'</div>';
-  if(!USERS.length)h+='<div class="empty">(belum ada user terdaftar — registrasi dari game / registerUser)</div>';
+function tagPill(name,tag){
+  if(!tag)return '';
+  return '<div class="pill'+(tag===PANEL_R?' ok':' bad')+'" title="tag '+name+' di server — beda dgn panel ('+PANEL_R+') = folder yang tersalin tidak lengkap">'+name+' <b>'+esc(tag)+'</b></div>';
+}
+function renderUsers(err){
+  var h='<div class="ustat">'+enginePills(ENGST)+tagPill('debug',(ENGST||{}).debugTag)+tagPill('store',USTAG)+'</div>';
+  if(err)h+='<div class="uerr">⚠️ GAGAL MEMUAT USER — '+esc(err)+'</div>';
+  if(!USERS.length&&!err)h+='<div class="empty">(belum ada user terdaftar — registrasi dari game / registerUser)</div>';
   for(var i=0;i<USERS.length;i++){
     var u=USERS[i];
     h+='<div class="urow"><div class="uavatar'+(u.isGuest?' g':'')+'">'+esc(String(u.uid||'?').slice(-2))+'</div>'+
@@ -812,12 +826,21 @@ function renderUsers(){
 function loadUsers(){
   Promise.all([
     fetch('/status?_='+Date.now()).then(function(r){return r.json();}).catch(function(){return null;}),
-    fetch('/users?_='+Date.now()).then(function(r){return r.json();})
+    fetch('/users?_='+Date.now()).then(function(r){return r.json();}).catch(function(e){return {ok:false,error:'konsol tak terjangkau ('+((e&&e.message)||e)+')'};})
   ]).then(function(res){
     ENGST=res[0];
     if(ENGST){document.getElementById('c-ver').textContent=(ENGST.version||'–');document.getElementById('dot').classList.remove('bad');}
-    USERS=((res[1]||{}).users)||[];
-    renderUsers();
+    var j=res[1]||{};
+    USTAG=j.storeTag||'';
+    if(j&&!j.ok){ /* r68: error TAMPIL jelas — dulu list kosong diam-diam (bukti HP 26 Des) */
+      USERS=[];
+      renderUsers(j.error||'gagal memuat user');
+      document.getElementById('ucount').textContent='–';
+      toast('GAGAL: '+(j.error||'gagal memuat user'));
+      return;
+    }
+    USERS=j.users||[];
+    renderUsers('');
   }).catch(function(){
     document.getElementById('dot').classList.add('bad');
     document.getElementById('userswrap').innerHTML='<div class="empty">(konsol tak terjangkau)</div>';

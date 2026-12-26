@@ -135,6 +135,14 @@ var DEFAULT_GUEST = { uid: '1001', username: 'Player1001', displayUid: '1001',
   token: 'local-token-1001', authToken: 'local-token-1001', isGuest: '1',
   openType: '1', isNewUser: 0, isTrash: 0 };
 function guest() { return JSON.parse(JSON.stringify(DEFAULT_GUEST)); }
+/* r68 — TAG VERSI (bukti HP 26 Des: sistem/debug sudah r67 tapi folder sdk-server
+   di perangkat masih lama → "menu user kosong, visual tak berubah" tanpa jejak).
+   Tag tampil di: boot log (sdk store), GET /users, GET /status, pill panel.
+   Tag beda dengan panel = salinan sdk-server tidak lengkap → owner langsung
+   tahu folder mana yang tertinggal. WAJIB naik setiap ronde yang menyentuh
+   sdk-server. */
+var R_TAG = 'r68';
+function tag() { return R_TAG; }
 /* ── r67 — MANAJEMEN USER (owner: "ganti tombol system dengan list user yg
    terdaftar bisa edit hapus user") — dipakai endpoint /users debug server :4000.
    List TANPA passHash/token (rahasia tidak pernah keluar ke panel). Edit:
@@ -189,4 +197,4 @@ function deleteAccount(username) {
 module.exports = { load: load, save: save, create: create, savePart: savePart, pathOf: pathOf,
   loadAccount: loadAccount, saveAccount: saveAccount, nextUid: nextUid, findAccountByUid: findAccountByUid, lastAccount: lastAccount,
   hash: hash, randToken: randToken, touchAccount: touchAccount, setLastSession: setLastSession, getLastSession: getLastSession,
-  guest: guest, listAccounts: listAccounts, renameAccount: renameAccount, deleteAccount: deleteAccount };
+  guest: guest, tag: tag, listAccounts: listAccounts, renameAccount: renameAccount, deleteAccount: deleteAccount };

@@ -22,6 +22,12 @@ var __LOGFILE = P.join(LOGDIR, 'log.txt'); // SATU konsol untuk semua
 // R18: SATU FILE — error.log dihapus; error = entri [ERROR] di log.txt (stack = baris lanjutan)
 var S = global.MODSTATS || (global.MODSTATS = { rpc: 0, rpcErr: 0, http: 0, httpErr: 0, report: 0, jserr: 0,
   verifyOk: 0, verifyFail: 0, conn: 0, connTotal: 0, err: 0, warn: 0, boot: Date.now() });
+/* r68: tag versi utk diagnosa salinan tidak lengkap — STAG = sdk-server/data/store.js,
+   DEBUG_TAG = file ini. Panel membandingkan dengan tag-nya sendiri; beda = folder
+   yang tersalin ke perangkat tidak lengkap (bukti HP 26 Des). */
+var DEBUG_TAG = 'r68';
+var STAG = null;
+try { STAG = require(P.join(ROOT, 'sdk-server', 'data', 'store.js')).tag() || null; } catch (e) { }
 
 function ts() {
   var off = parseInt(process.env.MOD_TZOFF || '0', 10), d = new Date(Date.now() + off * 60000);
@@ -207,7 +213,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R67', 'Cache-Control': 'no-store, max-age=0' }); return res.end(); /* r67: label elegan panel + kunci cache baru */
+      res.writeHead(302, { Location: '/?v=R68', 'Cache-Control': 'no-store, max-age=0' }); return res.end(); /* r68: facelift + diagnosa salinan + reporting klien */
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
@@ -259,7 +265,7 @@ var hs = HTTP.createServer(function (req, res) {
         version: FS.readFileSync(P.join(ROOT, 'VERSION'), 'utf8').trim(),
         errorCount: S.err, warnCount: S.warn, memMB: Math.round(process.memoryUsage().rss / 1048576),
         config: cfgNow, node: process.version, pid: process.pid, ports: ports, alive: alive,
-        stats: S, lastError: lastError() }));
+        stats: S, lastError: lastError(), storeTag: STAG, debugTag: DEBUG_TAG })); /* r68: tag store + debug utk pill panel */
     }
     if (pend === 0) send();
     else setTimeout(function () { // jaring pengaman: jawab walau port-check belum selesai
@@ -268,7 +274,7 @@ var hs = HTTP.createServer(function (req, res) {
       res.end(JSON.stringify({ uptimeSec: Math.floor((Date.now() - T0) / 1000),
         version: FS.readFileSync(P.join(ROOT, 'VERSION'), 'utf8').trim(),
         errorCount: S.err, warnCount: S.warn, memMB: Math.round(process.memoryUsage().rss / 1048576),
-        config: cfgNow, node: process.version, pid: process.pid, ports: ports, alive: alive, stats: S, lastError: lastError() })); }, 800);
+        config: cfgNow, node: process.version, pid: process.pid, ports: ports, alive: alive, stats: S, lastError: lastError(), storeTag: STAG, debugTag: DEBUG_TAG })); }, 800);
     return;
   }
   if (url === '/net') {
@@ -305,16 +311,18 @@ var hs = HTTP.createServer(function (req, res) {
     });
     return;
   }
-  /* ── r67 (owner 25 Des: "di bagian config.json kok bisa ada user yg di hardcode
-     jelas tidak boleh . lebih baik ganti tombol system dengan list user yg
-     terdaftar bisa edit hapus user") — MANAJEMEN USER di :4000: config.json kini
-     BEBAS user (tamu default pindah ke kode store.guest()), tab System panel
-     diganti tab Users. Sumber = registry akun sdk-server/data/userData/accounts/
-     via store.js (proses sama — require lintas komponen). Rahasia (passHash/
-     token) TIDAK PERNAH keluar dari sini ke panel. */
+  /* ── r67 (owner 25 Des) — MANAJEMEN USER di :4000 (lihat header atas).
+     r68 — DIAGNOSA SALINAN TIDAK LENGKAP: bukti HP 26 Des = sistem/debug r67
+     tapi folder sdk-server masih lama → /users dijawab store lama tanpa
+     listAccounts → panel menampilkan list kosong TANPA jejak. Kini: store
+     lama/ gagal baca = error TEKS JELAS ke panel + tag versi (storeTag)
+     di /users dan /status — pill panel membandingkannya dengan tag panel. */
   function userStore() {
-    try { var ST = require(P.join(ROOT, 'sdk-server', 'data', 'store.js')); return (ST && ST.listAccounts) ? ST : null; }
-    catch (e) { return null; }
+    try { return require(P.join(ROOT, 'sdk-server', 'data', 'store.js')); }
+    catch (e) { return { __err: 'store.js tidak terbaca: ' + ((e && e.message) || e) }; }
+  }
+  function storeErr(SU) {
+    return SU.__err || 'store.js LAMA (tanpa listAccounts) — folder sdk-server di disk bukan r68: salin ulang SELURUH folder sdk-server dari repo lalu Restart Engine';
   }
   function readJSON(cb) {
     var b = [];
@@ -323,15 +331,15 @@ var hs = HTTP.createServer(function (req, res) {
   }
   if (url === '/users' && req.method === 'GET') {
     var SU0 = userStore();
-    if (!SU0) { res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'store user tidak tersedia' })); }
+    if (!SU0.listAccounts) { res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: storeErr(SU0), storeTag: (SU0.tag && SU0.tag()) || null })); }
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, max-age=0' });
-    return res.end(JSON.stringify({ ok: true, users: SU0.listAccounts(), guestUid: (SU0.guest && SU0.guest().uid) || '1001' }));
+    return res.end(JSON.stringify({ ok: true, users: SU0.listAccounts(), guestUid: (SU0.guest && SU0.guest().uid) || '1001', storeTag: (SU0.tag && SU0.tag()) || null }));
   }
   if (url === '/users/edit' && req.method === 'POST') {
     return readJSON(function (je, jo) {
       if (je) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'body bukan JSON' })); }
       var SU = userStore(), uname = String((jo && jo.username) || '');
-      if (!SU) { res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'store user tidak tersedia' })); }
+      if (!SU.listAccounts) { LOGE('user edit FAILED!!! · ' + storeErr(SU)); res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: storeErr(SU) })); }
       if (!uname) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'username kosong' })); }
       if (!(jo.newUsername || jo.newPassword)) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'tidak ada yang diubah (username/password baru kosong)' })); }
       var r = SU.renameAccount(uname, { newUsername: jo.newUsername ? String(jo.newUsername) : '', newPassword: jo.newPassword ? String(jo.newPassword) : '' });
@@ -346,7 +354,7 @@ var hs = HTTP.createServer(function (req, res) {
     return readJSON(function (je, jo) {
       if (je) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'body bukan JSON' })); }
       var SU = userStore(), uname = String((jo && jo.username) || '');
-      if (!SU) { res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'store user tidak tersedia' })); }
+      if (!SU.listAccounts) { LOGE('user delete FAILED!!! · ' + storeErr(SU)); res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: storeErr(SU) })); }
       if (!uname) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'username kosong' })); }
       var r = SU.deleteAccount(uname);
       if (!r) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'user tidak ditemukan' })); }
