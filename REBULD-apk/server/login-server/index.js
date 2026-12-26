@@ -174,6 +174,12 @@ var TEA = (function () {
           }
         } else if (errc > 0) {
           LOGW(__pk + ' FAILED!!! · ' + kvOf(msg) + 'ret:' + resp.ret + ' · errorCode:' + errc + ' · ' + __ms + 'ms' + note + (__dataTxt ? ' · data:' + __dataTxt : ''));
+        } else if (resp.ret !== 0) {
+          /* r59 (owner: "sempurnakan dulu untuk chat-server wajib Sempurna") — envelope
+             ret != 0 tanpa errorCode dalam data (contoh ASLI: chat.sendMsg ret:36001 —
+             klien main.min.js: 36001==t.ret → BarTypeTips) = FAILED!!! jujur, bukan
+             SUCCESS palsu. WIRE tetap identik 4 server (R10). */
+          LOGE(__pk + ' FAILED!!! · ' + kvOf(msg) + 'ret:' + resp.ret + ' · ' + __ms + 'ms' + note + (__dataTxt ? ' · data:' + __dataTxt : ''));
         } else {
           if (__pk !== 'user.enterGame') LOG(__pk + ' SUCCESS!!! · ' + kvOf(msg) + __ms + 'ms' + note + ' · ret:' + resp.ret + (__dataTxt ? ' · data:' + __dataTxt : ' · data:{}')); /* r53: jawaban tanpa data tetap terlihat */ /* r42: enterGame = baris kaya entlog sendiri — tanpa baris tipis dobel */
           if (__pk === 'teamDungeonTeam.startBattle') LOG('########BattleStart#########' + Date.now() + ' · teamDungeonTeam · userId:' + __u); /* r42: contoh owner */
@@ -239,6 +245,10 @@ var TEA = (function () {
           }
         } else if (ecH > 0) {
           LOGW(__pk2 + ' FAILED!!! · ' + kvOf(payload) + 'ret:' + resp.ret + ' · errorCode:' + ecH + ' · ' + __ms2 + 'ms' + (resp.data ? ' · data:' + resp.data : ''));
+        } else if (resp.ret !== 0) {
+          /* r59 — jalur httpReqHandler: sama dengan jalur socket, FAILED!!! jujur
+             utk envelope ret != 0 tanpa errorCode (WIRE tetap identik 4 server — R10). */
+          LOGE(__pk2 + ' FAILED!!! · ' + kvOf(payload) + 'ret:' + resp.ret + ' · ' + __ms2 + 'ms' + (resp.data ? ' · data:' + resp.data : ''));
         } else {
           LOG(__pk2 + ' SUCCESS!!! · ' + kvOf(payload) + __ms2 + 'ms' + ' · ret:' + resp.ret + (resp.data ? ' · data:' + resp.data : ' · data:{}')); /* r53 */
           if (__pk2 === 'teamDungeonTeam.startBattle') LOG('########BattleStart#########' + Date.now() + ' · teamDungeonTeam · userId:' + __u2);
