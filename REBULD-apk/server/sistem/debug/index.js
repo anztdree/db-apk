@@ -25,7 +25,7 @@ var S = global.MODSTATS || (global.MODSTATS = { rpc: 0, rpcErr: 0, http: 0, http
 /* r68: tag versi utk diagnosa salinan tidak lengkap — STAG = sdk-server/data/store.js,
    DEBUG_TAG = file ini. Panel membandingkan dengan tag-nya sendiri; beda = folder
    yang tersalin ke perangkat tidak lengkap (bukti HP 26 Des). */
-var DEBUG_TAG = 'r72';
+var DEBUG_TAG = 'r73';
 var STAG = null;
 try { STAG = require(P.join(ROOT, 'sdk-server', 'data', 'store.js')).tag() || null; } catch (e) { }
 
@@ -213,7 +213,7 @@ var hs = HTTP.createServer(function (req, res) {
        ter-cache browser (r18, tanpa header cache) TAK MUNGKIN tersaji lagi:
        kunci ?v= berbeda tak pernah ada di cache. no-store menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=R72', 'Cache-Control': 'no-store, max-age=0' }); return res.end(); /* r72: tab Log + detail kartu diringkas */
+      res.writeHead(302, { Location: '/?v=R73', 'Cache-Control': 'no-store, max-age=0' }); return res.end(); /* r73: tab Log — detail kartu kalimat manusia rinci, tanpa baris mentah */
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
