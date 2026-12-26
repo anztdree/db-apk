@@ -277,36 +277,50 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .uerr{margin:10px 12px 0;padding:10px 13px;border-radius:11px;border:1px solid rgba(255,77,109,.38); /* r68: error /users TAMPIL — bukan list kosong diam */
   background:var(--red-soft);color:#ffc2cf;font:600 12px/1.55 var(--sans);overflow-wrap:anywhere}
 
-/* ─── r69: tab MANUSIA — kartu kejadian bahasa manusia, elegan & ringan (CSS murni) ─── */
+/* ─── r71: tab HUMAN — kartu ikonik (owner: "kurang iconic kurang indah … kurang jelas
+   dan log human itu tampil di paling depan") — tile ikon gradient per kategori + tag
+   kategori + chip server + judul tegas; tab Human jadi tab PALING DEPAN + default ─── */
 #manhead{display:flex;gap:6px;padding:9px 12px;flex:none;align-items:center}
 #manwrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   margin:0 12px;padding-bottom:10px}
-.mancard{display:flex;gap:10px;align-items:flex-start;margin-bottom:7px;padding:10px 12px;border-radius:13px;cursor:pointer;
-  background:var(--panel);border:1px solid var(--line);border-left:3px solid rgba(255,255,255,.16);
+.mancard{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px;padding:12px 13px;border-radius:14px;cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--panel);
+  border:1px solid var(--line);border-left:4px solid rgba(255,255,255,.18);
   transition:border-color .15s,transform .15s,box-shadow .15s}
-.mancard:hover{border-color:var(--line2);transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
-.mancard.ok{border-left-color:rgba(45,212,168,.75)}
-.mancard.act{border-left-color:rgba(79,140,255,.7)}
-.mancard.user{border-left-color:rgba(232,207,154,.8)}
-.mancard.warn{border-left-color:rgba(255,170,60,.8);background:linear-gradient(180deg,rgba(255,170,60,.07),var(--panel))}
-.mancard.err{border-left-color:rgba(255,77,109,.8);background:linear-gradient(180deg,rgba(255,77,109,.08),var(--panel))}
-.mico{width:34px;height:34px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;
-  background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid var(--line2)}
-.mancard.ok .mico{border-color:rgba(45,212,168,.4)}
-.mancard.user .mico{border-color:rgba(232,207,154,.45)}
-.mancard.warn .mico{border-color:rgba(255,170,60,.45)}
-.mancard.err .mico{border-color:rgba(255,77,109,.45)}
+.mancard:hover{border-color:var(--line2);transform:translateY(-1px);box-shadow:0 8px 22px rgba(0,0,0,.4)}
+.mancard.ok{border-left-color:rgba(45,212,168,.9)}
+.mancard.act{border-left-color:rgba(79,140,255,.8)}
+.mancard.user{border-left-color:rgba(232,207,154,.9)}
+.mancard.warn{border-left-color:rgba(255,170,60,.9);background:linear-gradient(180deg,rgba(255,170,60,.09),var(--panel))}
+.mancard.err{border-left-color:rgba(255,77,109,.9);background:linear-gradient(180deg,rgba(255,77,109,.10),var(--panel))}
+.mico{width:40px;height:40px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;
+  background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid var(--line2);
+  box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.mancard.ok .mico{background:linear-gradient(135deg,rgba(45,212,168,.35),rgba(45,212,168,.10));border-color:rgba(45,212,168,.55)}
+.mancard.act .mico{background:linear-gradient(135deg,rgba(79,140,255,.32),rgba(79,140,255,.10));border-color:rgba(79,140,255,.5)}
+.mancard.user .mico{background:linear-gradient(135deg,rgba(232,207,154,.35),rgba(232,207,154,.10));border-color:rgba(232,207,154,.55)}
+.mancard.warn .mico{background:linear-gradient(135deg,rgba(255,170,60,.38),rgba(255,170,60,.12));border-color:rgba(255,170,60,.55)}
+.mancard.err .mico{background:linear-gradient(135deg,rgba(255,77,109,.38),rgba(255,77,109,.12));border-color:rgba(255,77,109,.55)}
 .mmain{flex:1;min-width:0}
-.mtitle{font:700 13px/1.45 var(--sans);color:var(--ink)}
+.mtop{display:flex;align-items:center;gap:7px;margin-bottom:4px;flex-wrap:wrap}
+.mtag{font:800 8.5px/1 var(--sans);letter-spacing:1.1px;padding:3px 8px;border-radius:999px;text-transform:uppercase}
+.mancard.ok .mtag{background:rgba(45,212,168,.16);color:#6ee7c0}
+.mancard.act .mtag{background:rgba(79,140,255,.16);color:#9db9ff}
+.mancard.user .mtag{background:rgba(232,207,154,.16);color:#eed9a4}
+.mancard.warn .mtag{background:rgba(255,170,60,.16);color:#ffc98a}
+.mancard.err .mtag{background:rgba(255,77,109,.16);color:#ff9db1}
+.mcomp{font:600 9px/1 var(--mono);color:var(--dim2);letter-spacing:.8px;text-transform:uppercase}
+.mtitle{font:800 14px/1.4 var(--sans);color:var(--ink);letter-spacing:.2px}
 .mancard.err .mtitle{color:#ffb3c2}
 .mancard.warn .mtitle{color:#ffdba8}
 .mancard.user .mtitle{color:#f2e3bd}
-.mdet{font:400 11.5px/1.5 var(--sans);color:var(--dim);margin-top:2px;overflow-wrap:anywhere}
-.mraw{display:none;font:11px/1.5 var(--mono);color:rgba(232,207,154,.75);margin-top:7px;padding:8px 10px;border-radius:8px;
+.mdet{font:500 11.5px/1.55 var(--mono);color:var(--dim);margin-top:3px;overflow-wrap:anywhere}
+.mraw{display:none;font:11px/1.5 var(--mono);color:rgba(232,207,154,.75);margin-top:8px;padding:8px 10px;border-radius:8px;
   background:rgba(0,0,0,.35);border:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
 .mancard.open .mraw{display:block}
 .mancard.open .mdet{opacity:.55}
-.mt{flex:none;font:10px var(--mono);color:var(--dim2);padding-top:3px}
+.mside{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:2px}
+.mt{font:10px var(--mono);color:var(--dim2)}
 .chip.c-warn.on{background:linear-gradient(135deg,rgba(255,170,60,.9),rgba(255,200,90,.55));border-color:transparent;box-shadow:0 2px 14px rgba(255,170,60,.3)}
 .chip.c-imp.on{background:linear-gradient(135deg,rgba(232,207,154,.9),rgba(232,207,154,.5));border-color:transparent;box-shadow:0 2px 14px rgba(232,207,154,.28)}
 .chip.c-warn .n{background:rgba(255,170,60,.18);color:var(--orange)}
@@ -369,16 +383,17 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
   <!-- r46: tab Setting DIHAPUS (owner: "tombol settings itu sampah") — 3 tab;
        editor config + Restart pindah ke tab System -->
   <div id="tabs">
-    <div class="tb on" data-t="con"><svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Console</div>
-    <!-- r69 (owner: "mau ada 2 jenis log… yg satu lagi rinci tapi bahasa manusia… tepat di antara CONSOLE dan NETWORK") -->
-    <div class="tb" data-t="man"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg>Human</div>
+    <!-- r71 (owner: "log human itu tampil di paling depan") — Human = tab #1 + default
+         aktif saat panel dibuka (dulu: antara Console dan Network sesuai r69) -->
+    <div class="tb on" data-t="man"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg>Human</div>
+    <div class="tb" data-t="con"><svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Console</div>
     <div class="tb" data-t="net"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3c2.5 2.6 4 5.7 4 9s-1.5 6.4-4 9c-2.5-2.6-4-5.7-4-9s1.5-6.4 4-9z"/></svg>Network</div>
     <!-- r67 (owner): tab System diganti tab Users — config.json bebas user hardcode;
          daftar user terdaftar dikelola di sini (edit/hapus) -->
     <div class="tb" data-t="users"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Users</div>
   </div>
 
-  <div class="tabpane on" id="p-con">
+  <div class="tabpane" id="p-con">
     <div id="conhead">
       <input id="search" type="search" placeholder="Cari log…">
       <div class="chip on" data-f="all">ALL<span class="n" id="alln">0</span></div>
@@ -411,7 +426,7 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
        ikon elegan — BUKAN terjemahan Indonesia. Murni TAMPILAN panel — tidak mengubah
        isi log, tidak menambah file server. Ikon emoji dipakai di sini (beda dari
        Console r46 SVG) karena kartu ini memang dibuat ramah. Klik kartu = baris asli. -->
-  <div class="tabpane" id="p-man">
+  <div class="tabpane on" id="p-man">
     <div id="manhead">
       <div class="chip on" data-mf="all">ALL<span class="n" id="mann">0</span></div>
       <div class="chip c-warn" data-mf="masalah">ISSUES<span class="n" id="manw">0</span></div>
@@ -735,10 +750,10 @@ function load(){
   fetch(url).then(function(r){return r.json();}).then(function(j){
     ALL=j.lines.map(parseEntry);
     document.getElementById('dot').classList.remove('bad');
-    render();
+    render();renderMan(); /* r71: kartu Human ikut terisi saat tab paling depan — render ulang murah (cache per entri) */
   }).catch(function(){document.getElementById('dot').classList.add('bad');});
 }
-var current='con';
+var current='man'; /* r71: default = tab Human (owner: "log human itu tampil di paling depan") */
 /* r33 TANPA auto-refresh (owner: "jangan auto-refresh dong malah bikin berat") —
    log dimuat saat panel dibuka, saat tab Console di-tap, via tombol Muat, atau saat
    mengetik pencarian. TIDAK ADA timer di panel ini sama sekali. */
@@ -797,6 +812,7 @@ document.getElementById('tabs').addEventListener('click',function(ev){
    Ikon emoji = kesengajaan (kartu ramah, bukan bagian log sistem r46). Klik kartu =
    tunjukkan baris sistem asli. */
 var MANF='all';
+var MTAG={act:'EVENT',ok:'SERVER',user:'ACCOUNT',warn:'WARNING',err:'ERROR'}; /* r71: label kategori per kartu — bahasa internal game */
 var MSRV={'login-server':'Login Server','main-server':'Main Server','chat-server':'Chat Server','dungeon-server':'Dungeon Server','sdk-server':'SDK Server'}; /* r70: nama komponen utk judul online/connect */
 function toHuman(e){
   var b=e.body||'',m;
@@ -849,9 +865,9 @@ function renderMan(){
     if(H.cat==='user')np++;
     if(MANF==='masalah'&&!(H.cat==='warn'||H.cat==='err'))continue;
     if(MANF==='penting'&&H.cat!=='user')continue;
-    h+='<div class="mancard '+H.cat+'"><div class="mico">'+H.ic+'</div><div class="mmain"><div class="mtitle">'+esc(H.t)+'</div>'+
+    h+='<div class="mancard '+H.cat+'"><div class="mico">'+H.ic+'</div><div class="mmain"><div class="mtop"><span class="mtag">'+(MTAG[H.cat]||'EVENT')+'</span><span class="mcomp">'+esc(MSRV[e.comp]||DISP[e.comp]||e.comp)+'</span></div><div class="mtitle">'+esc(H.t)+'</div>'+
       (H.det?'<div class="mdet">'+esc(H.det)+'</div>':'')+
-      '<div class="mraw">'+esc(e.raw)+'</div></div><div class="mt">'+esc(e.t)+'</div></div>';
+      '<div class="mraw">'+esc(e.raw)+'</div></div><div class="mside"><span class="mt">'+esc(e.t)+'</span></div></div>';
     n++;
   }
   document.getElementById('mann').textContent=ALL.length;
@@ -920,7 +936,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r70'; /* r70: tag panel — dibandingkan dgn storeTag/debugTag dari server (min-based: debug≥70, store≥68) */
+var PANEL_R='r71'; /* r71: tag panel — dibandingkan dgn storeTag/debugTag dari server (min-based: debug≥71, store≥68) */
 function tagOk(tag,min){var m=/r(\d+)/i.exec(String(tag||''));return !!m&&parseInt(m[1],10)>=min;} /* r69: merah HANYA bila tag lebih tua dari minimal yang diketahui — panel boleh lebih baru dari folder lain (update bertahap) */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
@@ -938,7 +954,7 @@ function tagPill(name,tag,min){
   return '<div class="pill'+(tagOk(tag,min)?' ok':' bad')+'" title="tag '+name+' di server — merah bila lebih tua dari r'+min+' (folder yang tersalin tidak lengkap)">'+name+' <b>'+esc(tag)+'</b></div>';
 }
 function renderUsers(err){
-  var h='<div class="ustat">'+enginePills(ENGST)+tagPill('debug',(ENGST||{}).debugTag,70)+tagPill('store',USTAG,68)+'</div>';
+  var h='<div class="ustat">'+enginePills(ENGST)+tagPill('debug',(ENGST||{}).debugTag,71)+tagPill('store',USTAG,68)+'</div>';
   if(err)h+='<div class="uerr">⚠️ GAGAL MEMUAT USER — '+esc(err)+'</div>';
   if(!USERS.length&&!err)h+='<div class="empty">(belum ada user terdaftar — registrasi dari game / registerUser)</div>';
   for(var i=0;i<USERS.length;i++){
