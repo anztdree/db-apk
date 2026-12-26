@@ -371,7 +371,7 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
   <div id="tabs">
     <div class="tb on" data-t="con"><svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Console</div>
     <!-- r69 (owner: "mau ada 2 jenis log… yg satu lagi rinci tapi bahasa manusia… tepat di antara CONSOLE dan NETWORK") -->
-    <div class="tb" data-t="man"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg>Manusia</div>
+    <div class="tb" data-t="man"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg>Human</div>
     <div class="tb" data-t="net"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3c2.5 2.6 4 5.7 4 9s-1.5 6.4-4 9c-2.5-2.6-4-5.7-4-9s1.5-6.4 4-9z"/></svg>Network</div>
     <!-- r67 (owner): tab System diganti tab Users — config.json bebas user hardcode;
          daftar user terdaftar dikelola di sini (edit/hapus) -->
@@ -404,19 +404,20 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
     </div>
   </div>
 
-  <!-- r69 (owner: "mau ada 2 jenis log … bahasa manusia … tepat di antara CONSOLE dan
-       NETWORK … icon agar menarik") — tab MANUSIA: log yang SAMA (sumber /console),
-       diterjemahkan jadi kalimat manusia tanpa istilah teknis, kartu ikon elegan.
-       Murni TAMPILAN panel — tidak mengubah isi log, tidak menambah file server.
-       Ikon emoji dipakai di sini (beda dari Console r46 SVG) karena kartu ini memang
-       dibuat ramah utk pembaca non-teknis. Klik kartu = lihat baris sistem asli. -->
+  <!-- r69/r70 (owner: "mau ada 2 jenis log … tepat di antara CONSOLE dan NETWORK … icon
+       agar menarik"; r70: "tetep pakai bahasa internal game bukan bahasa Indonesia") —
+       tab HUMAN: log yang SAMA (sumber /console), judul = nama event internal game
+       (Login Check, Enter Game, CreateRole, autoLogin…) + token data verbatim, kartu
+       ikon elegan — BUKAN terjemahan Indonesia. Murni TAMPILAN panel — tidak mengubah
+       isi log, tidak menambah file server. Ikon emoji dipakai di sini (beda dari
+       Console r46 SVG) karena kartu ini memang dibuat ramah. Klik kartu = baris asli. -->
   <div class="tabpane" id="p-man">
     <div id="manhead">
-      <div class="chip on" data-mf="all">SEMUA<span class="n" id="mann">0</span></div>
-      <div class="chip c-warn" data-mf="masalah">MASALAH<span class="n" id="manw">0</span></div>
-      <div class="chip c-imp" data-mf="penting">PENTING<span class="n" id="manp">0</span></div>
+      <div class="chip on" data-mf="all">ALL<span class="n" id="mann">0</span></div>
+      <div class="chip c-warn" data-mf="masalah">ISSUES<span class="n" id="manw">0</span></div>
+      <div class="chip c-imp" data-mf="penting">KEY<span class="n" id="manp">0</span></div>
     </div>
-    <div id="manwrap"><div class="empty">(buka tab ini untuk menerjemahkan log…)</div></div>
+    <div id="manwrap"><div class="empty">(tap this tab to render events…)</div></div>
   </div>
 
   <div class="tabpane" id="p-net"><div id="netwrap"><div class="empty">(memuat…)</div></div></div>
@@ -745,7 +746,7 @@ var current='con';
 document.getElementById('conhead').addEventListener('click',function(ev){
   var c=ev.target.closest('.chip');
   if(!c)return;
-  document.querySelectorAll('#conhead .chip').forEach(function(x){x.classList.remove('on');}); /* r69: hanya chip Console — jangan bersihkan chip tab Manusia */
+  document.querySelectorAll('#conhead .chip').forEach(function(x){x.classList.remove('on');}); /* r70: hanya chip Console — jangan bersihkan chip tab lain */
   c.classList.add('on');FILTER=c.dataset.f;
   if(FILTER==='all'){ /* r51 (owner: "saat di klik tombol all itu log semua tampil baik server main, chat login") — ALL = SEMUA server: chip server dilepas + log dimuat ulang utuh */
     SRV='';
@@ -784,52 +785,57 @@ document.getElementById('tabs').addEventListener('click',function(ev){
   document.getElementById('p-'+current).classList.add('on');
   if(current==='net')loadNet();
   if(current==='users')loadUsers(); /* r67: tab Users menggantikan System */
-  if(current==='man')renderMan(); /* r69: tab Manusia — log diterjemahkan */
+  if(current==='man')renderMan(); /* r70: tab Human — event internal game */
   if(current==='con')load();
 });
-/* ─── r69 — TAB MANUSIA (owner: "mau ada 2 jenis log … yg satu lagi rinci tapi bahasa
-   manusia orang gk tau coding … tepat di antara CONSOLE dan NETWORK … lebih menarik
-   elegan … icon agar menarik") — log yang SAMA dari /console, diterjemahkan jadi
-   kalimat manusia. Murni TAMPILAN: tanpa perubahan log server. Pola diambil dari
-   log HP nyata (26 Des) + kontrak komponen. Ikon emoji = kesengajaan (kartu ramah,
-   bukan bagian log sistem r46). Klik kartu = tunjukkan baris sistem asli. */
+/* ─── r69/r70 — TAB HUMAN (owner: "mau ada 2 jenis log … yg satu lagi rinci tapi bahasa
+   manusia … tepat di antara CONSOLE dan NETWORK … icon agar menarik"; r70: "tetep pakai
+   bahasa internal game bukan bahasa Indonesia") — log yang SAMA dari /console: judul =
+   NAMA EVENT INTERNAL GAME (Login Check, Enter Game, CreateRole, autoLogin, GetServerList
+   …) + token data VERBATIM (uid, username, hero, level, file, ms) — BUKAN terjemahan
+   Indonesia. Murni TAMPILAN: tanpa perubahan log server. Pola dari log HP nyata (26 Des).
+   Ikon emoji = kesengajaan (kartu ramah, bukan bagian log sistem r46). Klik kartu =
+   tunjukkan baris sistem asli. */
 var MANF='all';
+var MSRV={'login-server':'Login Server','main-server':'Main Server','chat-server':'Chat Server','dungeon-server':'Dungeon Server','sdk-server':'SDK Server'}; /* r70: nama komponen utk judul online/connect */
 function toHuman(e){
   var b=e.body||'',m;
-  var li=b.indexOf('] '); /* r69: buang label "[ comp ]" dulu — pola ber-anchor (^GET/^connect/^http POST) cocok dgn pesan inti, bukan label */
+  var li=b.indexOf('] '); /* r70: buang label "[ comp ]" dulu — pola ber-anchor (^GET/^connect/^http POST) cocok dgn pesan inti, bukan label */
   var s=li>=0?b.slice(li+2):b;
   function g(re){m=re.exec(s);return m?m[1]:null;}
-  var t='Aktivitas '+(DISP[e.comp]||e.comp),ic='📌',cat='act',det='';
-  if(/config load SUCCESS/.test(s)){ic='⚙️';t='Pengaturan server dibaca';det='Semua konfigurasi (port panel, file game, login, utama, chat, dungeon, SDK) dibaca dari config.json';}
-  else if(/server start SUCCESS/.test(s)){ic='🚀';t='Mesin game menyala';det=(g(/VERSION:(\S+)/)?('Versi '+m[1]+' · '):'')+'semua komponen mulai dinyalakan';}
-  else if(/EADDRINUSE/.test(s)){ic='⏳';cat='warn';t='Port masih dipakai proses lama';det='Server menunggu 2 detik lalu mencoba lagi — normal, bukan kerusakan';}
-  else if(/game file server :9000 online/.test(s)){ic='📦';cat='ok';t='Server file game siap';det=(g(/files:(\d+)/)||'?')+' file ('+(g(/size:([\d.]+\S*MB)/)||'?')+') siap diunduh oleh HP';}
-  else if(/debug server :4000 online/.test(s)){ic='🛠️';t='Panel kontrol siap';det='Alamat ini yang Anda buka di browser untuk membaca log';}
-  else if(/cadangan EMBED/.test(s)){ic='🧰';cat='ok';t='Cadangan pendaftaran akun siap';det='File pendaftar aman & sinkron dengan cadangan server';}
-  else if(/store.js LAMA|tanpa listAccounts/.test(s)){ic='🚨';cat='err';t='Penyimpanan akun versi LAMA';det='Salin ulang SELURUH folder sdk-server dari repo lalu Restart Engine — menu Users mati sampai itu dilakukan';}
-  else if(/store SUCCESS!!! · store:/.test(s)){ic='🗄️';cat='ok';t='Penyimpanan akun siap';det='Akun terdaftar: '+(g(/akun terdaftar:(\d+)/)||'?')+' — bisa diatur di tab Users';}
-  else if(/loginchecknative SUCCESS/.test(s)){ic='✅';cat='user';var mo=g(/model:([^·]+)/);t='Login lolos pemeriksaan';det=(g(/username:(\S+)/)||'?')+' (uid '+(g(/uid:(\d+)/)||'?')+') masuk dari '+(mo?mo.trim():'perangkat');}
-  else if(/user\.enterGame SUCCESS/.test(s)){ic='🎮';cat='user';t=(g(/· userId:(\d+)/)?'Pemain #'+m[1]:'Pemain')+' masuk ke dunia game';det=((g(/hero:\[([^\]]+)\]/)?'Hero '+m[1]+' · ':'')+(g(/level:(\d+)/)?'Level '+m[1]+' · ':'')+'data karakter tersimpan');}
-  else if(/report createRole/.test(s)){ic='🎉';cat='user';t='KARAKTER BARU LAHIR';det=(g(/roleName:(\S+)/)?'Nama '+(m[1].replace(/·.*$/,'')).trim()+' · ':'')+'pemain membuat karakter baru — selamat datang';}
-  else if(/report gameReady/.test(s)){ic='📣';t='Klien melapor: game siap dimainkan';}
-  else if(/http POST \/v1\/data\/report/.test(s)){ic='📣';t='Laporan klien diterima';det='Salinan HTTP mentah — baris laporannya ada di atasnya';}
-  else if(/report \S+/.test(s)){ic='📣';t='Klien melapor: '+(g(/report (\S+)/)||'kejadian');}
-  else if(/User\.GetServerList/.test(s)){ic='📋';t='Klien meminta daftar server';det='Jawaban terkirim — daftar server tampil di layar pilih server HP';}
-  else if(/User\.SaveHistory/.test(s)){ic='💾';t='Riwayat login tersimpan';det=(g(/todayLoginCount":(\d+)/)?('Login ke-'+m[1]+' hari ini'):'');}
-  else if(/registerUser|registerVisitor|loginByName/.test(s)){ic='📝';cat='user';t='Pendaftaran / login akun diproses';det='Username & password diperiksa lalu disimpan aman (password sebagai hash)';}
-  else if(/autoLogin/.test(s)){ic='🔑';cat='user';var u=g(/username\\?":\\?"([^\\",]+)\\?"/);t='Login otomatis dari HP';det=u?('HP mengenali akun tersimpan: '+u):'HP memakai sesi yang masih berlaku';}
-  else if(/verify ret:0/.test(s)){ic='🛡️';cat='ok';t='Sesi diverifikasi asli';det='Koneksi resmi dari klien — bukan penyusup';}
-  else if(/^connect /.test(s)){ic='🔌';t='HP terhubung ke '+(DISP[e.comp]||e.comp);det='Sesi komunikasi dimulai';}
-  else if(/user edit SUCCESS/.test(s)){ic='✏️';cat='user';t='Owner mengubah akun user';det=s.replace(/^.*user edit SUCCESS!!! · /,'').slice(0,120);}
-  else if(/user delete SUCCESS/.test(s)){ic='🗑️';cat='user';t='Owner menghapus akun user';det='Akun + data karakter dipindah ke .trash (bisa dipulihkan manual)';}
-  else if(/js-error/.test(s)){ic='🐞';cat='err';t='Laporan bug dari layar game';det=s.slice(0,140);}
-  else if(/ · 404 · /.test(s)||/errorCode: ?404/.test(s)){ic='⚠️';cat='warn';var f=g(/(?:GET \/bs\/|Downloading )(\S+?)(?: ·| FAILED)/);t='Berkas "'+(f||'?')+'" tidak ada';det='Klien meminta gambar yang tidak ada di paket — game tetap jalan, tampilan hanya beda sedikit';}
-  else if(/^GET /.test(s)){ic='📄';t='Klien mengunduh berkas';det=(g(/ (\/bs\/\S+?) · /)||'')+' · berhasil '+(g(/· (\d+)ms/)?(m[1]+' ms'):'');}
-  else if(/\/v1\/system\/init/.test(s)){ic='🤝';t='SDK memperkenalkan perangkat';det='Identitas HP dicocokkan dengan server';}
-  else if(/getNotice/.test(s)){ic='📰';t='Klien cek papan pengumuman';det='Tidak ada pengumuman baru bila jawabannya kosong';}
-  else if(/^http POST/.test(s)){ic='🛰️';t='Permintaan SDK dijawab';det=s.slice(0,110);}
-  else if(e.sev==='err'){ic='🐞';cat='err';t='Masalah di '+(DISP[e.comp]||e.comp);det=s.slice(0,140);}
-  else if(e.sev==='warn'){ic='⚠️';cat='warn';t='Peringatan kecil di '+(DISP[e.comp]||e.comp);det=s.slice(0,140);}
+  function tail(k){var i=s.indexOf(k);return i>=0?s.slice(i+k.length).replace(/\n[\s\S]*$/,'').trim():'';} /* r70: detail = token verbatim game setelah penanda */
+  var t='Activity · '+(MSRV[e.comp]||DISP[e.comp]||e.comp),ic='📌',cat='act',det='',p,u;
+  if(/config load SUCCESS/.test(s)){ic='⚙️';t='Config Load';det=tail('config load SUCCESS!!! · ');}
+  else if(/server start SUCCESS/.test(s)){ic='🚀';t='Server Start';det=tail('server start SUCCESS!!! · ');}
+  else if(/EADDRINUSE/.test(s)){ic='⏳';cat='warn';t='Port In Use (EADDRINUSE)';det='previous process still holds the port — server waits 2s and retries · '+(g(/Retry (\d+)/)?('attempt '+m[1]):'')+' (normal, not a fault)';}
+  else if(/game file server :\d+ online/.test(s)){ic='📦';cat='ok';t='Resource Server Online';det=tail('online SUCCESS!!! · ');}
+  else if(/debug server :4000 online/.test(s)){ic='🛠️';t='Debug Panel Online';det=tail('online SUCCESS!!! · ');}
+  else if(/(login|main|chat|dungeon|sdk)-server :\d+ online/.test(s)){ic=(e.comp==='login-server'?'🎫':e.comp==='main-server'?'⚔️':e.comp==='chat-server'?'💬':e.comp==='dungeon-server'?'🗡️':'🛰️');cat='ok';t=(MSRV[e.comp]||e.comp)+' Online';det=tail('online SUCCESS!!! · ');}
+  else if(/cadangan EMBED/.test(s)){ic='🧰';cat='ok';t='registerUser.js EMBED Synced';det=tail('EMBED ').trim()||'backup in sync with disk';}
+  else if(/store.js LAMA|tanpa listAccounts/.test(s)){ic='🚨';cat='err';t='store.js OUTDATED';det='sdk-server folder on disk is OLD — re-copy the WHOLE sdk-server folder from repo, then Restart Engine; Users tab stays disabled until then';}
+  else if(/store SUCCESS!!! · store:/.test(s)){ic='🗄️';cat='ok';t='Store Ready';det=tail('store SUCCESS!!! · ');}
+  else if(/loginchecknative SUCCESS/.test(s)){ic='✅';cat='user';t='Login Check';p=[];u=g(/username:(\S+)/);if(u)p.push(u);u=g(/uid:(\d+)/);if(u)p.push('uid '+u);u=g(/model:([^·]+)/);if(u)p.push(u.trim());u=g(/code:(\d+)/);if(u)p.push('code '+u);det=p.join(' · ');}
+  else if(/user\.enterGame SUCCESS/.test(s)){ic='🎮';cat='user';t='Enter Game';p=[];u=g(/userId:(\d+)/);if(u)p.push('user #'+u);u=g(/hero:\[([^\]]+)\]/);if(u)p.push('hero '+u);u=g(/level:(\d+)/);if(u)p.push('level '+u);u=g(/curMainTask:\[([^\]]+)\]/);if(u)p.push('task '+u);det=p.join(' · ')||'character data saved';}
+  else if(/report createRole/.test(s)){ic='🎉';cat='user';t='CreateRole';det=tail('report createRole SUCCESS!!! · ')||'new character created';}
+  else if(/report gameReady/.test(s)){ic='📣';t='gameReady';det=tail('report gameReady SUCCESS!!! · ');}
+  else if(/http POST \/v1\/data\/report/.test(s)){ic='📣';t='Report · HTTP';det='raw HTTP copy — the SDK report line above is the same event';}
+  else if(/report \S+/.test(s)){ic='📣';t='Report · '+(g(/report (\S+)/)||'event');}
+  else if(/User\.GetServerList/.test(s)){ic='📋';t='GetServerList';p=[];u=g(/"serverId":"([^"]+)"/);if(u)p.push('serverId '+u);u=g(/"name":"([^"]+)"/);if(u)p.push('"'+u+'"');det=(p.join(' · '))+' · list sent to client';}
+  else if(/User\.SaveHistory/.test(s)){ic='💾';t='SaveHistory';p=[];u=g(/accountToken:(\d+)/);if(u)p.push('accountToken '+u);u=g(/serverId:(\d+)/);if(u)p.push('serverId '+u);u=g(/todayLoginCount":(\d+)/);if(u)p.push('todayLoginCount '+u);det=p.join(' · ');}
+  else if(/registerUser|registerVisitor|loginByName/.test(s)){ic='📝';cat='user';t=g(/(registerUser|registerVisitor|loginByName)/)||'Register';det='account processed · password stored as hash';}
+  else if(/autoLogin/.test(s)){ic='🔑';cat='user';t='autoLogin';p=[];u=g(/username\\?":\\?"([^\\",]+)\\?"/);if(u)p.push('username '+u);u=g(/uid\\?":\\?"(\d+)/);if(u)p.push('uid '+u);det=(p.join(' · '))+' · saved session token reused';}
+  else if(/verify ret:0/.test(s)){ic='🛡️';cat='ok';t='Verify Session';det='session token verified · ret 0';}
+  else if(/^connect /.test(s)){ic='🔌';t='Socket Connect';u=g(/id:(\S+?)(?= ·|$)/);det=(u?('id '+u+' · '):'')+'socket open · session start';}
+  else if(/user edit SUCCESS/.test(s)){ic='✏️';cat='user';t='Edit User';det=s.replace(/^.*user edit SUCCESS!!! · /,'').slice(0,140);}
+  else if(/user delete SUCCESS/.test(s)){ic='🗑️';cat='user';t='Delete User';det=s.replace(/^.*user delete SUCCESS!!! · /,'').slice(0,140);}
+  else if(/js-error/.test(s)){ic='🐞';cat='err';t='Client JS Error';det=s.slice(0,140);}
+  else if(/ · 404 · /.test(s)||/errorCode: ?404/.test(s)){ic='⚠️';cat='warn';u=g(/(?:GET \/bs\/|Downloading )(\S+?)(?: ·| FAILED)/);t='404 Not Found';det=(u?('/bs/'+u):'')+' · missing from package — client keeps running (cosmetic only)';}
+  else if(/^GET /.test(s)){ic='📄';t='Resource GET';det=(g(/ (\/bs\/\S+?) · /)||'')+' · 200 · '+(g(/· (\d+)ms/)?(m[1]+'ms'):'');}
+  else if(/\/v1\/system\/init/.test(s)){ic='🤝';t='SDK Init';det='/v1/system/init · device handshake'+(/loginTypes/.test(s)?' · loginTypes sent':'');}
+  else if(/getNotice/.test(s)){ic='📰';t='getNotice';det='notice board checked · empty reply = no notices';}
+  else if(/^http POST/.test(s)){ic='🛰️';t='SDK HTTP';det=s.slice(0,110);}
+  else if(e.sev==='err'){ic='🐞';cat='err';t='Error · '+(MSRV[e.comp]||DISP[e.comp]||e.comp);det=s.slice(0,140);}
+  else if(e.sev==='warn'){ic='⚠️';cat='warn';t='Warning · '+(MSRV[e.comp]||DISP[e.comp]||e.comp);det=s.slice(0,140);}
   return {ic:ic,cat:cat,t:t,det:det};
 }
 function renderMan(){
@@ -837,7 +843,7 @@ function renderMan(){
   var h='',n=0,nw=0,np=0;
   for(var i=0;i<ALL.length;i++){
     var e=ALL[i];
-    if(!e._man)e._man=toHuman(e); /* r69: terjemahan dicache per entri — render ulang murah */
+    if(!e._man)e._man=toHuman(e); /* r70: kartu dicache per entri — render ulang murah */
     var H=e._man;
     if(H.cat==='warn'||H.cat==='err')nw++;
     if(H.cat==='user')np++;
@@ -851,13 +857,13 @@ function renderMan(){
   document.getElementById('mann').textContent=ALL.length;
   document.getElementById('manw').textContent=nw;
   document.getElementById('manp').textContent=np;
-  w.innerHTML=h||'<div class="empty">'+(ALL.length?'(tidak ada di kategori ini)':'(menunggu aktivitas… — buka tab Console dulu bila log masih kosong)')+'</div>';
+  w.innerHTML=h||'<div class="empty">'+(ALL.length?'(no events in this filter)':'(waiting for activity… — open the Console tab first while the log is still empty)')+'</div>';
   w.scrollTop=w.scrollHeight; /* r31: pin bawah seperti Console */
 }
 document.getElementById('manwrap').addEventListener('click',function(ev){
   var c=ev.target.closest('.mancard');
   if(!c)return;
-  c.classList.toggle('open'); /* r69: klik kartu = log sistem asli (bukan menyembunyikan detail) */
+  c.classList.toggle('open'); /* r70: klik kartu = baris sistem asli (bukan menyembunyikan detail) */
 });
 document.getElementById('manhead').addEventListener('click',function(ev){
   var c=ev.target.closest('.chip');
@@ -914,7 +920,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r69'; /* r69: tag panel — dibandingkan dgn storeTag/debugTag dari server (min-based: debug≥69, store≥68) */
+var PANEL_R='r70'; /* r70: tag panel — dibandingkan dgn storeTag/debugTag dari server (min-based: debug≥70, store≥68) */
 function tagOk(tag,min){var m=/r(\d+)/i.exec(String(tag||''));return !!m&&parseInt(m[1],10)>=min;} /* r69: merah HANYA bila tag lebih tua dari minimal yang diketahui — panel boleh lebih baru dari folder lain (update bertahap) */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
@@ -932,7 +938,7 @@ function tagPill(name,tag,min){
   return '<div class="pill'+(tagOk(tag,min)?' ok':' bad')+'" title="tag '+name+' di server — merah bila lebih tua dari r'+min+' (folder yang tersalin tidak lengkap)">'+name+' <b>'+esc(tag)+'</b></div>';
 }
 function renderUsers(err){
-  var h='<div class="ustat">'+enginePills(ENGST)+tagPill('debug',(ENGST||{}).debugTag,69)+tagPill('store',USTAG,68)+'</div>';
+  var h='<div class="ustat">'+enginePills(ENGST)+tagPill('debug',(ENGST||{}).debugTag,70)+tagPill('store',USTAG,68)+'</div>';
   if(err)h+='<div class="uerr">⚠️ GAGAL MEMUAT USER — '+esc(err)+'</div>';
   if(!USERS.length&&!err)h+='<div class="empty">(belum ada user terdaftar — registrasi dari game / registerUser)</div>';
   for(var i=0;i<USERS.length;i++){

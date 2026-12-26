@@ -19,7 +19,7 @@
    HTTP /v1/data/report — jalur yang SAMA dengan bukti gameReady di log HP 26 Des
    ({"dataType":"gameReady","userId":"",...}). Bentuk payload klien bervariasi
    (variant BSH5: uid/userRoleId/userRoleName/serverName) — semua dipetakan.
-   createRole = KARAKTER BARU LAHIR → baris paling menonjol. 'sign' TIDAK dicetak. */
+   createRole = NEW CHARACTER CREATED → baris paling menonjol. 'sign' TIDAK dicetak. */
 function parseReq(raw) {
   var o = {}, i, eq, kv;
   if (!raw || typeof raw !== 'string') return o;
@@ -45,7 +45,7 @@ module.exports = function (ctx) {
     ctx.LOG((born ? 'report createRole' : 'report ' + (dt || 'event')) + ' SUCCESS!!! · ' +
       'userId:' + (uid || '-') + (role ? ' · roleName:' + role : '') +
       (area ? ' · areaId:' + area : '') +
-      (born ? ' · KARAKTER BARU LAHIR 🎉' : '')); /* r42: SUCCESS!!! → ikon keluarga rpc */
+      (born ? ' · NEW CHARACTER CREATED 🎉' : '')); /* r70: bahasa internal game (owner: "tetep pakai bahasa internal game bukan bahasa Indonesia") — r42: SUCCESS!!! → ikon keluarga rpc */
   }
   ctx.send(ctx.res, '');
 };
