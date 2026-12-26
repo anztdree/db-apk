@@ -311,7 +311,7 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .mancard.err .mtitle{color:#ffb3c2}
 .mancard.warn .mtitle{color:#ffdba8}
 .mancard.user .mtitle{color:#f2e3bd}
-.mdet{font:500 12px/1.55 var(--sans);color:var(--dim);margin-top:3px;overflow-wrap:anywhere}
+.mdet{font:500 12px/1.55 var(--sans);color:var(--dim);margin-top:3px;overflow-wrap:anywhere;white-space:pre-line}
 .mside{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:2px}
 .mt{font:10px var(--mono);color:var(--dim2)}
 .chip.c-warn.on{background:linear-gradient(135deg,rgba(255,170,60,.9),rgba(255,200,90,.55));border-color:transparent;box-shadow:0 2px 14px rgba(255,170,60,.3)}
@@ -327,12 +327,7 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .uavatar.g{color:#9db9ff;background:linear-gradient(135deg,rgba(79,140,255,.17),rgba(79,140,255,.05));border-color:rgba(79,140,255,.35)}
 .uinfo{flex:1;min-width:0}
 .uname{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);overflow-wrap:anywhere;line-height:1.3}
-.umeta{font-family:var(--mono);font-size:10px;color:var(--dim2);margin-top:3px}
-.utag{display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.6px;padding:1.5px 7px;border-radius:6px;
-  margin-left:6px;vertical-align:1.5px;text-transform:uppercase;font-family:var(--sans)}
-.utag.guest{color:#9db9ff;background:rgba(79,140,255,.14);border:1px solid rgba(79,140,255,.3)}
-.utag.char{color:var(--green);background:rgba(45,212,168,.12);border:1px solid rgba(45,212,168,.28)}
-.utag.nodata{color:var(--dim2);background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.umeta{font-family:var(--mono);font-size:10px;color:var(--dim2);margin-top:3px;overflow-wrap:anywhere}
 .uact{flex:none;display:flex;gap:6px}
 .ubtn{width:31px;height:31px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;
   border:1px solid var(--line2);background:var(--panel);color:var(--dim);transition:all .15s;user-select:none}
@@ -424,7 +419,12 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
        r73 (owner: "bahasanya masih campur aduk … kurang jelas kurang rinci … wajib
        jelas rinci bukan bahasa code" + "tidak perlu klik untuk lihat detail") —
        detail kartu = KALIMAT MANUSIA RINCI; baris mentah + klik DIHAPUS dari kartu,
-       detail teknis utuh cukup di tab Console. -->
+       detail teknis utuh cukup di tab Console.
+       r74 (owner: "masih belum layak jadi bahasa manusia … hampir semua teks gak
+       elegan, BAHASA masih bahasa mesin code" + contoh format "[ dungeon-server :
+       port 9005 ] - ready") — detail kartu = format ELEGAN "[ kunci : nilai ] -
+       status" multi-baris; pesan error diterjemahkan jelas; banner chip per baris
+       tab Users DIHAPUS, rincian user jadi bracket yang jelas. -->
   <div class="tabpane on" id="p-man">
     <div id="manhead">
       <div class="chip on" data-mf="all">ALL<span class="n" id="mann">0</span></div>
@@ -802,60 +802,67 @@ document.getElementById('tabs').addEventListener('click',function(ev){
   if(current==='man')renderMan(); /* r70: tab Human — event internal game */
   if(current==='con')load();
 });
-/* ─── r69→r73 — TAB LOG (paling depan) — r70: judul = nama event internal game;
-   r73 (owner: "bahasanya masih campur aduk … kurang jelas kurang rinci … kata-kata yg
-   tab log wajib jelas rinci dalam artian bahasanya jelas bukan bahasa code" + "tidak
-   perlu klik untuk lihat detail karena bagian detail ada di log sebelahnya") — DETAIL =
-   KALIMAT MANUSIA RINCI (jelas dibaca, nilai kunci dipertahankan: nama, uid, port,
-   hero, file, ms) — BUKAN token code, BUKAN frasa Inggris patah-patah. Baris asli TIDAK
-   lagi di kartu (mraw + klik dihapus) — detail teknis utuh tinggal di tab Console.
-   Murni TAMPILAN: tanpa perubahan log server. Ikon emoji = kesengajaan. */
+/* ─── r69→r74 — TAB LOG (paling depan) — r73: detail = kalimat manusia; r74 (owner:
+   "masih belum layak jadi bahasa manusia … hampir semua teks gak elegan, BAHASA masih
+   bahasa mesin code" + contoh format "[ dungeon-server : port 9005 ] - ready") —
+   detail = FORMAT ELEGAN: satu kalimat fakta bersih + baris kunci "[ kunci : nilai ] -
+   status" (multi-baris via \n, CSS pre-line); PESAN ERROR diterjemahkan jelas
+   ("No action Handlers Found : X" → "Server belum punya handler untuk aksi ini"),
+   token soup (type:/action:/ret:) tidak ikut. Judul tetap nama event internal game
+   (aturan r70). Murni TAMPILAN: tanpa perubahan log server. Ikon emoji = kesengajaan. */
 var MANF='all';
 var MTAG={act:'EVENT',ok:'SERVER',user:'ACCOUNT',warn:'WARNING',err:'ERROR'}; /* r71: label kategori per kartu — bahasa internal game */
-var MSRV={'login-server':'Login Server','main-server':'Main Server','chat-server':'Chat Server','dungeon-server':'Dungeon Server','sdk-server':'SDK Server'}; /* r70: nama komponen utk judul online/connect */
-var PN={debug:'panel debug',resource:'file game',loginserver:'login',mainserver:'main',chatserver:'chat',dungeonserver:'dungeon',sdkserver:'SDK'}; /* r73: nama manusia utk port di config */
+var MSRV={'login-server':'Login Server','main-server':'Main Server','chat-server':'Chat Server','dungeon-server':'Dungeon Server','sdk-server':'SDK Server'}; /* r70: nama komponen utk judul online/connect/error */
+var PN={debug:'debug',resource:'resource',loginserver:'login-server',mainserver:'main-server',chatserver:'chat-server',dungeonserver:'dungeon-server',sdkserver:'sdk-server'}; /* r74: nama internal utk port config */
 function toHuman(e){
   var b=e.body||'',m;
   var li=b.indexOf('] '); /* buang label "[ comp ]" dulu — pola ber-anchor (^GET/^connect/^http POST) cocok dgn pesan inti */
   var s=li>=0?b.slice(li+2):b;
   function g(re){m=re.exec(s);return m?m[1]:null;}
   var t='Aktivitas · '+(MSRV[e.comp]||DISP[e.comp]||e.comp),ic='📌',cat='act',det=s.slice(0,80),p,u;
-  /* r73: det = kalimat manusia RINCI — nilai kunci tetap dipertahankan di dalam kalimat */
+  /* r74: det elegan — kalimat fakta + baris "[ kunci : nilai ] - status" */
   if(/config load SUCCESS/.test(s)){
-    ic='⚙️';t='Config Load';p=[];var pr=/port\.(\w+):(\d+)/g;
-    while((u=pr.exec(s)))p.push((PN[u[1]]||u[1])+' :'+u[2]);
-    det='Semua pengaturan server berhasil dibaca'+(p.length?(' — '+p.join(' · ')):'');
+    ic='⚙️';t='Config Load';p=['Semua pengaturan server berhasil dibaca'+(g(/file:(\S+)/)?(' — file '+m[1]):'')];var pr=/port\.(\w+):(\d+)/g;
+    while((u=pr.exec(s)))p.push('[ '+(PN[u[1]]||u[1])+' : port '+u[2]+' ] - ready');
+    det=p.join('\n');
   }
   else if(/server start SUCCESS/.test(s)){ic='🚀';t='Server Start';p=[];u=g(/VERSION:(\S+)/);if(u)p.push('versi '+u);u=g(/pid:(\d+)/);if(u)p.push('proses '+u);det='Engine mulai berjalan'+(p.length?(' — '+p.join(', ')):'');}
-  else if(/EADDRINUSE/.test(s)){ic='⏳';cat='warn';t='Port In Use (EADDRINUSE)';det='Port masih dipakai proses lama — server menunggu 2 detik lalu mencoba lagi (normal, bukan kerusakan)';}
-  else if(/game file server :\d+ online/.test(s)){ic='📦';cat='ok';t='Resource Server Online';p=[];u=g(/:(\d{4}) online/);if(u)p.push('port '+u);u=g(/files:(\d+)/);if(u)p.push(u+' file');u=g(/size:([\d.]+\S*?B)/);if(u)p.push(u);det='Semua file game siap diunduh klien'+(p.length?(' — '+p.join(' · ')):'');}
-  else if(/debug server :4000 online/.test(s)){ic='🛠️';t='Debug Panel Online';u=g(/:(\d{4}) online/);det='Panel debug siap dibuka di browser'+(u?(' — port '+u):'');}
-  else if(/(login|main|chat|dungeon|sdk)-server :\d+ online/.test(s)){ic=(e.comp==='login-server'?'🎫':e.comp==='main-server'?'⚔️':e.comp==='chat-server'?'💬':e.comp==='dungeon-server'?'🗡️':'🛰️');cat='ok';t=(MSRV[e.comp]||e.comp)+' Online';u=g(/:(\d{4}) online/);det=(e.comp==='login-server'?'Siap menerima login pemain':'Siap menerima koneksi pemain')+(u?(' di port '+u):'');}
+  else if(/EADDRINUSE/.test(s)){ic='⏳';cat='warn';t='Port In Use (EADDRINUSE)';u=g(/:(\d{4}) EADDRINUSE/);det='[ port : '+(u||'?')+' ] - masih dipakai proses lama\n- menunggu 2 detik lalu mencoba lagi (normal, bukan kerusakan)';}
+  else if(/game file server :\d+ online/.test(s)){ic='📦';cat='ok';t='Resource Server Online';p=['Paket file game siap diunduh klien'];u=g(/:(\d{4}) online/);if(u)p.push('[ port : '+u+' ] - ready');u=g(/files:(\d+)/);var sz=g(/size:([\d.]+\S*?B)/);if(u)p.push('[ jumlah file : '+u+' ]'+(sz?(' - ukuran '+sz):' - ok'));det=p.join('\n');}
+  else if(/debug server :4000 online/.test(s)){ic='🛠️';t='Debug Panel Online';u=g(/:(\d{4}) online/);det='[ debug : port '+(u||'4000')+' ] - ready\n- panel debugging siap dibuka di browser';}
+  else if(/(login|main|chat|dungeon|sdk)-server :\d+ online/.test(s)){ic=(e.comp==='login-server'?'🎫':e.comp==='main-server'?'⚔️':e.comp==='chat-server'?'💬':e.comp==='dungeon-server'?'🗡️':'🛰️');cat='ok';t=(MSRV[e.comp]||e.comp)+' Online';u=g(/:(\d{4}) online/);det='[ '+e.comp+' : port '+(u||'?')+' ] - ready\n'+(e.comp==='login-server'?'- siap menerima login pemain':'- siap menerima koneksi pemain');}
   else if(/cadangan EMBED/.test(s)){ic='🧰';cat='ok';t='registerUser.js EMBED Synced';det='Cadangan registerUser.js tersinkron dengan disk';}
-  else if(/store.js LAMA|tanpa listAccounts/.test(s)){ic='🚨';cat='err';t='store.js OUTDATED';det='Folder sdk-server di disk LAMA — salin ulang seluruh folder sdk-server dari repo lalu Restart Engine (tab Users tetap mati sampai itu)';}
-  else if(/store SUCCESS!!! · store:/.test(s)){ic='🗄️';cat='ok';t='Store Ready';u=g(/terdaftar:(\d+)/);det='Penyimpanan akun siap'+(u?(' — '+u+' akun terdaftar'):'');}
-  else if(/loginchecknative SUCCESS/.test(s)){ic='✅';cat='user';t='Login Check';p=[];u=g(/username:(\S+)/);if(u)p.push(u);u=g(/uid:(\d+)/);if(u)p.push('(uid '+u+')');u=g(/model:([^·]+)/);det=(p.length?(p.join(' ')+' lolos login'):'Login diperiksa oleh server')+(m?(' — perangkat '+m[1].trim()):'');}
-  else if(/user\.enterGame SUCCESS/.test(s)){ic='🎮';cat='user';t='Enter Game';p=[];u=g(/userId:(\d+)/);var hv=g(/hero:\[([^\]]+)\]/);var lv=g(/level:(\d+)/);det=(u?('Pemain #'+u+' masuk dunia game'):'Pemain masuk dunia game')+(hv?(' — hero '+hv.replace('lvl','level ')):'')+(lv?(' · level '+lv):'');}
-  else if(/report createRole/.test(s)){ic='🎉';cat='user';t='CreateRole';u=g(/roleName:(\S+)/);p=[];var av=g(/areaId:(\S+)/);det='Karakter baru dibuat'+(u?(' — '+u):'')+(av?(' di area '+av):'');}
-  else if(/report gameReady/.test(s)){ic='📣';t='gameReady';det='Klien melaporkan: game siap dimainkan';}
+  else if(/store.js LAMA|tanpa listAccounts/.test(s)){ic='🚨';cat='err';t='store.js OUTDATED';det='Folder sdk-server di disk LAMA\n- salin ulang seluruh folder sdk-server dari repo, lalu Restart Engine (tab Users tetap mati sampai itu)';}
+  else if(/store SUCCESS!!! · store:/.test(s)){ic='🗄️';cat='ok';t='Store Ready';u=g(/terdaftar:(\d+)/);det='Penyimpanan akun siap\n[ akun terdaftar : '+(u||'0')+' ] - ok';}
+  else if(/loginchecknative SUCCESS/.test(s)){ic='✅';cat='user';t='Login Check';p=[];u=g(/username:(\S+)/);if(u)p.push(u);u=g(/uid:(\d+)/);if(u)p.push('(uid '+u+')');u=g(/model:([^·]+)/);det=(p.length?(p.join(' ')+' lolos login'):'Login diperiksa oleh server')+(m?('\n[ perangkat : '+m[1].trim()+' ] - ok'):'');}
+  else if(/user\.enterGame SUCCESS/.test(s)){ic='🎮';cat='user';t='Enter Game';p=[];u=g(/userId:(\d+)/);var hv=g(/hero:\[([^\]]+)\]/);var lv=g(/level:(\d+)/);if(hv){var hp=hv.split(' ');p.push('[ hero : '+hp[0]+' ]'+(hp[1]?(' - level '+hp[1].replace('lvl','')):''));}if(lv)p.push('[ level : '+lv+' ] - ok');det=(u?('Pemain #'+u+' masuk dunia game'):'Pemain masuk dunia game')+(p.length?('\n'+p.join('\n')):'');}
+  else if(/report createRole/.test(s)){ic='🎉';cat='user';t='CreateRole';u=g(/roleName:(\S+)/);var av=g(/areaId:(\S+)/);det='Karakter baru dibuat untuk '+(u||'akun baru')+(av?('\n[ area : '+av+' ] - ok'):'');}
+  else if(/report gameReady/.test(s)){ic='📣';t='gameReady';det='Game siap dimainkan di klien';}
   else if(/http POST \/v1\/data\/report/.test(s)){ic='📣';t='Report · HTTP';det='Duplikat HTTP dari laporan SDK — sama dengan baris di atasnya';}
   else if(/report \S+/.test(s)){ic='📣';t='Report · '+(g(/report (\S+)/)||'event');det='Klien mengirim laporan ke SDK server';}
-  else if(/User\.GetServerList/.test(s)){ic='📋';t='GetServerList';u=g(/"serverId":"([^"]+)"/);var nv=g(/"name":"([^"]+)"/);det='Daftar server dikirim ke klien'+(nv?(' — server "'+nv+'"'):'')+(u?(' (id '+u+')'):'');}
-  else if(/User\.SaveHistory/.test(s)){ic='💾';t='SaveHistory';u=g(/todayLoginCount":(\d+)/);var sv=g(/serverId:(\d+)/);det='Riwayat login disimpan'+(u?(' — login ke-'+u+' hari ini'):'')+(sv?(' di server '+sv):'');}
+  else if(/User\.GetServerList/.test(s)){ic='📋';t='GetServerList';u=g(/"serverId":"([^"]+)"/);var nv=g(/"name":"([^"]+)"/);det='Daftar server dikirim ke klien'+(nv?('\n[ server : '+nv+' ]'+(u?(' - id '+u):'')):'');}
+  else if(/User\.SaveHistory/.test(s)){ic='💾';t='SaveHistory';u=g(/todayLoginCount":(\d+)/);var sv=g(/serverId:(\d+)/);det='Riwayat login disimpan'+(u?('\n[ login hari ini : ke-'+u+' ]'):'')+(sv?('\n[ server id : '+sv+' ]'):'');}
   else if(/registerUser|registerVisitor|loginByName/.test(s)){ic='📝';cat='user';t=g(/(registerUser|registerVisitor|loginByName)/)||'Register';det='Akun diproses — password disimpan sebagai hash, bukan teks polos';}
-  else if(/autoLogin/.test(s)){ic='🔑';cat='user';t='autoLogin';u=g(/username\\?":\\?"([^\\",]+)\\?"/);var ai=g(/uid\\?":\\?"(\d+)/);det=(u?u:'Pemain')+(ai?(' (uid '+ai+')'):'')+' masuk otomatis dengan sesi tersimpan';}
-  else if(/verify ret:0/.test(s)){ic='🛡️';cat='ok';t='Verify Session';det='Token sesi pemain terverifikasi (ret 0)';}
+  else if(/autoLogin/.test(s)){ic='🔑';cat='user';t='autoLogin';u=g(/username\\?":\\?"([^\\",]+)\\?"/);var ai=g(/uid\\?":\\?"(\d+)/);det=(u?u:'Pemain')+(ai?(' (uid '+ai+')'):'')+' masuk otomatis — sesi tersimpan dipakai';}
+  else if(/verify ret:0/.test(s)){ic='🛡️';cat='ok';t='Verify Session';det='Sesi pemain terverifikasi — token valid (ret 0)';}
   else if(/^connect /.test(s)){ic='🔌';t='Socket Connect';det='Klien terhubung — sesi baru dimulai';}
   else if(/user edit SUCCESS/.test(s)){ic='✏️';cat='user';t='Edit User';u=g(/username:(\S+) → (\S+)/);det=u?('Akun '+m[1]+' diganti menjadi '+m[2]):('Perubahan akun: '+s.slice(0,80));}
   else if(/user delete SUCCESS/.test(s)){ic='🗑️';cat='user';t='Delete User';u=g(/username:(\S+)/);det=(u?('Akun '+u+' dihapus'):'Akun dihapus')+' — datanya dipindah ke .trash';}
   else if(/js-error/.test(s)){ic='🐞';cat='err';t='Client JS Error';det=s.slice(0,140);}
-  else if(/ · 404 · /.test(s)||/errorCode: ?404/.test(s)){ic='⚠️';cat='warn';u=g(/(?:GET \/bs\/|Downloading )(\S+?)(?: ·| FAILED)/);t='404 Not Found';det='Berkas '+(u?('/bs/'+u):'')+' tidak ada di paket game — klien tetap berjalan (hanya tampilan, tidak berbahaya)';}
-  else if(/^GET /.test(s)){ic='📄';t='Resource GET';u=g(/ (\/bs\/\S+?) · /);var ms=g(/· (\d+)ms/);det='Berkas '+(u?u.slice(u.lastIndexOf('/')+1):'')+' terkirim ke klien'+(ms?(' ('+ms+' ms)'):'');}
+  else if(/ · 404 · /.test(s)||/errorCode: ?404/.test(s)){ic='⚠️';cat='warn';u=g(/(?:GET \/bs\/|Downloading )(\S+?)(?: ·| FAILED)/);t='404 Not Found';det='File '+(u?('/bs/'+u):'')+' tidak ada di paket game\n- klien tetap jalan (hanya tampilan, tidak berbahaya)';}
+  else if(/^GET /.test(s)){ic='📄';t='Resource GET';u=g(/ (\/bs\/\S+?) · /);var ms=g(/· (\d+)ms/);det='[ file : '+(u?u.slice(u.lastIndexOf('/')+1):'?')+' ]'+(ms?(' - terkirim ('+ms+' ms)'):' - terkirim');}
   else if(/\/v1\/system\/init/.test(s)){ic='🤝';t='SDK Init';det='SDK klien melakukan handshake perangkat';}
   else if(/getNotice/.test(s)){ic='📰';t='getNotice';det='Klien memeriksa papan pengumuman (balasan kosong = tidak ada pengumuman)';}
   else if(/^http POST/.test(s)){ic='🛰️';t='SDK HTTP';det='Permintaan HTTP ke SDK: '+s.slice(0,60);}
-  else if(e.sev==='err'){ic='🐞';cat='err';t='Error · '+(MSRV[e.comp]||DISP[e.comp]||e.comp);det='Pesan error: '+s.slice(0,100);}
-  else if(e.sev==='warn'){ic='⚠️';cat='warn';t='Warning · '+(MSRV[e.comp]||DISP[e.comp]||e.comp);det='Pesan: '+s.slice(0,100);}
+  else if(e.sev==='err'){ic='🐞';cat='err';t='Error · '+(MSRV[e.comp]||DISP[e.comp]||e.comp); /* r74: pesan error diterjemahkan jelas — token soup dibuang */
+    u=g(/No action Handlers Found : (\S+)/);
+    if(u){det='Server belum punya handler untuk aksi ini\n[ aksi : '+u+' ] - tidak ditemukan';}
+    else{u=g(/(\S+) FAILED!!!/);var rt=g(/ret:(\d+)/);
+      if(u){det='[ aksi : '+u+' ] - gagal'+(rt?(' (kode '+rt+')'):'');}
+      else{det=s.replace(/^⚠️\s*/,'').slice(0,120);}
+    }
+  }
+  else if(e.sev==='warn'){ic='⚠️';cat='warn';t='Warning · '+(MSRV[e.comp]||DISP[e.comp]||e.comp);det=s.replace(/^⚠️\s*/,'').slice(0,120);}
   return {ic:ic,cat:cat,t:t,det:det};
 }
 function renderMan(){
@@ -935,7 +942,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r73'; /* r73: tag panel — dibandingkan dgn storeTag/debugTag dari server (min-based: debug≥73, store≥68) */
+var PANEL_R='r74'; /* r74: tag panel — dibandingkan dgn storeTag/debugTag dari server (min-based: debug≥74, store≥68) */
 function tagOk(tag,min){var m=/r(\d+)/i.exec(String(tag||''));return !!m&&parseInt(m[1],10)>=min;} /* r69: merah HANYA bila tag lebih tua dari minimal yang diketahui — panel boleh lebih baru dari folder lain (update bertahap) */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
@@ -953,16 +960,17 @@ function tagPill(name,tag,min){
   return '<div class="pill'+(tagOk(tag,min)?' ok':' bad')+'" title="tag '+name+' di server — merah bila lebih tua dari r'+min+' (folder yang tersalin tidak lengkap)">'+name+' <b>'+esc(tag)+'</b></div>';
 }
 function renderUsers(err){
-  var h='<div class="ustat">'+enginePills(ENGST)+tagPill('debug',(ENGST||{}).debugTag,73)+tagPill('store',USTAG,68)+'</div>';
+  /* r74: banner chip per baris (Tamu/Karakter/Tanpa karakter) DIHAPUS — status masuk
+     rincian bracket yang jelas: "[ uid : N ] - [ dibuat : … ] - [ login terakhir : … ]" */
+  var h='<div class="ustat">'+enginePills(ENGST)+tagPill('debug',(ENGST||{}).debugTag,74)+tagPill('store',USTAG,68)+'</div>';
   if(err)h+='<div class="uerr">⚠️ GAGAL MEMUAT USER — '+esc(err)+'</div>';
   if(!USERS.length&&!err)h+='<div class="empty">(belum ada user terdaftar — registrasi dari game / registerUser)</div>';
   for(var i=0;i<USERS.length;i++){
     var u=USERS[i];
     h+='<div class="urow"><div class="uavatar'+(u.isGuest?' g':'')+'">'+esc(String(u.uid||'?').slice(-2))+'</div>'+
-      '<div class="uinfo"><div class="uname">'+esc(u.username)+
-      (u.isGuest?'<span class="utag guest">Tamu</span>':'')+
-      (u.hasData?'<span class="utag char">Karakter</span>':'<span class="utag nodata">Tanpa karakter</span>')+'</div>'+
-      '<div class="umeta">uid '+esc(u.uid)+' · dibuat '+fmtWhen(u.created)+' · login '+fmtWhen(u.lastLogin)+'</div></div>'+
+      '<div class="uinfo"><div class="uname">'+esc(u.username)+'</div>'+
+      '<div class="umeta">[ uid : '+esc(u.uid)+' ] - [ dibuat : '+fmtWhen(u.created)+' ] - [ login terakhir : '+fmtWhen(u.lastLogin)+' ]</div>'+
+      '<div class="umeta">[ karakter : '+(u.hasData?'ada':'tidak ada')+' ] - [ tipe : '+(u.isGuest?'tamu':'akun biasa')+' ]</div></div>'+
       '<div class="uact">'+
       '<div class="ubtn" data-act="edit" title="Edit user (username / password)"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div>'+
       '<div class="ubtn del" data-act="del" data-u="'+esc(u.username)+'" title="Hapus user"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>'+
