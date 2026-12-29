@@ -288,8 +288,8 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
    (userId:1001 · 4ms · ret:0), rincian penuh (baris mentah + tabel k:v + stack)
    di balik panah 🔍. Ulangan berurutan yang identik = SATU kartu ×N (connect/
    disconnect spam jadi rapi). Log sumber TIDAK diubah — murni tampilan panel. ─── */
-#manhead{display:flex;gap:6px;padding:9px 12px 5px;flex:none;align-items:center}
-#mansrv{display:flex;gap:6px;overflow-x:auto;padding:0 12px 7px;flex:none;scrollbar-width:none}
+/* r93: kepala ALL/ISSUES/KEY dihapus — kepala tab Log = 5 chip server SAJA */
+#mansrv{display:flex;gap:6px;overflow-x:auto;padding:9px 12px 7px;flex:none;scrollbar-width:none}
 #mansrv::-webkit-scrollbar{display:none}
 .mschip{flex:none;display:flex;align-items:center;gap:5px;font:800 9.5px/1 var(--sans);letter-spacing:.6px;
   padding:6px 11px;border-radius:9px;border:1px solid rgba(255,255,255,.10);color:var(--dim);cursor:pointer;
@@ -298,6 +298,7 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .mschip:hover{color:var(--ink);border-color:rgba(255,255,255,.22)}
 .mschip.on{color:#10131a;background:linear-gradient(135deg,#ffe9b8,#e8cf9a);border-color:#e8cf9a;box-shadow:0 2px 12px rgba(232,207,154,.25)}
 .mschip.on .sdot{background:rgba(0,0,0,.5)}
+.mschip .merr{font:800 9px/1 var(--mono);color:#ff8fa5;background:rgba(255,77,109,.18);border:1px solid rgba(255,77,109,.42);border-radius:8px;padding:2px 6px;margin-left:1px} /* r93: hitungan [ERROR] per server */
 #manwrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   margin:0 12px;padding-bottom:10px}
 .gcard{display:flex;gap:11px;align-items:stretch;margin-bottom:7px;padding:10px 12px;border-radius:13px;
@@ -309,19 +310,16 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gcard.warn{border-left:4px solid rgba(255,170,60,.95);background:linear-gradient(180deg,rgba(255,170,60,.10),var(--panel))}
 .gcard.err{box-shadow:0 2px 18px rgba(255,77,109,.10)}
 .gcard.warn{box-shadow:0 2px 18px rgba(255,170,60,.10)}
-.gtile{width:42px;min-height:42px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;
-  font-size:21px;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.13),rgba(255,255,255,.035));
-  border:1px solid var(--line2);box-shadow:0 3px 10px rgba(0,0,0,.35);align-self:flex-start}
-.gcard.ok .gtile{background:linear-gradient(135deg,rgba(45,212,168,.30),rgba(45,212,168,.07));border-color:rgba(45,212,168,.5)}
-.gcard.err .gtile{background:linear-gradient(135deg,rgba(255,77,109,.34),rgba(255,77,109,.09));border-color:rgba(255,77,109,.5)}
-.gcard.warn .gtile{background:linear-gradient(135deg,rgba(255,170,60,.34),rgba(255,170,60,.09));border-color:rgba(255,170,60,.5)}
+/* r93: tile 42px DIHAPUS (owner: "jangan seperti itu nanti makan banyak tempat ..
+   malah maksudnya full icon tapi size nya sesuai dengan font size aja jangan
+   diperbesar") — ikon = emoji inline SEUKURAN FONT di baris judul */
 .gmain{flex:1;min-width:0}
-.gtop{display:flex;align-items:center;gap:8px;min-width:0}
+.gtop{display:flex;align-items:center;gap:7px;min-width:0;font-size:12.5px;flex-wrap:wrap}
+.gico{flex:none;font-size:1em;line-height:1} /* r93: emoji baris ASLI, seukuran font */
 .gsrv{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  font:800 11.5px/1 var(--mono);letter-spacing:.4px;padding:5px 10px;border-radius:8px;border:1px solid}
-.gtime{margin-left:auto;flex:none;font:10.5px var(--mono);color:var(--dim2);font-feature-settings:'tnum'}
-.gevent{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap;min-width:0}
-.gname{font:700 15px/1.3 var(--sans);color:var(--ink);letter-spacing:.2px;overflow-wrap:anywhere;word-break:break-word}
+  font:800 11px/1 var(--mono);letter-spacing:.4px;padding:4px 9px;border-radius:8px;border:1px solid}
+.gtime{margin-left:auto;flex:none;font:10px var(--mono);color:var(--dim2);font-feature-settings:'tnum'}
+.gname{font:700 12.5px/1.3 var(--sans);color:var(--ink);letter-spacing:.2px;overflow-wrap:anywhere;word-break:break-word}
 .gcard.err .gname{color:#ffb3c2}
 .gcard.warn .gname{color:#ffdba8}
 .gstat{flex:none;font:800 10px/1 var(--mono);letter-spacing:.5px;padding:4px 10px;border-radius:999px}
@@ -330,12 +328,20 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gstat.warn{background:rgba(255,170,60,.15);color:#ffc98a;border:1px solid rgba(255,170,60,.42)}
 .gmult{flex:none;font:800 10px/1 var(--mono);padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.07);
   color:var(--dim);border:1px solid var(--line)}
-.gmeta{margin-top:5px;font:500 11px/1.7 var(--mono);color:#b9c4d4;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:2px 11px}
+.gmeta{margin-top:6px;font:500 11px/1.7 var(--mono);color:#b9c4d4;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:2px 10px}
+.gmeta .gm-it{display:inline-flex;align-items:center;gap:3px}
+.gmeta .gi{font-size:1em;line-height:1;font-style:normal;flex:none} /* r93: ikon token SEUKURAN FONT (🔗🛡📦⚡👤🆔🎯) */
 .gmeta .mk{color:var(--gold2);opacity:.85}
+.gmeta .gv{color:var(--ink)}
+.gmeta .gv.tok-ok{color:#6ee7c0} /* r93: ret:0 · verify:true */
+.gmeta .gv.tok-bad{color:#ff9db1} /* r93: ret:5 · ret bukan nol */
+.gmeta .gv.tok-warn{color:#ffc98a} /* r93: verify:false */
 .gmeta .gm{color:var(--dim)}
 .gmore{font:700 10px/1.7 var(--mono);color:var(--gold);opacity:.75}
 .gdet{display:none;margin-top:9px;border-top:1px dashed rgba(255,255,255,.10);padding-top:9px}
 .gcard.open .gdet{display:block;animation:fadeUp .16s ease-out}
+.gopen{flex:none;align-self:center;font-size:13px;opacity:.4}
+.gcard.open .gopen{opacity:.95}
 .gdet .gd-raw{font:500 10.5px/1.55 var(--mono);color:#aeb9c9;background:rgba(0,0,0,.28);border-left:3px solid var(--line2);
   border-radius:8px;padding:7px 9px;white-space:pre-wrap;word-break:break-word;margin-bottom:7px}
 .gdet .kvt{margin:6px 0 2px}
@@ -345,11 +351,8 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gdiv span{font:700 9px/1 var(--mono);letter-spacing:1.2px;color:var(--dim2)}
 .gload{width:100%;text-align:center;padding:9px;margin-bottom:8px;border-radius:10px;border:1px dashed var(--line2);
   background:rgba(255,255,255,.025);color:var(--dim);font:700 10px var(--mono);letter-spacing:.8px;cursor:pointer;text-transform:uppercase;transition:all .15s}
-.gload:hover{color:var(--gold);border-color:var(--gold-line);background:var(--gold-soft)} /* r92: SHOW OLDER */
-.chip.c-warn.on{background:linear-gradient(135deg,rgba(255,170,60,.9),rgba(255,200,90,.55));border-color:transparent;box-shadow:0 2px 14px rgba(255,170,60,.3)}
-.chip.c-imp.on{background:linear-gradient(135deg,rgba(232,207,154,.9),rgba(232,207,154,.5));border-color:transparent;box-shadow:0 2px 14px rgba(232,207,154,.28)}
-.chip.c-warn .n{background:rgba(255,170,60,.18);color:var(--orange)}
-.chip.c-imp .n{background:rgba(232,207,154,.2);color:var(--gold)}
+.gload:hover{color:var(--gold);border-color:var(--gold-line);background:var(--gold-soft)} /* r93: ▲N — ikon + angka, tanpa kata karangan */
+/* r93: pil ISSUES/KEY dihapus bersama kepala lama — chip warna khusus tak terpakai */
 .urow{display:flex;align-items:center;gap:11px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.045);
   transition:background .15s;animation:fadeUp .15s ease-out}
 .urow:hover{background:rgba(255,255,255,.03)}
@@ -439,18 +442,19 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
     </div>
   </div>
 
-  <!-- r92 (owner 29 Des: "masih banyak teks polosan · pemisahan judul pun gak jelas
-       tiap server · server apa log apa · di suruh pakai bahasa game") — kartu = BARIS
-       ASLI server (format contoh owner r42): emoji asli + [ nama server ] + pesan asli
-       + pill SUCCESS!!!/FAILED!!! + token mono asli; rincian penuh di panah 🔍.
-       Chip server kini ADA di tab Log (pemisahan per server jelas). Log diambil ulang
-       tiap tab Log dibuka & saat kembali ke panel — TANPA timer (aturan no auto-refresh). -->
+  <!-- r93 (owner 29 Des: "elemen judul cuma ada 5 .. sdk server, login server, main
+       server, chat server dan dungeon-server" + "jangan seperti itu nanti makan banyak
+       tempat .. malah maksudnya full icon tapi size nya sesuai dengan font size aja
+       jangan diperbesar" + "udah bagus coba saat bikin kode nya . saya mau lihat
+       hasilnya") — kepala tab Log = 5 chip server SAJA (tanpa ALL/ISSUES/KEY; angka
+       merah = hitungan [ERROR] server itu; tap = fokus, tap lagi = kembali 5 server).
+       Kartu 2 baris kompak: emoji ASLI baris SEUKURAN FONT + [ server ] + event + pill
+       status asli (SUCCESS!!!/FAILED!!!/ERROR/WARN) + waktu, lalu baris token k:v
+       berikon inline seukuran font (🔗 serverurl · 🛡 verify · 📦 ready · ⚡ ms ·
+       👤 userId · 🆔 battleId · 🎯 ret). Log SISTEM/client bukan kartu di sini (log
+       tetap utuh di tab Console). Log diambil ulang tiap tab Log dibuka & saat kembali
+       ke panel — TANPA timer (aturan no auto-refresh). -->
   <div class="tabpane on" id="p-man">
-    <div id="manhead">
-      <div class="chip on" data-mf="all">ALL<span class="n" id="mann">0</span></div>
-      <div class="chip c-warn" data-mf="masalah">ISSUES<span class="n" id="manw">0</span></div>
-      <div class="chip c-imp" data-mf="penting">KEY<span class="n" id="manp">0</span></div>
-    </div>
     <div id="mansrv"></div>
     <div id="manwrap"><div class="empty">(menunggu aktivitas… — log dimuat saat panel dibuka)</div></div>
   </div>
@@ -834,21 +838,43 @@ document.getElementById('tabs').addEventListener('click',function(ev){
      token k:v        ← token asli (userId:1001 · 4ms · ret:0) — mono di bawah judul
      🔍 detail       ← baris mentah utuh + tabel k:v (data JSON dibongkar labelPath) + stack
    Ulangan berurutan identik (connect/disconnect spam) = SATU kartu ×N.
-   Sumber data tetap /console — tab Console tidak berubah; log server TIDAK diubah. */
-var MANF='all',MANSHOW=400,MANCACHE={},MANSRV='',GOPEN={}; /* r92: cache parse per entri + grup terbuka */
+   Sumber data tetap /console — tab Console tidak berubah; log server TIDAK diubah.
+   r93 (persetujuan owner: "udah bagus coba saat bikin kode nya . saya mau lihat
+   hasilnya") — kepala = 5 chip server SAJA + hitungan [ERROR] merah per server
+   (tap = fokus, tap lagi = semua); kartu 2 baris kompak TANPA tile: emoji ASLI
+   seukuran font + token k:v berikon inline seukuran font (🔗🛡📦⚡👤🆔🎯🔑);
+   kartu [ERROR]/FAILED!!! TERBUKA OTOMATIS + rinci (owner: "kalau waktu error harus
+   jelas Rinci"); ret/verify berwarna sesuai nilai; ▲N tanpa kata karangan. */
+var MANSHOW=400,MANCACHE={},MANSRV='',GOPEN={}; /* r93: cache parse per entri; GOPEN tri-state (absen=default, 0=tutup, 1=buka) */
 var GCC={'login-server':'#ffb020','main-server':'#2dd4a8','chat-server':'#b48cff','dungeon-server':'#ff8a3d',
   'sdk-server':'#7dd3fc','sistem':'#4f8cff','resource':'#22d3ee','debug':'#ff7eb0','client':'#ff9db1',
   'engine-java':'#8a93a6','client-java':'#b48cff','process':'#4f8cff'}; /* r92: warna per nama server (bracket) */
+/* r93: chip = 5 server SAJA (owner: "elemen judul cuma ada 5") — SISTEM/client bukan
+   chip & bukan kartu di tab Log; lognya tetap utuh di tab Console */
 var SRVCHIP=[['login-server','#ffb020'],['main-server','#2dd4a8'],['chat-server','#b48cff'],
-  ['dungeon-server','#ff8a3d'],['sdk-server','#7dd3fc'],['sistem','#4f8cff'],['client','#ff9db1']];
-/* gParse — satu baris log → {label,name,st,chips,plain,kvrows,free} — cache per entri */
+  ['dungeon-server','#ff8a3d'],['sdk-server','#7dd3fc']];
+function isGameSrv(g){return g==='login-server'||g==='main-server'||g==='chat-server'||g==='dungeon-server'||g==='sdk-server';}
+/* gParse — satu baris log → {label,name,st,chips,plain,kvrows,free,ico,t} — cache per entri.
+   r93 FIX FORMAT KAWAT (normEntry debug/index.js): baris /console = 3 baris
+   "[ts] [client-java]" + "EMOJI [ label ]" + "EMOJI [ label ] pesan" — judul [comp]
+   polosan tidak membaca label server (RE2/RE parseEntry hanya utk judul 1 baris; tab
+   Console BEKU — tidak disentuh), jadi di sini label server ASLI diambil dari baris
+   [ label ] r42 (spasi dalam), judul [comp] dibuang, tag [ERROR]/[WARN] dobel dibuang
+   (sev sudah dari body), baris label dobel dilewati, emoji & waktu diambil dari baris
+   asli. Format lama 1 baris tetap jalan. */
 function gParse(e){
   var ck=e.t+'|'+e.body;
   if(MANCACHE[ck])return MANCACHE[ck];
-  var b=e.body||'';
-  var lm=/^(?:\S+ )?\[ ([A-Za-z-]+) \] /.exec(b);
-  var label=lm?lm[1]:e.comp;
-  var msg=lm?b.slice(lm[0].length):b;
+  var b=e.body||'',ts0='';
+  var mT=/^\[\d{2}:\d{2}:\d{2}\] \[[a-z-]+\](\[ERROR\]|\[WARN\])?/.exec(b);
+  if(mT){ts0=(mT[0].match(/\d{2}:\d{2}:\d{2}/)||[''])[0];b=b.slice(mT[0].length).replace(/^\n/,'');}
+  var EMO='(🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🧹|✅|🌐|❌|📨|🔌|⏳|🛠️|📄)'; /* alternation literal + u — bukan charclass (bug surrogate r19) */
+  var lm=new RegExp('^(?:'+EMO+' )?\\[ ([A-Za-z-]+) \\] ?','u').exec(b);
+  var ico='',label=e.comp,msg=b;
+  if(lm){ico=lm[1]||'';label=lm[2];msg=b.slice(lm[0].length);}
+  var tg=/^(\[ERROR\]|\[WARN\]) ?/.exec(msg);if(tg)msg=msg.slice(tg[0].length); /* tag dobel — sev sudah dari body */
+  if(label){var lm2=new RegExp('^\\n(?:'+EMO+' )?\\[ ([A-Za-z-]+) \\] ?','u').exec(msg);
+    if(lm2&&lm2[2]&&lm2[2].toLowerCase()===label.toLowerCase())msg=msg.slice(lm2[0].length);} /* r93: baris label dobel (kawat 3 baris) — label = GRUP 2 (grup 1 = emoji) */
   var lines=msg.split('\n');
   var head=lines[0],cont=lines.slice(1);
   var st='',name=head,rest='';
@@ -868,6 +894,8 @@ function gParse(e){
     toks=(head2?[head2]:[]).concat(seg.slice(1));
   }
   name=name.replace(/[ ·]+$/,'');
+  /* r93: nama server di depan pesan dobel dengan chip [ label ] — dibuang di tampilan saja ("login-server :9001 online" → ":9001 online") */
+  if(/^(login-server|main-server|chat-server|dungeon-server|sdk-server)$/.test(String(label)))name=name.replace(new RegExp('^'+label+'(?: server)? '),'');
   var chips=[],plain=[],jsonT=[],i,t,km;
   for(i=0;i<toks.length;i++){
     t=String(toks[i]).replace(/^ ?· ?/,'');if(!t)continue;
@@ -898,7 +926,7 @@ function gParse(e){
     else kvrows.push([jsonT[i][0],jsonT[i][1]]);
   }
   if(kvrows.length>250){kvrows=kvrows.slice(0,250);free.push('… '+(kvrows.length)+' baris pertama — baris utuh di tab Console / Copy');}
-  var P={label:label,name:name,st:st,chips:chips,plain:plain,kvrows:kvrows,free:free};
+  var P={label:label,name:name,st:st,chips:chips,plain:plain,kvrows:kvrows,free:free,ico:ico,t:(e.t||ts0)};
   MANCACHE[ck]=P;return P;
 }
 function srvGroup(P){var l=String(P.label).toLowerCase();
@@ -906,10 +934,8 @@ function srvGroup(P){var l=String(P.label).toLowerCase();
   if(l==='login-server'||l==='main-server'||l==='chat-server'||l==='dungeon-server'||l==='sdk-server')return l;
   return 'sistem';} /* r49 tetap: process/resource/debug/engine-java = kelompok SISTEM */
 function srvColor(P){return GCC[String(P.label).toLowerCase()]||'#8a93a6';}
-function isKey(P){ /* KEY = domain account + battle (bahasa game) */
-  return /verify|enterGame|loginGame|loginchecknative|GetServerList|loginByName|registerUser|registerVisitor|autoLogin|report createRole|report gameReady|reportBattlleLog|BattleStart|BattleEnd|report /.test(P.name);
-}
-function gKey(c){return c.k+'@'+c.last.t;} /* kunci status terbuka — stabil antar render */
+/* r93: isKey dihapus — pil KEY tidak ada lagi */
+function gKey(c){return c.k+'@'+(c.P.t||c.last.t);} /* kunci status terbuka — stabil antar render (r93: waktu dari judul kawat) */
 /* detailHtml — rincian penuh: baris mentah + tabel k:v + blok mono (stack) */
 function detailHtml(e,P){
   var h='<div class="gd-raw">'+esc(e.body)+'</div>';
@@ -925,28 +951,52 @@ function detailHtml(e,P){
   if(P.free.length)h+='<div class="kpre">'+esc(P.free.join('\n'))+'</div>';
   return h;
 }
-/* cardHtml — kartu baris game: tile emoji + [ label ] + event + STATUS + token + 🔍 */
+/* r93 — gToken: satu token → HTML berikon inline SEUKURAN FONT (owner: "full icon
+   tapi size nya sesuai dengan font size aja jangan diperbesar"). Ikon dari isi token,
+   bukan kosakata karangan: 🔗 serverurl · 🛡 verify · 📦 ready · ⚡ Nms · 👤 userId ·
+   🆔 battleId · 🎯 ret · 🚨 error/errorRecord/errorMsg; k:v lain = 🔑; token polosan
+   tampil apa adanya. Warna isi token dari NILAINYA: ret:0 / verify:true hijau,
+   ret bukan nol merah, verify:false oranye. */
+function gToken(t){
+  var m=/^([A-Za-z_][\w.\[\]]{0,40}:)(.*)$/.exec(t),ico,k,v,vc='';
+  if(m){
+    k=m[1];v=m[2]===''?'-':m[2];ico='🔑';
+    if(/^serverurl:/.test(k))ico='🔗';
+    else if(/^verify:/.test(k))ico='🛡';
+    else if(/^ready:/.test(k))ico='📦';
+    else if(/^(userId|user|uid):/.test(k))ico='👤';
+    else if(/^battleId:/.test(k))ico='🆔';
+    else if(/^ret:/.test(k))ico='🎯';
+    else if(/^(error|errorRecord|errorMsg):/.test(k))ico='🚨';
+    if(/^ret:/.test(k))vc=v==='0'?' tok-ok':' tok-bad';
+    else if(/^verify:/.test(k))vc=/^true/.test(v)?' tok-ok':(/^false/.test(v)?' tok-warn':''); /* r93: nilai asli bisa "false (login check off)" — cek awalan */
+    return '<span class="gm-it"><span class="gi">'+ico+'</span><span class="mk">'+esc(k)+'</span><span class="gv'+vc+'">'+esc(v)+'</span></span>';
+  }
+  if(/^\d+ms$/.test(t))return '<span class="gm-it"><span class="gi">⚡</span><span class="gv">'+esc(t)+'</span></span>';
+  return '<span class="gm-it"><span class="gm">'+esc(t)+'</span></span>';
+}
+/* cardHtml — kartu 2 baris kompak (r93): emoji inline + [ label ] + event + STATUS
+   + token berikon + 🔍; kartu error TERBUKA OTOMATIS; border kiri = warna server */
 function cardHtml(c,idx){
   var e=c.last,P=c.P;
   var cat=e.sev==='err'?'err':e.sev==='warn'?'warn':(P.st==='SUCCESS!!!'?'ok':'rpc');
   var col=srvColor(P);
-  var open=GOPEN[gKey(c)];
-  var metas=P.chips.concat(P.plain),MAXM=6;
-  var h='<div class="gcard '+cat+(open?' open':'')+'" data-gi="'+idx+'">'+
-    '<div class="gtile">'+(e.ico||(e.sev==='err'?'🐞':e.sev==='warn'?'⚠️':'⚙️'))+'</div>'+
+  var gk=gKey(c);
+  var open=GOPEN[gk]===undefined?(cat==='err'):!!GOPEN[gk]; /* r93: [ERROR]/FAILED!!! terbuka sendiri — rinci */
+  var metas=P.chips.concat(P.plain),MAXM=5;
+  var ico=P.ico||(cat==='err'?'🚨':cat==='warn'?'⚠️':'⚙️'); /* emoji ASLI baris (r93: dari [ label ] kawat); cadangan dari kosakata log game */
+  var h='<div class="gcard '+cat+(open?' open':'')+'" data-gi="'+idx+'"'+((cat==='ok'||cat==='rpc')?' style="border-left-color:'+col+'"':'')+'>'+
     '<div class="gmain"><div class="gtop">'+
+      '<span class="gico">'+ico+'</span>'+
       '<span class="gsrv" style="color:'+col+';border-color:'+col+'55;background:'+col+'16">[ '+esc(P.label)+' ]</span>'+
-      '<span class="gtime">'+esc(e.t)+'</span></div>'+
-      '<div class="gevent"><span class="gname">'+esc(P.name)+'</span>'+
+      '<span class="gname">'+esc(P.name)+'</span>'+
       (P.st?'<span class="gstat '+(P.st==='SUCCESS!!!'?'ok':(P.st==='FAILED!!!'||P.st==='ERROR')?'err':'warn')+'">'+esc(P.st)+'</span>':'')+
-      (c.n>1?'<span class="gmult">×'+c.n+'</span>':'')+'</div>';
+      (c.n>1?'<span class="gmult">×'+c.n+'</span>':'')+
+      '<span class="gtime">'+esc(P.t||e.t)+'</span></div>';
   if(metas.length){
     h+='<div class="gmeta">';
-    for(var i=0;i<metas.length&&i<MAXM;i++){
-      var t=metas[i],m=/^([A-Za-z_][\w.\[\]]{0,40}:)(.*)$/.exec(t);
-      h+=m?'<span><span class="mk">'+esc(m[1])+'</span>'+esc(m[2])+'</span>':'<span class="gm">'+esc(t)+'</span>';
-    }
-    if(metas.length>MAXM)h+='<span class="gmore">+'+(metas.length-MAXM)+' → 🔍</span>';
+    for(var i=0;i<metas.length&&i<MAXM;i++)h+=gToken(metas[i]);
+    if(metas.length>MAXM)h+='<span class="gmore">+'+(metas.length-MAXM)+' 🔍</span>';
     h+='</div>';
   }
   h+='<div class="gdet">'+detailHtml(e,P)+'</div></div>'+
@@ -964,53 +1014,50 @@ function buildGroups(){ /* urutan waktu; ulangan berurutan identik → 1 grup ×
   }
   return cards;
 }
-function renderMan(){
+function renderMan(){ /* r93: 5 server SAJA — SISTEM/client bukan kartu di tab Log */
   var w=document.getElementById('manwrap');
-  var nw=0,np=0,i;
-  for(i=0;i<ALL.length;i++){
-    if(ALL[i].sev==='err'||ALL[i].sev==='warn')nw++;
-    if(isKey(gParse(ALL[i])))np++;
-  }
-  document.getElementById('mann').textContent=ALL.length;
-  document.getElementById('manw').textContent=nw;
-  document.getElementById('manp').textContent=np;
+  var i;
+  renderSrvChips(); /* angka merah per server ikut segar tiap render */
   var groups=buildGroups().filter(function(c){
-    if(MANSRV&&srvGroup(c.P)!==MANSRV)return false;
-    if(MANF==='masalah'&&!(c.last.sev==='err'||c.last.sev==='warn'))return false;
-    if(MANF==='penting'&&!isKey(c.P))return false;
+    var g=srvGroup(c.P);
+    if(!isGameSrv(g))return false;
+    if(MANSRV&&g!==MANSRV)return false;
     return true;
   });
   var from=Math.max(0,groups.length-MANSHOW);
-  var h='',prev=null;
-  if(from>0)h+='<div class="gload" id="mload">▲ show older — '+from+' more</div>';
+  var h='',prev='';
+  if(from>0)h+='<div class="gload" id="mload">▲ '+from+'</div>'; /* r93: ▲N — tanpa kata karangan */
   for(i=from;i<groups.length;i++){
-    var c=groups[i];
-    if(prev){var d=timeSec(c.last.t)-timeSec(prev.t);if(d>=60)h+='<div class="gdiv"><span>'+esc(prev.t)+'</span></div>';}
-    h+=cardHtml(c,i);prev=c.last;
+    var c=groups[i],cT=c.P.t||c.last.t; /* r93: waktu dari judul kawat ([ts] [comp]) */
+    if(prev){var d=timeSec(cT)-timeSec(prev);if(d>=60)h+='<div class="gdiv"><span>'+esc(prev)+'</span></div>';}
+    h+=cardHtml(c,i);prev=cT;
   }
-  renderMan._g=groups; /* r92: grup ter-render — klik toggle memakai referensi ini */
-  w.innerHTML=h||'<div class="empty">'+(ALL.length?'(no events in this filter)':'(menunggu aktivitas… — log dimuat saat panel dibuka)')+'</div>';
+  renderMan._g=groups; /* grup ter-render — klik toggle memakai referensi ini */
+  w.innerHTML=h||'<div class="empty">'+(ALL.length?'(belum ada log 5 server di rentang ini)':'(menunggu aktivitas… — log dimuat saat panel dibuka)')+'</div>';
   w.scrollTop=w.scrollHeight; /* pin bawah — entri terbaru langsung terlihat */
 }
 function timeSec(t){var p=String(t||'').split(':');return p.length===3?((+p[0])*3600+(+p[1])*60+(+p[2])):NaN;}
-function renderSrvChips(){
+function renderSrvChips(){ /* r93: 5 chip SAJA + hitungan [ERROR] merah per server */
   var el=document.getElementById('mansrv');
-  var h='<div class="mschip'+(MANSRV?'':' on')+'" data-ms="">ALL</div>';
-  for(var i=0;i<SRVCHIP.length;i++){var s=SRVCHIP[i];
-    h+='<div class="mschip'+(MANSRV===s[0]?' on':'')+'" data-ms="'+s[0]+'"><span class="sdot" style="background:'+s[1]+'"></span>'+s[0]+'</div>';}
+  var cnt={},i,e,P,g;
+  for(i=0;i<ALL.length;i++){
+    e=ALL[i];if(e.sev!=='err')continue;
+    P=gParse(e);g=srvGroup(P);
+    if(!isGameSrv(g))continue;
+    cnt[g]=(cnt[g]||0)+1;
+  }
+  var h='';
+  for(i=0;i<SRVCHIP.length;i++){var s=SRVCHIP[i];
+    h+='<div class="mschip'+(MANSRV===s[0]?' on':'')+'" data-ms="'+s[0]+'"><span class="sdot" style="background:'+s[1]+'"></span>'+s[0]+
+       (cnt[s[0]]?'<span class="merr">'+cnt[s[0]]+'</span>':'')+'</div>';}
   el.innerHTML=h;
 }
-document.getElementById('manhead').addEventListener('click',function(ev){
-  var c=ev.target.closest('.chip');
-  if(!c)return;
-  document.querySelectorAll('#manhead .chip').forEach(function(x){x.classList.remove('on');});
-  c.classList.add('on');MANF=c.dataset.mf;
-  renderMan();
-});
+/* r93: listener #manhead dihapus — pil ALL/ISSUES/KEY tidak ada lagi */
 document.getElementById('mansrv').addEventListener('click',function(ev){
   var c=ev.target.closest('.mschip');
   if(!c)return;
-  MANSRV=c.dataset.ms||'';
+  var same=c.classList.contains('on');
+  MANSRV=same?'':c.dataset.ms; /* r93: tap chip = fokus server itu; tap lagi = kembali 5 server */
   renderSrvChips();renderMan();
 });
 document.getElementById('manwrap').addEventListener('click',function(ev){
@@ -1023,8 +1070,9 @@ document.getElementById('manwrap').addEventListener('click',function(ev){
   var gi=parseInt(card.getAttribute('data-gi'),10);
   if(gi<0||!renderMan._g||!renderMan._g[gi])return;
   var c=renderMan._g[gi],k=gKey(c);
-  if(GOPEN[k])delete GOPEN[k];else GOPEN[k]=1;
-  card.classList.toggle('open');
+  var isOpen=card.classList.contains('open');
+  GOPEN[k]=isOpen?0:1; /* r93: tri-state — absen=default (error terbuka), 0=tutup, 1=buka */
+  card.classList.toggle('open',!isOpen);
 });
 /* r92 — refresh tanpa timer (aturan no auto-refresh tetap): log diambil ulang saat
    kembali ke tab panel (pindah app → Chrome) dan saat tab Log di-tap. */
