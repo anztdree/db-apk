@@ -8,6 +8,22 @@
 <style>
 /* ═══════════════════════════════════════════════════════════════════
 /* ═══════════════════════════════════════════════════════════════════
+   DEBUG CONSOLE HD — ronde-104 (owner 30 Des malam, screenshot HP r102:
+   "check server itu di dalam apk dengan tujuan apakah ada file baru di folder
+   root sehingga apk selalu baca isi folder Root server selalu terbaru, bukan
+   malah tambah tab di website"):
+   (1) TAB CHECK SERVER DIHAPUS TOTAL — keputusan owner: "check server" =
+       mekanisme APK-SIDE (shell index-native.html @265 GET ./manifest.json?v=
+       <random> tiap buka — memastikan isi folder root server terbaru selalu
+       terbaca), BUKAN tab di website. HTML tab+pane, JS (loadCheck/renderCheck/
+       analyzeCheck/chkStep/chkPill/CHK), CSS (chkstep/chkfact/chkflow) dan
+       handler tab — semuanya dibuang. Bukti cek tetap hidup di ALIRAN CONSOLE
+       sebagai kartu RES (r103) — GET /bs/manifest.json · 200 · SUCCESS!!! per
+       buka APK — dan di tab Network (ring /net). log tetap UTUH (r50);
+   (2) sub-judul plat serif (r103) & lembar raw gelap (r103) TETAP — screenshot
+       owner diambil dari r102 (21:43, sebelum r103 jadi 21:59) — keluhan
+       "cuma di bold" & "polos" sudah terjawab di r103, kini di bawa APK r104;
+   ═══════════════════════════════════════════════════════════════════
    DEBUG CONSOLE HD — ronde-103 (owner 30 Des: "saya sering update
    android/data/server sebagai server internal .. setiap apk buka seperti harus
    ada check resource server .. mgkin di dalam apk ada hanya saja tidak terlihat
@@ -512,44 +528,6 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .kgrid .kg.wide .kv{white-space:pre-wrap}
 .kgrid .kg.free{border-style:dashed;color:#64748b}
 
-/* ─── r102 Bagian B: TAB CHECK SERVER — rantai cek server + kartu fakta ─── */
-#chkhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 6px;flex:none}
-#chkwrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-  margin:4px 12px 0;border:1px solid var(--line);border-radius:var(--r);background:#fbfcfe;padding:10px 12px 12px}
-.chktitle{font-size:10px;letter-spacing:1.4px;color:var(--gold);font-weight:800;text-transform:uppercase;
-  display:flex;align-items:center;gap:8px;font-family:var(--sans)}
-.chktitle::before{content:'';width:14px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--gold2))}
-.chksum{font-family:var(--mono);font-size:10px;color:var(--gold);padding:2px 9px;border:1px solid var(--gold-line);
-  border-radius:10px;background:var(--gold-soft);font-weight:700}
-.chkstep{position:relative;display:flex;gap:10px;align-items:center;padding:9px 11px;border-radius:12px;
-  border:1px solid var(--line);background:#fff;margin-bottom:8px;box-shadow:0 1px 2px rgba(15,23,42,.04);
-  animation:fadeUp .16s ease-out}
-.chkstep .cico{flex:none;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center}
-.chkstep .cico .sgi{width:14px;height:14px}
-.chkstep .cnum{flex:none;width:16px;height:16px;border-radius:6px;background:#eef2f7;border:1px solid var(--line);
-  color:#4d5a6e;font:800 9.5px/15px var(--mono);text-align:center}
-.chkstep .cmain{flex:1;min-width:0}
-.chkstep .cname{font:800 12px/1.3 var(--mono);color:#101828;overflow-wrap:anywhere;letter-spacing:.2px}
-.chkstep .cdesc{font:500 10px/1.55 var(--mono);color:#64748b;overflow-wrap:anywhere;word-break:break-word;margin-top:2px}
-.chkstep .cstat{flex:none;font:800 10px/1 var(--mono);letter-spacing:.5px;padding:4px 10px;border-radius:999px;color:#fff}
-.chkstep.ok{border-color:rgba(22,163,74,.30)}
-.chkstep.ok .cico{color:#16a34a;background:rgba(22,163,74,.10);border:1px solid rgba(22,163,74,.28)}
-.chkstep.ok .cstat{background:#16a34a}
-.chkstep.wait{opacity:.72}
-.chkstep.wait .cico{color:#64748b;background:#f1f5f9;border:1px solid var(--line)}
-.chkstep.wait .cstat{background:#94a3b8}
-.chkstep.bad{border-color:rgba(220,38,38,.35);box-shadow:0 4px 18px rgba(220,38,38,.10)}
-.chkstep.bad .cico{color:#dc2626;background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.30)}
-.chkstep.bad .cstat{background:#dc2626}
-.chkflow{height:8px;margin:-6px 0 -6px 24px;border-left:2px dashed #cbd5e1}
-.chkfact{border:1px solid var(--gold-line);background:var(--gold-soft);border-radius:12px;padding:9px 11px;margin-top:4px}
-.chkfact .ftitle{font:800 9.5px/1 var(--mono);letter-spacing:.8px;color:#92400e;text-transform:uppercase;margin-bottom:7px}
-.chkfact .frow{display:flex;gap:7px;align-items:flex-start;margin-bottom:6px}
-.chkfact .frow:last-child{margin-bottom:0}
-.chkfact .frow .sgi{width:12px;height:12px;color:#b45309;flex:none;margin-top:2px}
-.chkfact .frow .ftxt{font:600 10.5px/1.55 var(--mono);color:#713f12;overflow-wrap:anywhere;word-break:break-word}
-.chkfact .frow .ftxt b{color:#431407}
-
 /* ─── r100: ANIMASI BUKA RINCIAN — grid-rows 0fr→1fr (tanpa JS, ringan) ─── */
 .gdet{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-3px);
   transition:grid-template-rows .26s cubic-bezier(.4,0,.2,1),opacity .2s ease,transform .2s ease}
@@ -661,11 +639,11 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
     <div class="tb on" data-t="con"><svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Console</div>
     <div class="tb" data-t="net"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3c2.5 2.6 4 5.7 4 9s-1.5 6.4-4 9c-2.5-2.6-4-5.7-4-9s1.5-6.4 4-9z"/></svg>Network</div>
     <!-- r67 (owner): tab System diganti tab Users — config.json bebas user hardcode;
-         daftar user terdaftar dikelola di sini (edit/hapus) -->
+         daftar user terdaftar dikelola di sini (edit/hapus).
+         r104 (owner): tab CHECK SERVER DIHAPUS — "check server itu di dalam apk
+         dengan tujuan apakah ada file baru di folder root .. bukan malah tambah
+         tab di website" — bukti cek = kartu RES di Console (r103) -->
     <div class="tb" data-t="users"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Users</div>
-    <!-- r102 Bagian B (rencana owner): tab CHECK SERVER — rantai cek server
-         server start → :9000 → connect → verify → loginchecknative → init/GetServerList -->
-    <div class="tb" data-t="check"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>CHECK SERVER</div>
   </div>
 
   <div class="tabpane on" id="p-con">
@@ -705,20 +683,6 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
       </div>
     </div>
     <div id="userswrap"><div class="empty">(memuat…)</div></div>
-  </div>
-
-  <!-- r102 Bagian B (rencana owner): CHECK SERVER — rantai cek server + kartu fakta
-       terbukti (manifest.json?v= + /v1/system/init, config live dari config.json).
-       Status dibaca dari log ASLI + /net + /status saat tab dibuka / tombol Muat —
-       TANPA auto-refresh (aturan no timer). -->
-  <div class="tabpane" id="p-check">
-    <div id="chkhead">
-      <div class="chktitle">Check Server <span class="chksum" id="chksum">–</span></div>
-      <div class="uactions">
-        <div class="ab uab" id="b-check-refresh"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>Muat</div>
-      </div>
-    </div>
-    <div id="chkwrap"><div class="empty">(memuat…)</div></div>
   </div>
 
 </div>
@@ -1026,7 +990,6 @@ document.getElementById('tabs').addEventListener('click',function(ev){
   document.getElementById('p-'+current).classList.add('on');
   if(current==='net')loadNet();
   if(current==='users')loadUsers(); /* r67: tab Users menggantikan System */
-  if(current==='check')loadCheck(); /* r102 Bagian B: CHECK SERVER */
   if(current==='con')load();
 });
 /* ─── r94 — SATU LOG DI TAB CONSOLE (owner: "2 log ini tetep tidak efektif .. saya
@@ -1414,122 +1377,6 @@ function loadNet(){
     nw.scrollTop=nw.scrollHeight;
   }).catch(function(){document.getElementById('netwrap').innerHTML='<div class="empty">(konsol tak terjangkau)</div>';});
 }
-/* ─── r102 Bagian B — TAB CHECK SERVER (rencana owner): memperjelas rantai cek
-   server — server start → :9000 → connect → verify → loginchecknative →
-   init/GetServerList. Status tiap langkah dibaca dari LOG ASLI (nama event
-   verbatim — nol karangan) + ring /net (:9000) + port hidup /status.
-   Fakta terbukti (kartu fakta): APK mengecek server via manifest.json?v= +
-   /v1/system/init — config live dari config.json. TANPA auto-refresh (aturan
-   no timer) — data segar saat tab dibuka / tombol Muat. ─── */
-function analyzeCheck(){ /* satu lintasan atas log — langkah terakhir yang terlihat = status */
-  var r={start:null,boot:{},cfgload:null,file9000:null,manifestLog:null,connect:null,connectN:0,verify:null,verifyBad:null,
-         lcn:null,init:null,initBad:null,gsl:null,gslBad:null};
-  for(var i=0;i<ALL.length;i++){
-    var e=ALL[i],P=gParse(e),nm=String(P.name||''),g=srvGroup(P);
-    if(!r.start&&nm==='server start'&&P.st==='SUCCESS!!!')r.start={t:e.t};
-    if(/^:\d+ online$/.test(nm)&&P.st==='SUCCESS!!!'&&isGameSrv(g))r.boot[g]=e.t;
-    if(!r.cfgload&&nm==='config load'&&P.st==='SUCCESS!!!')r.cfgload={t:e.t};
-    if(nm.indexOf('game file server')===0&&P.st==='SUCCESS!!!')r.file9000={t:e.t,nm:nm};
-    if(!r.manifestLog&&/^GET \/bs\/manifest\.json/.test(nm)&&P.st==='SUCCESS!!!')r.manifestLog={t:e.t}; /* r103: baris cek resource server per buka APK (gate index-native.js r103) */
-    if(nm==='connect'&&isGameSrv(g)){r.connectN++;r.connect={t:e.t};}
-    if(/^verify /.test(nm)){if(P.st==='SUCCESS!!!')r.verify={t:e.t};else if(P.st==='FAILED!!!')r.verifyBad={t:e.t};}
-    if(nm==='loginchecknative'&&P.st==='SUCCESS!!!')r.lcn={t:e.t};
-    if(/^http GET \/v1\/system\/init/.test(nm)){if(P.st==='SUCCESS!!!')r.init={t:e.t};else if(P.st==='FAILED!!!')r.initBad={t:e.t};}
-    if(/GetServerList/.test(nm)){if(P.st==='SUCCESS!!!')r.gsl={t:e.t};else if(P.st==='FAILED!!!')r.gslBad={t:e.t};}
-  }
-  return r;
-}
-function loadCheck(){ /* r102: konsol + /net + /status segar bersama — tanpa timer */
-  Promise.all([
-    fetch('/console?tab=all&n=200000').then(function(r){return r.json();}),
-    fetch('/net?_='+Date.now()).then(function(r){return r.json();}),
-    fetch('/status?_='+Date.now()).then(function(r){return r.json();}).catch(function(){return null;})
-  ]).then(function(res){
-    ALL=res[0].lines.map(parseEntry);
-    CHK=analyzeCheck();
-    CHK.net=res[1].lines||[];
-    CHK.st=res[2];
-    document.getElementById('dot').classList.remove('bad');
-    renderCheck();
-  }).catch(function(){
-    document.getElementById('dot').classList.add('bad');
-    document.getElementById('chkwrap').innerHTML='<div class="empty">(konsol tak terjangkau)</div>';
-  });
-}
-var CHK=null;
-function chkPill(ok,bad){ /* pil langkah: SUCCESS!!! (kata ASLI game) / FAILED!!! / menunggu */
-  if(bad)return '<span class="cstat" style="background:#dc2626">FAILED!!!</span>';
-  if(ok)return '<span class="cstat" style="background:#16a34a">SUCCESS!!!</span>';
-  return '<span class="cstat" style="background:#94a3b8">menunggu</span>';
-}
-function chkStep(n,ico,nm,ok,bad,desc,okdesc){
-  var cls=bad?'bad':ok?'ok':'wait';
-  var ic=bad?'alert':ok?'check':ico;
-  var d=ok&&okdesc?okdesc:desc;
-  return '<div class="chkstep '+cls+'">'+
-    '<span class="cnum">'+n+'</span>'+
-    '<span class="cico">'+SG(ic)+'</span>'+
-    '<div class="cmain"><div class="cname">'+esc(nm)+'</div><div class="cdesc">'+d+'</div></div>'+
-    chkPill(ok&&!bad,bad)+'</div>';
-}
-function renderCheck(){
-  if(!CHK)return;
-  var r=CHK,okN=0,TOT=6,i;
-  /* langkah 1 — server start: baris boot ASLI index-native.js + port hidup /status */
-  var alive=r.st?(r.st.alive||{}):{},ver=r.st?(r.st.version||'–'):'–';
-  var s1ok=!!r.start,s1d='log: server start SUCCESS!!! · VERSION:'+esc(ver)+(r.start?' · '+esc(r.start.t):'');
-  if(s1ok)okN++;
-  /* langkah 2 — :9000: game file server online + cek resource server per buka APK
-     (r103: baris GET manifest.json kini di LOG ASLI — gate index-native.js —
-     plus hitungan lengkap di ring /net) */
-  var mf=0,mft='';for(i=0;i<r.net.length;i++){if(String(r.net[i].u||'').indexOf('manifest.json')>=0){if(!mft)mft=r.net[i].t;mf++;}}
-  var s2ok=!!r.file9000,s2d=s2ok?('log: game file server :9000 online SUCCESS!!! · '+esc(r.file9000.t)+
-    (r.manifestLog?' · GET /bs/manifest.json · 200 · SUCCESS!!! · '+esc(r.manifestLog.t):
-     mf?' · manifest.json ×'+mf+' req ring /net (terakhir '+esc(mft)+')':' · menunggu GET /bs/manifest.json')):'log: game file server :9000 online SUCCESS!!!';
-  if(s2ok)okN++;
-  /* langkah 3 — connect: socket open klien game (new TSSocketClient) */
-  var s3ok=!!r.connect,s3d=s3ok?('log: connect id:… · socket open · session start · '+esc(r.connect.t)+' · ×'+r.connectN):'log: connect id:… · socket open · session start';
-  if(s3ok)okN++;
-  /* langkah 4 — verify: XXTEA challenge main/chat/dungeon (login-server verify:false — off) */
-  var s4ok=!!r.verify,s4d=s4ok?('log: verify ret:0 SUCCESS!!! · id:… · '+esc(r.verify.t)):'log: verify ret:0 SUCCESS!!! · id:… (login-server verify:false — login check off)';
-  if(s4ok)okN++;
-  /* langkah 5 — loginchecknative: GET /loginchecknative login-server (dex singersmooth.onLoginFinished) */
-  var s5ok=!!r.lcn,s5d=s5ok?('log: loginchecknative SUCCESS!!! · uid:… · code:0 · '+esc(r.lcn.t)):'log: loginchecknative SUCCESS!!! · uid:… · code:0';
-  if(s5ok)okN++;
-  /* langkah 6 — init/GetServerList: /v1/system/init sdk-server + GetServerList login-server */
-  var s6ok=!!(r.init||r.gsl),
-      s6d=(r.init&&r.gsl)?('log: http GET /v1/system/init … · 200 · '+esc(r.init.t)+' · GetServerList ret:0 · '+esc(r.gsl.t)):
-          r.init?('log: http GET /v1/system/init … · 200 · '+esc(r.init.t)+' · GetServerList menunggu'):
-          r.gsl?('log: GetServerList ret:0 SUCCESS!!! · '+esc(r.gsl.t)+' · /v1/system/init menunggu'):
-          'log: http GET /v1/system/init … · 200 · GetServerList ret:0 SUCCESS!!!';
-  if(s6ok)okN++;
-  var h=chkStep(1,'rocket','server start',s1ok,false,s1d)+
-    '<div class="chkflow"></div>'+
-    chkStep(2,'doc',':9000',s2ok,false,s2d)+
-    '<div class="chkflow"></div>'+
-    chkStep(3,'plug','connect',s3ok,false,s3d)+
-    '<div class="chkflow"></div>'+
-    chkStep(4,'shield','verify',s4ok,!!r.verifyBad,s4d)+
-    '<div class="chkflow"></div>'+
-    chkStep(5,'login','loginchecknative',s5ok,false,s5d)+
-    '<div class="chkflow"></div>'+
-    chkStep(6,'globe','init/GetServerList',s6ok,!!(r.initBad||r.gslBad),s6d);
-  /* kartu fakta terbukti — bukti = baris log ASLI, bukan karangan */
-  var cfgd=r.cfgload?('log: config load SUCCESS!!! · file:sistem/config.json · '+esc(r.cfgload.t)):'log: config load SUCCESS!!! · file:sistem/config.json';
-  var ports=r.st?((r.st.ports||[]).join(' ')||'–'):'–';
-  var alive5=[],i5;
-  if(r.st){for(i5=0;i5<SRVCHIP.length;i5++){var s5=SRVCHIP[i5][0],ok5=alive[s5]===true||!!r.boot[s5]; /* r102: sdk-server bukan socket — status juga dari baris boot ASLI */
-    alive5.push('<span style="display:inline-flex;align-items:center;gap:4px;font:700 10px/1 var(--mono);color:'+(ok5?'#16a34a':'#94a3b8')+'">'+SG(ok5?'check':'x')+esc(s5)+(r.boot[s5]?' · '+esc(r.boot[s5]):'')+'</span>');}}
-  h+='<div class="chkfact"><div class="ftitle">Fakta Cek — terbukti</div>'+
-    '<div class="frow">'+SG('globe')+'<div class="ftxt">APK mengecek server via <b>manifest.json?v=</b> (:9000, '+mf+' req) + <b>/v1/system/init</b> (sdk-server)</div></div>'+
-    '<div class="frow">'+SG('gear')+'<div class="ftxt">config live dari <b>config.json</b> — '+esc(cfgd)+'</div></div>'+
-    '<div class="frow">'+SG('plug')+'<div class="ftxt">port hidup: <b>'+esc(ports)+'</b></div></div>'+
-    '<div style="display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 0 2px 19px">'+alive5.join('')+'</div>'+
-    '</div>';
-  document.getElementById('chkwrap').innerHTML=h;
-  document.getElementById('chksum').textContent=okN+'/'+TOT+' SUCCESS!!!';
-}
-document.getElementById('b-check-refresh').addEventListener('click',function(){loadCheck();});
 /* --- r67 USERS tab (menggantikan tab System — owner: "di bagian config.json kok
    bisa ada user yg di hardcode jelas tidak boleh . lebih baik ganti tombol system
    dengan list user yg terdaftar bisa edit hapus user") — sumber = GET /users
@@ -1537,7 +1384,7 @@ document.getElementById('b-check-refresh').addEventListener('click',function(){l
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r103'; /* r103 (owner): cek resource server TERLIHAT — baris GET/POST component resource (:9000, termasuk manifest.json per buka APK — gate index-native.js r103) = kartu RES cyan di Console + bukti langkah :9000 dari log · sub-judul event = plat serif italic ber-garis emas · rincian klik dirakit: strip kepala (chip+pill+waktu) + chip k:v token judul + lembar raw gelap beraksen warna — log tetap UTUH (r50), mesin log index.js tidak berubah */
+var PANEL_R='r104'; /* r104 (owner): tab CHECK SERVER DIHAPUS TOTAL — "check server itu di dalam apk dengan tujuan apakah ada file baru di folder root sehingga apk selalu baca isi folder Root server selalu terbaru, bukan malah tambah tab di website" — bukti cek tetap hidup di Console sebagai kartu RES (r103: GET /bs/manifest.json · 200 · SUCCESS!!! per buka APK) + ring /net · plat serif r103 & lembar raw gelap r103 tetap · log UTUH (r50), mesin log index.js tidak berubah */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
