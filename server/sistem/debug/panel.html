@@ -8,6 +8,33 @@
 <style>
 /* ═══════════════════════════════════════════════════════════════════
 /* ═══════════════════════════════════════════════════════════════════
+   DEBUG CONSOLE HD — ronde-103 (owner 30 Des: "saya sering update
+   android/data/server sebagai server internal .. setiap apk buka seperti harus
+   ada check resource server .. mgkin di dalam apk ada hanya saja tidak terlihat
+   jelas saya ingin memperbaiki agar ini terlihat lebih jelas" + sub-judul
+   "kalau hanya di bold terasa kurang elegan mewah menarik" + rincian klik
+   "terlihat sangat polos, tidak rapi, tidak enak di pandang"):
+   (1) CEK RESOURCE SERVER TERLIHAT — pasangan seed: index-native.js gate kini
+       mencakup manifest.json (shell index-native.html @265 GET
+       ./manifest.json?v=<random> = cek resource server per buka APK — selalu
+       tembus cache, tepat 1× per buka; aset massa js//resource/ TETAP senyap
+       r29); panel: entri http component 'resource' (GET/POST :9000) kini = KARTU
+       RES khas cyan di aliran Console (semula baris senyap SISTEM) — chip
+       resource + chip metode + chip status + pil SUCCESS!!!, path+ms di
+       keterangan; 404 = kartu merah terbuka sendiri (r93 tetap);
+   (2) SUB-JUDUL ELEGAN — nama event di bawah dua widget bukan bold polos lagi:
+       plat serif italic ber-garis emas (gname = pill plate + dash gradien emas,
+       gaya .utitle/.brand) — mewah tanpa emoji, tanpa gambar;
+   (3) RINCIAN KLIK MEWAH — detail dirakit ulang: strip kepala (chip server +
+       pil status + waktu), chip k:v menambah token judul (chips+plain) sehingga
+       detail tak pernah kosong, dan raw = LEMBAR TERMINAL GELAP (slate #0f172a)
+       beraksen warna: SUCCESS!!! hijau / FAILED!!! merah / [ERROR]/[WARN]
+       merah-amber / kunci k:v emas / pemisah · redup / [ label ] sky / jam abu —
+       isi UTUH, hanya dekorasi tampilan (esc dulu, lalu span);
+   (4) CHECK SERVER langkah :9000 — bukti kini dari LOG ASLI (GET manifest.json)
+       + ring /net. Log tetap UTUH (r50), mesin log index.js tidak berubah,
+       tanpa auto-refresh (r33).
+   ═══════════════════════════════════════════════════════════════════
    DEBUG CONSOLE HD — ronde-102 (rencana owner 28 Des, disetujui — "Bagian A"
    panel :4000 + "Bagian B" tab CHECK SERVER; mulai dari awal tanpa nomor r):
    (1) KARTU DUA WIDGET — baris atas kartu = DUA widget saja: [chip server
@@ -435,7 +462,23 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 /* ─── r102 Bagian A: KARTU DUA WIDGET — baris atas = [chip server] + [pill status]
    saja; keterangan (nama event + badge enum) pindah ke bawah (.gsub) ─── */
 .gsub{display:flex;align-items:center;gap:6px;margin-top:7px;min-width:0;flex-wrap:wrap}
-.gsub .gname{margin-top:0}
+/* r103 — SUB-JUDUL ELEGAN (owner: "kalau hanya di bold terasa kurang elegan mewah
+   menarik") — plat serif italic + dash gradien emas (gaya utitle/brand), bukan
+   bold polos; tanpa emoji, tanpa gambar */
+.gsub .gname{display:inline-flex;align-items:center;gap:8px;max-width:100%;
+  padding:6px 14px;border-radius:12px;background:linear-gradient(180deg,#ffffff,#f6f8fb);
+  border:1px solid var(--line);box-shadow:0 1px 3px rgba(15,23,42,.06);
+  font:italic 700 12.5px/1.4 var(--serif);color:#1f2937;
+  overflow-wrap:anywhere;word-break:break-word}
+.gsub .gname::before{content:'';width:14px;height:2px;border-radius:2px;flex:none;
+  background:linear-gradient(90deg,var(--gold),var(--gold2))}
+/* r103 — KARTU RES = cek resource server (:9000) khas cyan, bukan baris senyap */
+.gcard.res{border-left:4px solid #0891b2;
+  background:linear-gradient(180deg,rgba(8,145,178,.06),rgba(8,145,178,.01) 58%),#fff;
+  box-shadow:0 4px 18px rgba(8,145,178,.08)}
+.gcard.res.err{border-left-color:#dc2626}
+.gcard.res.warn{border-left-color:#d97706}
+.gcard.res .gpath{color:#155e75}
 .gcard.lcn{border-left:4px solid #0d9488;
   background:linear-gradient(180deg,rgba(13,148,136,.07),rgba(13,148,136,.01) 58%),#fff;
   box-shadow:0 4px 18px rgba(13,148,136,.10)}
@@ -511,13 +554,27 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gdet{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-3px);
   transition:grid-template-rows .26s cubic-bezier(.4,0,.2,1),opacity .2s ease,transform .2s ease}
 .gdet>.gdi{min-height:0;overflow:hidden}
-.gdet>.gdi>.gdc{margin-top:9px;border-top:1px dashed #dbe2ea;padding-top:9px}
+.gdet>.gdi>.gdc{margin-top:9px}
+/* r103 — RINCIAN KLIK MEWAH (owner: "terlihat sangat polos, tidak rapi, tidak
+   enak di pandang") — strip kepala + lembar terminal gelap beraksen warna */
+.gdet-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;
+  padding-bottom:8px;border-bottom:1px dashed #dbe2ea}
+.gdet-top .gtime{margin-left:auto}
+.gdet-raw{margin-top:9px;border-radius:10px;background:#0f172a;color:#cbd5e1;
+  font:500 10.5px/1.6 var(--mono);padding:10px 12px;white-space:pre-wrap;word-break:break-word;
+  overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px rgba(148,163,184,.14)}
+.gdet-raw .rw-st{color:#4ade80;font-weight:800}
+.gdet-raw .rw-er{color:#f87171;font-weight:800}
+.gdet-raw .rw-wa{color:#fbbf24;font-weight:800}
+.gdet-raw .rw-ts{color:#94a3b8}
+.gdet-raw .rw-k{color:#fbbf24;font-weight:600}
+.gdet-raw .rw-sep{color:#475569}
+.gdet-raw .rw-lb{color:#7dd3fc;font-weight:700}
 .gcard.open .gdet,.qrow.open .gdet{grid-template-rows:1fr;opacity:1;transform:none}
 .gopen{flex:none;align-self:center;opacity:.4;color:var(--dim);transition:transform .26s cubic-bezier(.4,0,.2,1),opacity .2s}
 .gopen .sgi{width:14px;height:14px}
 .gcard.open .gopen{opacity:.9;transform:rotate(180deg)}
-.gd-raw{font:500 10.5px/1.55 var(--mono);color:#475569;background:#f1f5f9;border-left:3px solid #cbd5e1;
-  border-radius:8px;padding:7px 9px;white-space:pre-wrap;word-break:break-word;margin-bottom:7px}
+/* gd-raw lama (kotak abu polos) diganti .gdet-raw gelap beraksen (r103) */
 .gdiv{display:flex;align-items:center;gap:9px;margin:8px 2px 6px}
 .gdiv::before,.gdiv::after{content:'';flex:1;height:1px;background:var(--line)}
 .gdiv span{font:700 9px/1 var(--mono);letter-spacing:1.2px;color:var(--dim2)}
@@ -875,6 +932,16 @@ document.getElementById('console').addEventListener('click',function(ev){
   GOPEN[k]=isOpen?0:1;
   card.classList.toggle('open',!isOpen);
 });
+/* r103 — CEK RESOURCE SERVER = KARTU (owner: "setiap apk buka seperti harus ada
+   check resource server .. di dalam apk ada hanya saja tidak terlihat jelas"):
+   entri http component 'resource' (GET/POST :9000 — manifest.json per buka APK
+   [shell @265], index-native.html, setting_BS_Android.bin, base.version,
+   resource.version, serversetting.json, 4xx/5xx, >2 dtk) kini KARTU RES khas cyan
+   di aliran Console — bukan baris senyap lagi. Aset massa (js/ resource/ db/
+   upgrade/) tetap senyap (r29 — tidak pernah masuk log). */
+function isResCheck(c){
+  return String((c.last&&c.last.comp)||'').toLowerCase()==='resource'&&/^(GET|POST) /.test(String(c.P.name));
+}
 function render(){ /* r97: SATU aliran log = kartu 5 server SAJA (r93) — boot/SISTEM jadi widget ikon (r97) */
   var el=document.getElementById('console');
   var lw=document.getElementById('logwrap');
@@ -883,15 +950,16 @@ function render(){ /* r97: SATU aliran log = kartu 5 server SAJA (r93) — boot/
      dan nama sistem pun gak ada harusnya di log"): baris boot ASLI "<server> :PORT
      online SUCCESS!!!" jadi widget ikon, kelompok SISTEM (server start · debug online ·
      resource · debug · process · engine-java · client-java) tidak tampil — keduanya
-     tetap UTUH di Copy/Unduh/Ekspor (ALL raw, tidak dibuang) */
-  var groups=buildGroups().filter(function(c){return visible(c.last)&&srvGroup(c.P)!=='sistem'&&!/^:\d+ online$/.test(String(c.P.name));});
+     tetap UTUH di Copy/Unduh/Ekspor (ALL raw, tidak dibuang). r103: entri cek
+     resource server = KARTU RES — keluar dari kelompok senyap (permintaan owner). */
+  var groups=buildGroups().filter(function(c){return visible(c.last)&&(srvGroup(c.P)!=='sistem'||isResCheck(c))&&!/^:\d+ online$/.test(String(c.P.name));});
   var from=Math.max(0,groups.length-MANSHOW);
   var h='',prev='';
   if(from>0)h+='<div class="gload">▲ '+from+'</div>';
   for(var i=from;i<groups.length;i++){
     var c=groups[i],cT=c.P.t||c.last.t;
     if(prev){var d=timeSec(cT)-timeSec(prev);if(d>=60)h+='<div class="gdiv"><span>'+esc(prev)+'</span></div>';}
-    h+=isGameSrv(srvGroup(c.P))?cardHtml(c,i):qrowHtml(c,i);
+    h+=(isGameSrv(srvGroup(c.P))||isResCheck(c))?cardHtml(c,i):qrowHtml(c,i); /* r103: res check = kartu */
     prev=cT;
   }
   render._g=groups; /* grup ter-render — klik toggle memakai referensi ini */
@@ -1110,10 +1178,40 @@ function kvClass(k,v){
   if(/^verify:/.test(k))return /^true/.test(v)?' tok-ok':(/^false/.test(v)?' tok-warn':'');
   return '';
 }
+/* r103 — raw tampilan beraksen warna di lembar gelap: konten UTUH — esc dulu, lalu
+   span dekoratif (teks TIDAK diubah — r50/r95 tetap): SUCCESS!!!/FAILED!!! hijau-
+   merah, [ERROR]/[WARN], jam abu, kunci k:v emas, pemisah · redup, [ label ] sky */
+function rawHtml(s){
+  var h=esc(s);
+  h=h.replace(/SUCCESS!!!|FAILED!!!/g,'<span class="rw-st">$&</span>');
+  h=h.replace(/\[ERROR\]/g,'<span class="rw-er">[ERROR]</span>').replace(/\[WARN\]/g,'<span class="rw-wa">[WARN]</span>');
+  h=h.replace(/\d{2}:\d{2}:\d{2}/g,'<span class="rw-ts">$&</span>');
+  h=h.replace(/(^|[\s·])([A-Za-z_][\w.\[\]]{0,40}):/g,'$1<span class="rw-k">$2:</span>');
+  h=h.replace(/·/g,'<span class="rw-sep">·</span>');
+  h=h.replace(/\[ ([A-Za-z-]+) \]/g,'<span class="rw-lb">[ $1 ]</span>');
+  return h;
+}
+/* detailHtml r103 — rincian klik dirakit (owner: "terlihat sangat polos, tidak
+   rapi, tidak enak di pandang"): strip kepala (chip server + pil status + waktu)
+   → chip k:v (token judul dulu — chips+plain — lalu baris lanjutan JSON/payload)
+   → lembar raw gelap UTUH beraksen warna */
 function detailHtml(e,P){
-  var h='<div class="gd-raw">'+esc(P.dsp!==undefined?P.dsp:e.body)+'</div>'; /* r95: raw tampilan tanpa kata karangan — isi utuh */
-  if(P.kvrows.length||P.free.length){
+  var col=srvColor(P);
+  var stc=P.st==='SUCCESS!!!'?'ok':(P.st==='FAILED!!!'||P.st==='ERROR')?'err':'warn';
+  var h='<div class="gdet-top">'+
+    '<span class="gsrv" style="background:'+col+'">'+esc(P.label)+'</span>'+
+    (P.st?'<span class="gstat '+stc+'">'+(P.st==='SUCCESS!!!'?SG('check'):(P.st==='FAILED!!!'||P.st==='ERROR')?SG('x'):'')+esc(P.st)+'</span>':'')+
+    '<span class="gtime">'+esc(P.t||e.t)+'</span></div>';
+  var metas=P.chips.concat(P.plain);
+  if(metas.length||P.kvrows.length||P.free.length){
     h+='<div class="kgrid">';
+    for(var mi2=0;mi2<metas.length;mi2++){
+      var mt=String(metas[mi2]),
+          mm=/^([A-Za-z_][\w.\[\]]{0,40}:)(.*)$/.exec(mt),
+          mv=mm?(mm[2]===''?'-':mm[2]):mt, mk=mm?mm[1]:'';
+      if(mm)h+='<div class="kg">'+SG(KICO(mk))+'<span class="kk">'+esc(mk)+'</span><span class="kv'+kvClass(mk,mv)+'">'+esc(mv)+'</span></div>';
+      else h+='<div class="kg free"><span class="kv">'+esc(mt)+'</span></div>';
+    }
     for(var i=0;i<P.kvrows.length;i++){
       var r=P.kvrows[i],vv=String(r[1]),
           vd=(/(^|\.)dataType$/.test(r[0])&&RDT[vv])?vv+' · '+RDT[vv]:vv;
@@ -1123,6 +1221,7 @@ function detailHtml(e,P){
     for(var f=0;f<P.free.length;f++)h+='<div class="kg wide free"><span class="kv">'+esc(P.free[f])+'</span></div>';
     h+='</div>';
   }
+  h+='<div class="gdet-raw">'+rawHtml(P.dsp!==undefined?P.dsp:e.body)+'</div>'; /* lembar gelap — isi UTUH (r50/r95) */
   return h;
 }
 /* r93 — gToken: satu token → HTML berikon inline SEUKURAN FONT (owner: "full icon
@@ -1185,26 +1284,31 @@ function cardHtml(c,idx){
   if(mbtl)nm=mbtl[1];
   /* r98 — baris http = WIDGET delivery: chip metode + path mono + chip status + chip ms */
   var mhttp=/^http ([A-Z]+) (\S+?)(?: · (\d+))?(?: · (\d+)ms)?$/.exec(nm);
+  /* r103 — baris cek resource server :9000 (GET/POST component 'resource') = kartu RES:
+     "GET /bs/manifest.json · 200 · 4ms" — widget delivery sama dengan http, gaya cyan */
+  var mres=!mhttp&&/^(GET|POST) (\S+?)(?: · (\d+))?(?: · (\d+)ms)?$/.exec(nm);
+  var mdel=mhttp||mres;
+  var resc=!mhttp&&!!mres;
   /* r102 Bagian A — loginchecknative = widget khas (endpoint HTTP ASLI login-server,
      dex singersmooth.onLoginFinished — bukti server/login-server/index.js:413) */
-  var lcn=!mhttp&&String(P.label).toLowerCase()==='login-server'&&nm==='loginchecknative';
+  var lcn=!mdel&&String(P.label).toLowerCase()==='login-server'&&nm==='loginchecknative';
   var stc=P.st==='SUCCESS!!!'?'ok':(P.st==='FAILED!!!'||P.st==='ERROR')?'err':'warn';
   /* r102 Bagian A — BARIS ATAS = DUA WIDGET: [chip server] + [pil status] (+ waktu) */
-  var h='<div class="gcard '+cat+(mbtl?' btl':'')+(lcn?' lcn':'')+(open?' open':'')+'" data-gi="'+idx+'"'+((cat==='ok'||cat==='rpc')&&!lcn?' style="border-left-color:'+col+'"':'')+'>'+
+  var h='<div class="gcard '+cat+(mbtl?' btl':'')+(lcn?' lcn':'')+(resc?' res':'')+(open?' open':'')+'" data-gi="'+idx+'"'+((cat==='ok'||cat==='rpc')&&!lcn&&!resc?' style="border-left-color:'+col+'"':'')+'>'+
     '<div class="gmain"><div class="gtop">'+
       '<span class="gico" style="color:'+col+';background:'+col+'1f;border:1px solid '+col+'44">'+SG(iname)+'</span>'+
       '<span class="gsrv" style="background:'+col+'">'+esc(P.label)+'</span>'+
-      (mhttp?
-        '<span class="gmeth'+(/^POST$/.test(mhttp[1])?' post':'')+'">'+esc(mhttp[1])+'</span>'+
-        (mhttp[3]?'<span class="gstt '+(+mhttp[3]>=400?'bad':'ok')+'">'+esc(mhttp[3])+'</span>':'')
+      (mdel?
+        '<span class="gmeth'+(/^POST$/.test(mdel[1])?' post':'')+'">'+esc(mdel[1])+'</span>'+
+        (mdel[3]?'<span class="gstt '+(+mdel[3]>=400?'bad':'ok')+'">'+esc(mdel[3])+'</span>':'')
         :'')+
       (P.st?'<span class="gstat '+stc+'">'+(P.st==='SUCCESS!!!'?SG('check'):(P.st==='FAILED!!!'||P.st==='ERROR')?SG('x'):'')+esc(P.st)+'</span>':'')+
       (c.n>1?'<span class="gmult">×'+c.n+'</span>':'')+
       '<span class="gtime">'+esc(P.t||e.t)+'</span></div>';
   /* r102 — KETERANGAN DI BAWAH WIDGET */
-  if(mhttp){
-    h+='<div class="gsub"><span class="gpath">'+esc(mhttp[2])+'</span>'+
-       (mhttp[4]?'<span class="gmsc">'+SG('bolt')+esc(mhttp[4])+'ms</span>':'')+'</div>';
+  if(mdel){
+    h+='<div class="gsub"><span class="gpath">'+esc(mdel[2])+'</span>'+
+       (mdel[4]?'<span class="gmsc">'+SG('bolt')+esc(mdel[4])+'ms</span>':'')+'</div>';
   } else if(lcn){
     h+='<div class="gsub"><span class="lcntag">'+SG('login')+esc(nm)+'</span></div>'+
        '<div class="lcnid">';
@@ -1318,7 +1422,7 @@ function loadNet(){
    /v1/system/init — config live dari config.json. TANPA auto-refresh (aturan
    no timer) — data segar saat tab dibuka / tombol Muat. ─── */
 function analyzeCheck(){ /* satu lintasan atas log — langkah terakhir yang terlihat = status */
-  var r={start:null,boot:{},cfgload:null,file9000:null,connect:null,connectN:0,verify:null,verifyBad:null,
+  var r={start:null,boot:{},cfgload:null,file9000:null,manifestLog:null,connect:null,connectN:0,verify:null,verifyBad:null,
          lcn:null,init:null,initBad:null,gsl:null,gslBad:null};
   for(var i=0;i<ALL.length;i++){
     var e=ALL[i],P=gParse(e),nm=String(P.name||''),g=srvGroup(P);
@@ -1326,6 +1430,7 @@ function analyzeCheck(){ /* satu lintasan atas log — langkah terakhir yang ter
     if(/^:\d+ online$/.test(nm)&&P.st==='SUCCESS!!!'&&isGameSrv(g))r.boot[g]=e.t;
     if(!r.cfgload&&nm==='config load'&&P.st==='SUCCESS!!!')r.cfgload={t:e.t};
     if(nm.indexOf('game file server')===0&&P.st==='SUCCESS!!!')r.file9000={t:e.t,nm:nm};
+    if(!r.manifestLog&&/^GET \/bs\/manifest\.json/.test(nm)&&P.st==='SUCCESS!!!')r.manifestLog={t:e.t}; /* r103: baris cek resource server per buka APK (gate index-native.js r103) */
     if(nm==='connect'&&isGameSrv(g)){r.connectN++;r.connect={t:e.t};}
     if(/^verify /.test(nm)){if(P.st==='SUCCESS!!!')r.verify={t:e.t};else if(P.st==='FAILED!!!')r.verifyBad={t:e.t};}
     if(nm==='loginchecknative'&&P.st==='SUCCESS!!!')r.lcn={t:e.t};
@@ -1374,10 +1479,13 @@ function renderCheck(){
   var alive=r.st?(r.st.alive||{}):{},ver=r.st?(r.st.version||'–'):'–';
   var s1ok=!!r.start,s1d='log: server start SUCCESS!!! · VERSION:'+esc(ver)+(r.start?' · '+esc(r.start.t):'');
   if(s1ok)okN++;
-  /* langkah 2 — :9000: game file server online + manifest.json?v= di ring /net */
+  /* langkah 2 — :9000: game file server online + cek resource server per buka APK
+     (r103: baris GET manifest.json kini di LOG ASLI — gate index-native.js —
+     plus hitungan lengkap di ring /net) */
   var mf=0,mft='';for(i=0;i<r.net.length;i++){if(String(r.net[i].u||'').indexOf('manifest.json')>=0){if(!mft)mft=r.net[i].t;mf++;}}
   var s2ok=!!r.file9000,s2d=s2ok?('log: game file server :9000 online SUCCESS!!! · '+esc(r.file9000.t)+
-    (mf?' · manifest.json?v= ×'+mf+' req (terakhir '+esc(mft)+')':' · menunggu GET manifest.json?v= di :9000')):'log: game file server :9000 online SUCCESS!!!';
+    (r.manifestLog?' · GET /bs/manifest.json · 200 · SUCCESS!!! · '+esc(r.manifestLog.t):
+     mf?' · manifest.json ×'+mf+' req ring /net (terakhir '+esc(mft)+')':' · menunggu GET /bs/manifest.json')):'log: game file server :9000 online SUCCESS!!!';
   if(s2ok)okN++;
   /* langkah 3 — connect: socket open klien game (new TSSocketClient) */
   var s3ok=!!r.connect,s3d=s3ok?('log: connect id:… · socket open · session start · '+esc(r.connect.t)+' · ×'+r.connectN):'log: connect id:… · socket open · session start';
@@ -1429,7 +1537,7 @@ document.getElementById('b-check-refresh').addEventListener('click',function(){l
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r102'; /* r102 Bagian A+B (rencana owner): kartu dua widget + keterangan di bawah · widget loginchecknative teal · rincian klik = grid chip k:v · dock full-size edge-to-edge · tab CHECK SERVER (rantai server start → :9000 → connect → verify → loginchecknative → init/GetServerList + fakta manifest.json?v= · /v1/system/init · config.json) — log tetap UTUH (r50), mesin log index.js tidak berubah */
+var PANEL_R='r103'; /* r103 (owner): cek resource server TERLIHAT — baris GET/POST component resource (:9000, termasuk manifest.json per buka APK — gate index-native.js r103) = kartu RES cyan di Console + bukti langkah :9000 dari log · sub-judul event = plat serif italic ber-garis emas · rincian klik dirakit: strip kepala (chip+pill+waktu) + chip k:v token judul + lembar raw gelap beraksen warna — log tetap UTUH (r50), mesin log index.js tidak berubah */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
