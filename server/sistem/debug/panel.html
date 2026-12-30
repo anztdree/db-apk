@@ -3,10 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0d13">
+<meta name="theme-color" content="#eef1f6">
 <title>Debug Console HD</title>
 <style>
 /* ═══════════════════════════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════════════════════
+   DEBUG CONSOLE HD — ronde-100 (owner: "bagus dari visual saya suka, tapi lebih
+   baik cerah daripada gelap" + "teks outputnya ... saya tidak suka pemilihan
+   kata-katanya .. seperti gak ada dalam main.min.js dan itu karangan . asumsi
+   adalah hal yg saya paling benci" + "tombol tab baik atas maupun bawah itu
+   terlihat terlalu besar sehingga pemeran utama logger hanya mendapatkan space
+   yg kecil" + "tombol bagian bawah itu juga masih tidak rapi tidak mewah mohon
+   ganti juga ke widget" + "jika harus klik untuk lihat detail . bikinlah animasi
+   tapi perhatikan agar tetep ringan dan tetap cantik"):
+   (1) TEMA CERAH — seluruh panel dibalik ke latar terang: dasar #eef1f6, kartu
+       putih, teks slate gelap, garis #e3e8ef; identitas 5 server dipertahankan
+       dengan varian kontras-terang (login-server emas #d97706 · main-server teal
+       #0d9488 · chat-server ungu #7c3aed · dungeon-server oranye #ea580c ·
+       sdk-server cyan #0284c7 — nama PENUH, verbatim new TSSocketClient
+       main.min.js @762384); pil status SOLID tetap (SUCCESS!!! hijau #16a34a /
+       FAILED!!! merah #dc2626 / WARN amber) teks putih — terbaca sekali lirik di
+       latar terang; kartu FAILED!!! tetap glow merah + terbuka otomatis (r93);
+   (2) TEKS LOG = KOSAKATA ASLI — panel TIDAK pernah menulis/mengubah isi log:
+       baris "embed … disk != EMBED · disk file in use · update EMBED when
+       deployment changes" adalah OUTPUT KODE SERVER sendiri (embedCheck r79,
+       server/main-server/index.js:163, blok identik di 4 server) — bukan karangan
+       panel; acuan main.min.js untuk kosakata GAME tetap (nama server, enum
+       ReportDataType @891249, SUCCESS!!!/FAILED!!!, BattleStart/BattleEnd);
+   (3) BAR ATAS RINGKAS — logger = pemeran utama: header 14→8px, tab horizontal
+       ikon 13px (±30px), Cari ramping, widget 5 server jadi SATU baris (r97 3+2
+       → 5 kolom ringkas ±35px; ikon+nama+dot warna server tetap) — total hemat
+       ±80px khusus aliran log;
+   (4) DOCK BAWAH WIDGET — 5 aksi (Muat · Bersihkan · Copy · Unduh · Ekspor) jadi
+       SATU dock segmen putih ber-shadow: tombol transparan berpemisah tipis,
+       hover tint emas, tanpa tombol kotak besar; perilaku & ID tidak berubah;
+   (5) ANIMASI BUKA RINCIAN RINGAN — rincian kartu/baris senyap = grid-rows
+       0fr→1fr (±260ms ease, tanpa JS, tanpa perangkat berat) + chevron berputar
+       + fade tipis; prefers-reduced-motion tetap mematikan semuanya (r67).
+       Log tetap UTUH (r50), Copy/Unduh/Ekspor tidak berubah perilaku, tanpa
+       auto-refresh, pin bawah, SISTEM = baris senyap (r97), mesin log index.js
+       TIDAK berubah.
+   ═══════════════════════════════════════════════════════════════════
    DEBUG CONSOLE HD — ronde-99 (owner: "Ya seperti itu mgkin, tapi jangan pakai
    emoticon. tp lebih baik pakai icon dan widget . dan tentunya website di upgrade
    agar lebih rapi dan indah"):
@@ -165,14 +202,14 @@
    (font sistem + SVG inline).
    ═══════════════════════════════════════════════════════════════════ */
 :root{
-  --bg:#0a0d13;--bg2:#11151d;--panel:rgba(255,255,255,.045);--panel2:rgba(255,255,255,.07);
-  --glass:rgba(17,21,29,.72);--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.12);
-  --ink:#e8ecf3;--dim:#8a93a6;--dim2:#5c6577;
-  --accent:#4f8cff;--accent2:#22d3ee;--accent-soft:rgba(79,140,255,.14);
-  --red:#ff4d6d;--red-soft:rgba(255,77,109,.12);
-  --orange:#ffb020;--orange-soft:rgba(255,176,32,.12);
-  --green:#2dd4a8;--purple:#b48cff;--pink:#ff7eb0;
-  --gold:#e8cf9a;--gold2:#caa85f;--gold-soft:rgba(232,207,154,.14);--gold-line:rgba(232,207,154,.28);
+  --bg:#eef1f6;--bg2:#e6eaf1;--panel:#ffffff;--panel2:#f7f9fc;
+  --glass:rgba(255,255,255,.82);--line:#e3e8ef;--line2:#d5dce6;
+  --ink:#1c2634;--dim:#5d6a7e;--dim2:#93a0b3;
+  --accent:#2563eb;--accent2:#0891b2;--accent-soft:rgba(37,99,235,.10);
+  --red:#dc2626;--red-soft:rgba(220,38,38,.08);
+  --orange:#d97706;--orange-soft:rgba(217,119,6,.10);
+  --green:#16a34a;--purple:#7c3aed;--pink:#db2777;
+  --gold:#b45309;--gold2:#d97706;--gold-soft:rgba(217,119,6,.10);--gold-line:rgba(180,83,9,.28);
   --mono:'SF Mono',ui-monospace,'JetBrains Mono',Menlo,Consolas,monospace;
   --sans:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
   --serif:Georgia,'Times New Roman',serif;
@@ -181,333 +218,284 @@
 html,body{height:100%;margin:0}
 body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
-  background:#0a0d13; /* r68: facelift terlihat — glow emas/biru lebih hidup + kilau diagonal */
-  background-image:radial-gradient(1150px 560px at -8% -12%,rgba(232,207,154,.11),transparent 60%),
-                   radial-gradient(950px 540px at 108% 112%,rgba(79,140,255,.14),transparent 60%),
-                   radial-gradient(720px 420px at 50% 130%,rgba(34,211,238,.08),transparent 60%),
-                   linear-gradient(115deg,transparent 42%,rgba(232,207,154,.03) 50%,transparent 58%)}
-::selection{background:rgba(232,207,154,.30)}
-:focus-visible{outline:2px solid rgba(232,207,154,.45);outline-offset:2px} /* r67: navigasi keyboard jelas */
+  background:#eef1f6; /* r100: tema cerah — latar terang, aksen hangat tipis */
+  background-image:radial-gradient(1150px 560px at -8% -12%,rgba(217,119,6,.06),transparent 60%),
+                   radial-gradient(950px 540px at 108% 112%,rgba(37,99,235,.07),transparent 60%),
+                   radial-gradient(720px 420px at 50% 130%,rgba(2,132,199,.05),transparent 60%)}
+::selection{background:rgba(217,119,6,.22)}
+:focus-visible{outline:2px solid rgba(180,83,9,.45);outline-offset:2px}
 ::-webkit-scrollbar{width:9px;height:9px}
-::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:8px;border:2px solid transparent;background-clip:content-box}
-::-webkit-scrollbar-thumb:hover{background:rgba(232,207,154,.30);background-clip:content-box}
+::-webkit-scrollbar-thumb{background:rgba(28,38,52,.20);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(180,83,9,.40);background-clip:content-box}
 ::-webkit-scrollbar-track{background:transparent}
 #app{height:100%;display:flex;flex-direction:column;max-width:980px;margin:0 auto}
 
-/* ─── header kaca mewah: brand serif emas + LED berdenyut + pill versi ─── */
-#top{display:flex;align-items:center;gap:10px;padding:14px 16px 12px;flex:none;position:relative;
-  background:linear-gradient(180deg,rgba(232,207,154,.075),rgba(255,255,255,.015) 60%);
-  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+/* ─── header ringkas (r100): brand serif + LED berdenyut + pill versi — pemeran utama = logger ─── */
+#top{display:flex;align-items:center;gap:9px;padding:8px 14px 7px;flex:none;position:relative;
+  background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.55));
   border-bottom:1px solid var(--gold-line)}
-#top::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px; /* r68: garis rambut gradien emas→biru */
-  background:linear-gradient(90deg,rgba(232,207,154,.55),rgba(79,140,255,.35) 45%,transparent 90%)}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--green);flex:none;position:relative}
+#top::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:linear-gradient(90deg,rgba(180,83,9,.45),rgba(37,99,235,.28) 45%,transparent 90%)}
+.dot{width:8px;height:8px;border-radius:50%;background:#10b981;flex:none;position:relative}
 .dot::after{content:'';position:absolute;inset:-4px;border-radius:50%;
-  background:radial-gradient(circle,rgba(45,212,168,.5),transparent 70%);animation:pulse 2.2s ease-out infinite}
-.dot.bad{background:var(--red)}
-.dot.bad::after{background:radial-gradient(circle,rgba(255,77,109,.55),transparent 70%)}
+  background:radial-gradient(circle,rgba(16,185,129,.45),transparent 70%);animation:pulse 2.2s ease-out infinite}
+.dot.bad{background:#ef4444}
+.dot.bad::after{background:radial-gradient(circle,rgba(239,68,68,.5),transparent 70%)}
 @keyframes pulse{0%{transform:scale(.6);opacity:.9}70%{transform:scale(1.5);opacity:0}100%{opacity:0}}
-.brand{font-family:var(--serif);font-size:18px;font-weight:700;letter-spacing:.5px;
-  background:linear-gradient(92deg,#fdf3d8 10%,var(--gold) 45%,var(--gold2) 90%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;
-  filter:drop-shadow(0 0 10px rgba(232,207,154,.22))} /* r68: brand bercahaya — terlihat */
-.brand-sub{font-size:8.5px;font-weight:700;letter-spacing:2.4px;color:rgba(232,207,154,.6);text-transform:uppercase;margin-top:1px}
-.ver{font-family:var(--mono);font-size:10px;color:var(--gold);margin-left:auto;white-space:nowrap;
-  padding:4px 11px;border-radius:20px;border:1px solid var(--gold-line);background:var(--gold-soft);
-  box-shadow:0 0 12px rgba(232,207,154,.10) inset}
+.brand{font-family:var(--serif);font-size:15px;font-weight:700;letter-spacing:.5px;white-space:nowrap;
+  background:linear-gradient(92deg,#92400e 5%,var(--gold) 45%,var(--gold2) 95%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-sub{font-size:7.5px;font-weight:700;letter-spacing:2.2px;color:rgba(180,83,9,.70);text-transform:uppercase;margin-top:1px}
+.ver{font-family:var(--mono);font-size:9px;color:var(--gold);margin-left:auto;white-space:nowrap;
+  padding:3px 9px;border-radius:20px;border:1px solid var(--gold-line);background:var(--gold-soft)}
 
-/* ─── tab bar: 3 tab kaca, tab aktif = pil kaca rambut emas ─── */
-#tabs{display:flex;gap:4px;margin:10px 12px 0;padding:4px;flex:none;
-  background:var(--panel);border:1px solid var(--line);border-radius:15px;
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-#tabs .tb{flex:1;min-width:0;padding:8px 2px 7px;text-align:center;color:var(--dim);cursor:pointer;user-select:none;
-  font-size:10px;font-weight:700;letter-spacing:.5px;border-radius:11px;transition:color .18s,background .18s,box-shadow .18s,border-color .18s;border:1px solid transparent}
-#tabs .tb svg{display:block;width:17px;height:17px;margin:0 auto 3px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* ─── tab bar ringkas (r100): horizontal ikon+teks ±30px — hemat ruang logger ─── */
+#tabs{display:flex;gap:3px;margin:8px 12px 0;padding:3px;flex:none;
+  background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:13px}
+#tabs .tb{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 2px;
+  text-align:center;color:var(--dim);cursor:pointer;user-select:none;
+  font-size:10.5px;font-weight:700;letter-spacing:.4px;border-radius:10px;
+  transition:color .18s,background .18s,box-shadow .18s,border-color .18s;border:1px solid transparent}
+#tabs .tb svg{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #tabs .tb:hover{color:var(--ink)}
-#tabs .tb.on{color:#ffe9b8;background:linear-gradient(180deg,rgba(232,207,154,.24),rgba(232,207,154,.07));
-  border-color:var(--gold-line);box-shadow:0 0 20px rgba(232,207,154,.14),inset 0 1px 0 rgba(255,255,255,.10)} /* r68: tab aktif jelas terang emas */
-#tabs .tb:not(.on):hover{background:rgba(255,255,255,.04)}
+#tabs .tb.on{color:var(--gold);background:linear-gradient(180deg,rgba(217,119,6,.15),rgba(217,119,6,.05));
+  border-color:var(--gold-line);box-shadow:0 1px 6px rgba(180,83,9,.10)}
+#tabs .tb:not(.on):hover{background:#f2f5f9}
 .tabpane{display:none;flex:1;min-height:0;flex-direction:column}
 .tabpane.on{display:flex;animation:fadeUp .2s ease-out}
 
-/* ─── console head: search kaca + 2 FILTER (ALL · ERROR) + badge jumlah error ─── */
-#conhead{display:flex;align-items:center;gap:8px;padding:9px 12px;flex:none}
-#search{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;
-  color:var(--ink);padding:8px 14px;font-family:var(--sans);font-size:12.5px;transition:border-color .18s,box-shadow .18s}
-#search:focus{outline:none;border-color:rgba(232,207,154,.5);box-shadow:0 0 0 3px rgba(232,207,154,.12);background:var(--panel2)}
+/* ─── console head: Cari ramping ─── */
+#conhead{display:flex;align-items:center;gap:8px;padding:7px 12px 5px;flex:none}
+#search{flex:1;min-width:0;background:#fff;border:1px solid #dbe2ea;border-radius:16px;
+  color:var(--ink);padding:7px 12px;font-family:var(--sans);font-size:12px;transition:border-color .18s,box-shadow .18s}
+#search:focus{outline:none;border-color:rgba(217,119,6,.55);box-shadow:0 0 0 3px rgba(217,119,6,.12)}
 #search::placeholder{color:var(--dim2)}
 
-/* ─── r97: widget ikon 5 server Console (atas 3 bawah 2 — owner) — isi dirender renderSrvChips() (.stile) ─── */
-#srvchips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 12px 4px}
+/* ─── r100: widget 5 server SATU baris (r97 3+2 → 5 kolom ringkas) — ikon+nama+dot warna server ─── */
+#srvchips{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:6px 12px 2px}
+.stile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:6px 2px 5px;border-radius:10px;border:1px solid var(--line);background:#fff;
+  cursor:pointer;user-select:none;transition:border-color .15s,background .15s,box-shadow .15s;
+  box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.stile:hover{border-color:#c7d1de}
+.stile.on{box-shadow:0 2px 10px rgba(15,23,42,.07)}
+.stile .sico{width:14px;height:14px;line-height:1}
+.stile .sico .sgi{width:14px;height:14px;stroke-width:1.9}
+.stile .sname{font:700 7.5px/1 var(--mono);letter-spacing:.3px;text-transform:uppercase;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stile .sdot{width:5px;height:5px;border-radius:50%;background:#10b981;box-shadow:0 0 5px rgba(16,185,129,.5)}
+.stile .sdot.soft{opacity:.45}
+.stile.bad{border-color:rgba(220,38,38,.35)}
+.stile.bad .sdot{background:#ef4444;box-shadow:0 0 5px rgba(239,68,68,.5)}
+.stile .serr{position:absolute;top:3px;right:4px;font:800 8.5px/1 var(--mono);color:#b91c1c;
+  background:rgba(220,38,38,.09);border:1px solid rgba(220,38,38,.30);border-radius:7px;padding:1.5px 5px}
 
-/* ─── r94: aliran log Console = bingkai terminal + kartu 5 server (r93) + baris senyap ─── */
+/* ─── aliran log Console = bingkai terang + kartu 5 server + baris senyap ─── */
 #logwrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-  margin:0 12px;border:1px solid var(--line);border-radius:var(--r);background:rgba(10,13,19,.55);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-#console{font-family:var(--mono);font-size:12px;padding:2px 0 8px}
-.kvt{margin:5px 0 2px;border:1px solid rgba(255,255,255,.10);border-radius:9px;overflow:hidden;background:rgba(255,255,255,.03)}
-.kvr{display:grid;grid-template-columns:minmax(74px,auto) 1fr;gap:9px;padding:4px 9px;border-top:1px solid rgba(255,255,255,.055)}
+  margin:4px 12px 0;border:1px solid var(--line);border-radius:var(--r);background:#fbfcfe}
+#console{font-family:var(--mono);font-size:11.5px;padding:2px 0 8px}
+.kvt{margin:5px 0 2px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fbfcfe}
+.kvr{display:grid;grid-template-columns:minmax(74px,auto) 1fr;gap:9px;padding:3.5px 8px;border-top:1px solid #eef2f6}
 .kvr:first-child{border-top:0}
 .kvr.kvr1{grid-template-columns:1fr}
-/* r51+r52 — baris JSON path utuh: kunci path biru redup, nilai putih — tabel fakta */
 .kvr.ksub{padding-top:3px;padding-bottom:3px}
-.kvr.ksub .kvv{color:#dfe6ef}
-/* r52: kunci path panjang & nilai URL wajib boleh potong baris — HP sempit tak melebar */
+.kvr.ksub .kvv{color:#253143}
 .kvk,.kvv{overflow-wrap:anywhere;min-width:0}
-.kvr.ksub .kvk{color:#8fa0b8;font-weight:600}
-.kvk{color:var(--gold2);font-size:11px;padding-top:1px;word-break:break-word;font-family:var(--sans);opacity:.85}
-.kvv{color:var(--ink);font-family:var(--mono);font-size:11.5px;word-break:break-word;line-height:1.45}
-.kvr1 .kvv{color:#c7cfdb}
-.kpre{font-family:var(--mono);font-size:11px;color:#aeb9c9;white-space:pre-wrap;word-break:break-word;margin-top:4px}
-.empty{color:var(--dim2);padding:42px 18px;text-align:center;font-size:12.5px;font-family:var(--sans)}
-.empty::before{content:'';display:block;width:12px;height:12px;margin:0 auto 9px;border:2px solid rgba(202,168,95,.55);border-radius:50%} /* r99: CSS dot — nol karakter */
+.kvr.ksub .kvk{color:#64748b;font-weight:600}
+.kvk{color:#a16207;font-size:10.5px;padding-top:1px;word-break:break-word;font-family:var(--sans)}
+.kvv{color:#1e293b;font-family:var(--mono);font-size:11px;word-break:break-word;line-height:1.45}
+.kvr1 .kvv{color:#334155}
+.kpre{font-family:var(--mono);font-size:10.5px;color:#64748b;white-space:pre-wrap;word-break:break-word;margin-top:4px}
+.empty{color:var(--dim2);padding:34px 18px;text-align:center;font-size:12px;font-family:var(--sans)}
+.empty::before{content:'';display:block;width:12px;height:12px;margin:0 auto 9px;border:2px solid rgba(180,83,9,.5);border-radius:50%}
 
-/* ─── dock aksi bawah: kaca mengambang, ikon SVG seragam (r46) ─── */
-#conbar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex:none}
-.ab{flex:1;padding:10px 0;text-align:center;font-size:12px;font-weight:700;color:#dbe7ff;
-  background:var(--panel);border:1px solid var(--line2);border-radius:12px;cursor:pointer;user-select:none;
-  transition:transform .12s,border-color .18s,box-shadow .18s;
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.ab:hover{border-color:var(--gold-line);box-shadow:0 0 16px rgba(232,207,154,.12);transform:translateY(-1px)} /* r67: hover terasa hidup */
-.ab:active{transform:scale(.96)}
-.ab svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2.5px;margin-right:5px}
+/* ─── r100: dock aksi bawah = WIDGET segmen putih mewah (5 aksi, pemisah tipis) ─── */
+#conbar{display:flex;gap:2px;padding:3px;margin:8px 12px calc(8px + env(safe-area-inset-bottom));flex:none;
+  background:#fff;border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 18px rgba(15,23,42,.06)}
+.ab{flex:1;min-width:0;position:relative;padding:8px 2px;text-align:center;font-size:11px;font-weight:700;color:#4d5a6e;
+  border-radius:11px;cursor:pointer;user-select:none;background:transparent;border:none;
+  transition:background .15s,color .15s,transform .12s}
+#conbar .ab+.ab::before{content:'';position:absolute;left:0;top:24%;bottom:24%;width:1px;background:#e8edf3}
+.ab:hover{background:#f6f8fb;color:var(--gold)}
+.ab:active{transform:scale(.95);background:#eef2f7}
+.ab svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2.5px;margin-right:4px}
 
-/* r99 — Network: chip metode SOLID (GET hijau · POST biru · rpc teal) + pil status
-   SOLID — konsisten dengan pil kartu Console */
-#netwrap{flex:1;min-height:0;overflow:auto;margin:0 12px;border:1px solid var(--line);border-radius:var(--r);
-  background:rgba(10,13,19,.55);padding:2px 0 10px}
-.nrow{display:flex;gap:8px;align-items:center;padding:10px 13px;border-bottom:1px solid rgba(255,255,255,.04);
-  font-size:11.5px;cursor:pointer;font-family:var(--mono);transition:background .15s}
-.nrow:hover,.nrow.open{background:rgba(232,207,154,.06)}
-.nrow .m{flex:none;font-weight:800;color:#04241b;background:#2dd4a8;min-width:42px;text-align:center;font-size:9.5px;letter-spacing:.5px;padding:3.5px 8px;border-radius:7px}
-.nrow .m.post{background:#4f8cff;color:#04122b}
-.nrow .m.rpc{background:#4f8cff;color:#04122b}
-.nrow .p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d3dce8}
-.nrow .s{flex:none;font-weight:800;font-size:10px;padding:3px 10px;border-radius:999px}
-.s.ok{color:#04241b;background:#2dd4a8}
-.s.er{color:#2b060e;background:#ff4d6d}
-.s.wn{color:#2b1602;background:#ffb020}
-.nrow .ms{flex:none;color:#808da3}
+/* Network: baris ramping terang + chip metode/status SOLID */
+#netwrap{flex:1;min-height:0;overflow:auto;margin:4px 12px 0;border:1px solid var(--line);border-radius:var(--r);
+  background:#fbfcfe;padding:2px 0 10px}
+.nrow{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #eef2f6;
+  font-size:11px;cursor:pointer;font-family:var(--mono);transition:background .15s}
+.nrow:hover,.nrow.open{background:#f4f7fb}
+.nrow .m{flex:none;font-weight:800;color:#fff;background:#16a34a;min-width:42px;text-align:center;font-size:9.5px;letter-spacing:.5px;padding:3px 8px;border-radius:7px}
+.nrow .m.post{background:#2563eb;color:#fff}
+.nrow .m.rpc{background:#2563eb;color:#fff}
+.nrow .p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#334155}
+.nrow .s{flex:none;font-weight:800;font-size:10px;padding:3px 10px;border-radius:999px;color:#fff}
+.s.ok{background:#16a34a}
+.s.er{background:#dc2626}
+.s.wn{background:#d97706}
+.nrow .ms{flex:none;color:var(--dim2)}
 .ndet{display:none;padding:8px 14px 10px;color:var(--dim);font-size:11px;white-space:pre-wrap;word-break:break-word;
-  border-bottom:1px solid rgba(255,255,255,.05);font-family:var(--mono);background:rgba(255,255,255,.02)}
+  border-bottom:1px solid #eef2f6;font-family:var(--mono);background:#f7f9fc}
 .nrow.open + .ndet{display:block}
 
-/* ─── system: kartu kaca + ubin statistik angka besar + editor config (pindahan tab Setting) ─── */
-#syswrap{flex:1;min-height:0;overflow:auto;padding:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:12px;
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.card h4{margin:0 0 10px;font-size:10px;letter-spacing:1.2px;color:var(--gold);text-transform:uppercase;font-weight:800;
-  display:flex;align-items:center;gap:7px}
-.card h4::before{content:'';width:14px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--gold2))}
-.kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:12.5px;border-bottom:1px dashed rgba(255,255,255,.05)}
-.kv:last-child{border-bottom:none}
-.kv b{color:var(--dim);font-weight:500}
-.kv span{color:var(--ink);text-align:right;word-break:break-all;font-family:var(--mono);font-size:11.5px}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.tile{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
-.tile .v{font-family:var(--mono);font-size:19px;font-weight:700;color:var(--ink)}
-.tile .v.bad{color:var(--red)} .tile .v.warnv{color:var(--orange)} .tile .v.okv{color:var(--green)}
-.tile .k{font-size:9px;letter-spacing:.8px;color:var(--dim2);text-transform:uppercase;margin-top:3px;font-weight:700}
-.alive{color:var(--green)} .dead{color:var(--red)}
-#lasterr{white-space:pre-wrap;word-break:break-word;font-size:11px;color:#ffb9c6;background:var(--red-soft);
-  border:1px solid rgba(255,77,109,.25);border-radius:10px;padding:9px;max-height:200px;overflow:auto;font-family:var(--mono)}
-/* ─── r67 tab Users (menggantikan tab System): daftar user terdaftar + edit/hapus ─── */
-#uhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 8px;flex:none;flex-wrap:wrap}
+/* Users */
+#uhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 6px;flex:none;flex-wrap:wrap}
 .utitle{font-size:10px;letter-spacing:1.4px;color:var(--gold);font-weight:800;text-transform:uppercase;
   display:flex;align-items:center;gap:8px;font-family:var(--sans)}
 .utitle::before{content:'';width:14px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--gold2))}
 .ucount{font-family:var(--mono);font-size:10px;color:var(--gold);padding:2px 9px;border:1px solid var(--gold-line);
   border-radius:10px;background:var(--gold-soft);font-weight:700}
 .uactions{display:flex;gap:8px}
-.uab{padding:8px 14px;font-size:11px;border-radius:11px;flex:none;cursor:pointer;user-select:none}
+.uab{padding:7px 13px;font-size:11px;border-radius:10px;flex:none;cursor:pointer;user-select:none;
+  background:#fff;border:1px solid #dbe2ea;color:#4d5a6e;box-shadow:0 1px 2px rgba(15,23,42,.04)}
 .uab:active{transform:scale(.96)}
 .uab svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:5px}
-.uab.re{background:var(--red-soft);color:#ffb9c6;border-color:rgba(255,77,109,.32)}
-#userswrap{flex:1;min-height:0;overflow:auto;margin:0 12px;border:1px solid var(--line);border-radius:var(--r);
-  background:rgba(10,13,19,.55);padding:2px 0 10px}
-.ustat{display:flex;gap:6px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.05)}
+.uab:hover{color:var(--gold);border-color:var(--gold-line)}
+.uab.re{background:var(--red-soft);color:#b91c1c;border-color:rgba(220,38,38,.32)}
+#userswrap{flex:1;min-height:0;overflow:auto;margin:4px 12px 0;border:1px solid var(--line);border-radius:var(--r);
+  background:#fbfcfe;padding:2px 0 10px}
+.ustat{display:flex;gap:6px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid #eef2f6}
 .ustat .pill{font-family:var(--mono);font-size:10px;color:var(--dim);padding:4px 10px;border-radius:9px;
-  border:1px solid var(--line);background:var(--panel)}
+  border:1px solid var(--line);background:#fff}
 .ustat .pill b{color:var(--ink);font-weight:700}
 .ustat .pill.bad b{color:var(--red)} .ustat .pill.ok b{color:var(--green)}
-.uerr{margin:10px 12px 0;padding:10px 13px;border-radius:11px;border:1px solid rgba(255,77,109,.38); /* r68: error /users TAMPIL — bukan list kosong diam */
-  background:var(--red-soft);color:#ffc2cf;font:600 12px/1.55 var(--sans);overflow-wrap:anywhere}
+.uerr{margin:10px 12px 0;padding:10px 13px;border-radius:11px;border:1px solid rgba(220,38,38,.35);
+  background:var(--red-soft);color:#b91c1c;font:600 12px/1.55 var(--sans);overflow-wrap:anywhere}
 
-/* ─── r92 — TAB LOG ROMBAK TOTAL (owner 29 Des: "masih banyak teks polosan ·
-   pemisahan judul pun gak jelas tiap server · server apa log apa · di suruh pakai
-   bahasa game ngeyel pake bahasa inggris buatan lu sendiri malahan") —
-   KARTU = BARIS GAME ASLI, format contoh owner r42 "⚔️ [ main-server ] user.enterGame
-   SUCCESS!!! · userId:1001 · 4ms": tile emoji ASLI dari baris log (bukan ikon karangan),
-   bracket nama server ASLI berwarna per server (server apa = LANGSUNG KELIHATAN),
-   judul = pesan ASLI server (NOL kata karangan), pill status = kata ASLI game
-   (SUCCESS!!! / FAILED!!! / ERROR / WARN), meta mono = token ASLI baris
-   (userId:1001 · 4ms · ret:0), rincian penuh (baris mentah + tabel k:v + stack)
-   di balik panah 🔍. Ulangan berurutan yang identik = SATU kartu ×N (connect/
-   disconnect spam jadi rapi). Log sumber TIDAK diubah — murni tampilan panel. ─── */
-/* r97: widget ikon 5 server (owner: "taruh paling atas di bawah kolm search di bikin
-   seperti icon atas 3 bawah 2 . kalau hidup ready ya hijau . kalau error ada merah
-   nya jadi gk masuk di log") — hijau = hidup ready (dari baris boot asli tiap server),
-   merah + hitungan = ada [ERROR]; baris online & SISTEM tidak masuk aliran log */
-.stile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;
-  padding:9px 4px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.10);
-  background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));
-  cursor:pointer;user-select:none;transition:all .15s}
-.stile:hover{border-color:rgba(255,255,255,.22)}
-.stile.on{border-color:#e8cf9a;background:linear-gradient(135deg,rgba(232,207,154,.16),rgba(232,207,154,.05))}
-.stile .sico{width:20px;height:20px;line-height:1}
-.stile .sico .sgi{width:20px;height:20px;stroke-width:1.7}
-.stile .sname{font:700 8.5px/1 var(--mono);letter-spacing:.4px;color:var(--dim);text-transform:uppercase}
-.stile.on .sname{color:var(--gold)}
-.stile .sdot{width:7px;height:7px;border-radius:50%;background:#6ee7c0;box-shadow:0 0 6px rgba(45,212,168,.55)} /* r97: hijau = hidup ready */
-.stile .sdot.soft{opacity:.5} /* r97: hijau redup = baris online belum ada di buffer — server dianggap hidup selama panel terbuka */
-.stile.bad{border-color:rgba(255,77,109,.4)}
-.stile.bad .sdot{background:#ff5d7a;box-shadow:0 0 6px rgba(255,77,109,.55)} /* r97: merah = ada [ERROR] */
-.stile .serr{position:absolute;top:5px;right:6px;font:800 9px/1 var(--mono);color:#ff8fa5;
-  background:rgba(255,77,109,.18);border:1px solid rgba(255,77,109,.42);border-radius:8px;padding:2px 6px}
-/* r99 — kartu lebih lega & hidup: border kiri warna server (inline), FAILED!!! =
-   glow merah + gradient merah, battle = kartu khas oranye (r99) */
-.gcard{display:flex;gap:11px;align-items:stretch;margin-bottom:8px;padding:11px 13px;border-radius:14px;
-  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.014)),var(--panel);
-  border:1px solid rgba(255,255,255,.09);border-left:3px solid rgba(255,255,255,.18);
-  transition:border-color .15s,background .15s,box-shadow .15s;animation:fadeUp .16s ease-out}
-.gcard:hover{border-color:rgba(255,255,255,.16)}
-.gcard.ok{border-left-color:#2dd4a8;box-shadow:0 2px 16px rgba(45,212,168,.08)}
-.gcard.err{border-left:4px solid #ff4d6d;background:linear-gradient(180deg,rgba(255,77,109,.13),rgba(255,77,109,.02) 58%),var(--panel);
-  box-shadow:0 4px 22px rgba(255,77,109,.17)}
-.gcard.warn{border-left:4px solid #ffb020;background:linear-gradient(180deg,rgba(255,176,32,.12),rgba(255,176,32,.02) 58%),var(--panel);
-  box-shadow:0 4px 22px rgba(255,176,32,.13)}
-.gcard.btl{border-left:4px solid #ff8a3d;background:linear-gradient(180deg,rgba(255,138,61,.12),rgba(255,138,61,.02) 58%),var(--panel);
-  box-shadow:0 4px 22px rgba(255,138,61,.12)}
-/* r93: tile 42px DIHAPUS (owner: "jangan seperti itu nanti makan banyak tempat ..
-   malah maksudnya full icon tapi size nya sesuai dengan font size aja jangan
-   diperbesar") — ikon = emoji inline SEUKURAN FONT di baris judul */
+/* ─── kartu log r100 (tema cerah): identitas 5 server + pil status SOLID putih ─── */
+.gcard{display:flex;gap:10px;align-items:stretch;margin-bottom:7px;padding:9px 11px;border-radius:13px;
+  background:#fff;border:1px solid var(--line);border-left:3px solid var(--line2);
+  box-shadow:0 1px 2px rgba(15,23,42,.04);
+  transition:border-color .15s,background .15s,box-shadow .15s;animation:fadeUp .18s ease-out}
+.gcard:hover{border-color:#c7d1de;box-shadow:0 2px 10px rgba(15,23,42,.07)}
+.gcard.ok{box-shadow:0 2px 12px rgba(13,148,136,.08)}
+.gcard.err{border-left:4px solid #dc2626;background:linear-gradient(180deg,rgba(220,38,38,.06),rgba(220,38,38,.01) 58%),#fff;
+  box-shadow:0 4px 18px rgba(220,38,38,.12)}
+.gcard.warn{border-left:4px solid #d97706;background:linear-gradient(180deg,rgba(217,119,6,.06),rgba(217,119,6,.01) 58%),#fff;
+  box-shadow:0 4px 18px rgba(217,119,6,.10)}
+.gcard.btl{border-left:4px solid #ea580c;background:linear-gradient(180deg,rgba(234,88,12,.07),rgba(234,88,12,.01) 58%),#fff;
+  box-shadow:0 4px 18px rgba(234,88,12,.10)}
 .gmain{flex:1;min-width:0}
-.gtop{display:flex;align-items:center;gap:7px;min-width:0;font-size:12.5px;flex-wrap:wrap}
-/* r99 — ikon kartu = CHIP WARNA SERVER (inline bg + ikon penuh warna) — SVG saja,
-   nol emoticon; chip server SOLID warna server teks gelap — identitas 5 server
-   terbaca sekali lirik */
-.gico{flex:none;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center}
-.gico .sgi{width:15px;height:15px}
+.gtop{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;flex-wrap:wrap}
+.gico{flex:none;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.gico .sgi{width:13px;height:13px}
 .sgi{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-0.12em}
 .gsrv{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  font:800 10.5px/1 var(--mono);letter-spacing:.6px;padding:5px 10px;border-radius:8px;color:#0b0e14}
-.gtime{margin-left:auto;flex:none;font:600 10.5px var(--mono);color:#808da3;font-feature-settings:'tnum'}
-.gname{font:700 13px/1.35 var(--sans);color:#f1f5fb;letter-spacing:.2px;overflow-wrap:anywhere;word-break:break-word}
-.gcard.err .gname{color:#ffb9c8}
-.gcard.warn .gname{color:#ffdba8}
-.gcard.btl .gname{color:#ffd9b8}
-/* r99 — badge JENIS REPORT: enum ReportDataType ASLI main.min.js (verbatim @891249)
-   — UPPERCASE makin tegas, tetap sky */
-.renum{flex:none;display:inline-flex;align-items:center;gap:4px;font:800 10px/1 var(--mono);letter-spacing:.7px;color:#bae6fd;padding:4.5px 10px;border-radius:999px;border:1px solid rgba(125,211,252,.45);background:rgba(125,211,252,.16);text-transform:uppercase}
-.renum .sgi{width:11px;height:11px}
-/* r99 — widget delivery http: chip metode SOLID (GET hijau/POST biru) + path mono
-   terang + chip status SOLID + chip ms */
-.gmeth{flex:none;font:800 10px/1 var(--mono);letter-spacing:.6px;padding:4px 9px;border-radius:7px;color:#04241b;background:#2dd4a8}
-.gmeth.post{color:#04122b;background:#4f8cff}
-.gpath{font:600 12px/1.3 var(--mono);color:#dfe7f2;overflow-wrap:anywhere;word-break:break-all}
-.gstt{flex:none;font:800 10.5px/1 var(--mono);padding:4px 10px;border-radius:999px;color:#04241b;background:#2dd4a8}
-.gstt.bad{color:#2b060e;background:#ff4d6d}
-.gmsc{flex:none;display:inline-flex;align-items:center;gap:3px;font:700 10.5px/1 var(--mono);color:#9aa6ba;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05)}
+  font:800 9.5px/1 var(--mono);letter-spacing:.5px;padding:4px 8px;border-radius:7px;color:#fff}
+.gtime{margin-left:auto;flex:none;font:600 9.5px var(--mono);color:var(--dim2);font-feature-settings:'tnum'}
+.gname{font:700 12.5px/1.35 var(--sans);color:#101828;letter-spacing:.2px;overflow-wrap:anywhere;word-break:break-word}
+.gcard.err .gname{color:#b91c1c}
+.gcard.warn .gname{color:#92400e}
+.gcard.btl .gname{color:#9a3412}
+.renum{flex:none;display:inline-flex;align-items:center;gap:4px;font:800 9.5px/1 var(--mono);letter-spacing:.6px;color:#0369a1;padding:4px 8px;border-radius:999px;border:1px solid rgba(2,132,199,.35);background:rgba(2,132,199,.08);text-transform:uppercase}
+.renum .sgi{width:10px;height:10px}
+.gmeth{flex:none;font:800 9.5px/1 var(--mono);letter-spacing:.6px;padding:3.5px 8px;border-radius:7px;color:#fff;background:#16a34a}
+.gmeth.post{color:#fff;background:#2563eb}
+.gpath{font:600 11.5px/1.3 var(--mono);color:#334155;overflow-wrap:anywhere;word-break:break-all}
+.gstt{flex:none;font:800 10px/1 var(--mono);padding:3.5px 9px;border-radius:999px;color:#fff;background:#16a34a}
+.gstt.bad{color:#fff;background:#dc2626}
+.gmsc{flex:none;display:inline-flex;align-items:center;gap:3px;font:700 10px/1 var(--mono);color:#64748b;padding:3.5px 8px;border-radius:999px;border:1px solid #e2e8f0;background:#f8fafc}
 .gmsc .sgi{width:10px;height:10px}
-/* r99 — pil STATUS SOLID: bintang kartu (owner: status harus terbaca sekali lirik) */
-.gstat{flex:none;display:inline-flex;align-items:center;gap:4px;font:800 10.5px/1 var(--mono);letter-spacing:.5px;padding:4.5px 11px;border-radius:999px}
-.gstat .sgi{width:11px;height:11px;stroke-width:3}
-.gstat.ok{background:#2dd4a8;color:#04241b}
-.gstat.err{background:#ff4d6d;color:#2b060e}
-.gstat.warn{background:#ffb020;color:#2b1602}
-.gmult{flex:none;font:800 10.5px/1 var(--mono);padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.09);
-  color:#c6cfdd;border:1px solid rgba(255,255,255,.14)}
-.gmeta{margin-top:7px;font:500 11px/1.7 var(--mono);color:#b9c4d4;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:4px 6px}
-.gmeta .mk{color:#c9a961}
-.gmeta .gv{color:#eef2f8}
-.gmeta .gv.tok-ok{color:#6ee7c0} /* r93: ret:0 · verify:true */
-.gmeta .gv.tok-bad{color:#ff9db1} /* r93: ret:5 · ret bukan nol */
-.gmeta .gv.tok-warn{color:#ffc98a} /* r93: verify:false */
+/* pil STATUS SOLID teks putih — terbaca sekali lirik di latar cerah */
+.gstat{flex:none;display:inline-flex;align-items:center;gap:4px;font:800 10px/1 var(--mono);letter-spacing:.5px;padding:4px 10px;border-radius:999px;color:#fff}
+.gstat .sgi{width:10px;height:10px;stroke-width:3}
+.gstat.ok{background:#16a34a}
+.gstat.err{background:#dc2626}
+.gstat.warn{background:#d97706}
+.gmult{flex:none;font:800 10px/1 var(--mono);padding:3.5px 8px;border-radius:999px;background:#eef2f7;color:#4d5a6e;border:1px solid var(--line)}
+.gmeta{margin-top:6px;font:500 10.5px/1.7 var(--mono);color:#4d5a6e;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:4px 5px}
+.gmeta .mk{color:#b45309}
+.gmeta .gv{color:#101828}
+.gmeta .gv.tok-ok{color:#059669}
+.gmeta .gv.tok-bad{color:#dc2626}
+.gmeta .gv.tok-warn{color:#b45309}
 .gmeta .gm{color:var(--dim)}
-.gmore{font:700 10px/1.7 var(--mono);color:var(--gold);opacity:.75;display:inline-flex;align-items:center;gap:3px}
+.gmore{font:700 9.5px/1.7 var(--mono);color:var(--gold);opacity:.8;display:inline-flex;align-items:center;gap:3px}
 .gmore .sgi{width:10px;height:10px}
-/* r99 — token k:v = WIDGET CHIP berikon (owner: "teks tidak polos kasih widget lah di dalam log")
-   — kontras naik, ikon emas, nilai terang */
-.gmeta .gm-it{display:inline-flex;align-items:center;gap:4px;padding:3px 10px 3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.055)}
-.gmeta .gm-it .sgi{width:11px;height:11px;color:#caa85f}
-.gdet{display:none;margin-top:9px;border-top:1px dashed rgba(255,255,255,.10);padding-top:9px}
-.gcard.open .gdet{display:block;animation:fadeUp .16s ease-out}
-.gopen{flex:none;align-self:center;opacity:.4;color:var(--dim);transition:transform .18s,opacity .18s}
+/* token k:v = WIDGET CHIP berikon (ikon emas, nilai gelap) */
+.gmeta .gm-it{display:inline-flex;align-items:center;gap:4px;padding:2.5px 9px 2.5px 7px;border-radius:999px;border:1px solid #e2e8f0;background:#f1f5f9}
+.gmeta .gm-it .sgi{width:11px;height:11px;color:#b45309}
+
+/* ─── r100: ANIMASI BUKA RINCIAN — grid-rows 0fr→1fr (tanpa JS, ringan) ─── */
+.gdet{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-3px);
+  transition:grid-template-rows .26s cubic-bezier(.4,0,.2,1),opacity .2s ease,transform .2s ease}
+.gdet>.gdi{min-height:0;overflow:hidden}
+.gdet>.gdi>.gdc{margin-top:9px;border-top:1px dashed #dbe2ea;padding-top:9px}
+.gcard.open .gdet,.qrow.open .gdet{grid-template-rows:1fr;opacity:1;transform:none}
+.gopen{flex:none;align-self:center;opacity:.4;color:var(--dim);transition:transform .26s cubic-bezier(.4,0,.2,1),opacity .2s}
 .gopen .sgi{width:14px;height:14px}
-.gcard.open .gopen{opacity:.95;transform:rotate(180deg)}
-.gdet .gd-raw{font:500 10.5px/1.55 var(--mono);color:#aeb9c9;background:rgba(0,0,0,.28);border-left:3px solid var(--line2);
+.gcard.open .gopen{opacity:.9;transform:rotate(180deg)}
+.gd-raw{font:500 10.5px/1.55 var(--mono);color:#475569;background:#f1f5f9;border-left:3px solid #cbd5e1;
   border-radius:8px;padding:7px 9px;white-space:pre-wrap;word-break:break-word;margin-bottom:7px}
 .gdet .kvt{margin:6px 0 2px}
-.gdet .kpre{font-family:var(--mono);font-size:10.5px;color:#aeb9c9;white-space:pre-wrap;word-break:break-word;margin-top:5px}
-.gdiv{display:flex;align-items:center;gap:9px;margin:10px 2px 8px}
-.gdiv::before,.gdiv::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.09)}
+.gdet .kpre{font-family:var(--mono);font-size:10.5px;color:#64748b;white-space:pre-wrap;word-break:break-word;margin-top:5px}
+.gdiv{display:flex;align-items:center;gap:9px;margin:8px 2px 6px}
+.gdiv::before,.gdiv::after{content:'';flex:1;height:1px;background:var(--line)}
 .gdiv span{font:700 9px/1 var(--mono);letter-spacing:1.2px;color:var(--dim2)}
-.gload{width:100%;text-align:center;padding:9px;margin-bottom:8px;border-radius:10px;border:1px dashed var(--line2);
-  background:rgba(255,255,255,.025);color:var(--dim);font:700 10px var(--mono);letter-spacing:.8px;cursor:pointer;text-transform:uppercase;transition:all .15s}
-.gload:hover{color:var(--gold);border-color:var(--gold-line);background:var(--gold-soft)} /* r93: ▲N — ikon + angka, tanpa kata karangan */
-/* r94 — BARIS SENYAP utk entri non-5-server ([ SISTEM ] — r96: [ client ] dihapus,
-   semua entri penerima :9005 = kartu sdk-server) — log tetap UTUH
-   (r50) tapi tidak menutupi kartu 5 server: 1 baris mono redup, tap = rincian penuh
-   (raw + tabel k:v), [ERROR]/[WARN] otomatis terbuka + tint merah/oranye */
-/* r99 — baris senyap lebih jelas: border kiri tegas, err/warn tint kuat */
-.qrow{margin-bottom:4px;padding:6px 11px 7px;border-radius:10px;border:1px solid rgba(255,255,255,.06);
-  border-left:3px solid rgba(255,255,255,.16);background:rgba(255,255,255,.02);
-  cursor:pointer;animation:fadeUp .16s ease-out}
-.qrow:hover{background:rgba(255,255,255,.035)}
-.qline{display:flex;align-items:center;gap:7px;font:500 10.5px/1.5 var(--mono);color:#9aa6ba;min-width:0}
-.qrow .qsrv{flex:none;font:800 9.5px/1.4 var(--mono);letter-spacing:.4px}
+.gload{width:100%;text-align:center;padding:8px;margin-bottom:7px;border-radius:10px;border:1px dashed #cbd5e1;
+  background:#fff;color:var(--dim);font:700 10px var(--mono);letter-spacing:.8px;cursor:pointer;text-transform:uppercase;transition:all .15s}
+.gload:hover{color:var(--gold);border-color:var(--gold-line);background:var(--gold-soft)}
+/* baris senyap [ SISTEM ] — 1 baris mono redup terang, tap = rincian (animasi sama) */
+.qrow{margin-bottom:4px;padding:5px 10px 6px;border-radius:10px;border:1px solid #e8edf3;
+  border-left:3px solid #cbd5e1;background:#f7f9fc;
+  cursor:pointer;animation:fadeUp .18s ease-out}
+.qrow:hover{background:#f1f5f9}
+.qline{display:flex;align-items:center;gap:7px;font:500 10px/1.5 var(--mono);color:#64748b;min-width:0}
+.qrow .qsrv{flex:none;font:800 9px/1.4 var(--mono);letter-spacing:.4px}
 .qrow .qname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit}
-.qrow .qmult{flex:none;font:800 9px/1 var(--mono);padding:2px 7px;border-radius:999px;
-  background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--dim)}
-.qrow .qtime{flex:none;font:9.5px var(--mono);color:var(--dim2);font-feature-settings:'tnum'}
-.qrow .qchev{flex:none;opacity:.35;transition:transform .18s,opacity .18s}
+.qrow .qmult{flex:none;font:800 8.5px/1 var(--mono);padding:2px 7px;border-radius:999px;
+  background:#eef2f7;border:1px solid var(--line);color:var(--dim)}
+.qrow .qtime{flex:none;font:9px var(--mono);color:var(--dim2);font-feature-settings:'tnum'}
+.qrow .qchev{flex:none;opacity:.4;transition:transform .26s cubic-bezier(.4,0,.2,1),opacity .2s}
 .qrow .qchev .sgi{width:11px;height:11px}
 .qrow.open .qchev{opacity:.9;transform:rotate(180deg)}
-.qrow.err{border-left-color:#ff4d6d;background:rgba(255,77,109,.07)}
-.qrow.err .qline{color:#ffb9c6}
-.qrow.warn{border-left-color:#ffb020;background:rgba(255,176,32,.06)}
-.qrow.warn .qline{color:#ffd9a0}
-.qrow .gdet{display:none;margin-top:8px}
-.qrow.open{background:rgba(255,255,255,.028);padding-bottom:9px}
-.qrow.open .gdet{display:block;animation:fadeUp .16s ease-out}
-/* r93: pil ISSUES/KEY dihapus bersama kepala lama — chip warna khusus tak terpakai */
-.urow{display:flex;align-items:center;gap:11px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.045);
-  transition:background .15s;animation:fadeUp .15s ease-out}
-.urow:hover{background:rgba(255,255,255,.03)}
-.uavatar{flex:none;width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;
-  font-family:var(--mono);font-weight:700;font-size:12.5px;color:var(--gold);
-  background:linear-gradient(135deg,rgba(232,207,154,.17),rgba(232,207,154,.05));border:1px solid var(--gold-line)}
-.uavatar.g{color:#9db9ff;background:linear-gradient(135deg,rgba(79,140,255,.17),rgba(79,140,255,.05));border-color:rgba(79,140,255,.35)}
+.qrow.err{border-left-color:#dc2626;background:rgba(220,38,38,.05)}
+.qrow.err .qline{color:#b91c1c}
+.qrow.warn{border-left-color:#d97706;background:rgba(217,119,6,.05)}
+.qrow.warn .qline{color:#92400e}
+.qrow.open{background:#f4f7fb;padding-bottom:8px}
+
+/* Users rows */
+.urow{display:flex;align-items:center;gap:11px;padding:9px 12px;border-bottom:1px solid #eef2f6;
+  transition:background .15s;animation:fadeUp .16s ease-out}
+.urow:hover{background:#f4f7fb}
+.uavatar{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-weight:700;font-size:12px;color:var(--gold);
+  background:linear-gradient(135deg,rgba(217,119,6,.14),rgba(217,119,6,.04));border:1px solid var(--gold-line)}
+.uavatar.g{color:#2563eb;background:linear-gradient(135deg,rgba(37,99,235,.14),rgba(37,99,235,.04));border-color:rgba(37,99,235,.30)}
 .uinfo{flex:1;min-width:0}
 .uname{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);overflow-wrap:anywhere;line-height:1.3}
-.umeta{font-family:var(--mono);font-size:10px;color:var(--dim2);margin-top:3px;overflow-wrap:anywhere}
+.umeta{font-family:var(--mono);font-size:9.5px;color:var(--dim2);margin-top:3px;overflow-wrap:anywhere}
 .uact{flex:none;display:flex;gap:6px}
-.ubtn{width:31px;height:31px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;
-  border:1px solid var(--line2);background:var(--panel);color:var(--dim);transition:all .15s;user-select:none}
-.ubtn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ubtn{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  border:1px solid #dbe2ea;background:#fff;color:var(--dim);transition:all .15s;user-select:none}
+.ubtn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ubtn:hover{color:var(--gold);border-color:var(--gold-line);background:var(--gold-soft)}
-.ubtn.del:hover{color:var(--red);border-color:rgba(255,77,109,.4);background:var(--red-soft)}
-.uform{display:none;padding:10px 12px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.045)}
-.uform.open{display:block;animation:fadeUp .15s ease-out}
+.ubtn.del:hover{color:var(--red);border-color:rgba(220,38,38,.4);background:var(--red-soft)}
+.uform{display:none;padding:10px 12px;background:#f7f9fc;border-bottom:1px solid #eef2f6}
+.uform.open{display:block;animation:fadeUp .16s ease-out}
 .uform .fin{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;align-items:center}
-.uform input{flex:1;min-width:130px;background:rgba(10,13,19,.6);border:1px solid var(--line2);border-radius:9px;
-  color:var(--ink);padding:8px 11px;font:12px var(--sans);transition:border-color .15s}
-.uform input:focus{outline:none;border-color:rgba(232,207,154,.5)}
-.usave{padding:8px 16px;font-size:11px;font-weight:800;border-radius:9px;cursor:pointer;border:1px solid var(--gold-line);
+.uform input{flex:1;min-width:130px;background:#fff;border:1px solid #dbe2ea;border-radius:9px;
+  color:var(--ink);padding:7px 11px;font:12px var(--sans);transition:border-color .15s}
+.uform input:focus{outline:none;border-color:rgba(217,119,6,.5)}
+.usave{padding:7px 15px;font-size:11px;font-weight:800;border-radius:9px;cursor:pointer;border:1px solid var(--gold-line);
   background:var(--gold-soft);color:var(--gold);font-family:var(--sans)}
-.usave:hover{background:rgba(232,207,154,.22)}
-.ucancel{padding:8px 14px;font-size:11px;font-weight:700;border-radius:9px;cursor:pointer;border:1px solid var(--line2);
-  background:var(--panel);color:var(--dim);font-family:var(--sans)}
+.usave:hover{background:rgba(217,119,6,.18)}
+.ucancel{padding:7px 13px;font-size:11px;font-weight:700;border-radius:9px;cursor:pointer;border:1px solid var(--line2);
+  background:#fff;color:var(--dim);font-family:var(--sans)}
 .ucancel:hover{color:var(--ink)}
 .uhint{font-size:10px;color:var(--dim2);font-family:var(--sans);flex:1;min-width:180px}
-#toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(16px);
-  background:rgba(28,34,46,.92);color:#e8ecf3;padding:10px 18px;border-radius:12px;font-size:12px;
-  opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:0 8px 28px rgba(0,0,0,.5);
-  border:1px solid var(--gold-line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%) translateY(16px);
+  background:rgba(255,255,255,.96);color:var(--ink);padding:9px 17px;border-radius:12px;font-size:12px;font-weight:600;
+  opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:0 8px 28px rgba(15,23,42,.18);
+  border:1px solid var(--gold-line)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-@media (max-width:380px){.brand{font-size:15px}.ver{display:none}}
+@media (max-width:380px){.brand{font-size:13px}.ver{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -576,9 +564,9 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 <div id="toast"></div>
 <script>
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
-var CC={'engine':'#4f8cff','game':'#4f8cff','process':'#4f8cff','resource':'#22d3ee','login-server':'#ffb020','main-server':'#2dd4a8', /* r42: + process/resource (kategori contoh owner) */
-        'chat-server':'#b48cff','dungeon-server':'#ff8a3d','sdk-server':'#7dd3fc','debug':'#ff7eb0',
-        'engine-java':'#8a93a6','client-java':'#b48cff','sistem':'#4f8cff'};
+var CC={'engine':'#2563eb','game':'#2563eb','process':'#2563eb','resource':'#0891b2','login-server':'#d97706','main-server':'#0d9488', /* r42: + process/resource (kategori contoh owner) · r100: varian cerah */
+        'chat-server':'#7c3aed','dungeon-server':'#ea580c','sdk-server':'#0284c7','debug':'#db2777',
+        'engine-java':'#64748b','client-java':'#7c3aed','sistem':'#2563eb'};
 /* r49 (owner: "RESOURCE judul itu ganti nama jadi SISTEM dan nama DEBUG dan PROSES itu
    jadi nama SISTEM") — judul entri non-server-game tampil SISTEM; comp asli tetap
    dipakai utk warna, ikon, dup-strip, dan filter */
@@ -818,7 +806,7 @@ function qrowHtml(c,idx){
     '<span class="qname">'+esc(P.name||lbl)+'</span>'+
     (c.n>1?'<span class="qmult">×'+c.n+'</span>':'')+
     '<span class="qtime">'+esc(P.t||e.t)+'</span><span class="qchev">'+SG('chev')+'</span></div>'+
-    '<div class="gdet">'+detailHtml(e,P)+'</div></div>';
+    '<div class="gdet"><div class="gdi"><div class="gdc">'+detailHtml(e,P)+'</div></div></div></div>';
   return h;
 }
 /* --- fetch + loop --- */
@@ -886,13 +874,13 @@ document.getElementById('tabs').addEventListener('click',function(ev){
    (report 29 → blackStoneLoginCount6); nama server PENUH (login-server/
    main-server/chat-server/dungeon-server/sdk-server) — nol singkatan. ─── */
 var MANSHOW=400,MANCACHE={},GOPEN={}; /* r93: cache parse per entri; GOPEN tri-state (absen=default, 0=tutup, 1=buka) */
-var GCC={'login-server':'#ffb020','main-server':'#2dd4a8','chat-server':'#b48cff','dungeon-server':'#ff8a3d',
-  'sdk-server':'#7dd3fc','sistem':'#4f8cff','resource':'#22d3ee','debug':'#ff7eb0',
-  'engine-java':'#8a93a6','client-java':'#b48cff','process':'#4f8cff'}; /* r92: warna per nama server (bracket) · r96: warna 'client' dihapus — tidak ada elemen client (owner) */
+var GCC={'login-server':'#d97706','main-server':'#0d9488','chat-server':'#7c3aed','dungeon-server':'#ea580c',
+  'sdk-server':'#0284c7','sistem':'#2563eb','resource':'#0891b2','debug':'#db2777',
+  'engine-java':'#64748b','client-java':'#7c3aed','process':'#2563eb'}; /* r92: warna per nama server (bracket) · r96: warna 'client' dihapus — tidak ada elemen client (owner) */
 /* r93: chip = 5 server SAJA (owner: "elemen judul cuma ada 5") — SISTEM bukan chip &
    bukan kartu; r96: entri client tidak ada lagi (semua entri :9005 = kartu sdk-server) */
-var SRVCHIP=[['login-server','#ffb020'],['main-server','#2dd4a8'],['chat-server','#b48cff'],
-  ['dungeon-server','#ff8a3d'],['sdk-server','#7dd3fc']];
+var SRVCHIP=[['login-server','#d97706'],['main-server','#0d9488'],['chat-server','#7c3aed'],
+  ['dungeon-server','#ea580c'],['sdk-server','#0284c7']];
 function isGameSrv(g){return g==='login-server'||g==='main-server'||g==='chat-server'||g==='dungeon-server'||g==='sdk-server';}
 /* gParse — satu baris log → {label,name,st,chips,plain,kvrows,free,ico,t} — cache per entri.
    r93 FIX FORMAT KAWAT (normEntry debug/index.js): baris /console = 3 baris
@@ -1082,7 +1070,7 @@ function cardHtml(c,idx){
     if(metas.length>MAXM)h+='<span class="gmore">+'+(metas.length-MAXM)+' '+SG('chev')+'</span>';
     h+='</div>';
   }
-  h+='<div class="gdet">'+detailHtml(e,P)+'</div></div>'+
+  h+='<div class="gdet"><div class="gdi"><div class="gdc">'+detailHtml(e,P)+'</div></div></div></div>'+
      '<div class="gopen">'+SG('chev')+'</div></div>';
   return h;
 }
@@ -1179,7 +1167,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r99'; /* r99: NOL emoticon (ikon SVG + widget), pil status SOLID, chip server solid warna server, kartu battle khas, tab Network chip solid — mesin log index.js tidak berubah */
+var PANEL_R='r100'; /* r100: tema cerah + bar atas/bawah ringkas widget + animasi buka rincian ringan — mesin log index.js tidak berubah */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
