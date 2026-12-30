@@ -325,10 +325,10 @@ var hs = HTTP.createServer(function (req, res) {
      di /users dan /status — pill panel membandingkannya dengan tag panel. */
   function userStore() {
     try { return require(P.join(ROOT, 'sdk-server', 'data', 'store.js')); }
-    catch (e) { return { __err: 'store.js tidak terbaca: ' + ((e && e.message) || e) }; }
+    catch (e) { return { __err: 'store.js unreadable: ' + ((e && e.message) || e) }; }
   }
   function storeErr(SU) {
-    return SU.__err || 'store.js LAMA (tanpa listAccounts) — folder sdk-server di disk bukan final: perbaikan = install APK pasang-over (seed membawa folder sdk utuh, EACCES musnah) · Restart Engine setelahnya';
+    return SU.__err || 'store.js OLD (no listAccounts) · sdk-server folder on disk not final · install seed/APK · then Restart Engine';
   }
   function readJSON(cb) {
     var b = [];
@@ -343,28 +343,28 @@ var hs = HTTP.createServer(function (req, res) {
   }
   if (url === '/users/edit' && req.method === 'POST') {
     return readJSON(function (je, jo) {
-      if (je) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'body bukan JSON' })); }
+      if (je) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'body is not JSON' })); }
       var SU = userStore(), uname = String((jo && jo.username) || '');
       if (!SU.listAccounts) { LOGE('user edit FAILED!!! · ' + storeErr(SU)); res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: storeErr(SU) })); }
-      if (!uname) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'username kosong' })); }
-      if (!(jo.newUsername || jo.newPassword)) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'tidak ada yang diubah (username/password baru kosong)' })); }
+      if (!uname) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'username empty' })); }
+      if (!(jo.newUsername || jo.newPassword)) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'nothing to change (username/password empty)' })); }
       var r = SU.renameAccount(uname, { newUsername: jo.newUsername ? String(jo.newUsername) : '', newPassword: jo.newPassword ? String(jo.newPassword) : '' });
-      if (!r) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'user tidak ditemukan' })); }
+      if (!r) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'user not found' })); }
       if (r.error) { LOGE('user edit FAILED!!! · username:' + uname + ' · ' + r.error); res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: r.error })); }
-      LOG('user edit SUCCESS!!! · username:' + uname + ' → ' + r.username + (jo.newPassword ? ' · password diganti' : '')); /* r42 */
+      LOG('user edit SUCCESS!!! · username:' + uname + ' → ' + r.username + (jo.newPassword ? ' · password changed' : '')); /* r42 */
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ ok: true, user: { username: r.username, uid: String(r.uid || ''), created: r.created || '', lastLogin: r.lastLogin || '' } }));
     });
   }
   if (url === '/users/delete' && req.method === 'POST') {
     return readJSON(function (je, jo) {
-      if (je) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'body bukan JSON' })); }
+      if (je) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'body is not JSON' })); }
       var SU = userStore(), uname = String((jo && jo.username) || '');
       if (!SU.listAccounts) { LOGE('user delete FAILED!!! · ' + storeErr(SU)); res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: storeErr(SU) })); }
-      if (!uname) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'username kosong' })); }
+      if (!uname) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'username empty' })); }
       var r = SU.deleteAccount(uname);
-      if (!r) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'user tidak ditemukan' })); }
-      if (r.protected) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'akun tamu default (uid 1001) dilindungi — tidak bisa dihapus' })); }
+      if (!r) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'user not found' })); }
+      if (r.protected) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'guest default (uid:1001) protected' })); }
       LOG('user delete SUCCESS!!! · username:' + uname + ' · uid:' + r.uid + ' · ' + r.moved.length + ' file → .trash'); /* r42 */
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ ok: true, uid: r.uid, moved: r.moved.length }));

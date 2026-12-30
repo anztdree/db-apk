@@ -750,7 +750,7 @@ function deepCheck(r) {
       var ta1, takeys = ['101', '102', '103', '104', '105', '106', '107', '108'];
       for (ta1 = 0; ta1 < takeys.length; ta1++) {
         var ach = TT._achievement[takeys[ta1]];
-        if (ach === undefined) { bad.push('teamDungeonTask._achievement.' + takeys[ta1] + ' (tidak ada)'); continue; }
+        if (ach === undefined) { bad.push('teamDungeonTask._achievement.' + takeys[ta1] + ' (missing)'); continue; }
         ck(ach, '_version', 'str', 'teamDungeonTask._achievement.' + takeys[ta1]);
         ck(ach, '_tasks', 'obj', 'teamDungeonTask._achievement.' + takeys[ta1]);
         ck(ach, '_type', 'num', 'teamDungeonTask._achievement.' + takeys[ta1]);
@@ -917,12 +917,12 @@ var CONSUMER_OF = {
   'headEffect': 'HeadEffectManager.readByData',
   'userBallWar': 'BallWarManager.readByData',
   'ballWarState': 'BallWarManager.state',
-  'enableShowQQ': 'saluran BS/EN (QQ mati)',
-  'showQQVip': 'saluran BS/EN (QQ mati)',
-  'showQQ': 'saluran BS/EN (QQ mati)',
-  'showQQImg1': 'saluran BS/EN (QQ mati)',
-  'showQQImg2': 'saluran BS/EN (QQ mati)',
-  'showQQUrl': 'saluran BS/EN (QQ mati)',
+  'enableShowQQ': 'BS/EN',
+  'showQQVip': 'BS/EN',
+  'showQQ': 'BS/EN',
+  'showQQImg1': 'BS/EN',
+  'showQQImg2': 'BS/EN',
+  'showQQUrl': 'BS/EN',
   'expedition': 'ExpeditionManager.readByData',
   'retrieve': 'RetrieveManager.readByData',
   'battleMedal': 'BattleMedalManager.readByData',

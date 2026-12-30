@@ -165,10 +165,10 @@ var J = {
     var acc = J.loadAccount(username);
     if (!acc) return null;
     var nu = String((patch && patch.newUsername) || '').replace(/^\s+|\s+$/g, '');
-    if (nu && !/^[a-zA-Z0-9._@-]+$/.test(nu)) return { error: 'username hanya boleh huruf, angka, titik, garis' };
-    if (nu && nu !== username && J.loadAccount(nu)) return { error: 'username sudah dipakai' };
+    if (nu && !/^[a-zA-Z0-9._@-]+$/.test(nu)) return { error: 'username invalid charset' };
+    if (nu && nu !== username && J.loadAccount(nu)) return { error: 'username already exist' };
     if (nu && nu !== username) {
-      try { FS.renameSync(J.accPath(username), J.accPath(nu)); } catch (e) { return { error: 'rename file gagal' }; }
+      try { FS.renameSync(J.accPath(username), J.accPath(nu)); } catch (e) { return { error: 'rename FAILED!!!' }; }
       acc.username = nu;
       try { var rec = J.load(String(acc.uid)); if (rec) { rec.nickName = nu; rec.sdkAccount = { isGuest: false, username: nu, at: new Date().toISOString() }; J.save(rec); } } catch (e) { }
     }
@@ -280,12 +280,12 @@ function replayJWrites() {
       else if (w.k === 'savePart') S.savePart(w.uid, w.name, w.obj);
       else if (w.k === 'sessSet') S.sessSet(w.uid, w.isGuest);
       n++;
-    } catch (e) { slog('sdk store ⚠️ replay warming gagal (' + (w && w.k) + '): ' + ((e && e.message) || e)); }
+    } catch (e) { slog('sdk store ⚠️ warming replay FAILED!!! (' + (w && w.k) + '): ' + ((e && e.message) || e)); }
   }
   JWRITES = [];
-  slog('sdk store · jendela warming ditutup · replay ' + n + ' tulisan JSON → sqlite (data utuh)');
+  slog('sdk store · warming window closed · replay:' + n + ' · JSON → sqlite');
 }
-function pick() { if (S) return S; if (WARMING) return J; throw new Error('store backend belum siap (bukan kehilangan data — ulangi request)'); }
+function pick() { if (S) return S; if (WARMING) return J; throw new Error('store backend warming (retry request)'); }
 
 /* ═════════ r81 — BACKEND SQLITE (1: node:sqlite · 2: sql.js WASM) ═════════ */
 var SQLDB = null;      /* sql.js: handle DB di memori */
@@ -491,12 +491,12 @@ var S = null;   /* API backend aktif */
           READY_RESOLVE(BACKEND);
         } catch (e2) {
           WARMING = false; S = J; BACKEND = 'json';
-          slog('sdk store ⚠️ sql.js gagal buka DB (' + ((e2 && e2.message) || e2) + ') — fallback JSON, tulis atomik tetap aktif');
+          slog('sdk store ⚠️ sql.js open DB FAILED!!! (' + ((e2 && e2.message) || e2) + ') · JSON backend');
           READY_RESOLVE(BACKEND);
         }
       }).catch(function (e3) {
         WARMING = false; S = J; BACKEND = 'json';
-        slog('sdk store ⚠️ sql.js init gagal (' + ((e3 && e3.message) || e3) + ') — fallback JSON, tulis atomik tetap aktif');
+        slog('sdk store ⚠️ sql.js init FAILED!!! (' + ((e3 && e3.message) || e3) + ') · JSON backend');
         READY_RESOLVE(BACKEND);
       });
       return;
@@ -504,7 +504,7 @@ var S = null;   /* API backend aktif */
   } catch (e4) { }
   /* 3) JSON fallback — perilaku lama utuh */
   S = J; BACKEND = 'json';
-  slog('sdk store ⚠️ backend JSON (node:sqlite & sql.js tidak tersedia — butuh Node ≥22.5 atau sdk-server/vendor/sql.js dari seed) · tulis atomik tmp+rename + .bak tetap aktif');
+  slog('sdk store ⚠️ backend JSON (node:sqlite & sql.js unavailable · vendor/sql.js from seed) · write:atomic tmp+rename + .bak');
   READY_RESOLVE(BACKEND);
 })();
 try { process.on('exit', function () { try { if (BACKEND === 'sql.js' && SQLDB) sqlFlush(); } catch (e) { } }); } catch (e) { }
@@ -551,13 +551,13 @@ function listAccounts() {
 }
 function renameAccount(username, patch) {
   var B = pick();
-  if (WARMING && B === J) return { error: 'store backend warming — ulangi sebentar' }; /* r87 */
+  if (WARMING && B === J) return { error: 'store warming · retry shortly' }; /* r87 */
   if (B.isSqlite) {
     var acc = B.loadAccount(username);
     if (!acc) return null;
     var nu = String((patch && patch.newUsername) || '').replace(/^\s+|\s+$/g, '');
-    if (nu && !/^[a-zA-Z0-9._@-]+$/.test(nu)) return { error: 'username hanya boleh huruf, angka, titik, garis' };
-    if (nu && nu !== username && B.loadAccount(nu)) return { error: 'username sudah dipakai' };
+    if (nu && !/^[a-zA-Z0-9._@-]+$/.test(nu)) return { error: 'username invalid charset' };
+    if (nu && nu !== username && B.loadAccount(nu)) return { error: 'username already exist' };
     if (nu && nu !== username) {
       B.trash('rename:' + username + '→' + nu, acc);
       B.renameAccountRow(username, nu, acc);
@@ -572,7 +572,7 @@ function renameAccount(username, patch) {
 }
 function deleteAccount(username) {
   var B = pick();
-  if (WARMING && B === J) return { error: 'store backend warming — ulangi sebentar' }; /* r87 */
+  if (WARMING && B === J) return { error: 'store warming · retry shortly' }; /* r87 */
   if (B.isSqlite) {
     var acc = B.loadAccount(username);
     if (!acc) return null;

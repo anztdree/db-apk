@@ -41,12 +41,31 @@ module.exports = function (ctx) {
   var uid = String(d.userId || d.uid || d.userRoleId || '');
   var role = String(d.roleName || d.userRoleName || '');
   var area = String(d.areaId || d.serverId || d.serverName || '');
-  if (dt || uid) { /* event tanpa nama & tanpa id (payload kosong) → cukup baris http router */
+  /* r98 (owner: "reporting jenisnyaa? gak main.min.js log report kaya gitu .. kan
+     mereka ngirim ke FB ada yg kemana gitu") — JENIS report = nama enum ASLI
+     main.min.js @891249 (ReportDataType, 32 anggota verbatim — nilai 16 memang
+     tidak ada di enum asli). "report 3" kini lahir sebagai "report 3 EnterGame"
+     langsung di baris server, bukan tebakan tampilan. Bridge klien yang
+     TERBUKTI di main.min.js: ToolCommon.ReportSdkInfoXX(ReportDataType…) /
+     ReportToCpapiCreaterole → TSBrowser.executeFunction("report2Sdk" /
+     "reportToCpapiCreaterole") → dex SDK → HTTP /v1/data/report. Bridge
+     FaceBook/ThinkingData/Yahoo (ReportBsH5FaceBookSdkInfo("track",…) ·
+     ThinkingdataSingleton · ta.track · reportLogToPP) adalah jalur lain yang
+     tidak lewat endpoint ini — payload actionName/eventName diterima dan
+     ditampilkan dengan kata ASLInya (track · CompleteRegistration · AddToCart ·
+     Purchase · …). 'sign' TIDAK dicetak. */
+  var RDT = {'1':'ChangeServer','2':'CreateRole','3':'EnterGame','4':'LevelUp','5':'ExitGame','6':'ChangeName','7':'EndGuide','8':'GetFirstRecharge','9':'GetVipLevelReward','10':'LevelAchieved','11':'LevelAchieved2','12':'LevelAchieved4','13':'LevelAchieved6','14':'LevelAchievedv2','15':'LevelAchievedv6','17':'LevelAchieved20','18':'LevelAchieved25','19':'LevelAchieved30','20':'LevelAchieved35','21':'LevelAchieved40','22':'SecondDaySign','23':'userLevelAchieved3','24':'userLevelAchieved6','25':'userLevelAchieved18','26':'userevelAchieved28','27':'firstViewRechargePanel','28':'blackStoneLoginCount4','29':'blackStoneLoginCount6','30':'blackStoneLessonFinish','31':'EnterGameFalse','32':'UserVipLevelUP'};
+  var act = String(d.actionName || ''), evn = String(d.eventName || '');
+  if (dt || uid || (act && evn)) { /* event tanpa nama & tanpa id (payload kosong) → cukup baris http router */
     var born = /create/i.test(dt); /* createRole / create_role / CreateRole — kelahiran karakter */
-    ctx.LOG((born ? 'report createRole' : 'report ' + (dt || 'event')) + ' SUCCESS!!! · ' +
+    var nm = born ? 'report createRole'
+           : dt ? ('report ' + dt + (RDT[dt] ? ' ' + RDT[dt] : ''))
+           : (act && evn ? 'report ' + act + ' ' + evn : 'report event');
+    ctx.LOG(nm + ' SUCCESS!!! · ' +
       'userId:' + (uid || '-') + (role ? ' · roleName:' + role : '') +
       (area ? ' · areaId:' + area : '') +
-      (born ? ' · NEW CHARACTER CREATED 🎉' : '')); /* r70: bahasa internal game (owner: "tetep pakai bahasa internal game bukan bahasa Indonesia") — r42: SUCCESS!!! → ikon keluarga rpc */
+      (!dt && act ? ' · actionName:' + act : '') + (!dt && evn ? ' · eventName:' + evn : '') +
+      (born ? ' · NEW CHARACTER CREATED 🎉' : '')); /* r70: bahasa internal game — r42: SUCCESS!!! → ikon keluarga rpc · r98: nama enum + FB track verbatim */
   }
   /* r86 (owner 29 Des: "sempurnakan ... reporting") — reporting TIDAK cuma lewat log:
      1) ring event global.MODREPORT (50 terakhir) — statistik hidup server;

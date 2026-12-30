@@ -94,7 +94,7 @@ module.exports = function (ctx) {
     if (guest === '1') store.setLastSession(uid, true);
     else if (acc) store.setLastSession(String(acc.uid), false);
     ctx.LOG('user autoLogin SUCCESS!!! · via ' + via + ' · uid:' + uid +
-      (guest === '1' ? ' · guest session' : ' · account session (registered account kept — bukan tamu)'));
+      (guest === '1' ? ' · guest session' : ' · account session'));
   } catch (e) { }
 
   ctx.send(ctx.res, JSON.stringify({

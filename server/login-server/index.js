@@ -101,7 +101,7 @@ var TEA = (function () {
           try { require('fs').mkdirSync(require('path').dirname(f), 493); } catch (eM0) { } /* 493 = 0755 */
           require('fs').writeFileSync(f, src0);
           try { require('fs').chmodSync(f, 438); } catch (eC0) { } /* 438 = 0666 (r59) */
-          LOG(String(type) + '/' + String(action) + '.js tidak ada di disk — dipasang dari EMBED SUCCESS!!! · file dibuat baru milik app mode 0666 world-writable (r59 — bisa ditimpa manager) · isi = cadangan byte-identik deployment · endpoint siap');
+          LOG(String(type) + '/' + String(action) + '.js installed from EMBED SUCCESS!!! · mode:0666 · endpoint:ready');
         } else {
         var key = type + '.' + action;
         if (!global.__MISSSEEN) global.__MISSSEEN = {};
@@ -138,7 +138,7 @@ var TEA = (function () {
           try { require('fs').unlinkSync(f); } catch (eUn) { }
           require('fs').writeFileSync(f, src);
           try { require('fs').chmodSync(f, 438); } catch (eCh) { }
-          LOG(String(type) + '/' + String(action) + '.js dipasang ulang oleh server dari EMBED SUCCESS!!! · file tidak terbaca (EACCES · chmod EPERM) · dibuat baru milik app mode 0666 world-writable (r59 — bisa ditimpa manager) · isi = cadangan byte-identik deployment');
+          LOG(String(type) + '/' + String(action) + '.js reinstalled from EMBED SUCCESS!!! · reason:EACCES/EPERM · mode:0666');
           mod = require(f);
         }
       }
@@ -158,11 +158,11 @@ var TEA = (function () {
     for (k in EMBED) {
       var d = null;
       try { d = require('fs').readFileSync(require('path').join(dir, k), 'utf8'); } catch (e) { d = null; }
-      if (d === null) { ec++; LOG('embed ' + k + ' ⚠️ disk tidak terbaca/hilang · dipasang-ulang otomatis dari EMBED saat aksi dipanggil'); }
+      if (d === null) { ec++; LOG('embed ' + k + ' ⚠️ disk unreadable/missing · reinstall from EMBED on next call'); }
       else if (d === EMBED[k]) { syn++; }
-      else { beda++; LOG('embed ' + k + ' ⚠️ isi disk beda dari EMBED · file disk tetap dipakai (embed hanya untuk file tak terbaca) · perbarui EMBED bila deployment berubah'); }
+      else { beda++; LOG('embed ' + k + ' ⚠️ disk != EMBED · disk file in use · update EMBED when deployment changes'); }
     }
-    LOG('embed check · sinkron:' + syn + ' · beda:' + beda + ' · tak-terbaca:' + ec);
+    LOG('embed check · sync:' + syn + ' · diff:' + beda + ' · unreadable:' + ec);
   }
 
   function attach(hs, opts) {

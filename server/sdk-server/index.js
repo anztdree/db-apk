@@ -154,7 +154,7 @@ function ICON(line, sev, tag) {
             try {
               FS.writeFileSync(f, REGISTERUSER_EMBED);
               FS.chmodSync(f, 0o644); /* final: milik app — sdk-server TERSEMBUNYI dari replace manual (keputusan owner 28 Des); perbaikan = seed/APK, bukan file manager */
-              LOG('registerUser.js tidak ada di disk — dipasang dari EMBED SUCCESS!!! · mode 0644 milik app (sdk terlindungi dari replace manual) · isi = cadangan r60 byte-identik deployment · endpoint siap'); /* r61: alur SDK-SERVER (LOG), bukan bootlog — bukti heal tampil di tempat owner membaca */
+              LOG('registerUser.js installed from EMBED SUCCESS!!! · mode:0644 · endpoint:ready'); /* r61: alur SDK-SERVER (LOG), bukan bootlog — bukti heal tampil di tempat owner membaca */
             } catch (eW) { }
           }
           if (!FS.existsSync(f)) {
@@ -169,7 +169,7 @@ function ICON(line, sev, tag) {
                 panggilan ambien; klien tidak kena popup error saat boot. */
           var UIACT = /^\/v1\/(auth\/(bindMail|changePassword|cksnslogin|unBindOtherInfo|userBindOtherSdk|viewMigCode)|user\/(findPassByEmail|sendCodeByEmail|userLoginByOtherSdk|actCdKey|createOrder|postGooglePlayVerify|cUserTrash))$/;
           var isUi = UIACT.test(url);
-          LOG('sdk-server endpoint kontrak tanpa implementasi lokal · path:' + url + ' · jawab ' + (isUi ? 'result:false bentuk parser SDK (aksi UI — jujur)' : 'result:true kosong (ambien, pola getNotice)'));
+          LOG('sdk-server contract endpoint without local file · path:' + url + ' · answer ' + (isUi ? 'result:false (sdk parser form)' : 'result:true (getNotice form)'));
           var body57 = isUi ? JSON.stringify({ result: false, msg: 'not available in local server', data: null }) : '{"result":true,"msg":"","data":""}';
           res.__body = body57;
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body57) });
@@ -206,12 +206,12 @@ function ICON(line, sev, tag) {
                   FS.chmodSync(f, 0o644); /* final: milik app — sdk terlindungi; replace manual android/data/server/sdk bukan jalur perbaikan lagi (fix = seed/APK) */
                   mod = require(f);
                   healed = true;
-                  LOG('registerUser.js dipasang ulang oleh server dari EMBED SUCCESS!!! · file tidak terbaca (EACCES · chmod EPERM) atau hilang (ENOENT) · file dibuat baru milik app mode 0644 (sdk terlindungi dari replace manual) · isi = cadangan r60 byte-identik deployment · endpoint siap'); /* r61: alur SDK-SERVER (LOG), bukan bootlog — bukti heal tampil di tempat owner membaca */
+                  LOG('registerUser.js reinstalled from EMBED SUCCESS!!! · reason:EACCES/EPERM/ENOENT · mode:0644 · endpoint:ready'); /* r61: alur SDK-SERVER (LOG), bukan bootlog — bukti heal tampil di tempat owner membaca */
                 } catch (e8) { }
               }
               if (!healed) {
-                LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · file endpoint tidak terbaca (EACCES/ENOENT · chmod EPERM) · path:' + f + ' · gagal dipasang ulang dari embed · ' + ((e7 && e7.message) || e7));
-                try { sendErr(res, 'file endpoint tidak terbaca dan gagal dipasang ulang: ' + f); } catch (x) { }
+                LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · endpoint file unreadable (EACCES/ENOENT) · path:' + f + ' · reinstall from EMBED FAILED!!! · ' + ((e7 && e7.message) || e7));
+                try { sendErr(res, 'endpoint file unreadable, reinstall FAILED!!!: ' + f); } catch (x) { }
                 return;
               }
             }
@@ -256,7 +256,7 @@ function ICON(line, sev, tag) {
   srv.listen(c.port, c.host || '127.0.0.1', function () {
     LOG('sdk-server :' + c.port + ' online SUCCESS!!! · serverurl:http://' + (c.host || '127.0.0.1') + ':' + c.port + ' · http url path = file path · no socket · ready:' + (EPS.length ? EPS.join(' + ') : 'files:0 · answer data:{} empty')); /* r45: nama server + fase · r47: ready dari disk */
     LOG('sdk config SUCCESS!!! · sdk:' + SDK_TAG + ' · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
-        ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '1001 (tamu kode — config bebas user)')); /* r45 · r68: tag sdk di boot — beda dgn panel = salinan tidak lengkap */
+        ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '1001')); /* r45 · r68: tag sdk di boot — beda dgn panel = salinan tidak lengkap */
     /* r68: SELF-CHECK FILE CAMPURAN — bukti HP 26 Des: sistem/debug sudah r67 tapi
        folder sdk-server masih lama (log "uid:?") → menu user panel KOSONG tanpa
        jejak & visual tidak berubah. Kini tiap boot menyebut tag store + jumlah
@@ -268,14 +268,14 @@ function ICON(line, sev, tag) {
          siap" padahal data aman. Kini SUCCESS log muncul SETELAH backend siap: backend +
          jumlah akun = fakta, bukan lelucon jendela warming. */
       ST.ready.then(function (bk) {
-        try { LOG('sdk store SUCCESS!!! · store:' + (ST.tag && ST.tag()) + ' · backend:' + bk + ' · akun terdaftar:' + ST.listAccounts().length +
+        try { LOG('sdk store SUCCESS!!! · store:' + (ST.tag && ST.tag()) + ' · backend:' + bk + ' · accounts:' + ST.listAccounts().length +
           ' · file ' + (ST.storePath && ST.storePath()) + (ST.inSafeZone && ST.inSafeZone()
-            ? ' · ZONA AMAN rmRFKeep (sistem/data/userData — akun kebal upgrade versi APK)' /* r89: owner langsung tahu store kebal upgrade */
-            : ' · ⚠️ DI LUAR zona aman — akun akan hilang saat upgrade seed') +
-          ' · manajemen user panel siap (list/edit/hapus)'); }
-        catch (eL) { LOG('sdk store ⚠️ backend terbuka tapi listAccounts gagal · ' + ((eL && eL.message) || eL)); }
-      }).catch(function (eR) { LOG('sdk store ⚠️ backend gagal dibuka · ' + ((eR && eR.message) || eR)); });
-    } catch (eS) { LOG('sdk store ⚠️ gagal baca data/store.js · ' + ((eS && eS.message) || eS)); }
+            ? ' · SAFEZONE rmRFKeep (sistem/data/userData)' /* r89 */
+            : ' · ⚠️ OUTSIDE safezone — accounts lost on seed upgrade') +
+          ' · panel user management ready'); }
+        catch (eL) { LOG('sdk store ⚠️ backend open but listAccounts FAILED!!! · ' + ((eL && eL.message) || eL)); }
+      }).catch(function (eR) { LOG('sdk store ⚠️ backend open FAILED!!! · ' + ((eR && eR.message) || eR)); });
+    } catch (eS) { LOG('sdk store ⚠️ data/store.js unreadable · ' + ((eS && eS.message) || eS)); }
     /* r60: DEPLOY CHECK — endpoint kontrak (infoPage) yang filenya tidak ada di deployment
        ditandai jelas saat boot. Bukti HP 25 Des: v1/data/report.js tidak ter-copy (folder
        v1/data baru) dan ready list kehilangan /v1/data/report tanpa ada teriakan. */
@@ -283,20 +283,20 @@ function ICON(line, sev, tag) {
      '/v1/system/getNotice', '/v1/system/init', '/v1/user/autoLogin', '/v1/user/ckRegVistor',
      '/v1/user/loginByName', '/v1/user/registerUser', '/v1/user/registerVisitor',
      '/v1/data/report'].forEach(function (u) {
-      if (!FS.existsSync(P.join(__dirname, u + '.js'))) LOGE('endpoint kontrak belum ada filenya di deployment · copy ' + u + '.js dari folder deployment · url:' + u);
+      if (!FS.existsSync(P.join(__dirname, u + '.js'))) LOGE('contract endpoint file missing in deployment · url:' + u);
     });
     /* r60: cek sinkron EMBED vs disk (read-only — TIDAK pernah menulis; r25 dibuat
        KELIHATAN, bukan diam-diam): file disk tetap yang dipakai walau beda. */
     (function checkEmbed() {
       var EF = P.join(__dirname, 'v1', 'user', 'registerUser.js');
       try {
-        if (!FS.existsSync(EF)) { LOGE('registerUser.js TIDAK ADA di disk · request pertama akan memasang dari EMBED (r60)'); return; }
+        if (!FS.existsSync(EF)) { LOGE('registerUser.js missing on disk · first request installs from EMBED'); return; }
         var disk = FS.readFileSync(EF, 'utf8');
         LOG(disk === REGISTERUSER_EMBED
-          ? '✅ cadangan EMBED registerUser.js = file disk (sinkron, r60)'
-          : '⚠️ cadangan EMBED registerUser.js ≠ file disk · file disk tetap dipakai · perbarui REGISTERUSER_EMBED di index.js (r60)');
+          ? '✅ registerUser.js EMBED = disk (sync)'
+          : '⚠️ registerUser.js EMBED != disk · disk file in use · update REGISTERUSER_EMBED in index.js');
       } catch (eRU) {
-        LOGE('registerUser.js tidak terbaca di disk (EACCES) · request pertama akan memasang ulang dari EMBED (r60) · ' + ((eRU && eRU.message) || eRU));
+        LOGE('registerUser.js unreadable (EACCES) · first request reinstalls from EMBED · ' + ((eRU && eRU.message) || eRU));
       }
     })();
   });

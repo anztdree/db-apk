@@ -7,6 +7,34 @@
 <title>Debug Console HD</title>
 <style>
 /* ═══════════════════════════════════════════════════════════════════
+   DEBUG CONSOLE HD — ronde-98 (owner: "perombakan total, dari visual. rebuild apk
+   juga agar jadi permanen check poin" + "visual sekarang terdiri dari emoji dan teks
+   masih polos, mohon rombak ke icon, widget menarik. teks tidak polos kasih widget
+   lah di dalam log" + "reporting jenisnyaa? gak main.min.js log report kaya gitu ..
+   kan mereka ngirim ke FB ada yg kemana gitu" + "saya sudah katakan game ini gk mgkin
+   pakai bahasa Indonesia kenapa itu ada bahasa Indonesia.. dan banyak output log
+   ngawur"):
+   (1) EMOJI TAMPILAN → IKON SVG stroke SEUKURAN FONT (aturan r93 tetap: "full icon
+       tapi size nya sesuai dengan font size aja jangan diperbesar") — chip server,
+       ikon kartu, ikon token k:v, pil status, chevron buka/＋N semuanya SVG inline;
+       emoji kawat (normEntry) hanya PEMICU PEMETAAN ikon — baris ASLI tidak diubah
+       (Copy/Unduh/Ekspor tetap UTUH, r50);
+   (2) TEKS POLOS → WIDGET: token k:v = CHIP berikon (bordir pil), status = PIL
+       berikon (SUCCESS!!! ✓ / FAILED!!! ✕ — kata ASLI game), baris http = WIDGET
+       delivery (chip metode + path mono + chip status + chip ms), rincian = tabel
+       k:v + raw utuh (tetap);
+   (3) JENIS REPORT TAMPIL: nama enum ReportDataType ASLI main.min.js (@891249,
+       verbatim) jadi BADGE di kartu report — "report 3" → badge EnterGame — kini
+       LAHIR DARI SERVER (report.js r98 memuntahkan enum di baris log, bukan tebakan
+       tampilan) + kompatibel baris lama via token dataType; payload actionName/
+       eventName (track FaceBook dsb — ReportBsH5FaceBookSdkInfo verbatim main.min.js)
+       tampil dengan kata ASLInya;
+   (4) NOL Bahasa Indonesia di ISI log: semua string LOG server dibersihkan ke
+       kosakata teknis game/engine (SUCCESS!!!/FAILED!!!/k:v/EACCES/ENOENT) — sisi
+       server dirombak di commit yang sama; UI panel (Cari/Muat/dll) tetap bahasa
+       owner. Mesin TIDAK berubah: normEntry r92, /console n=200000, tanpa
+       auto-refresh, pin bawah, SISTEM = baris senyap, boot = widget ikon 5 server.
+   ═══════════════════════════════════════════════════════════════════
    DEBUG CONSOLE HD — ronde-96 (owner: "[ client ] net saya sudah katakan
    tidak ada elemen client Masih ngeyel aja . acuan ya cuma main.min.js"):
    ELEMEN [ client ] DIHAPUS TOTAL dari tampilan — acuan nama HANYA main.min.js
@@ -300,7 +328,8 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
   cursor:pointer;user-select:none;transition:all .15s}
 .stile:hover{border-color:rgba(255,255,255,.22)}
 .stile.on{border-color:#e8cf9a;background:linear-gradient(135deg,rgba(232,207,154,.16),rgba(232,207,154,.05))}
-.stile .sico{font-size:17px;line-height:1}
+.stile .sico{width:20px;height:20px;line-height:1}
+.stile .sico .sgi{width:20px;height:20px;stroke-width:1.7}
 .stile .sname{font:700 8.5px/1 var(--mono);letter-spacing:.4px;color:var(--dim);text-transform:uppercase}
 .stile.on .sname{color:var(--gold)}
 .stile .sdot{width:7px;height:7px;border-radius:50%;background:#6ee7c0;box-shadow:0 0 6px rgba(45,212,168,.55)} /* r97: hijau = hidup ready */
@@ -323,33 +352,51 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
    diperbesar") — ikon = emoji inline SEUKURAN FONT di baris judul */
 .gmain{flex:1;min-width:0}
 .gtop{display:flex;align-items:center;gap:7px;min-width:0;font-size:12.5px;flex-wrap:wrap}
-.gico{flex:none;font-size:1em;line-height:1} /* r93: emoji baris ASLI, seukuran font */
+/* r98 — ikon kartu = CHIP SVG (kotak tint berikon), bukan emoji; warna ikut server */
+.gico{flex:none;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10)}
+.gico .sgi{width:14px;height:14px}
+.sgi{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-0.12em}
 .gsrv{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font:800 11px/1 var(--mono);letter-spacing:.4px;padding:4px 9px;border-radius:8px;border:1px solid}
 .gtime{margin-left:auto;flex:none;font:10px var(--mono);color:var(--dim2);font-feature-settings:'tnum'}
 .gname{font:700 12.5px/1.3 var(--sans);color:var(--ink);letter-spacing:.2px;overflow-wrap:anywhere;word-break:break-word}
 .gcard.err .gname{color:#ffb3c2}
 .gcard.warn .gname{color:#ffdba8}
-.gstat{flex:none;font:800 10px/1 var(--mono);letter-spacing:.5px;padding:4px 10px;border-radius:999px}
+/* r98 — badge JENIS REPORT: enum ReportDataType ASLI main.min.js (verbatim @891249) */
+.renum{flex:none;display:inline-flex;align-items:center;gap:4px;font:800 10px/1 var(--mono);letter-spacing:.3px;color:#7dd3fc;padding:4px 9px;border-radius:999px;border:1px solid rgba(125,211,252,.4);background:rgba(125,211,252,.12)}
+.renum .sgi{width:11px;height:11px}
+/* r98 — widget delivery http: chip metode + path mono + chip status + chip ms */
+.gmeth{flex:none;font:800 10px/1 var(--mono);color:var(--accent2);padding:3px 8px;border-radius:7px;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.35);letter-spacing:.5px}
+.gpath{font:600 11.5px/1.3 var(--mono);color:#c7cfdb;overflow-wrap:anywhere;word-break:break-all}
+.gstt{flex:none;font:800 10px/1 var(--mono);padding:3px 8px;border-radius:999px}
+.gstt.ok{color:#6ee7c0;background:rgba(45,212,168,.14);border:1px solid rgba(45,212,168,.4)}
+.gstt.bad{color:#ff9db1;background:rgba(255,77,109,.14);border:1px solid rgba(255,77,109,.42)}
+.gmsc{flex:none;display:inline-flex;align-items:center;gap:3px;font:700 10px/1 var(--mono);color:var(--dim);padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.gmsc .sgi{width:10px;height:10px}
+.gstat{flex:none;display:inline-flex;align-items:center;gap:4px;font:800 10px/1 var(--mono);letter-spacing:.5px;padding:4px 10px;border-radius:999px}
+.gstat .sgi{width:10px;height:10px;stroke-width:2.6}
 .gstat.ok{background:rgba(45,212,168,.15);color:#6ee7c0;border:1px solid rgba(45,212,168,.42)}
 .gstat.err{background:rgba(255,77,109,.16);color:#ff9db1;border:1px solid rgba(255,77,109,.48)}
 .gstat.warn{background:rgba(255,170,60,.15);color:#ffc98a;border:1px solid rgba(255,170,60,.42)}
 .gmult{flex:none;font:800 10px/1 var(--mono);padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.07);
   color:var(--dim);border:1px solid var(--line)}
-.gmeta{margin-top:6px;font:500 11px/1.7 var(--mono);color:#b9c4d4;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:2px 10px}
-.gmeta .gm-it{display:inline-flex;align-items:center;gap:3px}
-.gmeta .gi{font-size:1em;line-height:1;font-style:normal;flex:none} /* r93: ikon token SEUKURAN FONT (🔗🛡📦⚡👤🆔🎯) */
-.gmeta .mk{color:var(--gold2);opacity:.85}
+.gmeta{margin-top:6px;font:500 11px/1.7 var(--mono);color:#b9c4d4;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:4px 6px}
+.gmeta .mk{color:var(--gold2);opacity:.9}
 .gmeta .gv{color:var(--ink)}
 .gmeta .gv.tok-ok{color:#6ee7c0} /* r93: ret:0 · verify:true */
 .gmeta .gv.tok-bad{color:#ff9db1} /* r93: ret:5 · ret bukan nol */
 .gmeta .gv.tok-warn{color:#ffc98a} /* r93: verify:false */
 .gmeta .gm{color:var(--dim)}
-.gmore{font:700 10px/1.7 var(--mono);color:var(--gold);opacity:.75}
+.gmore{font:700 10px/1.7 var(--mono);color:var(--gold);opacity:.75;display:inline-flex;align-items:center;gap:3px}
+.gmore .sgi{width:10px;height:10px}
+/* r98 — token k:v = WIDGET CHIP berikon di dalam log (owner: "teks tidak polos kasih widget lah di dalam log") */
+.gmeta .gm-it{display:inline-flex;align-items:center;gap:4px;padding:2.5px 9px 2.5px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.045)}
+.gmeta .gm-it .sgi{width:11px;height:11px;color:var(--gold2)}
 .gdet{display:none;margin-top:9px;border-top:1px dashed rgba(255,255,255,.10);padding-top:9px}
 .gcard.open .gdet{display:block;animation:fadeUp .16s ease-out}
-.gopen{flex:none;align-self:center;font-size:13px;opacity:.4}
-.gcard.open .gopen{opacity:.95}
+.gopen{flex:none;align-self:center;opacity:.4;color:var(--dim);transition:transform .18s,opacity .18s}
+.gopen .sgi{width:14px;height:14px}
+.gcard.open .gopen{opacity:.95;transform:rotate(180deg)}
 .gdet .gd-raw{font:500 10.5px/1.55 var(--mono);color:#aeb9c9;background:rgba(0,0,0,.28);border-left:3px solid var(--line2);
   border-radius:8px;padding:7px 9px;white-space:pre-wrap;word-break:break-word;margin-bottom:7px}
 .gdet .kvt{margin:6px 0 2px}
@@ -374,6 +421,9 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .qrow .qmult{flex:none;font:800 9px/1 var(--mono);padding:2px 7px;border-radius:999px;
   background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--dim)}
 .qrow .qtime{flex:none;font:9.5px var(--mono);color:var(--dim2);font-feature-settings:'tnum'}
+.qrow .qchev{flex:none;opacity:.35;transition:transform .18s,opacity .18s}
+.qrow .qchev .sgi{width:11px;height:11px}
+.qrow.open .qchev{opacity:.9;transform:rotate(180deg)}
 .qrow.err{border-left-color:rgba(255,77,109,.85);background:rgba(255,77,109,.06)}
 .qrow.err .qline{color:#ffb9c6}
 .qrow.warn{border-left-color:rgba(255,170,60,.85);background:rgba(255,170,60,.05)}
@@ -494,6 +544,56 @@ var CC={'engine':'#4f8cff','game':'#4f8cff','process':'#4f8cff','resource':'#22d
    jadi nama SISTEM") — judul entri non-server-game tampil SISTEM; comp asli tetap
    dipakai utk warna, ikon, dup-strip, dan filter */
 var DISP={'resource':'SISTEM','debug':'SISTEM','process':'SISTEM','sistem':'SISTEM','engine-java':'SISTEM','client-java':'SISTEM'};
+/* r98 — PUSTAKA IKON SVG (owner: "rombak ke icon, widget menarik") — stroke 1em
+   seukuran font (aturan r93), warna = currentColor. Emoji kawat normEntry hanya
+   PEMICU pemetaan (EMAP) — teks log ASLI tidak diubah; Copy/Unduh/Ekspor tetap
+   emoji/utuh. Nama ikon = peran baris, bukan kosakata baru. */
+var ICOP={
+ 'login':'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>',
+ 'swords':'<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M9.5 17.5 21 6V3h-3L6.5 14.5"/><path d="m11 19-6-6"/><path d="m8 16-4 4"/><path d="m5 21-2-2"/>',
+ 'chat':'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+ 'castle':'<path d="M3 21h18"/><path d="M5 21V7l2-1V4h3v2h4V4h3v2l2 1v14"/><path d="M10 21v-3a2 2 0 0 1 4 0v3"/>',
+ 'sdk':'<path d="M4 10a7.31 7.31 0 0 0 10 10Z"/><path d="m9 15 3-3"/><path d="M17 15a9 9 0 0 0-9-9"/><path d="M21 11a13 13 0 0 0-9-9"/>',
+ 'rocket':'<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+ 'bug':'<path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M2 12h2"/><path d="M6.53 15c-.9.9-2.24 1.24-3.53 1"/><path d="M17.47 9C19.4 8.8 21 7.1 21 5"/><path d="M22 12h-2"/><path d="M17.47 15c.9.9 2.24 1.24 3.53 1"/>',
+ 'gear':'<circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="m4.2 4.2 2.1 2.1"/><path d="m17.7 17.7 2.1 2.1"/><path d="M2 12h3"/><path d="M19 12h3"/><path d="m4.2 19.8 2.1-2.1"/><path d="m17.7 6.3 2.1-2.1"/>',
+ 'warn':'<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+ 'alert':'<path d="M7.86 2h8.28L22 7.86v8.28L16.14 22H7.86L2 16.14V7.86z"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+ 'check':'<polyline points="20 6 9 17 4 12"/>',
+ 'x':'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+ 'globe':'<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+ 'link':'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+ 'shield':'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+ 'box':'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
+ 'bolt':'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+ 'user':'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+ 'badge':'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h4"/><path d="M7 16h8"/><path d="M15 8h2"/>',
+ 'target':'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+ 'key':'<circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+ 'doc':'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+ 'send':'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+ 'plug':'<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+ 'hour':'<path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>',
+ 'coffee':'<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2"/><path d="M10 2v2"/><path d="M14 2v2"/>',
+ 'wrench':'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+ 'trash':'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+ 'chev':'<polyline points="6 9 12 15 18 9"/>'};
+function SG(n){return '<svg class="sgi" viewBox="0 0 24 24">'+(ICOP[n]||ICOP.gear)+'</svg>';}
+var EMAP={'🚀':'rocket','🎫':'login','⚔️':'swords','💬':'chat','🏰':'castle','🐞':'bug','🛰️':'sdk','☕':'coffee','⚙️':'gear','🔧':'wrench','🚨':'alert','⚠️':'warn','🧹':'trash','✅':'check','🌐':'globe','❌':'x','📨':'send','🔌':'plug','⏳':'hour','🛠️':'wrench','📄':'doc'};
+var SVRICO={'login-server':'login','main-server':'swords','chat-server':'chat','dungeon-server':'castle','sdk-server':'sdk'};
+/* ikon token k:v dari KUNCI ASLI payload — tanpa kosakata karangan */
+function KICO(k){
+  if(/^serverurl:/.test(k))return 'link';
+  if(/^(verify|loginTypes):/.test(k))return 'shield';
+  if(/^ready:/.test(k))return 'box';
+  if(/^(userId|user|uid|roleName|roleID|role_id|role_name):/i.test(k))return 'user';
+  if(/^battleId:/.test(k))return 'badge';
+  if(/^(ret|code):/.test(k))return 'target';
+  if(/^(error|errorRecord|errorMsg):/.test(k))return 'alert';
+  if(/^(areaId|serverId|serverID|serverName|appid|_sid|_sname):/.test(k))return 'globe';
+  if(/^(roleLevel|role_level|level|version|ver):/i.test(k))return 'badge';
+  return 'key';
+}
 /* gaya R19-R22: regex emoji WAJIB alternation literal + u-flag (bukan charclass — bug surrogate r19) */
 var RE2=new RegExp('^\\[(\\d{2}:\\d{2}:\\d{2})\\] (🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🧹|✅|🌐|❌|📨|🔌|⏳|🛠️|📄) \\[([A-Za-z-]+)\\](\\[ERROR\\]|\\[WARN\\])? ?\\n?([\\s\\S]*)$','u'); /* r42: + 🛠️📄 · r49: label boleh kapital (SISTEM) */
 var RE=/^\[(\d{2}:\d{2}:\d{2})\] \[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?(.*)$/;
@@ -670,7 +770,7 @@ function qrowHtml(c,idx){
     '<span class="qsrv" style="color:'+col+'">[ '+esc(lbl)+' ]</span>'+
     '<span class="qname">'+esc(P.name||lbl)+'</span>'+
     (c.n>1?'<span class="qmult">×'+c.n+'</span>':'')+
-    '<span class="qtime">'+esc(P.t||e.t)+'</span></div>'+
+    '<span class="qtime">'+esc(P.t||e.t)+'</span><span class="qchev">'+SG('chev')+'</span></div>'+
     '<div class="gdet">'+detailHtml(e,P)+'</div></div>';
   return h;
 }
@@ -850,6 +950,7 @@ function gKey(c){return c.k+'@'+(c.P.t||c.last.t);} /* kunci status terbuka — 
    laporan sdk-server. NILAI ASLI TIDAK DIUBAH — hanya ditambah nama enum-nya
    ("29 · blackStoneLoginCount6") supaya laporan terbaca tanpa karangan. */
 var RDT={'1':'ChangeServer','2':'CreateRole','3':'EnterGame','4':'LevelUp','5':'ExitGame','6':'ChangeName','7':'EndGuide','8':'GetFirstRecharge','9':'GetVipLevelReward','10':'LevelAchieved','11':'LevelAchieved2','12':'LevelAchieved4','13':'LevelAchieved6','14':'LevelAchievedv2','15':'LevelAchievedv6','17':'LevelAchieved20','18':'LevelAchieved25','19':'LevelAchieved30','20':'LevelAchieved35','21':'LevelAchieved40','22':'SecondDaySign','23':'userLevelAchieved3','24':'userLevelAchieved6','25':'userLevelAchieved18','26':'userevelAchieved28','27':'firstViewRechargePanel','28':'blackStoneLoginCount4','29':'blackStoneLoginCount6','30':'blackStoneLessonFinish','31':'EnterGameFalse','32':'UserVipLevelUP'};
+var RDTV={};(function(){for(var rk in RDT)RDTV[RDT[rk]]=1;})();
 function detailHtml(e,P){
   var h='<div class="gd-raw">'+esc(P.dsp!==undefined?P.dsp:e.body)+'</div>'; /* r95: raw tampilan tanpa kata karangan — isi utuh */
   if(P.kvrows.length){
@@ -874,23 +975,17 @@ function detailHtml(e,P){
 function gToken(t){
   var m=/^([A-Za-z_][\w.\[\]]{0,40}:)(.*)$/.exec(t),ico,k,v,vc='';
   if(m){
-    k=m[1];v=m[2]===''?'-':m[2];ico='🔑';
-    if(/^serverurl:/.test(k))ico='🔗';
-    else if(/^verify:/.test(k))ico='🛡';
-    else if(/^ready:/.test(k))ico='📦';
-    else if(/^(userId|user|uid):/.test(k))ico='👤';
-    else if(/^battleId:/.test(k))ico='🆔';
-    else if(/^ret:/.test(k))ico='🎯';
-    else if(/^(error|errorRecord|errorMsg):/.test(k))ico='🚨';
+    k=m[1];v=m[2]===''?'-':m[2];ico=KICO(k); /* r98: ikon SVG dari kunci ASLI payload */
     if(/^ret:/.test(k))vc=v==='0'?' tok-ok':' tok-bad';
     else if(/^verify:/.test(k))vc=/^true/.test(v)?' tok-ok':(/^false/.test(v)?' tok-warn':''); /* r93: nilai asli bisa "false (login check off)" — cek awalan */
-    return '<span class="gm-it"><span class="gi">'+ico+'</span><span class="mk">'+esc(k)+'</span><span class="gv'+vc+'">'+esc(v)+'</span></span>';
+    return '<span class="gm-it">'+SG(ico)+'<span class="mk">'+esc(k)+'</span><span class="gv'+vc+'">'+esc(v)+'</span></span>';
   }
-  if(/^\d+ms$/.test(t))return '<span class="gm-it"><span class="gi">⚡</span><span class="gv">'+esc(t)+'</span></span>';
+  if(/^\d+ms$/.test(t))return '<span class="gm-it">'+SG('bolt')+'<span class="gv">'+esc(t)+'</span></span>';
   return '<span class="gm-it"><span class="gm">'+esc(t)+'</span></span>';
 }
-/* cardHtml — kartu 2 baris kompak (r93): emoji inline + [ label ] + event + STATUS
-   + token berikon + 🔍; kartu error TERBUKA OTOMATIS; border kiri = warna server */
+/* cardHtml — kartu widget (r98): ikon SVG chip + [ label ] + event + badge enum
+   report + STATUS berikon + token chip berikon + chevron; kartu error TERBUKA
+   OTOMATIS; border kiri = warna server; baris http = widget delivery */
 function cardHtml(c,idx){
   var e=c.last,P=c.P;
   var cat=e.sev==='err'?'err':e.sev==='warn'?'warn':(P.st==='SUCCESS!!!'?'ok':P.st==='FAILED!!!'?'err':'rpc'); /* r94: FAILED!!! = perlakuan error — merah + terbuka sendiri (owner: "kalau waktu error harus jelas Rinci") */
@@ -898,23 +993,39 @@ function cardHtml(c,idx){
   var gk=gKey(c);
   var open=GOPEN[gk]===undefined?(cat==='err'):!!GOPEN[gk]; /* [ERROR]/FAILED!!! terbuka sendiri — rinci */
   var metas=P.chips.concat(P.plain),MAXM=5;
-  var ico=P.ico||(cat==='err'?'🚨':cat==='warn'?'⚠️':'⚙️'); /* emoji ASLI baris (r93: dari [ label ] kawat); cadangan dari kosakata log game */
+  /* r98 — ikon kartu = SVG per peran (emoji kawat → EMAP, label server → ikon server,
+     cadangan = tingkat keparahan) — SEUKURAN FONT, warna ikut server */
+  var iname=EMAP[P.ico]||SVRICO[String(P.label).toLowerCase()]||(cat==='err'?'alert':cat==='warn'?'warn':'gear');
+  /* r98 — JENIS REPORT = badge enum ReportDataType ASLI main.min.js (RDT @891249):
+     sumber pertama = baris server sendiri ("report 3 EnterGame" — report.js r98),
+     sumber kedua = token dataType (baris lama). Verbatim — nol karangan. */
+  var nm=String(P.name||''),renum='',mre=/^report (\S+)(?: ([A-Za-z0-9_]+))?$/.exec(nm),mi;
+  if(mre&&mre[2]&&RDTV[mre[2]]){renum=mre[2];nm='report '+mre[1];}
+  if(!renum&&/^report /.test(nm)){for(mi=0;mi<metas.length;mi++){var md=/^dataType:(\d+)/.exec(String(metas[mi]));if(md&&RDT[md[1]]){renum=RDT[md[1]];break;}}}
+  /* r98 — baris http = WIDGET delivery: chip metode + path mono + chip status + chip ms */
+  var mhttp=/^http ([A-Z]+) (\S+?)(?: · (\d+))?(?: · (\d+)ms)?$/.exec(nm);
+  var stc=P.st==='SUCCESS!!!'?'ok':(P.st==='FAILED!!!'||P.st==='ERROR')?'err':'warn';
   var h='<div class="gcard '+cat+(open?' open':'')+'" data-gi="'+idx+'"'+((cat==='ok'||cat==='rpc')?' style="border-left-color:'+col+'"':'')+'>'+
     '<div class="gmain"><div class="gtop">'+
-      '<span class="gico">'+ico+'</span>'+
+      '<span class="gico" style="color:'+col+'">'+SG(iname)+'</span>'+
       '<span class="gsrv" style="color:'+col+';border-color:'+col+'55;background:'+col+'16">[ '+esc(P.label)+' ]</span>'+
-      '<span class="gname">'+esc(P.name)+'</span>'+
-      (P.st?'<span class="gstat '+(P.st==='SUCCESS!!!'?'ok':(P.st==='FAILED!!!'||P.st==='ERROR')?'err':'warn')+'">'+esc(P.st)+'</span>':'')+
+      (mhttp?
+        '<span class="gmeth">'+esc(mhttp[1])+'</span><span class="gpath">'+esc(mhttp[2])+'</span>'+
+        (mhttp[3]?'<span class="gstt '+(+mhttp[3]>=400?'bad':'ok')+'">'+esc(mhttp[3])+'</span>':'')+
+        (mhttp[4]?'<span class="gmsc">'+SG('bolt')+esc(mhttp[4])+'ms</span>':'')
+        :'<span class="gname">'+esc(nm)+'</span>')+
+      (renum?'<span class="renum">'+SG('send')+esc(renum)+'</span>':'')+
+      (P.st?'<span class="gstat '+stc+'">'+(P.st==='SUCCESS!!!'?SG('check'):(P.st==='FAILED!!!'||P.st==='ERROR')?SG('x'):'')+esc(P.st)+'</span>':'')+
       (c.n>1?'<span class="gmult">×'+c.n+'</span>':'')+
       '<span class="gtime">'+esc(P.t||e.t)+'</span></div>';
   if(metas.length){
     h+='<div class="gmeta">';
     for(var i=0;i<metas.length&&i<MAXM;i++)h+=gToken(metas[i]);
-    if(metas.length>MAXM)h+='<span class="gmore">+'+(metas.length-MAXM)+' 🔍</span>';
+    if(metas.length>MAXM)h+='<span class="gmore">+'+(metas.length-MAXM)+' '+SG('chev')+'</span>';
     h+='</div>';
   }
   h+='<div class="gdet">'+detailHtml(e,P)+'</div></div>'+
-     '<div class="gopen">🔍</div></div>';
+     '<div class="gopen">'+SG('chev')+'</div></div>';
   return h;
 }
 function buildGroups(){ /* urutan waktu; ulangan berurutan identik → 1 grup ×N */
@@ -944,11 +1055,11 @@ function renderSrvChips(){ /* r97: WIDGET IKON 5 server (owner: "taruh paling at
     if(e.sev==='err'){if(isGameSrv(g))cnt[g]=(cnt[g]||0)+1;}
     else if(/^:\d+ online$/.test(String(P.name))&&isGameSrv(g))up[g]=true; /* baris boot asli server */
   }
-  var SVR={'login-server':'🎫','main-server':'⚔️','chat-server':'💬','dungeon-server':'🏰','sdk-server':'🛰️'}; /* ikon EMO panel r19 — seukuran font */
+  var SVR={'login-server':'login','main-server':'swords','chat-server':'chat','dungeon-server':'castle','sdk-server':'sdk'}; /* r98: ikon SVG per server — seukuran font */
   var h='';
   for(i=0;i<SRVCHIP.length;i++){var s=SRVCHIP[i],err=cnt[s[0]]||0;
     h+='<div class="stile'+(SRV===s[0]?' on':'')+(err?' bad':'')+'" data-ms="'+s[0]+'">'+
-       '<span class="sico">'+SVR[s[0]]+'</span>'+
+       '<span class="sico" style="color:'+s[1]+'">'+SG(SVR[s[0]])+'</span>'+
        '<span class="sname">'+s[0]+'</span>'+
        '<span class="sdot'+(up[s[0]]?'':' soft')+'"></span>'+
        (err?'<span class="serr">'+err+'</span>':'')+
@@ -1009,7 +1120,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r95'; /* r95: tag panel — bahasa tampilan = kosakata game saja */
+var PANEL_R='r98'; /* r98: perombakan total visual — ikon SVG + widget, bahasa log = kosakata game/engine */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
