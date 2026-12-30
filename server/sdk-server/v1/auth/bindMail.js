@@ -35,6 +35,6 @@ module.exports = function (ctx) {
   acc.email = mail;
   acc.edited = new Date().toISOString();
   store.saveAccount(String(acc.username), acc);
-  try { ctx.LOG('auth bindMail SUCCESS!!! · user:' + acc.username + ' · email:' + mail); } catch (e) { }
+  try { ctx.LOG('auth bindMail SUCCESS!!! · user:' + acc.username); } catch (e) { }
   ctx.send(ctx.res, '');
 };

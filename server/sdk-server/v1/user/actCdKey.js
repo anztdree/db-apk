@@ -28,7 +28,7 @@ module.exports = function (ctx) {
   var table = ((ctx.config && ctx.config.answer) || {}).cdkeys || {};
   var gift = table[key];
   if (!gift) {
-    try { ctx.LOG('user actCdKey FAILED!!! · cdkey:' + key + ' · not in the redeem table'); } catch (e) { }
+    try { ctx.LOG('user actCdKey FAILED!!! · cdkey:' + key); } catch (e) { }
     return ctx.sendErr(ctx.res, 'cdkey invalid');
   }
   var store = require('../../data/store.js');
@@ -40,7 +40,7 @@ module.exports = function (ctx) {
   if (acc) {
     acc.cdkeysUsed = acc.cdkeysUsed || {};
     if (acc.cdkeysUsed[key]) {
-      try { ctx.LOG('user actCdKey FAILED!!! · user:' + acc.username + ' · cdkey:' + key + ' · already redeemed'); } catch (e) { }
+      try { ctx.LOG('user actCdKey FAILED!!! · user:' + acc.username + ' · cdkey:' + key); } catch (e) { }
       return ctx.sendErr(ctx.res, 'cdkey already used');
     }
     acc.cdkeysUsed[key] = new Date().toISOString();

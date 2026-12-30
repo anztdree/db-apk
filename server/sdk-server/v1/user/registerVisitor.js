@@ -52,7 +52,7 @@ module.exports = function (ctx) {
     authToken: acc.authToken || store.randToken()
   }) || acc;
   store.setLastSession(uid, true); /* sesi tamu — autoLogin mengikuti bila klien tak bawa identitas */
-  try { ctx.LOG('user registerVisitor SUCCESS!!! · guest login persisted · uid:' + uid + ' · name:' + nick + ' · account row + user record + session saved'); } catch (e) { }
+  try { ctx.LOG('user registerVisitor SUCCESS!!! · uid:' + uid + ' · name:' + nick); } catch (e) { }
   ctx.send(ctx.res, JSON.stringify({
     authToken: String(acc.authToken || ''),
     userData: {

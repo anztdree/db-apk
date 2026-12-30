@@ -328,7 +328,7 @@ var hs = HTTP.createServer(function (req, res) {
     catch (e) { return { __err: 'store.js unreadable: ' + ((e && e.message) || e) }; }
   }
   function storeErr(SU) {
-    return SU.__err || 'store.js OLD (no listAccounts) · sdk-server folder on disk not final · install seed/APK · then Restart Engine';
+    return SU.__err || 'data/store.js OLD · install seed/APK · Restart Engine';
   }
   function readJSON(cb) {
     var b = [];
@@ -345,13 +345,13 @@ var hs = HTTP.createServer(function (req, res) {
     return readJSON(function (je, jo) {
       if (je) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'body is not JSON' })); }
       var SU = userStore(), uname = String((jo && jo.username) || '');
-      if (!SU.listAccounts) { LOGE('user edit FAILED!!! · ' + storeErr(SU)); res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: storeErr(SU) })); }
+      if (!SU.listAccounts) { LOGE('/users/edit FAILED!!! · ' + storeErr(SU)); res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: storeErr(SU) })); }
       if (!uname) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'username empty' })); }
       if (!(jo.newUsername || jo.newPassword)) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'nothing to change (username/password empty)' })); }
       var r = SU.renameAccount(uname, { newUsername: jo.newUsername ? String(jo.newUsername) : '', newPassword: jo.newPassword ? String(jo.newPassword) : '' });
       if (!r) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'user not found' })); }
-      if (r.error) { LOGE('user edit FAILED!!! · username:' + uname + ' · ' + r.error); res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: r.error })); }
-      LOG('user edit SUCCESS!!! · username:' + uname + ' → ' + r.username + (jo.newPassword ? ' · password changed' : '')); /* r42 */
+      if (r.error) { LOGE('/users/edit FAILED!!! · username:' + uname + ' · ' + r.error); res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: r.error })); }
+      LOG('/users/edit SUCCESS!!! · username:' + uname + ' → ' + r.username); /* r42 */
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ ok: true, user: { username: r.username, uid: String(r.uid || ''), created: r.created || '', lastLogin: r.lastLogin || '' } }));
     });
@@ -360,12 +360,12 @@ var hs = HTTP.createServer(function (req, res) {
     return readJSON(function (je, jo) {
       if (je) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'body is not JSON' })); }
       var SU = userStore(), uname = String((jo && jo.username) || '');
-      if (!SU.listAccounts) { LOGE('user delete FAILED!!! · ' + storeErr(SU)); res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: storeErr(SU) })); }
+      if (!SU.listAccounts) { LOGE('/users/delete FAILED!!! · ' + storeErr(SU)); res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: storeErr(SU) })); }
       if (!uname) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'username empty' })); }
       var r = SU.deleteAccount(uname);
       if (!r) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'user not found' })); }
       if (r.protected) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'guest default (uid:1001) protected' })); }
-      LOG('user delete SUCCESS!!! · username:' + uname + ' · uid:' + r.uid + ' · ' + r.moved.length + ' file → .trash'); /* r42 */
+      LOG('/users/delete SUCCESS!!! · username:' + uname + ' · uid:' + r.uid + ' · ' + r.moved.length + ' file → .trash'); /* r42 */
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ ok: true, uid: r.uid, moved: r.moved.length }));
     });
@@ -400,7 +400,7 @@ var hs = HTTP.createServer(function (req, res) {
     return res.end(JSON.stringify({ ok: true }));
   }
   if (url === '/restart' && req.method === 'POST') {
-    LOG('restart SUCCESS!!! · node stop · wait 2000ms · start again'); /* r42 */
+    LOG('restart SUCCESS!!! · wait 2000ms · exit'); /* r42 */
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true, note: 'service exits in 2s — reconnects automatically once console is online' }));
     setTimeout(function () { process.exit(0); }, 2000);
@@ -475,22 +475,22 @@ var rpt = HTTP.createServer(function (req, res) {
       try { j = JSON.parse(body); kind = j.kind || '-'; msg = String(j.msg || ''); src = String(j.src || '');
         if (j.stack) stack = String(j.stack); } catch (e) { msg = body; } /* r33: FULL tanpa potongan */
       if (NOISE.test(msg + src + stack)) {
-        LOGV('js-error ' + kind + ' · ' + msg, 'client');
+        LOGV('kind:' + kind + ' · ' + msg, 'sdk-server');
       } else {
         var m404 = /^Downloading (\S+) FAILED\. errorCode: ?404/.exec(msg);
         var p404 = /文件加载失败[:：](\S+)/.exec(msg);
         var name404 = (m404 && m404[1]) || (p404 && p404[1]) || null;
         if (name404 && hit404(name404)) {
           /* gema 404: entri ⚠️-nya sudah ada dari :9000 — cukup 1 baris INFO */
-          if (echo404(name404)) LOGV(String(msg), 'client'); /* r33: FULL · r92: label [ client ] */
+          if (echo404(name404)) LOGV(String(msg), 'sdk-server'); /* r33: FULL · r92: label [ client ] */
         } else if (dupSeen(dupKey(kind, msg))) {
           /* bug identik berulang ≤15 dtk — entrinya sudah ada, jangan banjiri panel */
         } else {
           /* r33 FULL (owner: "kok lognya pecah gak full?") — SATU entri utuh:
              header + stack penuh + isi laporan penuh — NOL potongan, NOL file terpisah
              r92: label [ client ] — laporan ini datang dari game client, bukan node */
-          LOGE('js-error FAILED!!! · kind:' + kind + ' · ' + msg + (src ? ' @ ' + src.split('/').pop() : '') +
-            (stack ? '\n' + stack : '') + '\njs-error full: ' + body, 'client');
+          LOGE('kind:' + kind + ' FAILED!!! · ' + msg + (src ? ' @ ' + src.split('/').pop() : '') +
+            (stack ? '\n' + stack : '') + '\nfull: ' + body, 'sdk-server');
         }
       }
     } else if (/\/error\/battle\/client/.test(req.url)) {
@@ -514,15 +514,15 @@ var rpt = HTTP.createServer(function (req, res) {
             (b92.channel ? ' · channel:' + b92.channel : '') +
             (b92.error ? '\nerror:' + JSON.stringify(b92.error) : '') +
             (b92.errorRecord ? '\nerrorRecord:' + JSON.stringify(b92.errorRecord) : '') +
-            '\nreportBattlleLog full: ' + body, 'client');
+            '\nreportBattlleLog full: ' + body, 'sdk-server');
         }
       } else {
-        LOG('client report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length, 'client');
+        LOG('report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length, 'sdk-server');
       }
     } else if (/error|exception|crash|fail/i.test(body)) {
-      LOG('client report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length, 'client');
+      LOG('report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length, 'sdk-server');
     } else {
-      LOGV('client report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length, 'client');
+      LOGV('report SUCCESS!!! · url:' + req.url + ' · bytes:' + body.length, 'sdk-server');
     }
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');

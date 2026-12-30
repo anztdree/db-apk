@@ -154,7 +154,7 @@ function ICON(line, sev, tag) {
             try {
               FS.writeFileSync(f, REGISTERUSER_EMBED);
               FS.chmodSync(f, 0o644); /* final: milik app — sdk-server TERSEMBUNYI dari replace manual (keputusan owner 28 Des); perbaikan = seed/APK, bukan file manager */
-              LOG('registerUser.js installed from EMBED SUCCESS!!! · mode:0644 · endpoint:ready'); /* r61: alur SDK-SERVER (LOG), bukan bootlog — bukti heal tampil di tempat owner membaca */
+              LOG('registerUser.js EMBED SUCCESS!!! · mode:0644'); /* r61: alur SDK-SERVER (LOG), bukan bootlog — bukti heal tampil di tempat owner membaca */
             } catch (eW) { }
           }
           if (!FS.existsSync(f)) {
@@ -169,7 +169,7 @@ function ICON(line, sev, tag) {
                 panggilan ambien; klien tidak kena popup error saat boot. */
           var UIACT = /^\/v1\/(auth\/(bindMail|changePassword|cksnslogin|unBindOtherInfo|userBindOtherSdk|viewMigCode)|user\/(findPassByEmail|sendCodeByEmail|userLoginByOtherSdk|actCdKey|createOrder|postGooglePlayVerify|cUserTrash))$/;
           var isUi = UIACT.test(url);
-          LOG('sdk-server contract endpoint without local file · path:' + url + ' · answer ' + (isUi ? 'result:false (sdk parser form)' : 'result:true (getNotice form)'));
+          LOG(url + ' · answer ' + (isUi ? 'result:false' : 'result:true'));
           var body57 = isUi ? JSON.stringify({ result: false, msg: 'not available in local server', data: null }) : '{"result":true,"msg":"","data":""}';
           res.__body = body57;
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': Buffer.byteLength(body57) });
@@ -206,11 +206,11 @@ function ICON(line, sev, tag) {
                   FS.chmodSync(f, 0o644); /* final: milik app — sdk terlindungi; replace manual android/data/server/sdk bukan jalur perbaikan lagi (fix = seed/APK) */
                   mod = require(f);
                   healed = true;
-                  LOG('registerUser.js reinstalled from EMBED SUCCESS!!! · reason:EACCES/EPERM/ENOENT · mode:0644 · endpoint:ready'); /* r61: alur SDK-SERVER (LOG), bukan bootlog — bukti heal tampil di tempat owner membaca */
+                  LOG('registerUser.js EMBED SUCCESS!!! · EACCES/EPERM/ENOENT · mode:0644'); /* r61: alur SDK-SERVER (LOG), bukan bootlog — bukti heal tampil di tempat owner membaca */
                 } catch (e8) { }
               }
               if (!healed) {
-                LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · endpoint file unreadable (EACCES/ENOENT) · path:' + f + ' · reinstall from EMBED FAILED!!! · ' + ((e7 && e7.message) || e7));
+                LOGE('sdk-server error FAILED!!! · url:' + ((req && req.url) || '?') + ' · path:' + f + ' · ' + ((e7 && e7.message) || e7));
                 try { sendErr(res, 'endpoint file unreadable, reinstall FAILED!!!: ' + f); } catch (x) { }
                 return;
               }
@@ -254,9 +254,9 @@ function ICON(line, sev, tag) {
   })(__dirname, '');
   EPS.sort();
   srv.listen(c.port, c.host || '127.0.0.1', function () {
-    LOG('sdk-server :' + c.port + ' online SUCCESS!!! · serverurl:http://' + (c.host || '127.0.0.1') + ':' + c.port + ' · http url path = file path · no socket · ready:' + (EPS.length ? EPS.join(' + ') : 'files:0 · answer data:{} empty')); /* r45: nama server + fase · r47: ready dari disk */
-    LOG('sdk config SUCCESS!!! · sdk:' + SDK_TAG + ' · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
-        ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '1001')); /* r45 · r68: tag sdk di boot — beda dgn panel = salinan tidak lengkap */
+    LOG('sdk-server :' + c.port + ' online SUCCESS!!! · serverurl:http://' + (c.host || '127.0.0.1') + ':' + c.port + ' · ready:' + (EPS.length ? EPS.join(' + ') : 'files:0 · answer data:{} empty')); /* r45: nama server + fase · r47: ready dari disk */
+    LOG('sdk config SUCCESS!!! · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
+        ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '1001'));
     /* r68: SELF-CHECK FILE CAMPURAN — bukti HP 26 Des: sistem/debug sudah r67 tapi
        folder sdk-server masih lama (log "uid:?") → menu user panel KOSONG tanpa
        jejak & visual tidak berubah. Kini tiap boot menyebut tag store + jumlah
@@ -267,15 +267,9 @@ function ICON(line, sev, tag) {
          08:24: self-check berlari sebelum WASM sql.js terbuka → log ERROR "store backend belum
          siap" padahal data aman. Kini SUCCESS log muncul SETELAH backend siap: backend +
          jumlah akun = fakta, bukan lelucon jendela warming. */
-      ST.ready.then(function (bk) {
-        try { LOG('sdk store SUCCESS!!! · store:' + (ST.tag && ST.tag()) + ' · backend:' + bk + ' · accounts:' + ST.listAccounts().length +
-          ' · file ' + (ST.storePath && ST.storePath()) + (ST.inSafeZone && ST.inSafeZone()
-            ? ' · SAFEZONE rmRFKeep (sistem/data/userData)' /* r89 */
-            : ' · ⚠️ OUTSIDE safezone — accounts lost on seed upgrade') +
-          ' · panel user management ready'); }
-        catch (eL) { LOG('sdk store ⚠️ backend open but listAccounts FAILED!!! · ' + ((eL && eL.message) || eL)); }
-      }).catch(function (eR) { LOG('sdk store ⚠️ backend open FAILED!!! · ' + ((eR && eR.message) || eR)); });
-    } catch (eS) { LOG('sdk store ⚠️ data/store.js unreadable · ' + ((eS && eS.message) || eS)); }
+      ST.ready.then(function () {
+      }).catch(function (eR) { LOGE('data/store.js FAILED!!! · ' + ((eR && eR.message) || eR)); });
+    } catch (eS) { LOGE('data/store.js FAILED!!! · ' + ((eS && eS.message) || eS)); }
     /* r60: DEPLOY CHECK — endpoint kontrak (infoPage) yang filenya tidak ada di deployment
        ditandai jelas saat boot. Bukti HP 25 Des: v1/data/report.js tidak ter-copy (folder
        v1/data baru) dan ready list kehilangan /v1/data/report tanpa ada teriakan. */

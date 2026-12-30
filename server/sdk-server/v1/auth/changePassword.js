@@ -43,6 +43,6 @@ module.exports = function (ctx) {
   acc.passHash = store.hash(np); delete acc.password;
   acc.edited = new Date().toISOString();
   store.saveAccount(String(acc.username), acc);
-  try { ctx.LOG('auth changePassword SUCCESS!!! · user:' + acc.username + ' · password updated (sha256)'); } catch (e) { }
+  try { ctx.LOG('auth changePassword SUCCESS!!! · user:' + acc.username); } catch (e) { }
   ctx.send(ctx.res, '');
 };

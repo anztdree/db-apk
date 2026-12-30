@@ -44,7 +44,7 @@ module.exports = function (ctx) {
     function g(k) { var v = q[k]; return (v === undefined || v === null) ? '' : String(v); }
     var rn = g('roleName') || g('userRoleName') || g('nickName') || '-';
     var lv = g('level') || g('userRoleLevel') || g('roleLevel') || '-';
-    try { ctx.LOG('auth setGameRoleInfo SUCCESS!!! · user:' + ((acc && acc.username) || uid || '-') + ' · role:' + rn + ' · level:' + lv); } catch (eL) { }
+    try { ctx.LOG('auth setGameRoleInfo SUCCESS!!! · user:' + ((acc && acc.username) || uid || '-') + ' · roleName:' + rn + ' · roleLevel:' + lv); } catch (eL) { }
   } catch (e) { }
   ctx.send(ctx.res, '');
 };
