@@ -7,6 +7,18 @@
 <title>Debug Console HD</title>
 <style>
 /* ═══════════════════════════════════════════════════════════════════
+   DEBUG CONSOLE HD — ronde-96 (owner: "[ client ] net saya sudah katakan
+   tidak ada elemen client Masih ngeyel aja . acuan ya cuma main.min.js"):
+   ELEMEN [ client ] DIHAPUS TOTAL dari tampilan — acuan nama HANYA main.min.js
+   (new TSSocketClient("login-server"/"main-server"/"chat-server"/"dungeon-server")).
+   SEMUA entri penerima :9005 — reportBattlleLog & ACK-nya + laporan bug klien
+   dengan field ASLI hook index-native.html (kind:console.error / onerror /
+   promise / net) — kini = elemen sdk-server: chip, warna, kartu & hitungan
+   [ERROR] sdk-server ikut menghitungnya. Sama dengan ronde-93 (owner:
+   "reportBattlleLog ini seharusnya masuk ke elemen SDK bukan bikin elemen baru
+   lagi"). Baris senyap tinggal [ SISTEM ]. Mesin TIDAK berubah (label 'client'
+   tetap ada di kawat normEntry index.js — hanya tampilan panel yang dipetakan).
+   ═══════════════════════════════════════════════════════════════════
    DEBUG CONSOLE HD — ronde-95 (owner: "graceful fallback ini di kamus manapun
    juga tidak ada saya peringatkan anda jangan pakai nama asumsi . lalu penamaan
    server di main.min.js sudah jelas login-server, main-server dan lainnya jangan
@@ -20,7 +32,8 @@
        payload hook index-native.html: kind:console.error / onerror / promise /
        net — isi (msg/stack/src/full body) tetap UTUH, nol potongan;
    (2) reportBattlleLog + ACK-nya (url:/error/battle/client) → elemen sdk-server
-       (chip + warna + hitungan [ERROR] sdk-server ikut menghitung);
+       (chip + warna + hitungan [ERROR] sdk-server ikut menghitung) — r96:
+       diperluas ke SEMUA entri :9005 (kind:console.error/onerror/promise/net);
    (3) dataType laporan diberi makna enum ASLI main.min.js (ReportDataType 32
        anggota verbatim, @891249): "29 · blackStoneLoginCount6" — nilai asli
        tidak diubah, hanya ditambah nama enum-nya;
@@ -44,8 +57,9 @@
    [ server ] berwarna, pill SUCCESS!!!/FAILED!!!/[ERROR]/[WARN], token k:v berikon
    inline 🔗🛡📦⚡👤🆔🎯🚨, ×N, ▲N, pembatas waktu, pin bawah, error terbuka otomatis
    + rinci); (4) log tetap UTUH (r50 "wajib lengkaps jangan di potong!!") — entri
-   SISTEM/client = BARIS SENYAP redup .qrow yang bisa dibuka rincinya, tidak
-   menutupi kartu 5 server; (5) bahasa output log = bahasa internal game SAJA
+   SISTEM = BARIS SENYAP redup .qrow yang bisa dibuka rincinya, tidak menutupi
+   kartu 5 server (r96: client tidak ada — semua entri :9005 = kartu sdk-server);
+   (5) bahasa output log = bahasa internal game SAJA
    (SUCCESS!!!/FAILED!!!/[ERROR]/[WARN]/k:v) — kalimat meta Indonesia di dalam
    aliran diganti simbol netral (▲N · … +N more). Mesin TIDAK berubah: normEntry
    r92, /console n=200000, TANPA auto-refresh (r33), pin bawah (r31),
@@ -322,7 +336,8 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gload{width:100%;text-align:center;padding:9px;margin-bottom:8px;border-radius:10px;border:1px dashed var(--line2);
   background:rgba(255,255,255,.025);color:var(--dim);font:700 10px var(--mono);letter-spacing:.8px;cursor:pointer;text-transform:uppercase;transition:all .15s}
 .gload:hover{color:var(--gold);border-color:var(--gold-line);background:var(--gold-soft)} /* r93: ▲N — ikon + angka, tanpa kata karangan */
-/* r94 — BARIS SENYAP utk entri non-5-server ([ SISTEM ]/[ client ]) — log tetap UTUH
+/* r94 — BARIS SENYAP utk entri non-5-server ([ SISTEM ] — r96: [ client ] dihapus,
+   semua entri penerima :9005 = kartu sdk-server) — log tetap UTUH
    (r50) tapi tidak menutupi kartu 5 server: 1 baris mono redup, tap = rincian penuh
    (raw + tabel k:v), [ERROR]/[WARN] otomatis terbuka + tint merah/oranye */
 .qrow{margin-bottom:4px;padding:5px 11px 6px;border-radius:9px;border:1px solid rgba(255,255,255,.05);
@@ -460,7 +475,8 @@ function isErr(s){return /🚨|❌|\[ERROR\]|crashed|GAGAL|FATAL/i.test(s);}
 function isWarn(s){return /⚠️|\[WARN\]|⏳/.test(s);}
 /* r94 — pil ALL/ERROR dihapus bersama dua tab log (owner: "2 log ini tetep tidak
    efektif .. saya mau 1 pakai yg CONSOLE tab saja"): filter tinggal SRV (chip 5
-   server) + Q (Cari, server-side). Log tetap UTUH — SISTEM/client = baris senyap. */
+   server) + Q (Cari, server-side). Log tetap UTUH — SISTEM = baris senyap (r96:
+   client = kartu sdk-server). */
 var ALL=[]; var Q='', SRV='';
 function parseEntry(l){
   var m=RE2.exec(l),m2=null;
@@ -559,7 +575,7 @@ function labelPath(p){
 /* r94 — renderer tabel lama DIHAPUS: rincian apa pun kini = detailHtml
    (raw utuh + tabel k:v dari gParse) di dalam kartu 5 server / baris senyap */
 /* r94 — lipatan data panjang (bar BUKA DATA LENGKAP) DIHAPUS: satu aliran
-   kartu r93 (5 server) + baris senyap (SISTEM/client); rincian = raw utuh + k:v */
+   kartu r93 (5 server) + baris senyap (SISTEM); rincian = raw utuh + k:v */
 function visible(e){ /* r94: SRV = fokus chip server — identitas dari label ASLI baris (gParse cache) */
   if(SRV&&srvGroup(gParse(e))!==SRV)return false;
   return true; /* r50 tetap: tidak ada entri disembunyikan — SISTEM = baris senyap */
@@ -590,7 +606,7 @@ document.getElementById('console').addEventListener('click',function(ev){
   GOPEN[k]=isOpen?0:1;
   card.classList.toggle('open',!isOpen);
 });
-function render(){ /* r94: SATU aliran log = kartu 5 server (r93) + baris senyap SISTEM/client — log UTUH (r50) */
+function render(){ /* r94: SATU aliran log = kartu 5 server (r93) + baris senyap SISTEM — log UTUH (r50) */
   var el=document.getElementById('console');
   var lw=document.getElementById('logwrap');
   renderSrvChips(); /* hitungan [ERROR] merah per server ikut segar tiap render */
@@ -608,7 +624,7 @@ function render(){ /* r94: SATU aliran log = kartu 5 server (r93) + baris senyap
   el.innerHTML=h||'<div class="empty">'+(ALL.length?'( no match )':'( waiting… )')+'</div>';
   if(followBottom)lw.scrollTop=lw.scrollHeight;
 }
-/* r94 — baris senyap [ SISTEM ]/[ client ]: 1 baris mono redup — label & isi = kata
+/* r94 — baris senyap [ SISTEM ]: 1 baris mono redup — label & isi = kata
    ASLI baris (DISP r49: resource/debug/process/engine-java/client-java → SISTEM),
    beruntun identik = ×N, tap = raw utuh + tabel k:v; [ERROR]/[WARN] terbuka sendiri */
 function qrowHtml(c,idx){
@@ -677,8 +693,9 @@ document.getElementById('tabs').addEventListener('click',function(ev){
    UTUH ke Console: 5 chip server + hitungan [ERROR] merah, kartu 2 baris kompak
    (emoji ASLI seukuran font + [ server ] + event + pill SUCCESS!!!/FAILED!!! +
    token k:v berikon inline 🔗🛡📦⚡👤🆔🎯🚨), error terbuka otomatis + rinci, ×N,
-   ▲N, pembatas waktu, pin bawah. Log tetap UTUH (r50): entri SISTEM/client = baris
-   senyap redup yang bisa dibuka rincinya. Bahasa output = bahasa internal game
+   ▲N, pembatas waktu, pin bawah. Log tetap UTUH (r50): entri SISTEM = baris
+   senyap redup yang bisa dibuka rincinya (r96: client = kartu sdk-server). Bahasa
+   output = bahasa internal game
    SAJA — kalimat meta Indonesia di dalam log diganti simbol netral (▲N · … +N more).
    Prinsip baris asli (r92): JANGAN mengarang bahasa — semua yang tampil = ISI ASLI
    baris log server, format contoh owner r42:
@@ -692,10 +709,10 @@ document.getElementById('tabs').addEventListener('click',function(ev){
    main-server/chat-server/dungeon-server/sdk-server) — nol singkatan. ─── */
 var MANSHOW=400,MANCACHE={},GOPEN={}; /* r93: cache parse per entri; GOPEN tri-state (absen=default, 0=tutup, 1=buka) */
 var GCC={'login-server':'#ffb020','main-server':'#2dd4a8','chat-server':'#b48cff','dungeon-server':'#ff8a3d',
-  'sdk-server':'#7dd3fc','sistem':'#4f8cff','resource':'#22d3ee','debug':'#ff7eb0','client':'#ff9db1',
-  'engine-java':'#8a93a6','client-java':'#b48cff','process':'#4f8cff'}; /* r92: warna per nama server (bracket) */
-/* r93: chip = 5 server SAJA (owner: "elemen judul cuma ada 5") — SISTEM/client bukan
-   chip & bukan kartu di tab Log; lognya tetap utuh di tab Console */
+  'sdk-server':'#7dd3fc','sistem':'#4f8cff','resource':'#22d3ee','debug':'#ff7eb0',
+  'engine-java':'#8a93a6','client-java':'#b48cff','process':'#4f8cff'}; /* r92: warna per nama server (bracket) · r96: warna 'client' dihapus — tidak ada elemen client (owner) */
+/* r93: chip = 5 server SAJA (owner: "elemen judul cuma ada 5") — SISTEM bukan chip &
+   bukan kartu; r96: entri client tidak ada lagi (semua entri :9005 = kartu sdk-server) */
 var SRVCHIP=[['login-server','#ffb020'],['main-server','#2dd4a8'],['chat-server','#b48cff'],
   ['dungeon-server','#ff8a3d'],['sdk-server','#7dd3fc']];
 function isGameSrv(g){return g==='login-server'||g==='main-server'||g==='chat-server'||g==='dungeon-server'||g==='sdk-server';}
@@ -727,10 +744,14 @@ function gParse(e){
      (kind:console.error / onerror / promise / net — nilai field ASLI, bukan karangan):
      "FAILED!!! · kind:console.error · …" → "console.error FAILED!!! · …" */
   msg=msg.replace(/^FAILED!!! · kind:([A-Za-z.]+) · /,'$1 FAILED!!! · ');
-  /* r95 — reportBattlleLog & ACK-nya = elemen sdk-server (owner: "reportBattlleLog
-     ini seharusnya masuk ke elemen SDK bukan bikin elemen baru lagi") — label
-     tampilan ikut; hitungan [ERROR] chip sdk-server ikut menghitungnya. */
-  if(label==='client'&&(msg.indexOf('reportBattlleLog')===0||msg.indexOf('/error/battle/client')>-1))label='sdk-server';
+  /* r96 — owner: "[ client ] net saya sudah katakan tidak ada elemen client Masih
+     ngeyel aja . acuan ya cuma main.min.js" — elemen client DIHAPUS TOTAL. SEMUA
+     entri penerima :9005 (reportBattlleLog & ACK-nya + laporan bug klien dengan
+     field ASLI hook kind:console.error / onerror / promise / net) = elemen
+     sdk-server — sama dengan ronde-93 (owner: "reportBattlleLog ini seharusnya
+     masuk ke elemen SDK bukan bikin elemen baru lagi"). Chip, warna, kartu &
+     hitungan [ERROR] sdk-server ikut menghitungnya. Nol label client tersisa. */
+  if(label==='client')label='sdk-server';
   var lines=msg.split('\n');
   var head=lines[0],cont=lines.slice(1);
   var st='',name=head,rest='';
@@ -786,7 +807,7 @@ function gParse(e){
   MANCACHE[ck]=P;return P;
 }
 function srvGroup(P){var l=String(P.label).toLowerCase();
-  if(l==='client')return 'client';
+  if(l==='client')return 'sdk-server'; /* r96: tidak ada elemen client (owner) — defensif */
   if(l==='login-server'||l==='main-server'||l==='chat-server'||l==='dungeon-server'||l==='sdk-server')return l;
   return 'sistem';} /* r49 tetap: process/resource/debug/engine-java = kelompok SISTEM */
 function srvColor(P){return GCC[String(P.label).toLowerCase()]||'#8a93a6';}
