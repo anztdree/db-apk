@@ -19,6 +19,22 @@
    lagi"). Baris senyap tinggal [ SISTEM ]. Mesin TIDAK berubah (label 'client'
    tetap ada di kawat normEntry index.js — hanya tampilan panel yang dipetakan).
    ═══════════════════════════════════════════════════════════════════
+   DEBUG CONSOLE HD — ronde-97 (owner: "ini pun sebenarnya gak ada di main.min.js
+   jadi taruh paling atas di bawah kolm search di bikin seperti icon atas 3 bawah 2 .
+   kalau hidup ready ya hijau . kalau error ada merah nya jadi gk masuk di log ,
+   dan nama sistem pun gak ada harusnya di log"):
+   (1) baris boot ASLI tiap server "<server> :PORT online SUCCESS!!! · serverurl:… ·
+       verify:… · ready:<endpoint>" (emisi start login-server/main-server/chat-server/
+       dungeon-server/sdk-server — bukan bagian alur game, gak ada di main.min.js)
+       TIDAK masuk aliran log lagi — statusnya jadi WIDGET IKON di bawah kolom Cari:
+       atas 3 (🎫 login-server · ⚔️ main-server · 💬 chat-server), bawah 2 (🏰
+       dungeon-server · 🛰️ sdk-server) — titik HIJAU = hidup ready, titik MERAH +
+       hitungan = ada [ERROR] di server itu; tap = fokus, tap lagi = kembali;
+   (2) kelompok SISTEM (server start · debug online · resource · debug · process ·
+       engine-java · client-java) juga tidak tampil di log — log hanya kartu 5 server;
+   (3) baris boot & SISTEM tetap UTUH di Copy/Unduh/Ekspor (ALL raw — tidak dibuang);
+   (4) mesin log index.js TIDAK berubah.
+   ═══════════════════════════════════════════════════════════════════
    DEBUG CONSOLE HD — ronde-95 (owner: "graceful fallback ini di kamus manapun
    juga tidak ada saya peringatkan anda jangan pakai nama asumsi . lalu penamaan
    server di main.min.js sudah jelas login-server, main-server dan lainnya jangan
@@ -169,9 +185,8 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 #search:focus{outline:none;border-color:rgba(232,207,154,.5);box-shadow:0 0 0 3px rgba(232,207,154,.12);background:var(--panel2)}
 #search::placeholder{color:var(--dim2)}
 
-/* ─── r94: wadah chip 5 server Console — isi dirender renderSrvChips() (.mschip r93) ─── */
-#srvchips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 4px;scrollbar-width:none}
-#srvchips::-webkit-scrollbar{display:none}
+/* ─── r97: widget ikon 5 server Console (atas 3 bawah 2 — owner) — isi dirender renderSrvChips() (.stile) ─── */
+#srvchips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 12px 4px}
 
 /* ─── r94: aliran log Console = bingkai terminal + kartu 5 server (r93) + baris senyap ─── */
 #logwrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
@@ -275,16 +290,25 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
    (userId:1001 · 4ms · ret:0), rincian penuh (baris mentah + tabel k:v + stack)
    di balik panah 🔍. Ulangan berurutan yang identik = SATU kartu ×N (connect/
    disconnect spam jadi rapi). Log sumber TIDAK diubah — murni tampilan panel. ─── */
-/* r94: chip 5 server (r93) kini dirender ke #srvchips tab Console (CSS r45) —
-   #mansrv dihapus bersama tab Log */
-.mschip{flex:none;display:flex;align-items:center;gap:5px;font:800 9.5px/1 var(--sans);letter-spacing:.6px;
-  padding:6px 11px;border-radius:9px;border:1px solid rgba(255,255,255,.10);color:var(--dim);cursor:pointer;
-  user-select:none;text-transform:uppercase;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));transition:all .15s}
-.mschip .sdot{width:7px;height:7px;border-radius:2px;flex:none}
-.mschip:hover{color:var(--ink);border-color:rgba(255,255,255,.22)}
-.mschip.on{color:#10131a;background:linear-gradient(135deg,#ffe9b8,#e8cf9a);border-color:#e8cf9a;box-shadow:0 2px 12px rgba(232,207,154,.25)}
-.mschip.on .sdot{background:rgba(0,0,0,.5)}
-.mschip .merr{font:800 9px/1 var(--mono);color:#ff8fa5;background:rgba(255,77,109,.18);border:1px solid rgba(255,77,109,.42);border-radius:8px;padding:2px 6px;margin-left:1px} /* r93: hitungan [ERROR] per server */
+/* r97: widget ikon 5 server (owner: "taruh paling atas di bawah kolm search di bikin
+   seperti icon atas 3 bawah 2 . kalau hidup ready ya hijau . kalau error ada merah
+   nya jadi gk masuk di log") — hijau = hidup ready (dari baris boot asli tiap server),
+   merah + hitungan = ada [ERROR]; baris online & SISTEM tidak masuk aliran log */
+.stile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:9px 4px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.10);
+  background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));
+  cursor:pointer;user-select:none;transition:all .15s}
+.stile:hover{border-color:rgba(255,255,255,.22)}
+.stile.on{border-color:#e8cf9a;background:linear-gradient(135deg,rgba(232,207,154,.16),rgba(232,207,154,.05))}
+.stile .sico{font-size:17px;line-height:1}
+.stile .sname{font:700 8.5px/1 var(--mono);letter-spacing:.4px;color:var(--dim);text-transform:uppercase}
+.stile.on .sname{color:var(--gold)}
+.stile .sdot{width:7px;height:7px;border-radius:50%;background:#6ee7c0;box-shadow:0 0 6px rgba(45,212,168,.55)} /* r97: hijau = hidup ready */
+.stile .sdot.soft{opacity:.5} /* r97: hijau redup = baris online belum ada di buffer — server dianggap hidup selama panel terbuka */
+.stile.bad{border-color:rgba(255,77,109,.4)}
+.stile.bad .sdot{background:#ff5d7a;box-shadow:0 0 6px rgba(255,77,109,.55)} /* r97: merah = ada [ERROR] */
+.stile .serr{position:absolute;top:5px;right:6px;font:800 9px/1 var(--mono);color:#ff8fa5;
+  background:rgba(255,77,109,.18);border:1px solid rgba(255,77,109,.42);border-radius:8px;padding:2px 6px}
 .gcard{display:flex;gap:11px;align-items:stretch;margin-bottom:7px;padding:10px 12px;border-radius:13px;
   background:linear-gradient(180deg,rgba(255,255,255,.032),transparent),var(--panel);
   border:1px solid var(--line);border-left:3px solid rgba(255,255,255,.18);
@@ -421,9 +445,11 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
   </div>
 
   <div class="tabpane on" id="p-con">
-    <!-- r94: kepala = CARI + 5 chip server r93 (sdot warna + hitungan [ERROR] merah;
-         tap = fokus server itu, tap lagi = kembali 5 server) — pil ALL/ERROR & chip
-         SVG lama dihapus; chip dirender renderSrvChips() ke #srvchips (r45) -->
+    <!-- r97: kepala = CARI + widget ikon 5 server (atas 3: login-server · main-server ·
+         chat-server — bawah 2: dungeon-server · sdk-server; hijau = hidup ready, merah +
+         hitungan = ada [ERROR]; tap = fokus server itu, tap lagi = kembali 5 server).
+         Baris "<server> :PORT online" & kelompok SISTEM tidak masuk log (owner r97) —
+         statusnya jadi widget ini; dirender renderSrvChips() ke #srvchips -->
     <div id="conhead">
       <input id="search" type="search" placeholder="Cari log…">
     </div>
@@ -606,11 +632,16 @@ document.getElementById('console').addEventListener('click',function(ev){
   GOPEN[k]=isOpen?0:1;
   card.classList.toggle('open',!isOpen);
 });
-function render(){ /* r94: SATU aliran log = kartu 5 server (r93) + baris senyap SISTEM — log UTUH (r50) */
+function render(){ /* r97: SATU aliran log = kartu 5 server SAJA (r93) — boot/SISTEM jadi widget ikon (r97) */
   var el=document.getElementById('console');
   var lw=document.getElementById('logwrap');
-  renderSrvChips(); /* hitungan [ERROR] merah per server ikut segar tiap render */
-  var groups=buildGroups().filter(function(c){return visible(c.last);});
+  renderSrvChips(); /* status hijau/merah widget ikut segar tiap render */
+  /* r97 — log hanya 5 server (owner: "kalau error ada merah nya jadi gk masuk di log ,
+     dan nama sistem pun gak ada harusnya di log"): baris boot ASLI "<server> :PORT
+     online SUCCESS!!!" jadi widget ikon, kelompok SISTEM (server start · debug online ·
+     resource · debug · process · engine-java · client-java) tidak tampil — keduanya
+     tetap UTUH di Copy/Unduh/Ekspor (ALL raw, tidak dibuang) */
+  var groups=buildGroups().filter(function(c){return visible(c.last)&&srvGroup(c.P)!=='sistem'&&!/^:\d+ online$/.test(String(c.P.name));});
   var from=Math.max(0,groups.length-MANSHOW);
   var h='',prev='';
   if(from>0)h+='<div class="gload">▲ '+from+'</div>';
@@ -658,9 +689,9 @@ var current='con'; /* r94: satu log = tab Console — tab default aktif */
    log dimuat saat panel dibuka, saat tab Console di-tap, via tombol Muat, atau saat
    mengetik pencarian. TIDAK ADA timer di panel ini sama sekali. */
 /* r94 — CARI tetap server-side (q) — pil ALL/ERROR dihapus bersama dua tab log.
-   Chip 5 server (r93): tap = fokus server itu, tap lagi = kembali 5 server. */
+   Widget ikon 5 server (r97): tap = fokus server itu, tap lagi = kembali 5 server. */
 document.getElementById('srvchips').addEventListener('click',function(ev){
-  var c=ev.target.closest('.mschip');
+  var c=ev.target.closest('.stile');
   if(!c)return;
   var same=c.classList.contains('on');
   SRV=same?'':c.dataset.ms;
@@ -898,19 +929,30 @@ function buildGroups(){ /* urutan waktu; ulangan berurutan identik → 1 grup ×
   return cards;
 }
 function timeSec(t){var p=String(t||'').split(':');return p.length===3?((+p[0])*3600+(+p[1])*60+(+p[2])):NaN;}
-function renderSrvChips(){ /* r93: 5 chip SAJA + hitungan [ERROR] merah per server — r94: kini di Console */
+function renderSrvChips(){ /* r97: WIDGET IKON 5 server (owner: "taruh paling atas di bawah kolm search
+     di bikin seperti icon atas 3 bawah 2 . kalau hidup ready ya hijau . kalau error ada
+     merah nya jadi gk masuk di log") — grid atas 3 (🎫 login-server · ⚔️ main-server ·
+     💬 chat-server) + bawah 2 (🏰 dungeon-server · 🛰️ sdk-server); status dari baris
+     boot ASLI tiap server "<server> :PORT online SUCCESS!!! · serverurl:… · verify:… ·
+     ready:<endpoint>" (emisi start masing-masing server) = titik HIJAU; entri sev err
+     per server = titik MERAH + hitungan. Baris boot & SISTEM tidak masuk aliran log —
+     status hidup di sini; data tetap UTUH di Copy/Unduh/Ekspor. */
   var el=document.getElementById('srvchips');
-  var cnt={},i,e,P,g;
+  var cnt={},up={},i,e,P,g;
   for(i=0;i<ALL.length;i++){
-    e=ALL[i];if(e.sev!=='err')continue;
-    P=gParse(e);g=srvGroup(P);
-    if(!isGameSrv(g))continue;
-    cnt[g]=(cnt[g]||0)+1;
+    e=ALL[i];P=gParse(e);g=srvGroup(P);
+    if(e.sev==='err'){if(isGameSrv(g))cnt[g]=(cnt[g]||0)+1;}
+    else if(/^:\d+ online$/.test(String(P.name))&&isGameSrv(g))up[g]=true; /* baris boot asli server */
   }
+  var SVR={'login-server':'🎫','main-server':'⚔️','chat-server':'💬','dungeon-server':'🏰','sdk-server':'🛰️'}; /* ikon EMO panel r19 — seukuran font */
   var h='';
-  for(i=0;i<SRVCHIP.length;i++){var s=SRVCHIP[i];
-    h+='<div class="mschip'+(SRV===s[0]?' on':'')+'" data-ms="'+s[0]+'"><span class="sdot" style="background:'+s[1]+'"></span>'+s[0]+
-       (cnt[s[0]]?'<span class="merr">'+cnt[s[0]]+'</span>':'')+'</div>';}
+  for(i=0;i<SRVCHIP.length;i++){var s=SRVCHIP[i],err=cnt[s[0]]||0;
+    h+='<div class="stile'+(SRV===s[0]?' on':'')+(err?' bad':'')+'" data-ms="'+s[0]+'">'+
+       '<span class="sico">'+SVR[s[0]]+'</span>'+
+       '<span class="sname">'+s[0]+'</span>'+
+       '<span class="sdot'+(up[s[0]]?'':' soft')+'"></span>'+
+       (err?'<span class="serr">'+err+'</span>':'')+
+       '</div>';}
   el.innerHTML=h;
 }
 /* r92/r94 — refresh tanpa timer (aturan no auto-refresh tetap): log diambil ulang
@@ -918,7 +960,7 @@ function renderSrvChips(){ /* r93: 5 chip SAJA + hitungan [ERROR] merah per serv
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='visible'&&current==='con')load(); /* r94 */
 });
-renderSrvChips(); /* r94: chip 5 server Console dirender sejak panel dibuka */
+renderSrvChips(); /* r97: widget ikon 5 server dirender sejak panel dibuka */
 /* --- NETWORK tab: HTTP PENUH dari /net (ring :9000 — termasuk aset 200 yang
    senyap di log Console sejak r29) + RPC dari log — urut waktu atas→bawah --- */
 function loadNet(){
