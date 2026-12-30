@@ -7,6 +7,32 @@
 <title>Debug Console HD</title>
 <style>
 /* ═══════════════════════════════════════════════════════════════════
+   DEBUG CONSOLE HD — ronde-95 (owner: "graceful fallback ini di kamus manapun
+   juga tidak ada saya peringatkan anda jangan pakai nama asumsi . lalu penamaan
+   server di main.min.js sudah jelas login-server, main-server dan lainnya jangan
+   kau singkat jadi main, login, chat" + ronde-94 "js-error itu di kamus manapun
+   di game tidak pernah ada, dan mohon jangan pernah pakai asumsi.. jangan potong
+   log nya biar keliatan jelas alurnya" + ronde-93 "reportBattlleLog ini
+   seharusnya masuk ke elemen SDK bukan bikin elemen baru lagi"):
+   BAHASA TAMPILAN = KOSAKATA GAME/ENGINE/SEVER SAJA — NOL kata karangan:
+   (1) "js-error" & "graceful fallback" (karangan mod, grep main.min.js = 0 hasil)
+       DIHAPUS dari teks tampilan; nama event laporan bug klien = field ASLI
+       payload hook index-native.html: kind:console.error / onerror / promise /
+       net — isi (msg/stack/src/full body) tetap UTUH, nol potongan;
+   (2) reportBattlleLog + ACK-nya (url:/error/battle/client) → elemen sdk-server
+       (chip + warna + hitungan [ERROR] sdk-server ikut menghitung);
+   (3) dataType laporan diberi makna enum ASLI main.min.js (ReportDataType 32
+       anggota verbatim, @891249): "29 · blackStoneLoginCount6" — nilai asli
+       tidak diubah, hanya ditambah nama enum-nya;
+   (4) nama server PENUH di semua elemen: login-server / main-server /
+       chat-server / dungeon-server (verbatim new TSSocketClient("login-server")
+       dkk, main.min.js @762384) + sdk-server (folder repo server/sdk-server) —
+       tidak ada bentuk pendek login/main/chat;
+   (5) "graceful fallback" tidak pernah ada: kejadian resource 404 tampil dengan
+       baris engine ASLI (Downloading X FAILED. errorCode: 404 · 文件加载失败:X ·
+       尝试N次重新加载) + dedup gema r29 tetap.
+   Mesin TIDAK berubah: normEntry r92, /console n=200000, tanpa auto-refresh.
+   ═══════════════════════════════════════════════════════════════════
    DEBUG CONSOLE HD — ronde-94 (owner: "2 log ini tetep tidak efektif sih . saya
    mau 1 pakai yg CONSOLE tab saja, tapi yg jelas . entah saya rasa masih ada yg
    kurang baik tampilan, gaya, bahasa log outputnya.. dan tidak menarik"):
@@ -657,7 +683,13 @@ document.getElementById('tabs').addEventListener('click',function(ev){
    Prinsip baris asli (r92): JANGAN mengarang bahasa — semua yang tampil = ISI ASLI
    baris log server, format contoh owner r42:
    "⚔️ [ main-server ] user.enterGame SUCCESS!!! · userId:1001 · 4ms".
-   Sumber data tetap /console; mesin log (normEntry r92, index.js) TIDAK berubah. ─── */
+   Sumber data tetap /console; mesin log (normEntry r92, index.js) TIDAK berubah.
+   r95 — BAHASA TAMPILAN DIBERSIHKAN (owner): kata karangan mod ("js-error",
+   "graceful fallback" — grep main.min.js = 0 hasil) dihapus dari tampilan;
+   nama event bug klien = field ASLI hook kind:console.error/onerror/promise/net;
+   reportBattlleLog & ACK = elemen sdk-server; dataType = enum ASLI main.min.js
+   (report 29 → blackStoneLoginCount6); nama server PENUH (login-server/
+   main-server/chat-server/dungeon-server/sdk-server) — nol singkatan. ─── */
 var MANSHOW=400,MANCACHE={},GOPEN={}; /* r93: cache parse per entri; GOPEN tri-state (absen=default, 0=tutup, 1=buka) */
 var GCC={'login-server':'#ffb020','main-server':'#2dd4a8','chat-server':'#b48cff','dungeon-server':'#ff8a3d',
   'sdk-server':'#7dd3fc','sistem':'#4f8cff','resource':'#22d3ee','debug':'#ff7eb0','client':'#ff9db1',
@@ -678,7 +710,10 @@ function isGameSrv(g){return g==='login-server'||g==='main-server'||g==='chat-se
 function gParse(e){
   var ck=e.t+'|'+e.body;
   if(MANCACHE[ck])return MANCACHE[ck];
-  var b=e.body||'',ts0='';
+  /* r95 — kata karangan mod "js-error" dihapus dari TAMPILAN (bukan kosakata
+     game; grep main.min.js = 0). Isi baris UTUH — hanya kata labelnya yang
+     tidak tampil. P.dsp = body tampilan; e.body asli tetap sumber Copy. */
+  var b=(e.body===undefined?'':String(e.body)).replace(/js-error /g,''),ts0='';
   var mT=/^\[\d{2}:\d{2}:\d{2}\] \[[a-z-]+\](\[ERROR\]|\[WARN\])?/.exec(b);
   if(mT){ts0=(mT[0].match(/\d{2}:\d{2}:\d{2}/)||[''])[0];b=b.slice(mT[0].length).replace(/^\n/,'');}
   var EMO='(🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🧹|✅|🌐|❌|📨|🔌|⏳|🛠️|📄)'; /* alternation literal + u — bukan charclass (bug surrogate r19) */
@@ -688,6 +723,14 @@ function gParse(e){
   var tg=/^(\[ERROR\]|\[WARN\]) ?/.exec(msg);if(tg)msg=msg.slice(tg[0].length); /* tag dobel — sev sudah dari body */
   if(label){var lm2=new RegExp('^\\n(?:'+EMO+' )?\\[ ([A-Za-z-]+) \\] ?','u').exec(msg);
     if(lm2&&lm2[2]&&lm2[2].toLowerCase()===label.toLowerCase())msg=msg.slice(lm2[0].length);} /* r93: baris label dobel (kawat 3 baris) — label = GRUP 2 (grup 1 = emoji) */
+  /* r95 — nama event laporan bug klien = field ASLI payload hook index-native.html
+     (kind:console.error / onerror / promise / net — nilai field ASLI, bukan karangan):
+     "FAILED!!! · kind:console.error · …" → "console.error FAILED!!! · …" */
+  msg=msg.replace(/^FAILED!!! · kind:([A-Za-z.]+) · /,'$1 FAILED!!! · ');
+  /* r95 — reportBattlleLog & ACK-nya = elemen sdk-server (owner: "reportBattlleLog
+     ini seharusnya masuk ke elemen SDK bukan bikin elemen baru lagi") — label
+     tampilan ikut; hitungan [ERROR] chip sdk-server ikut menghitungnya. */
+  if(label==='client'&&(msg.indexOf('reportBattlleLog')===0||msg.indexOf('/error/battle/client')>-1))label='sdk-server';
   var lines=msg.split('\n');
   var head=lines[0],cont=lines.slice(1);
   var st='',name=head,rest='';
@@ -739,7 +782,7 @@ function gParse(e){
     else kvrows.push([jsonT[i][0],jsonT[i][1]]);
   }
   if(kvrows.length>250){var nMore=kvrows.length-250;kvrows=kvrows.slice(0,250);free.push('… +'+nMore+' more');} /* r94: simbol netral — raw utuh tetap tampil di .gd-raw */
-  var P={label:label,name:name,st:st,chips:chips,plain:plain,kvrows:kvrows,free:free,ico:ico,t:(e.t||ts0)};
+  var P={label:label,name:name,st:st,chips:chips,plain:plain,kvrows:kvrows,free:free,ico:ico,t:(e.t||ts0),dsp:b}; /* r95: dsp = body tampilan (tanpa kata karangan) */
   MANCACHE[ck]=P;return P;
 }
 function srvGroup(P){var l=String(P.label).toLowerCase();
@@ -750,14 +793,20 @@ function srvColor(P){return GCC[String(P.label).toLowerCase()]||'#8a93a6';}
 /* r93: isKey dihapus — pil KEY tidak ada lagi */
 function gKey(c){return c.k+'@'+(c.P.t||c.last.t);} /* kunci status terbuka — stabil antar render (r93: waktu dari judul kawat) */
 /* detailHtml — rincian penuh: baris mentah + tabel k:v + blok mono (stack) */
+/* r95 — ReportDataType 1:1 dari main.min_777039fc.js @891249 (e[e.X=N]="X", 32
+   anggota — 16 memang tidak ada di enum asli): makna tambahan untuk nilai dataType
+   laporan sdk-server. NILAI ASLI TIDAK DIUBAH — hanya ditambah nama enum-nya
+   ("29 · blackStoneLoginCount6") supaya laporan terbaca tanpa karangan. */
+var RDT={'1':'ChangeServer','2':'CreateRole','3':'EnterGame','4':'LevelUp','5':'ExitGame','6':'ChangeName','7':'EndGuide','8':'GetFirstRecharge','9':'GetVipLevelReward','10':'LevelAchieved','11':'LevelAchieved2','12':'LevelAchieved4','13':'LevelAchieved6','14':'LevelAchievedv2','15':'LevelAchievedv6','17':'LevelAchieved20','18':'LevelAchieved25','19':'LevelAchieved30','20':'LevelAchieved35','21':'LevelAchieved40','22':'SecondDaySign','23':'userLevelAchieved3','24':'userLevelAchieved6','25':'userLevelAchieved18','26':'userevelAchieved28','27':'firstViewRechargePanel','28':'blackStoneLoginCount4','29':'blackStoneLoginCount6','30':'blackStoneLessonFinish','31':'EnterGameFalse','32':'UserVipLevelUP'};
 function detailHtml(e,P){
-  var h='<div class="gd-raw">'+esc(e.body)+'</div>';
+  var h='<div class="gd-raw">'+esc(P.dsp!==undefined?P.dsp:e.body)+'</div>'; /* r95: raw tampilan tanpa kata karangan — isi utuh */
   if(P.kvrows.length){
     h+='<div class="kvt">';
     for(var i=0;i<P.kvrows.length;i++){
       var r=P.kvrows[i];
       if(r[0]==='')h+='<div class="kvr kvr1"><span class="kvv">'+esc(String(r[1]))+'</span></div>';
-      else h+='<div class="kvr ksub"><span class="kvk" title="'+esc(r[0])+'">'+esc(labelPath(r[0]))+'</span><span class="kvv">'+esc(String(r[1]))+'</span></div>';
+      else { var vv=String(r[1]),vd=(/(^|\.)dataType$/.test(r[0])&&RDT[vv])?vv+' · '+RDT[vv]:vv;
+        h+='<div class="kvr ksub"><span class="kvk" title="'+esc(r[0])+'">'+esc(labelPath(r[0]))+'</span><span class="kvv">'+esc(vd)+'</span></div>'; }
     }
     h+='</div>';
   }
@@ -897,7 +946,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r94'; /* r94: tag panel — satu log di tab Console */
+var PANEL_R='r95'; /* r95: tag panel — bahasa tampilan = kosakata game saja */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
@@ -1036,7 +1085,8 @@ document.getElementById('b-copy').addEventListener('click',function(){
   var out=[];
   for(var i=0;i<SRC.length;i++){
     var e=SRC[i];
-    out.push('⏱️['+e.t+'] - ['+e.comp.toUpperCase()+']'+(e.sev==='err'?' - [ERROR]':e.sev==='warn'?' - [WARN]':'')+'\n'+e.body);
+    var eb95=gParse(e).dsp; /* r95: Copy = tampilan bersih (tanpa kata karangan), isi utuh */
+    out.push('⏱️['+e.t+'] - ['+e.comp.toUpperCase()+']'+(e.sev==='err'?' - [ERROR]':e.sev==='warn'?' - [WARN]':'')+'\n'+(eb95!==undefined?eb95:e.body));
   }
   var txt=out.join('\n');
   function fb(t){
