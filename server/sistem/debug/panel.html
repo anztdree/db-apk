@@ -8,6 +8,29 @@
 <style>
 /* ═══════════════════════════════════════════════════════════════════
 /* ═══════════════════════════════════════════════════════════════════
+   DEBUG CONSOLE HD — ronde-102 (rencana owner 28 Des, disetujui — "Bagian A"
+   panel :4000 + "Bagian B" tab CHECK SERVER; mulai dari awal tanpa nomor r):
+   (1) KARTU DUA WIDGET — baris atas kartu = DUA widget saja: [chip server
+       berwarna] + [pill SUCCESS!!!/FAILED!!!]; keterangan (nama event + token
+       k:v) pindah KE BAWAH widget — status terbaca sekali lirik, isi di bawah;
+   (2) WIDGET loginchecknative — kartu khas teal untuk entri loginchecknative
+       (endpoint HTTP ASLI login-server, dex singersmooth.onLoginFinished):
+       strip identitas pengguna = chip uid/username/token/usermode/os/sdk/code
+       apa adanya dari baris server, tanpa kata baru;
+   (3) RINCIAN KLIK = GRID CHIP k:v — tabel kvt lama ganti grid chip rapi
+       (.kgrid): satu k:v = satu chip berikon, nilai panjang = chip lebar;
+       raw UTUH tetap di atas rincian (r50 tidak berubah);
+   (4) DOCK FULL-SIZE EDGE-TO-EDGE — dock aksi bawah memenuhi lebar layar penuh,
+       menempel tepi kiri/kanan/bawah (radius atas, safe-area tetap);
+   (5) TAB BARU "CHECK SERVER" (Bagian B) — memperjelas rantai cek server:
+       server start → :9000 → connect → verify → loginchecknative →
+       init/GetServerList; status tiap langkah dibaca dari log ASLI (nama event
+       verbatim) + ring /net + port /status; kartu fakta terbukti: APK mengecek
+       server via manifest.json?v= + /v1/system/init, config live dari
+       config.json (bukti = baris log asli, bukan karangan); TANPA auto-refresh
+       (tombol Muat), mesin log index.js tidak berubah, log tetap UTUH (r50),
+       Copy/Unduh/Ekspor tidak berubah.
+   ═══════════════════════════════════════════════════════════════════
    DEBUG CONSOLE HD — ronde-101 (owner: "bagus dari visual saya suka, tapi lebih
    baik cerah daripada gelap" + "teks outputnya ... saya tidak suka pemilihan
    kata-katanya .. seperti gak ada dalam main.min.js dan itu karangan . asumsi
@@ -254,9 +277,9 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 /* ─── tab bar ringkas (r100): horizontal ikon+teks ±30px — hemat ruang logger ─── */
 #tabs{display:flex;gap:3px;margin:8px 12px 0;padding:3px;flex:none;
   background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:13px}
-#tabs .tb{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 2px;
-  text-align:center;color:var(--dim);cursor:pointer;user-select:none;
-  font-size:10.5px;font-weight:700;letter-spacing:.4px;border-radius:10px;
+#tabs .tb{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 1px;
+  text-align:center;color:var(--dim);cursor:pointer;user-select:none;white-space:nowrap;
+  font-size:10px;font-weight:700;letter-spacing:.3px;border-radius:10px;
   transition:color .18s,background .18s,box-shadow .18s,border-color .18s;border:1px solid transparent}
 #tabs .tb svg{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #tabs .tb:hover{color:var(--ink)}
@@ -296,25 +319,14 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 #logwrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   margin:4px 12px 0;border:1px solid var(--line);border-radius:var(--r);background:#fbfcfe}
 #console{font-family:var(--mono);font-size:11.5px;padding:2px 0 8px}
-.kvt{margin:5px 0 2px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fbfcfe}
-.kvr{display:grid;grid-template-columns:minmax(74px,auto) 1fr;gap:9px;padding:3.5px 8px;border-top:1px solid #eef2f6}
-.kvr:first-child{border-top:0}
-.kvr.kvr1{grid-template-columns:1fr}
-.kvr.ksub{padding-top:3px;padding-bottom:3px}
-.kvr.ksub .kvv{color:#253143}
-.kvk,.kvv{overflow-wrap:anywhere;min-width:0}
-.kvr.ksub .kvk{color:#64748b;font-weight:600}
-.kvk{color:#a16207;font-size:10.5px;padding-top:1px;word-break:break-word;font-family:var(--sans)}
-.kvv{color:#1e293b;font-family:var(--mono);font-size:11px;word-break:break-word;line-height:1.45}
-.kvr1 .kvv{color:#334155}
-.kpre{font-family:var(--mono);font-size:10.5px;color:#64748b;white-space:pre-wrap;word-break:break-word;margin-top:4px}
 .empty{color:var(--dim2);padding:34px 18px;text-align:center;font-size:12px;font-family:var(--sans)}
 .empty::before{content:'';display:block;width:12px;height:12px;margin:0 auto 9px;border:2px solid rgba(180,83,9,.5);border-radius:50%}
 
-/* ─── r100: dock aksi bawah = WIDGET segmen putih mewah (5 aksi, pemisah tipis) ─── */
-#conbar{display:flex;gap:2px;padding:3px;margin:8px 12px calc(8px + env(safe-area-inset-bottom));flex:none;
-  background:#fff;border:1px solid var(--line);border-radius:14px;
-  box-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 18px rgba(15,23,42,.06)}
+/* ─── r102: dock aksi bawah FULL-SIZE EDGE-TO-EDGE (rencana owner) — memenuhi
+   lebar layar penuh, menempel tepi kiri/kanan/bawah; radius atas saja ─── */
+#conbar{display:flex;gap:2px;padding:4px 8px calc(4px + env(safe-area-inset-bottom)/2);margin:8px 0 0;flex:none;
+  background:#fff;border-top:1px solid var(--line);border-radius:16px 16px 0 0;
+  box-shadow:0 -1px 2px rgba(15,23,42,.04),0 -6px 18px rgba(15,23,42,.05)}
 .ab{flex:1;min-width:0;position:relative;padding:8px 2px;text-align:center;font-size:11px;font-weight:700;color:#4d5a6e;
   border-radius:11px;cursor:pointer;user-select:none;background:transparent;border:none;
   transition:background .15s,color .15s,transform .12s}
@@ -420,6 +432,81 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gmeta .gm-it{display:inline-flex;align-items:center;gap:4px;padding:2.5px 9px 2.5px 7px;border-radius:999px;border:1px solid #e2e8f0;background:#f1f5f9}
 .gmeta .gm-it .sgi{width:11px;height:11px;color:#b45309}
 
+/* ─── r102 Bagian A: KARTU DUA WIDGET — baris atas = [chip server] + [pill status]
+   saja; keterangan (nama event + badge enum) pindah ke bawah (.gsub) ─── */
+.gsub{display:flex;align-items:center;gap:6px;margin-top:7px;min-width:0;flex-wrap:wrap}
+.gsub .gname{margin-top:0}
+.gcard.lcn{border-left:4px solid #0d9488;
+  background:linear-gradient(180deg,rgba(13,148,136,.07),rgba(13,148,136,.01) 58%),#fff;
+  box-shadow:0 4px 18px rgba(13,148,136,.10)}
+.gcard.lcn.err{border-left-color:#dc2626}
+.gcard.lcn .gsub .lcntag{flex:none;display:inline-flex;align-items:center;gap:4px;
+  font:800 9px/1 var(--mono);letter-spacing:.6px;color:#0f766e;padding:4px 9px;border-radius:999px;
+  border:1px solid rgba(13,148,136,.35);background:rgba(13,148,136,.08);text-transform:uppercase}
+.gcard.lcn.err .lcntag{color:#b91c1c;border-color:rgba(220,38,38,.35);background:rgba(220,38,38,.08)}
+.gcard.lcn .lcnid{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.gcard.lcn .lcnid .lid{display:inline-flex;align-items:center;gap:6px;max-width:100%;
+  padding:5px 11px;border-radius:11px;border:1px solid rgba(13,148,136,.28);
+  background:rgba(13,148,136,.05);font:700 11px/1.4 var(--mono);color:#134e4a;min-width:0}
+.gcard.lcn .lcnid .lid .sgi{width:12px;height:12px;color:#0d9488;flex:none}
+.gcard.lcn .lcnid .lid .lk{color:#0f766e;font-weight:800}
+.gcard.lcn .lcnid .lid .lv{overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.gcard.lcn .lcnid .lid.tok-ok{border-color:rgba(5,150,105,.4);background:rgba(5,150,105,.07)}
+.gcard.lcn .lcnid .lid.tok-bad{border-color:rgba(220,38,38,.4);background:rgba(220,38,38,.06)}
+
+/* ─── r102 Bagian A: RINCIAN KLIK = GRID CHIP k:v (tabel kvt ganti grid chip) ─── */
+.kgrid{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.kgrid .kg{display:inline-flex;align-items:flex-start;gap:5px;max-width:100%;
+  padding:4.5px 10px 4.5px 8px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;
+  font:600 10.5px/1.5 var(--mono);box-shadow:0 1px 2px rgba(15,23,42,.04);min-width:0}
+.kgrid .kg .sgi{width:11px;height:11px;color:#b45309;flex:none;margin-top:2.5px}
+.kgrid .kg .kk{color:#b45309;flex:none}
+.kgrid .kg .kv{color:#101828;overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.kgrid .kg .kv.tok-ok{color:#059669}
+.kgrid .kg .kv.tok-bad{color:#dc2626}
+.kgrid .kg .kv.tok-warn{color:#b45309}
+.kgrid .kg.wide{flex:1 1 100%;border-radius:10px;white-space:normal}
+.kgrid .kg.wide .kv{white-space:pre-wrap}
+.kgrid .kg.free{border-style:dashed;color:#64748b}
+
+/* ─── r102 Bagian B: TAB CHECK SERVER — rantai cek server + kartu fakta ─── */
+#chkhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 6px;flex:none}
+#chkwrap{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  margin:4px 12px 0;border:1px solid var(--line);border-radius:var(--r);background:#fbfcfe;padding:10px 12px 12px}
+.chktitle{font-size:10px;letter-spacing:1.4px;color:var(--gold);font-weight:800;text-transform:uppercase;
+  display:flex;align-items:center;gap:8px;font-family:var(--sans)}
+.chktitle::before{content:'';width:14px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.chksum{font-family:var(--mono);font-size:10px;color:var(--gold);padding:2px 9px;border:1px solid var(--gold-line);
+  border-radius:10px;background:var(--gold-soft);font-weight:700}
+.chkstep{position:relative;display:flex;gap:10px;align-items:center;padding:9px 11px;border-radius:12px;
+  border:1px solid var(--line);background:#fff;margin-bottom:8px;box-shadow:0 1px 2px rgba(15,23,42,.04);
+  animation:fadeUp .16s ease-out}
+.chkstep .cico{flex:none;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center}
+.chkstep .cico .sgi{width:14px;height:14px}
+.chkstep .cnum{flex:none;width:16px;height:16px;border-radius:6px;background:#eef2f7;border:1px solid var(--line);
+  color:#4d5a6e;font:800 9.5px/15px var(--mono);text-align:center}
+.chkstep .cmain{flex:1;min-width:0}
+.chkstep .cname{font:800 12px/1.3 var(--mono);color:#101828;overflow-wrap:anywhere;letter-spacing:.2px}
+.chkstep .cdesc{font:500 10px/1.55 var(--mono);color:#64748b;overflow-wrap:anywhere;word-break:break-word;margin-top:2px}
+.chkstep .cstat{flex:none;font:800 10px/1 var(--mono);letter-spacing:.5px;padding:4px 10px;border-radius:999px;color:#fff}
+.chkstep.ok{border-color:rgba(22,163,74,.30)}
+.chkstep.ok .cico{color:#16a34a;background:rgba(22,163,74,.10);border:1px solid rgba(22,163,74,.28)}
+.chkstep.ok .cstat{background:#16a34a}
+.chkstep.wait{opacity:.72}
+.chkstep.wait .cico{color:#64748b;background:#f1f5f9;border:1px solid var(--line)}
+.chkstep.wait .cstat{background:#94a3b8}
+.chkstep.bad{border-color:rgba(220,38,38,.35);box-shadow:0 4px 18px rgba(220,38,38,.10)}
+.chkstep.bad .cico{color:#dc2626;background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.30)}
+.chkstep.bad .cstat{background:#dc2626}
+.chkflow{height:8px;margin:-6px 0 -6px 24px;border-left:2px dashed #cbd5e1}
+.chkfact{border:1px solid var(--gold-line);background:var(--gold-soft);border-radius:12px;padding:9px 11px;margin-top:4px}
+.chkfact .ftitle{font:800 9.5px/1 var(--mono);letter-spacing:.8px;color:#92400e;text-transform:uppercase;margin-bottom:7px}
+.chkfact .frow{display:flex;gap:7px;align-items:flex-start;margin-bottom:6px}
+.chkfact .frow:last-child{margin-bottom:0}
+.chkfact .frow .sgi{width:12px;height:12px;color:#b45309;flex:none;margin-top:2px}
+.chkfact .frow .ftxt{font:600 10.5px/1.55 var(--mono);color:#713f12;overflow-wrap:anywhere;word-break:break-word}
+.chkfact .frow .ftxt b{color:#431407}
+
 /* ─── r100: ANIMASI BUKA RINCIAN — grid-rows 0fr→1fr (tanpa JS, ringan) ─── */
 .gdet{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-3px);
   transition:grid-template-rows .26s cubic-bezier(.4,0,.2,1),opacity .2s ease,transform .2s ease}
@@ -431,8 +518,6 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gcard.open .gopen{opacity:.9;transform:rotate(180deg)}
 .gd-raw{font:500 10.5px/1.55 var(--mono);color:#475569;background:#f1f5f9;border-left:3px solid #cbd5e1;
   border-radius:8px;padding:7px 9px;white-space:pre-wrap;word-break:break-word;margin-bottom:7px}
-.gdet .kvt{margin:6px 0 2px}
-.gdet .kpre{font-family:var(--mono);font-size:10.5px;color:#64748b;white-space:pre-wrap;word-break:break-word;margin-top:5px}
 .gdiv{display:flex;align-items:center;gap:9px;margin:8px 2px 6px}
 .gdiv::before,.gdiv::after{content:'';flex:1;height:1px;background:var(--line)}
 .gdiv span{font:700 9px/1 var(--mono);letter-spacing:1.2px;color:var(--dim2)}
@@ -521,6 +606,9 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
     <!-- r67 (owner): tab System diganti tab Users — config.json bebas user hardcode;
          daftar user terdaftar dikelola di sini (edit/hapus) -->
     <div class="tb" data-t="users"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Users</div>
+    <!-- r102 Bagian B (rencana owner): tab CHECK SERVER — rantai cek server
+         server start → :9000 → connect → verify → loginchecknative → init/GetServerList -->
+    <div class="tb" data-t="check"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>CHECK SERVER</div>
   </div>
 
   <div class="tabpane on" id="p-con">
@@ -560,6 +648,20 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
       </div>
     </div>
     <div id="userswrap"><div class="empty">(memuat…)</div></div>
+  </div>
+
+  <!-- r102 Bagian B (rencana owner): CHECK SERVER — rantai cek server + kartu fakta
+       terbukti (manifest.json?v= + /v1/system/init, config live dari config.json).
+       Status dibaca dari log ASLI + /net + /status saat tab dibuka / tombol Muat —
+       TANPA auto-refresh (aturan no timer). -->
+  <div class="tabpane" id="p-check">
+    <div id="chkhead">
+      <div class="chktitle">Check Server <span class="chksum" id="chksum">–</span></div>
+      <div class="uactions">
+        <div class="ab uab" id="b-check-refresh"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>Muat</div>
+      </div>
+    </div>
+    <div id="chkwrap"><div class="empty">(memuat…)</div></div>
   </div>
 
 </div>
@@ -623,12 +725,16 @@ function KICO(k){
   if(/^serverurl:/.test(k))return 'link';
   if(/^(verify|loginTypes):/.test(k))return 'shield';
   if(/^ready:/.test(k))return 'box';
-  if(/^(userId|user|uid|roleName|roleID|role_id|role_name):/i.test(k))return 'user';
+  if(/^(userId|user|uid|username|roleName|roleID|role_id|role_name):/i.test(k))return 'user'; /* r102: + username (kunci ASLI loginchecknative) */
   if(/^battleId:/.test(k))return 'badge';
   if(/^(ret|code):/.test(k))return 'target';
   if(/^(error|errorRecord|errorMsg):/.test(k))return 'alert';
   if(/^(areaId|serverId|serverID|serverName|appid|_sid|_sname):/.test(k))return 'globe';
   if(/^(roleLevel|role_level|level|version|ver):/i.test(k))return 'badge';
+  if(/^usermode:/.test(k))return 'badge'; /* r102: kunci ASLI loginchecknative */
+  if(/^os:/.test(k))return 'globe';
+  if(/^sdk:/.test(k))return 'sdk';
+  if(/^device/.test(k))return 'gear';
   return 'key';
 }
 /* gaya R19-R22: regex emoji WAJIB alternation literal + u-flag (bukan charclass — bug surrogate r19) */
@@ -852,6 +958,7 @@ document.getElementById('tabs').addEventListener('click',function(ev){
   document.getElementById('p-'+current).classList.add('on');
   if(current==='net')loadNet();
   if(current==='users')loadUsers(); /* r67: tab Users menggantikan System */
+  if(current==='check')loadCheck(); /* r102 Bagian B: CHECK SERVER */
   if(current==='con')load();
 });
 /* ─── r94 — SATU LOG DI TAB CONSOLE (owner: "2 log ini tetep tidak efektif .. saya
@@ -993,19 +1100,29 @@ function gKey(c){return c.k+'@'+(c.P.t||c.last.t);} /* kunci status terbuka — 
    ("29 · blackStoneLoginCount6") supaya laporan terbaca tanpa karangan. */
 var RDT={'1':'ChangeServer','2':'CreateRole','3':'EnterGame','4':'LevelUp','5':'ExitGame','6':'ChangeName','7':'EndGuide','8':'GetFirstRecharge','9':'GetVipLevelReward','10':'LevelAchieved','11':'LevelAchieved2','12':'LevelAchieved4','13':'LevelAchieved6','14':'LevelAchievedv2','15':'LevelAchievedv6','17':'LevelAchieved20','18':'LevelAchieved25','19':'LevelAchieved30','20':'LevelAchieved35','21':'LevelAchieved40','22':'SecondDaySign','23':'userLevelAchieved3','24':'userLevelAchieved6','25':'userLevelAchieved18','26':'userevelAchieved28','27':'firstViewRechargePanel','28':'blackStoneLoginCount4','29':'blackStoneLoginCount6','30':'blackStoneLessonFinish','31':'EnterGameFalse','32':'UserVipLevelUP'};
 var RDTV={};(function(){for(var rk in RDT)RDTV[RDT[rk]]=1;})();
+/* detailHtml — rincian penuh r102 (rencana owner "rincian klik jadi grid chip k:v
+   rapi"): raw UTUH tetap di atas (r50), lalu tabel kvt lama ganti GRID CHIP (.kgrid)
+   — satu k:v = satu chip berikon (ikon dari KUNCI ASLI payload, label labelPath,
+   warna nilai dari isi: ret:0/code:0 hijau, ret/code lain merah, verify amber,
+   dataType + enum verbatim); baris bebas (stack) = chip lebar dashed */
+function kvClass(k,v){
+  if(/^ret:|^code:/.test(k))return v==='0'?' tok-ok':' tok-bad';
+  if(/^verify:/.test(k))return /^true/.test(v)?' tok-ok':(/^false/.test(v)?' tok-warn':'');
+  return '';
+}
 function detailHtml(e,P){
   var h='<div class="gd-raw">'+esc(P.dsp!==undefined?P.dsp:e.body)+'</div>'; /* r95: raw tampilan tanpa kata karangan — isi utuh */
-  if(P.kvrows.length){
-    h+='<div class="kvt">';
+  if(P.kvrows.length||P.free.length){
+    h+='<div class="kgrid">';
     for(var i=0;i<P.kvrows.length;i++){
-      var r=P.kvrows[i];
-      if(r[0]==='')h+='<div class="kvr kvr1"><span class="kvv">'+esc(String(r[1]))+'</span></div>';
-      else { var vv=String(r[1]),vd=(/(^|\.)dataType$/.test(r[0])&&RDT[vv])?vv+' · '+RDT[vv]:vv;
-        h+='<div class="kvr ksub"><span class="kvk" title="'+esc(r[0])+'">'+esc(labelPath(r[0]))+'</span><span class="kvv">'+esc(vd)+'</span></div>'; }
+      var r=P.kvrows[i],vv=String(r[1]),
+          vd=(/(^|\.)dataType$/.test(r[0])&&RDT[vv])?vv+' · '+RDT[vv]:vv;
+      if(r[0]===''){h+='<div class="kg wide free"><span class="kv">'+esc(vd)+'</span></div>';continue;}
+      h+='<div class="kg">'+SG(KICO(r[0]+':'))+'<span class="kk" title="'+esc(r[0])+'">'+esc(labelPath(r[0]))+'</span><span class="kv'+kvClass(r[0],vv)+'">'+esc(vd)+'</span></div>';
     }
+    for(var f=0;f<P.free.length;f++)h+='<div class="kg wide free"><span class="kv">'+esc(P.free[f])+'</span></div>';
     h+='</div>';
   }
-  if(P.free.length)h+='<div class="kpre">'+esc(P.free.join('\n'))+'</div>';
   return h;
 }
 /* r93 — gToken: satu token → HTML berikon inline SEUKURAN FONT (owner: "full icon
@@ -1025,17 +1142,33 @@ function gToken(t){
   if(/^\d+ms$/.test(t))return '<span class="gm-it">'+SG('bolt')+'<span class="gv">'+esc(t)+'</span></span>';
   return '<span class="gm-it"><span class="gm">'+esc(t)+'</span></span>';
 }
-/* cardHtml — kartu widget (r99): ikon SVG chip WARNA SERVER + chip server SOLID +
-   event + badge enum report UPPERCASE + pil STATUS SOLID + token chip berikon +
-   chevron; kartu error TERBUKA OTOMATIS (r93); baris http = widget delivery; kartu
-   battle khas (BattleStart/BattleEnd — kata ASLI game); NOL EMOTICON (gParse noEmoji) */
+/* cardHtml — kartu widget r102 Bagian A (rencana owner "layout kartu dua widget
+   [server] chip + [SUCCESS!!!] pill dengan keterangan di bawah"): baris atas kartu
+   = DUA widget saja — chip server berwarna + pil status SOLID — lalu keterangan di
+   bawah (.gsub: nama event + badge enum report); token k:v tetap chip berikon di
+   bawahnya; kartu error TERBUKA OTOMATIS (r93); baris http = widget delivery
+   (metode+status di baris widget, path+ms di keterangan); kartu battle khas
+   (BattleStart/BattleEnd — kata ASLI game); WIDGET loginchecknative = kartu khas
+   teal dengan strip identitas (kunci ASLI baris — uid/username/token/usermode/os/
+   sdk/code/ms — tanpa kata baru); NOL EMOTICON (gParse noEmoji) */
+function lidHtml(t){ /* r102: satu token identitas loginchecknative → chip berikon */
+  var m=/^([A-Za-z_][\w.\[\]]{0,40}:)(.*)$/.exec(t),k,v,vc='';
+  if(m){
+    k=m[1];v=m[2]===''?'-':m[2];
+    if(/^ret:|^code:/.test(k))vc=v==='0'?' tok-ok':' tok-bad';
+    else if(/^verify:/.test(k))vc=/^true/.test(v)?' tok-ok':(/^false/.test(v)?' tok-warn':'');
+    return '<span class="lid'+vc+'">'+SG(KICO(k))+'<span class="lk">'+esc(k)+'</span><span class="lv">'+esc(v)+'</span></span>';
+  }
+  if(/^\d+ms$/.test(t))return '<span class="lid">'+SG('bolt')+'<span class="lv">'+esc(t)+'</span></span>';
+  return '<span class="lid">'+SG('key')+'<span class="lv">'+esc(t)+'</span></span>';
+}
 function cardHtml(c,idx){
   var e=c.last,P=c.P;
   var cat=e.sev==='err'?'err':e.sev==='warn'?'warn':(P.st==='SUCCESS!!!'?'ok':P.st==='FAILED!!!'?'err':'rpc'); /* r94: FAILED!!! = perlakuan error — merah + terbuka sendiri (owner: "kalau waktu error harus jelas Rinci") */
   var col=srvColor(P);
   var gk=gKey(c);
   var open=GOPEN[gk]===undefined?(cat==='err'):!!GOPEN[gk]; /* [ERROR]/FAILED!!! terbuka sendiri — rinci */
-  var metas=P.chips.concat(P.plain),MAXM=5;
+  var metas=P.chips.concat(P.plain),MAXM=6;
   /* r98 — ikon kartu = SVG per peran (emoji kawat → EMAP, label server → ikon server,
      cadangan = tingkat keparahan) — SEUKURAN FONT, warna ikut server */
   var iname=EMAP[P.ico]||SVRICO[String(P.label).toLowerCase()]||(cat==='err'?'alert':cat==='warn'?'warn':'gear');
@@ -1052,21 +1185,36 @@ function cardHtml(c,idx){
   if(mbtl)nm=mbtl[1];
   /* r98 — baris http = WIDGET delivery: chip metode + path mono + chip status + chip ms */
   var mhttp=/^http ([A-Z]+) (\S+?)(?: · (\d+))?(?: · (\d+)ms)?$/.exec(nm);
+  /* r102 Bagian A — loginchecknative = widget khas (endpoint HTTP ASLI login-server,
+     dex singersmooth.onLoginFinished — bukti server/login-server/index.js:413) */
+  var lcn=!mhttp&&String(P.label).toLowerCase()==='login-server'&&nm==='loginchecknative';
   var stc=P.st==='SUCCESS!!!'?'ok':(P.st==='FAILED!!!'||P.st==='ERROR')?'err':'warn';
-  var h='<div class="gcard '+cat+(mbtl?' btl':'')+(open?' open':'')+'" data-gi="'+idx+'"'+((cat==='ok'||cat==='rpc')?' style="border-left-color:'+col+'"':'')+'>'+
+  /* r102 Bagian A — BARIS ATAS = DUA WIDGET: [chip server] + [pil status] (+ waktu) */
+  var h='<div class="gcard '+cat+(mbtl?' btl':'')+(lcn?' lcn':'')+(open?' open':'')+'" data-gi="'+idx+'"'+((cat==='ok'||cat==='rpc')&&!lcn?' style="border-left-color:'+col+'"':'')+'>'+
     '<div class="gmain"><div class="gtop">'+
       '<span class="gico" style="color:'+col+';background:'+col+'1f;border:1px solid '+col+'44">'+SG(iname)+'</span>'+
       '<span class="gsrv" style="background:'+col+'">'+esc(P.label)+'</span>'+
       (mhttp?
-        '<span class="gmeth'+(/^POST$/.test(mhttp[1])?' post':'')+'">'+esc(mhttp[1])+'</span><span class="gpath">'+esc(mhttp[2])+'</span>'+
-        (mhttp[3]?'<span class="gstt '+(+mhttp[3]>=400?'bad':'ok')+'">'+esc(mhttp[3])+'</span>':'')+
-        (mhttp[4]?'<span class="gmsc">'+SG('bolt')+esc(mhttp[4])+'ms</span>':'')
-        :'<span class="gname">'+esc(nm)+'</span>')+
-      (renum?'<span class="renum">'+SG('send')+esc(renum)+'</span>':'')+
+        '<span class="gmeth'+(/^POST$/.test(mhttp[1])?' post':'')+'">'+esc(mhttp[1])+'</span>'+
+        (mhttp[3]?'<span class="gstt '+(+mhttp[3]>=400?'bad':'ok')+'">'+esc(mhttp[3])+'</span>':'')
+        :'')+
       (P.st?'<span class="gstat '+stc+'">'+(P.st==='SUCCESS!!!'?SG('check'):(P.st==='FAILED!!!'||P.st==='ERROR')?SG('x'):'')+esc(P.st)+'</span>':'')+
       (c.n>1?'<span class="gmult">×'+c.n+'</span>':'')+
       '<span class="gtime">'+esc(P.t||e.t)+'</span></div>';
-  if(metas.length){
+  /* r102 — KETERANGAN DI BAWAH WIDGET */
+  if(mhttp){
+    h+='<div class="gsub"><span class="gpath">'+esc(mhttp[2])+'</span>'+
+       (mhttp[4]?'<span class="gmsc">'+SG('bolt')+esc(mhttp[4])+'ms</span>':'')+'</div>';
+  } else if(lcn){
+    h+='<div class="gsub"><span class="lcntag">'+SG('login')+esc(nm)+'</span></div>'+
+       '<div class="lcnid">';
+    for(var li=0;li<metas.length&&li<12;li++)h+=lidHtml(String(metas[li]));
+    h+='</div>';
+  } else {
+    h+='<div class="gsub"><span class="gname">'+esc(nm)+'</span>'+
+       (renum?'<span class="renum">'+SG('send')+esc(renum)+'</span>':'')+'</div>';
+  }
+  if(metas.length&&!lcn){
     h+='<div class="gmeta">';
     for(var i=0;i<metas.length&&i<MAXM;i++)h+=gToken(metas[i]);
     if(metas.length>MAXM)h+='<span class="gmore">+'+(metas.length-MAXM)+' '+SG('chev')+'</span>';
@@ -1162,6 +1310,118 @@ function loadNet(){
     nw.scrollTop=nw.scrollHeight;
   }).catch(function(){document.getElementById('netwrap').innerHTML='<div class="empty">(konsol tak terjangkau)</div>';});
 }
+/* ─── r102 Bagian B — TAB CHECK SERVER (rencana owner): memperjelas rantai cek
+   server — server start → :9000 → connect → verify → loginchecknative →
+   init/GetServerList. Status tiap langkah dibaca dari LOG ASLI (nama event
+   verbatim — nol karangan) + ring /net (:9000) + port hidup /status.
+   Fakta terbukti (kartu fakta): APK mengecek server via manifest.json?v= +
+   /v1/system/init — config live dari config.json. TANPA auto-refresh (aturan
+   no timer) — data segar saat tab dibuka / tombol Muat. ─── */
+function analyzeCheck(){ /* satu lintasan atas log — langkah terakhir yang terlihat = status */
+  var r={start:null,boot:{},cfgload:null,file9000:null,connect:null,connectN:0,verify:null,verifyBad:null,
+         lcn:null,init:null,initBad:null,gsl:null,gslBad:null};
+  for(var i=0;i<ALL.length;i++){
+    var e=ALL[i],P=gParse(e),nm=String(P.name||''),g=srvGroup(P);
+    if(!r.start&&nm==='server start'&&P.st==='SUCCESS!!!')r.start={t:e.t};
+    if(/^:\d+ online$/.test(nm)&&P.st==='SUCCESS!!!'&&isGameSrv(g))r.boot[g]=e.t;
+    if(!r.cfgload&&nm==='config load'&&P.st==='SUCCESS!!!')r.cfgload={t:e.t};
+    if(nm.indexOf('game file server')===0&&P.st==='SUCCESS!!!')r.file9000={t:e.t,nm:nm};
+    if(nm==='connect'&&isGameSrv(g)){r.connectN++;r.connect={t:e.t};}
+    if(/^verify /.test(nm)){if(P.st==='SUCCESS!!!')r.verify={t:e.t};else if(P.st==='FAILED!!!')r.verifyBad={t:e.t};}
+    if(nm==='loginchecknative'&&P.st==='SUCCESS!!!')r.lcn={t:e.t};
+    if(/^http GET \/v1\/system\/init/.test(nm)){if(P.st==='SUCCESS!!!')r.init={t:e.t};else if(P.st==='FAILED!!!')r.initBad={t:e.t};}
+    if(/GetServerList/.test(nm)){if(P.st==='SUCCESS!!!')r.gsl={t:e.t};else if(P.st==='FAILED!!!')r.gslBad={t:e.t};}
+  }
+  return r;
+}
+function loadCheck(){ /* r102: konsol + /net + /status segar bersama — tanpa timer */
+  Promise.all([
+    fetch('/console?tab=all&n=200000').then(function(r){return r.json();}),
+    fetch('/net?_='+Date.now()).then(function(r){return r.json();}),
+    fetch('/status?_='+Date.now()).then(function(r){return r.json();}).catch(function(){return null;})
+  ]).then(function(res){
+    ALL=res[0].lines.map(parseEntry);
+    CHK=analyzeCheck();
+    CHK.net=res[1].lines||[];
+    CHK.st=res[2];
+    document.getElementById('dot').classList.remove('bad');
+    renderCheck();
+  }).catch(function(){
+    document.getElementById('dot').classList.add('bad');
+    document.getElementById('chkwrap').innerHTML='<div class="empty">(konsol tak terjangkau)</div>';
+  });
+}
+var CHK=null;
+function chkPill(ok,bad){ /* pil langkah: SUCCESS!!! (kata ASLI game) / FAILED!!! / menunggu */
+  if(bad)return '<span class="cstat" style="background:#dc2626">FAILED!!!</span>';
+  if(ok)return '<span class="cstat" style="background:#16a34a">SUCCESS!!!</span>';
+  return '<span class="cstat" style="background:#94a3b8">menunggu</span>';
+}
+function chkStep(n,ico,nm,ok,bad,desc,okdesc){
+  var cls=bad?'bad':ok?'ok':'wait';
+  var ic=bad?'alert':ok?'check':ico;
+  var d=ok&&okdesc?okdesc:desc;
+  return '<div class="chkstep '+cls+'">'+
+    '<span class="cnum">'+n+'</span>'+
+    '<span class="cico">'+SG(ic)+'</span>'+
+    '<div class="cmain"><div class="cname">'+esc(nm)+'</div><div class="cdesc">'+d+'</div></div>'+
+    chkPill(ok&&!bad,bad)+'</div>';
+}
+function renderCheck(){
+  if(!CHK)return;
+  var r=CHK,okN=0,TOT=6,i;
+  /* langkah 1 — server start: baris boot ASLI index-native.js + port hidup /status */
+  var alive=r.st?(r.st.alive||{}):{},ver=r.st?(r.st.version||'–'):'–';
+  var s1ok=!!r.start,s1d='log: server start SUCCESS!!! · VERSION:'+esc(ver)+(r.start?' · '+esc(r.start.t):'');
+  if(s1ok)okN++;
+  /* langkah 2 — :9000: game file server online + manifest.json?v= di ring /net */
+  var mf=0,mft='';for(i=0;i<r.net.length;i++){if(String(r.net[i].u||'').indexOf('manifest.json')>=0){if(!mft)mft=r.net[i].t;mf++;}}
+  var s2ok=!!r.file9000,s2d=s2ok?('log: game file server :9000 online SUCCESS!!! · '+esc(r.file9000.t)+
+    (mf?' · manifest.json?v= ×'+mf+' req (terakhir '+esc(mft)+')':' · menunggu GET manifest.json?v= di :9000')):'log: game file server :9000 online SUCCESS!!!';
+  if(s2ok)okN++;
+  /* langkah 3 — connect: socket open klien game (new TSSocketClient) */
+  var s3ok=!!r.connect,s3d=s3ok?('log: connect id:… · socket open · session start · '+esc(r.connect.t)+' · ×'+r.connectN):'log: connect id:… · socket open · session start';
+  if(s3ok)okN++;
+  /* langkah 4 — verify: XXTEA challenge main/chat/dungeon (login-server verify:false — off) */
+  var s4ok=!!r.verify,s4d=s4ok?('log: verify ret:0 SUCCESS!!! · id:… · '+esc(r.verify.t)):'log: verify ret:0 SUCCESS!!! · id:… (login-server verify:false — login check off)';
+  if(s4ok)okN++;
+  /* langkah 5 — loginchecknative: GET /loginchecknative login-server (dex singersmooth.onLoginFinished) */
+  var s5ok=!!r.lcn,s5d=s5ok?('log: loginchecknative SUCCESS!!! · uid:… · code:0 · '+esc(r.lcn.t)):'log: loginchecknative SUCCESS!!! · uid:… · code:0';
+  if(s5ok)okN++;
+  /* langkah 6 — init/GetServerList: /v1/system/init sdk-server + GetServerList login-server */
+  var s6ok=!!(r.init||r.gsl),
+      s6d=(r.init&&r.gsl)?('log: http GET /v1/system/init … · 200 · '+esc(r.init.t)+' · GetServerList ret:0 · '+esc(r.gsl.t)):
+          r.init?('log: http GET /v1/system/init … · 200 · '+esc(r.init.t)+' · GetServerList menunggu'):
+          r.gsl?('log: GetServerList ret:0 SUCCESS!!! · '+esc(r.gsl.t)+' · /v1/system/init menunggu'):
+          'log: http GET /v1/system/init … · 200 · GetServerList ret:0 SUCCESS!!!';
+  if(s6ok)okN++;
+  var h=chkStep(1,'rocket','server start',s1ok,false,s1d)+
+    '<div class="chkflow"></div>'+
+    chkStep(2,'doc',':9000',s2ok,false,s2d)+
+    '<div class="chkflow"></div>'+
+    chkStep(3,'plug','connect',s3ok,false,s3d)+
+    '<div class="chkflow"></div>'+
+    chkStep(4,'shield','verify',s4ok,!!r.verifyBad,s4d)+
+    '<div class="chkflow"></div>'+
+    chkStep(5,'login','loginchecknative',s5ok,false,s5d)+
+    '<div class="chkflow"></div>'+
+    chkStep(6,'globe','init/GetServerList',s6ok,!!(r.initBad||r.gslBad),s6d);
+  /* kartu fakta terbukti — bukti = baris log ASLI, bukan karangan */
+  var cfgd=r.cfgload?('log: config load SUCCESS!!! · file:sistem/config.json · '+esc(r.cfgload.t)):'log: config load SUCCESS!!! · file:sistem/config.json';
+  var ports=r.st?((r.st.ports||[]).join(' ')||'–'):'–';
+  var alive5=[],i5;
+  if(r.st){for(i5=0;i5<SRVCHIP.length;i5++){var s5=SRVCHIP[i5][0],ok5=alive[s5]===true||!!r.boot[s5]; /* r102: sdk-server bukan socket — status juga dari baris boot ASLI */
+    alive5.push('<span style="display:inline-flex;align-items:center;gap:4px;font:700 10px/1 var(--mono);color:'+(ok5?'#16a34a':'#94a3b8')+'">'+SG(ok5?'check':'x')+esc(s5)+(r.boot[s5]?' · '+esc(r.boot[s5]):'')+'</span>');}}
+  h+='<div class="chkfact"><div class="ftitle">Fakta Cek — terbukti</div>'+
+    '<div class="frow">'+SG('globe')+'<div class="ftxt">APK mengecek server via <b>manifest.json?v=</b> (:9000, '+mf+' req) + <b>/v1/system/init</b> (sdk-server)</div></div>'+
+    '<div class="frow">'+SG('gear')+'<div class="ftxt">config live dari <b>config.json</b> — '+esc(cfgd)+'</div></div>'+
+    '<div class="frow">'+SG('plug')+'<div class="ftxt">port hidup: <b>'+esc(ports)+'</b></div></div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 0 2px 19px">'+alive5.join('')+'</div>'+
+    '</div>';
+  document.getElementById('chkwrap').innerHTML=h;
+  document.getElementById('chksum').textContent=okN+'/'+TOT+' SUCCESS!!!';
+}
+document.getElementById('b-check-refresh').addEventListener('click',function(){loadCheck();});
 /* --- r67 USERS tab (menggantikan tab System — owner: "di bagian config.json kok
    bisa ada user yg di hardcode jelas tidak boleh . lebih baik ganti tombol system
    dengan list user yg terdaftar bisa edit hapus user") — sumber = GET /users
@@ -1169,7 +1429,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r101'; /* r101: embedCheck (karangan, bukan log asli game) dihapus dari sumber 4 server — tampilan panel tidak berubah; mesin log index.js tidak berubah */
+var PANEL_R='r102'; /* r102 Bagian A+B (rencana owner): kartu dua widget + keterangan di bawah · widget loginchecknative teal · rincian klik = grid chip k:v · dock full-size edge-to-edge · tab CHECK SERVER (rantai server start → :9000 → connect → verify → loginchecknative → init/GetServerList + fakta manifest.json?v= · /v1/system/init · config.json) — log tetap UTUH (r50), mesin log index.js tidak berubah */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}

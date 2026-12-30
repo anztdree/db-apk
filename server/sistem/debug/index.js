@@ -214,7 +214,7 @@ var hs = HTTP.createServer(function (req, res) {
        lagi angka ronde yang bisa macet; nilai ditulis otomatis saat build APK. no-store
        menjaga ke depan. */
     if ((req.url || '').indexOf('v=') < 0) {
-      res.writeHead(302, { Location: '/?v=20261229', 'Cache-Control': 'no-store, max-age=0' }); return res.end(); /* r92: kunci cache = tanggal build r92 */
+      res.writeHead(302, { Location: '/?v=20261228', 'Cache-Control': 'no-store, max-age=0' }); return res.end(); /* kunci cache = stempel tanggal build (final 20261228) */
     }
     /* R24: log "console opened in browser" DIHAPUS — owner (21 Des): buka browser
        tidak perlu muncul di log. Fakta: tiap GET /?v= memicu 1 baris; header no-store
