@@ -8,7 +8,7 @@
 <style>
 /* ═══════════════════════════════════════════════════════════════════
 /* ═══════════════════════════════════════════════════════════════════
-   DEBUG CONSOLE HD — ronde-100 (owner: "bagus dari visual saya suka, tapi lebih
+   DEBUG CONSOLE HD — ronde-101 (owner: "bagus dari visual saya suka, tapi lebih
    baik cerah daripada gelap" + "teks outputnya ... saya tidak suka pemilihan
    kata-katanya .. seperti gak ada dalam main.min.js dan itu karangan . asumsi
    adalah hal yg saya paling benci" + "tombol tab baik atas maupun bawah itu
@@ -26,9 +26,11 @@
        latar terang; kartu FAILED!!! tetap glow merah + terbuka otomatis (r93);
    (2) TEKS LOG = KOSAKATA ASLI — panel TIDAK pernah menulis/mengubah isi log:
        baris "embed … disk != EMBED · disk file in use · update EMBED when
-       deployment changes" adalah OUTPUT KODE SERVER sendiri (embedCheck r79,
-       server/main-server/index.js:163, blok identik di 4 server) — bukan karangan
-       panel; acuan main.min.js untuk kosakata GAME tetap (nama server, enum
+       deployment changes" DIHAPUS DARI SUMBERNYA (r101 — owner: "itu bukan
+       nama log asli dari gamenya", acuan cuma 1 main.min.js): embedCheck r79
+       (blok identik 4 server/index.js:163) kini TIDAK ADA — kosakata tsb tidak
+       ada di main.min.js, jadi dihapus total tanpa pengganti kata; acuan
+       main.min.js untuk kosakata GAME tetap (nama server, enum
        ReportDataType @891249, SUCCESS!!!/FAILED!!!, BattleStart/BattleEnd);
    (3) BAR ATAS RINGKAS — logger = pemeran utama: header 14→8px, tab horizontal
        ikon 13px (±30px), Cari ramping, widget 5 server jadi SATU baris (r97 3+2
@@ -1167,7 +1169,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r100'; /* r100: tema cerah + bar atas/bawah ringkas widget + animasi buka rincian ringan — mesin log index.js tidak berubah */
+var PANEL_R='r101'; /* r101: embedCheck (karangan, bukan log asli game) dihapus dari sumber 4 server — tampilan panel tidak berubah; mesin log index.js tidak berubah */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}

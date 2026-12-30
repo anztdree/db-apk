@@ -146,25 +146,6 @@ var TEA = (function () {
     };
   }
 
-  function embedCheck(dir, LOG, EMBED) {
-    /* r79 — cek sinkron EMBED vs disk tiap boot (pola r60; READ-ONLY — file valid
-       tidak pernah ditimpa embed, pelajaran r25). tak-terbaca = ⚠️ siap dipasang-
-       ulang dari EMBED saat aksi dipanggil; beda = ⚠️ file disk tetap dipakai
-       (embed hanya untuk file tak terbaca). Blok identik 4 server (R10). */
-    var n = 0, k;
-    for (k in EMBED) n++;
-    if (!n) return;
-    var syn = 0, beda = 0, ec = 0;
-    for (k in EMBED) {
-      var d = null;
-      try { d = require('fs').readFileSync(require('path').join(dir, k), 'utf8'); } catch (e) { d = null; }
-      if (d === null) { ec++; LOG('embed ' + k + ' ⚠️ disk unreadable/missing · reinstall from EMBED on next call'); }
-      else if (d === EMBED[k]) { syn++; }
-      else { beda++; LOG('embed ' + k + ' ⚠️ disk != EMBED · disk file in use · update EMBED when deployment changes'); }
-    }
-    LOG('embed check · sync:' + syn + ' · diff:' + beda + ' · unreadable:' + ec);
-  }
-
   function attach(hs, opts) {
     var io = require('socket.io')(hs, { serveClient: false });
     hs.on('clientError', function (e, sk) { LOGE('clientError FAILED!!! · ' + ((e && e.message) || e)); try { sk.end('400'); } catch (x) { } });
@@ -316,7 +297,7 @@ var TEA = (function () {
       });
     });
   }
-  return { attach: attach, attachHttp: attachHttp, ok: ok, makeDispatch: makeDispatch, embedCheck: embedCheck };
+  return { attach: attach, attachHttp: attachHttp, ok: ok, makeDispatch: makeDispatch };
 })();
 /* action files adalah modul terpisah — W dipublikasikan agar mod(msg, ctx) bisa W.ok() (R30: stub dihapus — tak ada lagi balasan pseudo-sukses)
    (satu proses = satu W; isi identik antar server — R10 tetap terpenuhi) */
@@ -408,13 +389,12 @@ var ctx = { hotAction: CFGD.hotAction !== false, config: CFGD, allConfig: env.al
    registerUser). Dipakai HANYA bila file di disk EACCES (milik proses lain,
    chmod EPERM di FUSE) atau ENOENT; file valid di disk SELALU menang (r25-safe).
    Regenerasi WAJIB tiap ronde yang mengubah file di bawah — scripts/build_r79.py
-   membaca ulang dari disk (⚠️ beda dilaporkan embedCheck saat boot). */
+   membaca ulang dari disk. */
 var EMBED = {
   "teamDungeonTeam/queryTodayMap.js": "\n'use strict';\n/* teamDungeonTeam.queryTodayMap \u2014 kontrak 1:1 dari klien ASLI (main.min_777039fc.js, 27 Des):\n   TeamworkManager.getTodayMaps: ts.httpReqHandler(e.teamServerHttpUrl,\n     {type:\"teamDungeonTeam\",action:\"queryTodayMap\"},function(t){e._todayMaps=t._maps},\n     void 0,!0) \u2014 lewat lapisan HTTP httpReqHandler klien (bukan socket): POST\n     \"data=<JSON>\" \u2192 amplop {ret:0,data:\"<string JSON>\",compress} \u2192 0===ret:\n     parse(data) \u2192 callback.\n   - Respons yang dibaca klien HANYA `_maps` = PETA per dungeonId; pemakaian\n     (TeamworkBossInfo.setBaseMapInfoGroup): i=todayMaps[n.dungeonId]; for(l in i.map)\n     cells = i.map[l][m] {type:TD_CELL_TYPE,\u2026}; i.items = butir peta.\n   - OFFLINE: belum ada runtime tim dungeon (server belum menyusun peta harian) \u2192\n     `_maps` peta kosong \u2014 todayMaps={} (ruang pertarungan tim tak terjangkau\n     tanpa tim). Tanpa field karangan. */\nmodule.exports = function (msg, ctx) {\n  return W.ok({ _maps: {} });\n};\n",
   "teamDungeonTeam/queryRobot.js": "\n'use strict';\n/* teamDungeonTeam.queryRobot \u2014 kontrak 1:1 dari klien ASLI (main.min_777039fc.js, 27 Des):\n   TeamworkManager.getTodayRobot: ts.httpReqHandler(e.teamServerHttpUrl,\n     {type:\"teamDungeonTeam\",action:\"queryRobot\"},function(t){e._robots={};\n     for(var n in t._robots){var o=new TeamUserItem;o.deserialize(t._robots[n]),\n     e._robots[n]=o}}) \u2014 lapisan HTTP httpReqHandler (bukan socket): POST\n     \"data=<JSON>\" \u2192 amplop {ret:0,data:\"<string JSON>\",compress}.\n   - Respons yang dibaca klien HANYA `_robots` = PETA entri TeamUserItem:\n     TeamUserItem.deserialize: \"_superSkill\"\u2192superSkill, \"_teams\"\u2192teams, sisanya\n     `_xxx`\u2192xxx \u2014 field wire: _serverId,_oriServerId,_userId,_nickName,_headImage,\n     _headEffect,_headBox,_guildName,_level,_vip,_superSkill,_totalPower.\n   - OFFLINE: belum ada runtime tim dungeon (tidak ada robot harian) \u2192 `_robots`\n     peta kosong \u2014 todayRobots={} (robo pemain tim tak tersedia). Tanpa field\n     karangan. */\nmodule.exports = function (msg, ctx) {\n  return W.ok({ _robots: {} });\n};\n"
 };
 var dispatch = W.makeDispatch(ROOT, LOG, ctx, EMBED);
-W.embedCheck(ROOT, LOG, EMBED);
 var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; LOGV('http ' + req.method + ' ' + (req.url || '/') + ' · 404 · FAILED!!!'); res.writeHead(404); res.end(); });
 W.attachHttp(hs, { name: 'dungeon-server', dispatch: dispatch }); // lapisan HTTP teamDungeonTeam
 W.attach(hs, { name: 'dungeon-server', verify: true, dispatch: dispatch });

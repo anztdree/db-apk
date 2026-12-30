@@ -285,19 +285,5 @@ function ICON(line, sev, tag) {
      '/v1/data/report'].forEach(function (u) {
       if (!FS.existsSync(P.join(__dirname, u + '.js'))) LOGE('contract endpoint file missing in deployment · url:' + u);
     });
-    /* r60: cek sinkron EMBED vs disk (read-only — TIDAK pernah menulis; r25 dibuat
-       KELIHATAN, bukan diam-diam): file disk tetap yang dipakai walau beda. */
-    (function checkEmbed() {
-      var EF = P.join(__dirname, 'v1', 'user', 'registerUser.js');
-      try {
-        if (!FS.existsSync(EF)) { LOGE('registerUser.js missing on disk · first request installs from EMBED'); return; }
-        var disk = FS.readFileSync(EF, 'utf8');
-        LOG(disk === REGISTERUSER_EMBED
-          ? '✅ registerUser.js EMBED = disk (sync)'
-          : '⚠️ registerUser.js EMBED != disk · disk file in use · update REGISTERUSER_EMBED in index.js');
-      } catch (eRU) {
-        LOGE('registerUser.js unreadable (EACCES) · first request reinstalls from EMBED · ' + ((eRU && eRU.message) || eRU));
-      }
-    })();
   });
 };

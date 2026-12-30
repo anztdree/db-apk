@@ -146,25 +146,6 @@ var TEA = (function () {
     };
   }
 
-  function embedCheck(dir, LOG, EMBED) {
-    /* r79 — cek sinkron EMBED vs disk tiap boot (pola r60; READ-ONLY — file valid
-       tidak pernah ditimpa embed, pelajaran r25). tak-terbaca = ⚠️ siap dipasang-
-       ulang dari EMBED saat aksi dipanggil; beda = ⚠️ file disk tetap dipakai
-       (embed hanya untuk file tak terbaca). Blok identik 4 server (R10). */
-    var n = 0, k;
-    for (k in EMBED) n++;
-    if (!n) return;
-    var syn = 0, beda = 0, ec = 0;
-    for (k in EMBED) {
-      var d = null;
-      try { d = require('fs').readFileSync(require('path').join(dir, k), 'utf8'); } catch (e) { d = null; }
-      if (d === null) { ec++; LOG('embed ' + k + ' ⚠️ disk unreadable/missing · reinstall from EMBED on next call'); }
-      else if (d === EMBED[k]) { syn++; }
-      else { beda++; LOG('embed ' + k + ' ⚠️ disk != EMBED · disk file in use · update EMBED when deployment changes'); }
-    }
-    LOG('embed check · sync:' + syn + ' · diff:' + beda + ' · unreadable:' + ec);
-  }
-
   function attach(hs, opts) {
     var io = require('socket.io')(hs, { serveClient: false });
     hs.on('clientError', function (e, sk) { LOGE('clientError FAILED!!! · ' + ((e && e.message) || e)); try { sk.end('400'); } catch (x) { } });
@@ -315,7 +296,7 @@ var TEA = (function () {
       });
     });
   }
-  return { attach: attach, attachHttp: attachHttp, ok: ok, makeDispatch: makeDispatch, embedCheck: embedCheck };
+  return { attach: attach, attachHttp: attachHttp, ok: ok, makeDispatch: makeDispatch };
 })();
 /* action files adalah modul terpisah — W dipublikasikan agar mod(msg, ctx) bisa W.ok() (R30: stub dihapus — tak ada lagi balasan pseudo-sukses)
    (satu proses = satu W; isi identik antar server — R10 tetap terpenuhi) */
@@ -417,7 +398,7 @@ var ctx = { hotAction: CFGD.hotAction !== false, config: CFGD, allConfig: env.al
    registerUser). Dipakai HANYA bila file di disk EACCES (milik proses lain,
    chmod EPERM di FUSE) atau ENOENT; file valid di disk SELALU menang (r25-safe).
    Regenerasi WAJIB tiap ronde yang mengubah file di bawah — scripts/build_r79.py
-   membaca ulang dari disk (⚠️ beda dilaporkan embedCheck saat boot). */
+   membaca ulang dari disk. */
 var EMBED = {
   "User/GetServerList.js": "'use strict';\n/* User.GetServerList \u2014 FASE 2 #14. Entry 1:1 with the live serverlist (2115 live servers;\n   local = 1 server). urlInner follows the original port+10 pattern.\n   PROOF (main.min.js, login screen \u2014 r13):\n   - t.selectNewServer: filterByWhiteList(t.serverList) \u2192 changeServerInfo(t) \u2192 reads\n     t.history[0] (REQUIRED array \u2014 \"t.history.length\" has NO guard) and t.offlineReason\n   - changeServerInfo: each item reads e.offlineReason (top level), item.new/hot\n   - window.serverList whitelist is not defined in the original page \u2192 all servers pass.\n   R15 (keputusan owner \u2014 1 aksi = 1 file, NOL helper): serverItem.js + history.js\n   dilipat ke file ini; port main-server kini dari ctx.allConfig (bukan require config.json). */\nvar store = require('../../sdk-server/data/store.js');\nmodule.exports = function (msg, ctx) {\n  /* daftar server lokal (dulu serverItem.js): name = \"Server \" + serverId (probe 18 Des);\n     server terbaru new:true / hot:false; urlInner = url \u2014 klien membaca serverItem.url\n     (grep 17 Des), tidak ada yang mendengarkan port+10. */\n  var mainPort = (ctx.allConfig && ctx.allConfig['main-server'] && ctx.allConfig['main-server'].port) || 9002;\n  var url = 'http://127.0.0.1:' + mainPort;\n  var serverList = [{\n    serverId: '1',\n    url: url,\n    new: true, hot: false,\n    name: 'Server 1',\n    online: true,\n    openDate: '2026-12-18T07:00:00.000Z',\n    offlineReason: '',\n    merge: false, mergeTo: '',\n    urlInner: url,\n    chatInner: ''\n  }];\n  /* history server terakhir (dulu history.js): WAJIB array \u2014 klien membaca history[0]\n     tanpa guard (t.selectNewServer). */\n  var u = store.load(String((msg && msg.userId) || ''));\n  var history = (u && Array.isArray(u.history)) ? u.history : [];\n  return W.ok({ errorCode: 0, offlineReason: '', history: history, serverList: serverList });\n};\n",
   "User/LoginAnnounce.js": "\n'use strict';\n/* User.LoginAnnounce \u2014 pengumuman (probe live 16 Des: {data:[],errorCode:0}). */\nmodule.exports = function (msg, ctx) { return W.ok({ data: [], errorCode: 0 }); };\n",
@@ -427,7 +408,6 @@ var EMBED = {
   "User/loginGame.js": "\n'use strict';\n/* User.loginGame \u2014 first entry (FASE 2 #13). Response fields 1:1 with the live probe (16 Des):\n   {loginToken, userId, nickName, headerImage, isCreated, errorCode, errorMessage, channelCode}\n   Local behavior: auto-register, no channel restriction (the live server rejects foreign\n   channels \u2192 errorCode 103). */\nvar store = require('../../sdk-server/data/store.js');\nfunction token() { var h = '', i, c = '0123456789abcdef'; for (i = 0; i < 32; i++) h += c[Math.floor(Math.random() * 16)]; return h; }\nmodule.exports = function (msg, ctx) {\n  var userId = String((msg && msg.userId) || '').trim();\n  if (!userId) return W.ok({ errorCode: 401, errorMessage: 'userId is empty' });\n  var user = store.load(userId) || store.create(userId, msg || {});\n  user.lastLogin = new Date().toISOString();\n  user.channel = String((msg && msg.fromChannel) || user.channel || '');\n  user.subChannel = String((msg && msg.subChannel) || user.subChannel || '');\n  store.save(user);\n  return W.ok({\n    loginToken: token(),\n    userId: user.userId,\n    nickName: user.nickName,\n    headerImage: user.headerImage || '',\n    isCreated: !!user.isCreated,\n    errorCode: 0,\n    errorMessage: '',\n    channelCode: user.channel || ''\n  });\n};\n"
 };
 var dispatch = W.makeDispatch(ROOT, LOG, ctx, EMBED);
-W.embedCheck(ROOT, LOG, EMBED);
 var hs = HTTP.createServer(function (req, res) {
   var u = (req.url || '').split('?')[0];
   if (u === '/loginchecknative') {

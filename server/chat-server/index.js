@@ -146,25 +146,6 @@ var TEA = (function () {
     };
   }
 
-  function embedCheck(dir, LOG, EMBED) {
-    /* r79 — cek sinkron EMBED vs disk tiap boot (pola r60; READ-ONLY — file valid
-       tidak pernah ditimpa embed, pelajaran r25). tak-terbaca = ⚠️ siap dipasang-
-       ulang dari EMBED saat aksi dipanggil; beda = ⚠️ file disk tetap dipakai
-       (embed hanya untuk file tak terbaca). Blok identik 4 server (R10). */
-    var n = 0, k;
-    for (k in EMBED) n++;
-    if (!n) return;
-    var syn = 0, beda = 0, ec = 0;
-    for (k in EMBED) {
-      var d = null;
-      try { d = require('fs').readFileSync(require('path').join(dir, k), 'utf8'); } catch (e) { d = null; }
-      if (d === null) { ec++; LOG('embed ' + k + ' ⚠️ disk unreadable/missing · reinstall from EMBED on next call'); }
-      else if (d === EMBED[k]) { syn++; }
-      else { beda++; LOG('embed ' + k + ' ⚠️ disk != EMBED · disk file in use · update EMBED when deployment changes'); }
-    }
-    LOG('embed check · sync:' + syn + ' · diff:' + beda + ' · unreadable:' + ec);
-  }
-
   function attach(hs, opts) {
     var io = require('socket.io')(hs, { serveClient: false });
     hs.on('clientError', function (e, sk) { LOGE('clientError FAILED!!! · ' + ((e && e.message) || e)); try { sk.end('400'); } catch (x) { } });
@@ -316,7 +297,7 @@ var TEA = (function () {
       });
     });
   }
-  return { attach: attach, attachHttp: attachHttp, ok: ok, makeDispatch: makeDispatch, embedCheck: embedCheck };
+  return { attach: attach, attachHttp: attachHttp, ok: ok, makeDispatch: makeDispatch };
 })();
 /* action files adalah modul terpisah — W dipublikasikan agar mod(msg, ctx) bisa W.ok() (R30: stub dihapus — tak ada lagi balasan pseudo-sukses)
    (satu proses = satu W; isi identik antar server — R10 tetap terpenuhi) */
@@ -408,7 +389,7 @@ var ctx = { hotAction: CFGD.hotAction !== false, config: CFGD, allConfig: env.al
    registerUser). Dipakai HANYA bila file di disk EACCES (milik proses lain,
    chmod EPERM di FUSE) atau ENOENT; file valid di disk SELALU menang (r25-safe).
    Regenerasi WAJIB tiap ronde yang mengubah file di bawah — scripts/build_r79.py
-   membaca ulang dari disk (⚠️ beda dilaporkan embedCheck saat boot). */
+   membaca ulang dari disk. */
 var EMBED = {
   "chat/login.js": "\n'use strict';\n/* chat.login \u2014 kontrak 1:1 dari klien ASLI (main.min_777039fc.js, grep 26 Des):\n   chatLoginRequest: ts.processHandlerWithChat({type:\"chat\",action:\"login\",\n     userId:UserInfoSingleton.getInstance().userId,\n     serverId:UserInfoSingleton.getInstance().getServerId(),version:\"1.0\"}, function(e){\u2026})\n   - callback klien TIDAK membaca isi respons (langsung lanjut 4 joinRoom) \u2014\n     respons = identitas request yang dibalik (tanpa field karangan).\n   - userId + serverId disematkan ke socket: _serverId entri chat (field\n     _serverId/_oriServerId entri ChatDataBaseClass) diambil dari sini karena\n     request sendMsg TIDAK membawa serverId. */\nmodule.exports = function (msg, ctx) {\n  var sock = ctx && ctx.sock;\n  if (sock) {\n    sock._chatUserId = msg && msg.userId;\n    sock._chatServerId = msg && msg.serverId;\n  }\n  return W.ok({ userId: msg && msg.userId, serverId: msg && msg.serverId });\n};\n",
   "chat/joinRoom.js": "\n'use strict';\n/* chat.joinRoom \u2014 kontrak 1:1 dari klien ASLI (main.min_777039fc.js, grep 26 Des):\n   chatJoinRequest: ts.processHandlerWithChat({type:\"chat\",action:\"joinRoom\",\n     userId:\u2026,roomId:e,version:\"1.0\"},function(e){t&&t(e)})\n   \u2192 respons DIBERIKAN KE ts.chatJoinRecord(e): var t=e._record;\n     for(var o in t){var a=t[o]; \u2026 ChatDataBaseClass.getData(a) \u2026}\n   - _record = PETA entri chat (kunci tak dibaca klien; iterasi for-in) \u2014\n     entri tanpa _type DIBUANG klien (void 0==t._type \u2192 void 0).\n   - 4 panggilan pertama (bukti log device r23 \"chat joinRoom\u00d74\"): world +\n     guild + team-dungeon + team \u2014 roomId = nilai dari user.registChat\n     (_worldRoomId/_guildRoomId/_teamDungeonChatRoom/_teamChatRoom).\n   - Riwayat = memori sesi (ctx.history per ruang, cap 100 \u2014 klien menyimpan\n     maks 60 per kind: chatNotifyData splice) \u2192 _record = entri terakhir.\n   - keanggotaan ruang = ctx.rooms (daftar socket per roomId; satu socket\n     berada di 4 ruang sekaligus) \u2014 sumber push ctx.io (event \"Notify\"). */\nmodule.exports = function (msg, ctx) {\n  var room = String((msg && msg.roomId) || '');\n  if (!room) return { ret: 8, data: '', compress: false }; /* ERROR_LACK_PARAM \u2014 errorDefine.json id=8 */\n  var sock = ctx && ctx.sock;\n  var rooms = (ctx && ctx.rooms) || (ctx && (ctx.rooms = {}));\n  var hist = (ctx && ctx.history) || (ctx && (ctx.history = {}));\n  if (sock) {\n    rooms[room] = rooms[room] || [];\n    if (rooms[room].indexOf(sock) < 0) rooms[room].push(sock);\n  }\n  var list = hist[room] || (hist[room] = []);\n  var rec = {}, n = 0;\n  for (var i = Math.max(0, list.length - 60); i < list.length; i++) rec[n++] = list[i];\n  return W.ok({ roomId: room, _record: rec }, true);\n};\n",
@@ -417,7 +398,6 @@ var EMBED = {
   "chat/getRecord.js": "\n'use strict';\n/* chat.getRecord \u2014 kontrak 1:1 dari klien ASLI (main.min_777039fc.js, grep 26 Des):\n   BroadcastSingleton.getTeamDungeonInfoRecord: ruang = teamDungeonChatRoom;\n     ts.processHandlerWithChat({type:\"chat\",action:\"getRecord\",userId,roomId,\n       startTime:t.teamDungeonInfoStartTime,version:\"1.0\"},\n       function(t){ for(var n in t._record){ ChatDataBaseClass.getData(t._record[n])\n         \u2192 setSystemInfoArray(o) \u2192 ts.chatNotifyData(o) } })\n   - startTime = _time entri terakhir yang klien pegang (naik sendiri saat entri\n     WORLD_TEAM lebih baru) \u2192 kirim HANYA entri _time > startTime (incremental);\n     startTime 0 / tidak ada = entri terakhir (cap 60 \u2014 klien simpan maks 60/kind).\n   - _record = PETA entri (kunci tak dibaca klien); entri tanpa _type dibuang\n     klien \u2014 entri simpanan sendMsg selalu punya _type. */\nmodule.exports = function (msg, ctx) {\n  var room = String((msg && msg.roomId) || '');\n  if (!room) return { ret: 8, data: '', compress: false }; /* ERROR_LACK_PARAM \u2014 errorDefine.json id=8 */\n  var hist = (ctx && ctx.history) || (ctx && (ctx.history = {}));\n  var list = hist[room] || (hist[room] = []);\n  var st = typeof msg.startTime === 'number' ? msg.startTime : 0;\n  var rec = {}, n = 0;\n  for (var i = 0; i < list.length; i++) {\n    if (st > 0 && list[i]._time <= st) continue;\n    rec[n++] = list[i];\n  }\n  return W.ok({ roomId: room, _record: rec }, true);\n};\n"
 };
 var dispatch = W.makeDispatch(ROOT, LOG, ctx, EMBED);
-W.embedCheck(ROOT, LOG, EMBED);
 var hs = HTTP.createServer(function (req, res) { if (hs._httpHandled) return; res.writeHead(404); res.end(); });
 
 W.attach(hs, { name: 'chat-server', verify: true, dispatch: dispatch });
