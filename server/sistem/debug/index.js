@@ -416,7 +416,7 @@ function __panelBind() {
   hs.listen(CFGD.port, CFGD.host || '0.0.0.0', function () {
     if (__panelReady) return;
     __panelReady = true;
-    LOG("debug server :" + CFGD.port + " online SUCCESS!!! · report:" + ((CFGD && CFGD['port-report']) || 9005), 'SISTEM'); /* r45: nama + peran pusat · r107: daftar api dihapus (owner: endpoint = keterangan mentah, tidak ada di main.min.js); report = port asli */
+    LOG("debug server :" + CFGD.port + " online SUCCESS!!! · api:/console + /net + /status + /users + /config + /export + /clear + /restart · report:" + ((CFGD && CFGD['port-report']) || 9005), 'SISTEM'); /* r45: nama + peran pusat · r47: daftar api + report = endpoint asli file ini · r108 dipulihkan (owner: bukan di hapus tapi di perjelas) */
   });
 }
 hs.on('error', function (e) {

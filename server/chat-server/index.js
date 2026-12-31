@@ -415,7 +415,7 @@ var ACTS = [];
 })();
 ACTS.sort();
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('chat-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · push:Notify'); /* r45: nama server + fase · r107: ready list dihapus (owner: endpoint = keterangan mentah, tidak ada di main.min.js) */
+  LOG('chat-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready:' + (ACTS.length ? ACTS.join(' + ') : 'files:0 · answer ret:5 ERROR_INVALID_COMMAND') + ' · push:Notify'); /* r45: nama server + fase · r47: ready dari disk + push Notify asli · r108 dipulihkan (owner: bukan di hapus tapi di perjelas) */
 });
 
 /* ruang chat + push Notify (event "Notify" — klien listenNotify) */

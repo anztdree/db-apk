@@ -254,7 +254,7 @@ function ICON(line, sev, tag) {
   })(__dirname, '');
   EPS.sort();
   srv.listen(c.port, c.host || '127.0.0.1', function () {
-    LOG('sdk-server :' + c.port + ' online SUCCESS!!! · serverurl:http://' + (c.host || '127.0.0.1') + ':' + c.port); /* r45: nama server + fase · r107: ready list dihapus (owner: endpoint = keterangan mentah, tidak ada di main.min.js) */
+    LOG('sdk-server :' + c.port + ' online SUCCESS!!! · serverurl:http://' + (c.host || '127.0.0.1') + ':' + c.port + ' · ready:' + (EPS.length ? EPS.join(' + ') : 'files:0 · answer data:{} empty')); /* r45: nama server + fase · r47: ready dari disk · r108 dipulihkan (owner: bukan di hapus tapi di perjelas) */
     LOG('sdk config SUCCESS!!! · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
         ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '1001'));
     /* r68: SELF-CHECK FILE CAMPURAN — bukti HP 26 Des: sistem/debug sudah r67 tapi

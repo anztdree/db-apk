@@ -559,9 +559,12 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gdet>.gdi>.gdc{margin-top:9px}
 /* r103 — RINCIAN KLIK MEWAH (owner: "terlihat sangat polos, tidak rapi, tidak
    enak di pandang") — strip kepala + lembar terminal gelap beraksen warna */
-.gdet-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;
-  padding-bottom:8px;border-bottom:1px dashed #dbe2ea}
-.gdet-top .gtime{margin-left:auto}
+.gdet-top{display:none} /* r108: dihapus — duplikat widget row */
+.gsub .gpathc{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:4px 10px;
+  border-radius:9px;border:1px solid rgba(2,132,199,.30);background:rgba(2,132,199,.06);
+  font:600 11px/1.4 var(--mono);color:#0c4a6e;min-width:0}
+.gsub .gpathc .sgi{width:11px;height:11px;color:#0284c7;flex:none}
+.gsub .gpathc span{overflow-wrap:anywhere;word-break:break-all;min-width:0}
 .gdet-raw{margin-top:9px;border-radius:10px;background:#0f172a;color:#cbd5e1;
   font:500 10.5px/1.6 var(--mono);padding:10px 12px;white-space:pre-wrap;word-break:break-word;
   overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px rgba(148,163,184,.14)}
@@ -753,7 +756,8 @@ var ICOP={
  'coffee':'<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2"/><path d="M10 2v2"/><path d="M14 2v2"/>',
  'wrench':'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
  'trash':'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
- 'chev':'<polyline points="6 9 12 15 18 9"/>'};
+ 'chev':'<polyline points="6 9 12 15 18 9"/>',
+ 'path':'<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>'};
 function SG(n){return '<svg class="sgi" viewBox="0 0 24 24">'+(ICOP[n]||ICOP.gear)+'</svg>';}
 var EMAP={'🚀':'rocket','🎫':'login','⚔️':'swords','💬':'chat','🏰':'castle','🐞':'bug','🛰️':'sdk','☕':'coffee','⚙️':'gear','🔧':'wrench','🚨':'alert','⚠️':'warn','🧹':'trash','✅':'check','🌐':'globe','❌':'x','📨':'send','🔌':'plug','⏳':'hour','🛠️':'wrench','📄':'doc'};
 /* r99 — NOL EMOTICON DI TAMPILAN: daftar lengkap emoji engine (ICON + COMPRE di
@@ -1185,10 +1189,7 @@ function rawHtml(s){
 function detailHtml(e,P){
   var col=srvColor(P);
   var stc=P.st==='SUCCESS!!!'?'ok':(P.st==='FAILED!!!'||P.st==='ERROR')?'err':'warn';
-  var h='<div class="gdet-top">'+
-    '<span class="gsrv" style="background:'+col+'">'+esc(P.label)+'</span>'+
-    (P.st?'<span class="gstat '+stc+'">'+(P.st==='SUCCESS!!!'?SG('check'):(P.st==='FAILED!!!'||P.st==='ERROR')?SG('x'):'')+esc(P.st)+'</span>':'')+
-    '<span class="gtime">'+esc(P.t||e.t)+'</span></div>';
+  var h=''; /* r108: gdet-top dihapus — duplikat widget row di atas rincian */
   var metas=P.chips.concat(P.plain);
   if(metas.length||P.kvrows.length||P.free.length){
     h+='<div class="kgrid">';
@@ -1294,7 +1295,7 @@ function cardHtml(c,idx){
       '<span class="gtime">'+esc(P.t||e.t)+'</span></div>';
   /* r102 — KETERANGAN DI BAWAH WIDGET */
   if(mdel){
-    h+='<div class="gsub"><span class="gpath">'+esc(mdel[2])+'</span>'+
+    h+='<div class="gsub"><span class="gpathc">'+SG('path')+'<span>'+esc(mdel[2])+'</span></span>'+
        (mdel[4]?'<span class="gmsc">'+SG('bolt')+esc(mdel[4])+'ms</span>':'')+'</div>';
   } else if(lcn){
     h+='<div class="gsub"><span class="lcntag">'+SG('login')+esc(nm)+'</span></div>'+
@@ -1305,7 +1306,7 @@ function cardHtml(c,idx){
     h+='<div class="gsub"><span class="gname">'+esc(nm)+'</span>'+
        (renum?'<span class="renum">'+SG('send')+esc(renum)+'</span>':'')+'</div>';
   }
-  if(metas.length&&!lcn){
+  if(metas.length&&!lcn&&cat!=='err'&&cat!=='warn'){ /* r108: error/warn = badan padat (dua widget + keterangan), data penuh di rincian */
     h+='<div class="gmeta">';
     for(var i=0;i<metas.length&&i<MAXM;i++)h+=gToken(metas[i]);
     if(metas.length>MAXM)h+='<span class="gmore">+'+(metas.length-MAXM)+' '+SG('chev')+'</span>';
@@ -1418,7 +1419,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r105'; /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
+var PANEL_R='r106'; /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
