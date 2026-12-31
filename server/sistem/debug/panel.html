@@ -8,6 +8,30 @@
 <style>
 /* ═══════════════════════════════════════════════════════════════════
 /* ═══════════════════════════════════════════════════════════════════
+   DEBUG CONSOLE HD — ronde-107 (owner 31 Des, review r106: "saat log di klik
+   muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah
+   "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg
+   perlu di klik dan rinci dengan detail. apalagi kalau ada bug itu paling
+   bahaya, bug itu log muncul hijau, tapi kesalahan perilaku di game akan
+   terjadi tanpa kejelasan .. itulah log yg paling bahaya" + ready list
+   "/v1/system/init /v1/system/getNotice .. masih bentuk teks keterangan yg
+   mentah, di dalam main.min.js pun gk ada"):
+   (1) KARTU SUKSES TANPA RINCIAN — cat ok/rpc/net tidak lagi punya .gdet/.gopen:
+       isi kartu (dua widget + keterangan + chip k:v) sudah lengkap; rincian lama
+       mengulang chip yang sama + raw mentah yang memang sudah "diterjemahkan"
+       di atas → kesan duplikat hilang; klik kartu sukses = netral;
+   (2) KARTU ERROR/WARN TETAP RINCIAN PENUH — strip kepala (chip server + pil
+       status + waktu) + grid chip SEMUA token + baris payload/JSON + lembar raw
+       gelap UTUH, terbuka sendiri (r93) — untuk bug berbahaya "log hijau tapi
+       perilaku salah", jejaknya tetap terbaca dari payload yang tampil utuh di
+       kartu & rincian error, dan log UTUH di Copy/Unduh/Ekspor (r50);
+   (3) BOOT LINE BERSIH — daftar ready:/api: (endpoint mentah, tidak ada di
+       main.min.js) dihapus dari 6 baris boot (server pasangan di r107 commit):
+       main/login/chat/dungeon/sdk-server + debug; endpoint tetap terlihat
+       per-request di baris http (GET/POST … · 200) yang memang nyata;
+   panel.html = satu-satunya file yang berubah di commit r107 (server: hanya
+   commit pasangan). Mesin log index.js tidak berubah; tanpa auto-refresh.
+   ═══════════════════════════════════════════════════════════════════
    DEBUG CONSOLE HD — ronde-104 (owner 30 Des malam, screenshot HP r102:
    "check server itu di dalam apk dengan tujuan apakah ada file baru di folder
    root sehingga apk selalu baca isi folder Root server selalu terbaru, bukan
@@ -1287,8 +1311,18 @@ function cardHtml(c,idx){
     if(metas.length>MAXM)h+='<span class="gmore">+'+(metas.length-MAXM)+' '+SG('chev')+'</span>';
     h+='</div>';
   }
-  h+='<div class="gdet"><div class="gdi"><div class="gdc">'+detailHtml(e,P)+'</div></div></div></div>'+
-     '<div class="gopen">'+SG('chev')+'</div></div>';
+  /* r107 (owner: "saat log di klik muncul bagian yg sama seperti di gambar
+     kesannya jadi duplikat" + "ini sebenernya sudah di terjemahan di atasnya" +
+     "untuk log error itu yg perlu di klik dan rinci dengan detail") — kartu
+     SUKSES tidak punya rincian lagi: isi kartu (chip k:v + keterangan) = sudah
+     lengkap, rincian lama hanya mengulanginya + raw mentah yang memang sudah
+     "diterjemahkan" di atas; kartu ERROR/WARN TETAP punya rincian penuh
+     (strip kepala + grid chip + lembar raw gelap) dan terbuka sendiri (r93) —
+     log tetap UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan yang berubah) */
+  if(cat==='err'||cat==='warn'){
+    h+='<div class="gdet"><div class="gdi"><div class="gdc">'+detailHtml(e,P)+'</div></div></div>';
+  }
+  h+='</div>'+((cat==='err'||cat==='warn')?'<div class="gopen">'+SG('chev')+'</div>':'')+'</div>';
   return h;
 }
 function buildGroups(){ /* urutan waktu; ulangan berurutan identik → 1 grup ×N */
@@ -1384,7 +1418,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r104'; /* r104 (owner): tab CHECK SERVER DIHAPUS TOTAL — "check server itu di dalam apk dengan tujuan apakah ada file baru di folder root sehingga apk selalu baca isi folder Root server selalu terbaru, bukan malah tambah tab di website" — bukti cek tetap hidup di Console sebagai kartu RES (r103: GET /bs/manifest.json · 200 · SUCCESS!!! per buka APK) + ring /net · plat serif r103 & lembar raw gelap r103 tetap · log UTUH (r50), mesin log index.js tidak berubah */
+var PANEL_R='r105'; /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}

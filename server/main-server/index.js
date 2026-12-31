@@ -418,7 +418,7 @@ var ACTS = [];
 })();
 ACTS.sort();
 hs.listen(CFGD.port, CFGD.host || '127.0.0.1', function () {
-  LOG('main-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on) · ready:' + (ACTS.length ? ACTS.join(' + ') : 'files:0 · answer ret:5 ERROR_INVALID_COMMAND')); /* r45 · r47: ready dari disk */
+  LOG('main-server :' + CFGD.port + ' online SUCCESS!!! · serverurl:http://' + (CFGD.host || '127.0.0.1') + ':' + CFGD.port + ' · verify:true (login check on)'); /* r45 · r107: ready list dihapus (owner: endpoint = keterangan mentah, tidak ada di main.min.js) */
 });
 
 
