@@ -8,75 +8,6 @@
 <style>
 /* ═══════════════════════════════════════════════════════════════════
 /* ═══════════════════════════════════════════════════════════════════
-   DEBUG CONSOLE HD — r114 (owner 31 Des 20:48–20:52, screenshot HP — salinan
-   kartu init "Login Types1Pay Types / Pay Type Id1Pay Types / Pay NameLocalNodes
-   / Server Info0" + "kok masih kosong aja . !! ini log apa kan GK jelas ..." +
-   "cuma SDK bagian report yg lebih beda lebih indah cantik !! kenapa seemua log
-   kau ubah pulaaaa astaga kalau gk tau tanya laaah" + "kind:promise itu reporting
-   apa bukan!!dan kenapa berubah !! gk cuma 1 semua malahh !!"):
-   (1) ISI REPORT = SATU BARIS PER K:v — chip pil abu inline (.gm-it) menyatu
-       jadi SATU GUMPALAN tanpa pemisah saat kartu disalin dan kartu tampak
-       kosong; kini di kartu report: .rep-rows = satu k:v SATU BARIS blok
-       (label kiri ber-titik dua + nilai kanan mono) — terbaca baris per baris;
-       hasil salin = "Login Types:1" per baris, bukan gumpalan; HANYA kartu
-       report — pil r110 kartu lain tidak disentuh;
-   (2) KARTU REPORT HTTP-ONLY TAK LAGI TANPA NAMA — plat keterangan = kata
-       ASLI sumber: /v1/system/init = "SDK config" (data sama dengan baris boot
-       "SDK config SUCCESS!!! · loginTypes:…" di sdk-server/index.js; ejaan
-       disetujui owner r110: "kalau sdk ya pakai SDK jangan sdk");
-       /v1/system/getNotice = "getNotice" (nama fungsi klien ASLI main.min.js,
-       t.getNotice); path mentah tetap tidak tampil (keputusan r110);
-   (3) kind:promise & SEMUA kartu non-report TIDAK DISENTUH — kind:promise itu
-       BUKAN reporting (error JavaScript promise — TypeError assetsmanager):
-       tetap kartu merah r110 + lembar raw utuh; resource & kartu server lain
-       r110 persis; reporting sdk = satu-satunya keluarga cyan (r112/r113) +
-       baris payload r114;
-   perubahan r113 di bawah tetap berlaku (plat emas kotak anti-putih, reporting
-   cyan penuh, rincian error tanpa duplikat, chip nilai kosong tak tampil).
-   ── r113 (owner 31 Des 13:05 & 19:52, screenshot r110 di HP:
-   (1) PLAT KETERANGAN TIDAK LAGI PUTIH — plat putih membulat 13px r110 SARU
-       dengan kartu, tidak terbaca keterangan apa log → KOTAK 4px (owner r111:
-       "kotak aja ngapain di Bikin melengkung") + dasar emas lembut + teks
-       amber gelap: tegas terbaca LABEL KETERANGAN; warna plat ikut keluarga
-       kartunya (err merah, reporting cyan);
-   (2) REPORTING SDK = KELUARGA CYAN PENUH (r112 + diperkuat) — tint langit
-       #f0f9ff + plat keterangan cyan + dash cyan + badge ReportDataType cyan
-       SOLID putih + ikon kotak cyan SOLID + ikon send; kartu server lain,
-       judul, chip — TIDAK disentuh; error/warn sdk tetap merah/amber (r110);
-   (3) RINCIAN ERROR TANPA DUPLIKAT — grid chip .kg (r112) DIHAPUS: rincian
-       error = lembar raw gelap UTUH saja (pre-wrap) — ekor payload panjang
-       (contoh owner "Full {kind:promise ...}") tetap terbaca penuh di dalam
-       lembar; satu tampilan, bukan dua bentuk untuk log yang sama;
-   (4) CHIP NILAI KOSONG TAK DITAMPILKAN — data.data = "" (jsonRows '—') tidak
-       lagi jadi chip "Data –"; log UTUH tetap di Copy/Unduh/Ekspor (r50);
-   panel.html satu-satunya file kode yang berubah; mesin log index.js NOL
-   perubahan; VERSION seed v1.0.0-2026123108 (stamp naik → re-extract jalan
-   di HP r110/r111); tanpa emoji, tanpa gambar, tanpa auto-refresh.
-   ═══════════════════════════════════════════════════════════════════
-   DEBUG CONSOLE HD — ronde-107 (owner 31 Des, review r106: "saat log di klik
-   muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah
-   "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg
-   perlu di klik dan rinci dengan detail. apalagi kalau ada bug itu paling
-   bahaya, bug itu log muncul hijau, tapi kesalahan perilaku di game akan
-   terjadi tanpa kejelasan .. itulah log yg paling bahaya" + ready list
-   "/v1/system/init /v1/system/getNotice .. masih bentuk teks keterangan yg
-   mentah, di dalam main.min.js pun gk ada"):
-   (1) KARTU SUKSES TANPA RINCIAN — cat ok/rpc/net tidak lagi punya .gdet/.gopen:
-       isi kartu (dua widget + keterangan + chip k:v) sudah lengkap; rincian lama
-       mengulang chip yang sama + raw mentah yang memang sudah "diterjemahkan"
-       di atas → kesan duplikat hilang; klik kartu sukses = netral;
-   (2) KARTU ERROR/WARN TETAP RINCIAN PENUH — strip kepala (chip server + pil
-       status + waktu) + grid chip SEMUA token + baris payload/JSON + lembar raw
-       gelap UTUH, terbuka sendiri (r93) — untuk bug berbahaya "log hijau tapi
-       perilaku salah", jejaknya tetap terbaca dari payload yang tampil utuh di
-       kartu & rincian error, dan log UTUH di Copy/Unduh/Ekspor (r50);
-   (3) BOOT LINE BERSIH — daftar ready:/api: (endpoint mentah, tidak ada di
-       main.min.js) dihapus dari 6 baris boot (server pasangan di r107 commit):
-       main/login/chat/dungeon/sdk-server + debug; endpoint tetap terlihat
-       per-request di baris http (GET/POST … · 200) yang memang nyata;
-   panel.html = satu-satunya file yang berubah di commit r107 (server: hanya
-   commit pasangan). Mesin log index.js tidak berubah; tanpa auto-refresh.
-   ═══════════════════════════════════════════════════════════════════
    DEBUG CONSOLE HD — ronde-104 (owner 30 Des malam, screenshot HP r102:
    "check server itu di dalam apk dengan tujuan apakah ada file baru di folder
    root sehingga apk selalu baca isi folder Root server selalu terbaru, bukan
@@ -497,12 +428,10 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
   transition:border-color .15s,background .15s,box-shadow .15s;animation:fadeUp .18s ease-out}
 .gcard:hover{border-color:#c7d1de;box-shadow:0 2px 10px rgba(15,23,42,.07)}
 .gcard.ok{box-shadow:0 2px 12px rgba(13,148,136,.08)}
-.gcard.err{border:1.5px solid rgba(220,38,38,.55);border-left:4px solid #dc2626;
-  background:linear-gradient(180deg,rgba(220,38,38,.14),rgba(220,38,38,.04) 60%),#fff;
-  box-shadow:0 4px 18px rgba(220,38,38,.18)} /* r109: baris error jelas merah */
-.gcard.warn{border:1.5px solid rgba(217,119,6,.55);border-left:4px solid #d97706;
-  background:linear-gradient(180deg,rgba(217,119,6,.14),rgba(217,119,6,.04) 60%),#fff;
-    box-shadow:0 4px 18px rgba(217,119,6,.15)} /* r109: baris warning jelas kuning */
+.gcard.err{border-left:4px solid #dc2626;background:linear-gradient(180deg,rgba(220,38,38,.06),rgba(220,38,38,.01) 58%),#fff;
+  box-shadow:0 4px 18px rgba(220,38,38,.12)}
+.gcard.warn{border-left:4px solid #d97706;background:linear-gradient(180deg,rgba(217,119,6,.06),rgba(217,119,6,.01) 58%),#fff;
+  box-shadow:0 4px 18px rgba(217,119,6,.10)}
 .gcard.btl{border-left:4px solid #ea580c;background:linear-gradient(180deg,rgba(234,88,12,.07),rgba(234,88,12,.01) 58%),#fff;
   box-shadow:0 4px 18px rgba(234,88,12,.10)}
 .gmain{flex:1;min-width:0}
@@ -551,23 +480,23 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gsub{display:flex;align-items:center;gap:6px;margin-top:7px;min-width:0;flex-wrap:wrap}
 /* r103 — SUB-JUDUL ELEGAN (owner: "kalau hanya di bold terasa kurang elegan mewah
    menarik") — plat serif italic + dash gradien emas (gaya utitle/brand), bukan
-   bold polos; tanpa emoji, tanpa gambar.
-   r113 (owner 31 Des 19:52, screenshot HP: "jputih gitu keterangan apa log apa")
-   — plat putih membulat 13px SARU dengan kartu, tidak terbaca sebagai apa-apa →
-   KOTAK 4px (owner r111: "kotak aja ngapain di Bikin melengkung") + dasar emas
-   lembut + teks amber gelap: tegas terbaca LABEL KETERANGAN; warna plat
-   mengikuti keluarga kartunya (err merah, reporting cyan — aturan di bawah) */
-.gsub{display:flex;align-items:center;gap:6px;margin-top:7px;min-width:0;flex-wrap:wrap}
-.gsub.center{justify-content:center}
+   bold polos; tanpa emoji, tanpa gambar */
 .gsub .gname{display:inline-flex;align-items:center;gap:8px;max-width:100%;
-  padding:6px 14px;border-radius:4px;background:linear-gradient(180deg,#fffbeb,#fef3c7);
-  border:1px solid var(--gold-line);box-shadow:0 1px 5px rgba(180,83,9,.12);
-  font:italic 700 13px/1.4 var(--serif);color:#92400e;
+  padding:6px 14px;border-radius:12px;background:linear-gradient(180deg,#ffffff,#f6f8fb);
+  border:1px solid var(--line);box-shadow:0 1px 3px rgba(15,23,42,.06);
+  font:italic 700 12.5px/1.4 var(--serif);color:#1f2937;
   overflow-wrap:anywhere;word-break:break-word}
 .gsub .gname::before{content:'';width:14px;height:2px;border-radius:2px;flex:none;
   background:linear-gradient(90deg,var(--gold),var(--gold2))}
-.gcard.err .gsub .gname{background:linear-gradient(180deg,#fef2f2,#fee2e2);
-  border-color:rgba(220,38,38,.30);color:#b91c1c}
+/* r113 — TEKS REPORT SDK = plat khas sendiri (owner: "YG DI MAKSUD REPORTING BAGUS
+   YAA DI PERBAGUS TEKS INI : report gameReady") — keluarga cyan sdk-server: ikon send
+   + teks tegak bold cyan; plat emas serif italic keterangan lain (r103) TIDAK tersentuh */
+.gsub .gname.repnm{border:1px solid rgba(2,132,199,.4);border-left:3px solid #0284c7;
+  background:linear-gradient(180deg,rgba(2,132,199,.10),rgba(2,132,199,.03) 62%),#fff;
+  box-shadow:0 1px 4px rgba(2,132,199,.15);color:#075985;
+  font:800 12.5px/1.4 var(--sans);border-radius:8px}
+.gsub .gname.repnm::before{display:none}
+.gsub .gname.repnm .sgi{width:13px;height:13px;color:#0284c7;flex:none}
 /* r103 — KARTU RES = cek resource server (:9000) khas cyan, bukan baris senyap */
 .gcard.res{border-left:4px solid #0891b2;
   background:linear-gradient(180deg,rgba(8,145,178,.06),rgba(8,145,178,.01) 58%),#fff;
@@ -593,44 +522,20 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gcard.lcn .lcnid .lid.tok-ok{border-color:rgba(5,150,105,.4);background:rgba(5,150,105,.07)}
 .gcard.lcn .lcnid .lid.tok-bad{border-color:rgba(220,38,38,.4);background:rgba(220,38,38,.06)}
 
-/* ─── r112/r113: KARTU REPORTING (owner: "CUMA REPORTING BAGIAN SDK YG DI
-   PERJELAS" + 19:52 "dan itu reporting bedanya apa sama tadi") — aliran report
-   sdk-server (SDK config · POST /v1/... · user registerVisitor · report N Type)
-   = keluarga CYAN PENUH: garis kiri #0284c7 solid + tint langit #f0f9ff + ikon
-   kotak cyan SOLID (putih di atas cyan) + ikon send + plat keterangan cyan +
-   dash cyan + badge ReportDataType cyan SOLID putih — beda jelas sekali lirik
-   dari kartu lain; kartu server lain TIDAK disentuh; kartu error/warn
-   sdk-server TETAP merah/amber (r110 menang); tanpa emoji, tanpa gambar */
-.gcard.rep{border-left:4px solid #0284c7;
-  background:linear-gradient(180deg,#f0f9ff,rgba(240,249,255,.3) 55%,#fff);
-  box-shadow:0 4px 18px rgba(2,132,199,.14)}
-.gcard.rep .gsub .gname{background:linear-gradient(180deg,#e0f2fe,#bae6fd);
-  border-color:rgba(2,132,199,.38);color:#075985}
-.gcard.rep .gsub .gname::before{background:linear-gradient(90deg,#0284c7,#7dd3fc)}
-.gcard.rep .renum{color:#fff;background:#0284c7;border:1px solid #0284c7}
-
-/* ─── r114: ISI REPORT = SATU BARIS PER K:v (owner 31 Des 20:48–20:52, salinan
-   kartu init "Login Types1Pay Types / Pay Type Id1Pay Types / Pay NameLocalNodes
-   / Server Info0" + "kok masih kosong aja . !! ini log apa kan GK jelas ...") —
-   chip pil abu .gm-it inline menyatu jadi SATU GUMPALAN tanpa spasi saat kartu
-   disalin dan kartu tampak kosong; kini di kartu report: .rep-rows = satu k:v
-   SATU BARIS blok (label kiri ber-titik dua + nilai kanan mono) — terbaca baris
-   per baris, hasil salin = "Login Types:1" per baris; HANYA kartu report — kartu
-   lain pil r110 tetap; tanpa emoticon, tanpa gambar ─── */
-.gmeta.rep-rows{display:block}
-.rep-rows .gm-it{display:flex;align-items:baseline;gap:8px;width:100%;margin-top:5px;
-  padding:6px 12px;border-radius:4px;border:1px solid #bae6fd;background:rgba(2,132,199,.05)}
-.rep-rows .gm-it:first-child{margin-top:0}
-.rep-rows .gm-it .sgi{color:#0284c7}
-.rep-rows .gm-it .mk{color:#075985;font-weight:800;flex:none}
-.rep-rows .gm-it .kv{flex:1;text-align:right;color:#0f172a;overflow-wrap:anywhere;word-break:break-word}
-.rep-rows .gm-it .kv.tok-ok{color:#059669}
-.rep-rows .gm-it .kv.tok-bad{color:#dc2626}
-
-/* ─── r113: GRID CHIP .kg DIHAPUS (owner 31 Des 13:05: "duplikat log .. cuma
-   beda tampilan doang gak efisien") — rincian error kini = lembar raw gelap
-   UTUH saja (.gdet-raw, pre-wrap): satu tampilan, ekor payload panjang tetap
-   terbaca penuh di dalamnya; chip data.* kartu http-only tetap ada ─── */
+/* ─── r102 Bagian A: RINCIAN KLIK = GRID CHIP k:v (tabel kvt ganti grid chip) ─── */
+.kgrid{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.kgrid .kg{display:inline-flex;align-items:flex-start;gap:5px;max-width:100%;
+  padding:4.5px 10px 4.5px 8px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;
+  font:600 10.5px/1.5 var(--mono);box-shadow:0 1px 2px rgba(15,23,42,.04);min-width:0}
+.kgrid .kg .sgi{width:11px;height:11px;color:#b45309;flex:none;margin-top:2.5px}
+.kgrid .kg .kk{color:#b45309;flex:none}
+.kgrid .kg .kv{color:#101828;overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.kgrid .kg .kv.tok-ok{color:#059669}
+.kgrid .kg .kv.tok-bad{color:#dc2626}
+.kgrid .kg .kv.tok-warn{color:#b45309}
+.kgrid .kg.wide{flex:1 1 100%;border-radius:10px;white-space:normal}
+.kgrid .kg.wide .kv{white-space:pre-wrap}
+.kgrid .kg.free{border-style:dashed;color:#64748b}
 
 /* ─── r100: ANIMASI BUKA RINCIAN — grid-rows 0fr→1fr (tanpa JS, ringan) ─── */
 .gdet{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-3px);
@@ -639,8 +544,9 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gdet>.gdi>.gdc{margin-top:9px}
 /* r103 — RINCIAN KLIK MEWAH (owner: "terlihat sangat polos, tidak rapi, tidak
    enak di pandang") — strip kepala + lembar terminal gelap beraksen warna */
-.gdet-top{display:none} /* r108: dihapus — duplikat widget row */
- /* r110: .gpathc dihapus — path mentah tidak lagi di badan kartu (Network/Copy) */
+.gdet-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;
+  padding-bottom:8px;border-bottom:1px dashed #dbe2ea}
+.gdet-top .gtime{margin-left:auto}
 .gdet-raw{margin-top:9px;border-radius:10px;background:#0f172a;color:#cbd5e1;
   font:500 10.5px/1.6 var(--mono);padding:10px 12px;white-space:pre-wrap;word-break:break-word;
   overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px rgba(148,163,184,.14)}
@@ -832,8 +738,7 @@ var ICOP={
  'coffee':'<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2"/><path d="M10 2v2"/><path d="M14 2v2"/>',
  'wrench':'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
  'trash':'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
- 'chev':'<polyline points="6 9 12 15 18 9"/>',
- 'path':'<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>'};
+ 'chev':'<polyline points="6 9 12 15 18 9"/>'};
 function SG(n){return '<svg class="sgi" viewBox="0 0 24 24">'+(ICOP[n]||ICOP.gear)+'</svg>';}
 var EMAP={'🚀':'rocket','🎫':'login','⚔️':'swords','💬':'chat','🏰':'castle','🐞':'bug','🛰️':'sdk','☕':'coffee','⚙️':'gear','🔧':'wrench','🚨':'alert','⚠️':'warn','🧹':'trash','✅':'check','🌐':'globe','❌':'x','📨':'send','🔌':'plug','⏳':'hour','🛠️':'wrench','📄':'doc'};
 /* r99 — NOL EMOTICON DI TAMPILAN: daftar lengkap emoji engine (ICON + COMPRE di
@@ -865,7 +770,7 @@ function KICO(k){
 /* gaya R19-R22: regex emoji WAJIB alternation literal + u-flag (bukan charclass — bug surrogate r19) */
 var RE2=new RegExp('^\\[(\\d{2}:\\d{2}:\\d{2})\\] (🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🧹|✅|🌐|❌|📨|🔌|⏳|🛠️|📄) \\[([A-Za-z-]+)\\](\\[ERROR\\]|\\[WARN\\])? ?\\n?([\\s\\S]*)$','u'); /* r42: + 🛠️📄 · r49: label boleh kapital (SISTEM) */
 var RE=/^\[(\d{2}:\d{2}:\d{2})\] \[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?(.*)$/;
-function isErr(s){return /🚨|❌|\[ERROR\]|crashed|GAGAL|FATAL|FAILED/i.test(s);} /* r110: +FAILED — kartu Downloading … FAILED. putih → merah */
+function isErr(s){return /🚨|❌|\[ERROR\]|crashed|GAGAL|FATAL/i.test(s);}
 function isWarn(s){return /⚠️|\[WARN\]|⏳/.test(s);}
 /* r94 — pil ALL/ERROR dihapus bersama dua tab log (owner: "2 log ini tetep tidak
    efektif .. saya mau 1 pakai yg CONSOLE tab saja"): filter tinggal SRV (chip 5
@@ -879,7 +784,7 @@ function parseEntry(l){
   if(m){t=m[1];ico=m[2];comp=m[3].toLowerCase();tag=m[4]||'';body=m[5].replace(/^\n/,'');}
   else if(m2){t=m2[1];ico='';comp=m2[2].toLowerCase();tag=m2[3]||'';body=m2[4];}
   var isEcho=false; /* r32: baris gema ↳ dihapus — gema 404 kini teks ASLI klien, INFO */
-  var isE=!isEcho&&(tag==='[ERROR]'||(!tag&&isErr(body))),isW=!isEcho&&!isE&&(tag==='[WARN]'||(!tag&&isWarn(body))); /* r110: tag server = kebenaran — baris [WARN] tetap kuning walau badan memuat FAILED */
+  var isE=!isEcho&&(tag==='[ERROR]'||isErr(body)),isW=!isEcho&&!isE&&(tag==='[WARN]'||isWarn(body));
   /* r42: body ber-label "[ label ]" (format contoh owner) — klasifikasi rpc/net dari PESAN setelah label */
   var lm=/ \[ [^\]]+ \] /.exec(body);var msg=lm?body.slice(lm.index+lm[0].length):body;
   var sev=isE?'err':isW?'warn':/^GET |^POST |^http /.test(msg)?'net':/ SUCCESS!!!| FAILED!!!/.test(msg)||/^connect |^server disconnect|^verify /.test(msg)?'rpc':'log';
@@ -948,16 +853,6 @@ function jsonRows(o,pre){
    (1) title tiap judul = path asli (hover, tanpa klik — r58); (2) teks
    Copy/Unduh/Ekspor tetap path mentah (format simpanan r43 tidak berubah). */
 var KLBLIST={javasupport:'Java Support',isjailbroken:'Root Or Jailbroken',isemulator:'Is Emulator',sv:'sv',sign:'sign',uid:'uid',os:'os'};
-/* r114 — plat keterangan kartu report http-only (init/getNotice tanpa kartu event
-   beradja — owner: "kok masih kosong aja . !! ini log apa kan GK jelas ...") —
-   kata ASLI sumber, NOL karangan: /v1/system/init = delivery data yang SAMA
-   dengan baris boot "SDK config SUCCESS!!! · loginTypes:… · payTypes:… · nodes:…"
-   (sdk-server/index.js — ejaan "SDK config" disetujui owner r110: "kalau sdk ya
-   pakai SDK jangan sdk"); /v1/system/getNotice = nama fungsi klien ASLI
-   main.min.js (t.getNotice). Path mentah TETAP tidak ditampilkan di badan kartu
-   (keputusan r110: Network + Copy/Unduh/Ekspor + raw error). Endpoint di luar
-   peta ini tampil persis r110 (ms saja). */
-var REPLBL={'/v1/system/init':'SDK config','/v1/system/getNotice':'getNotice'};
 function labelPath(p){
   var raw=String(p||'');
   var s=raw.replace(/^(req|data)\.data\./,'').replace(/^(req|data)\./,'');
@@ -1031,26 +926,10 @@ function render(){ /* r97: SATU aliran log = kartu 5 server SAJA (r93) — boot/
      tetap UTUH di Copy/Unduh/Ekspor (ALL raw, tidak dibuang). r103: entri cek
      resource server = KARTU RES — keluar dari kelompok senyap (permintaan owner). */
   var groups=buildGroups().filter(function(c){return visible(c.last)&&(srvGroup(c.P)!=='sistem'||isResCheck(c))&&!/^:\d+ online$/.test(String(c.P.name));});
-  /* r109 — PASANGAN rpc+http DILEBUR (owner: kartu http "itu cuma path" — bedanya apa dengan kartu event di sebelahnya): kartu http sdk-server yang BERADJA
-     dengan kartu event logisnya (server sama, nama event berakhir dengan segmen terakhir path, SUCCESS) dilebur — path chip + ms pindah ke kartu event;
-     kartu http-only (init/getNotice — tanpa event logis) tetap tampil + kini membawa chip makna dari jawaban server (data.*) di badan */
-  for(var gi=0;gi<groups.length-1;gi++){
-    var Bi=groups[gi],Hi=groups[gi+1];
-    if(!Bi.P||!Hi.P||/^http (GET|POST) /.test(String(Bi.P.name||'')))continue;
-    if(String((Hi.last&&Hi.last.comp)||'').toLowerCase()!=='sdk-server')continue;
-    if(Hi.P.st!=='SUCCESS!!!')continue;
-    var mh=/^http (GET|POST) (\/\S+?)(?: · (\d+))?(?: · (\d+)ms)?$/.exec(String(Hi.P.name||''));
-    if(!mh)continue;
-    var tail=mh[2].split('/').pop().toLowerCase();
-    if(String(Bi.P.name||'').toLowerCase().indexOf(tail)<0)continue;
-    Bi.httpInfo={path:mh[2],ms:mh[4],status:mh[3]};
-    Hi.skip=true;
-  }
   var from=Math.max(0,groups.length-MANSHOW);
   var h='',prev='';
   if(from>0)h+='<div class="gload">▲ '+from+'</div>';
   for(var i=from;i<groups.length;i++){
-    if(groups[i].skip)continue; /* r109: kartu http yang melebur ke kartu event */
     var c=groups[i],cT=c.P.t||c.last.t;
     if(prev){var d=timeSec(cT)-timeSec(prev);if(d>=60)h+='<div class="gdiv"><span>'+esc(prev)+'</span></div>';}
     h+=(isGameSrv(srvGroup(c.P))||isResCheck(c))?cardHtml(c,i):qrowHtml(c,i); /* r103: res check = kartu */
@@ -1288,14 +1167,34 @@ function rawHtml(s){
    rapi, tidak enak di pandang"): strip kepala (chip server + pil status + waktu)
    → chip k:v (token judul dulu — chips+plain — lalu baris lanjutan JSON/payload)
    → lembar raw gelap UTUH beraksen warna */
-/* r113 — RINCIAN ERROR = LEMBAR RAW GELAP UTUH SAJA — grid chip .kg dihapus
-   (owner 31 Des 13:05: "duplikat log .. cuma beda tampilan doang gak efisien" —
-   chip k:v hanya mengulang isi raw yang sama dalam bentuk lain); ekor payload
-   panjang (contoh owner "Full {kind:promise ...}") tetap UTUH: lembar pre-wrap
-   word-break tanpa pemotongan — satu tampilan, bukan dua; log UTUH r50 di
-   Copy/Unduh/Ekspor tidak berubah */
 function detailHtml(e,P){
-  return '<div class="gdet-raw">'+rawHtml(P.dsp!==undefined?P.dsp:e.body)+'</div>';
+  var col=srvColor(P);
+  var stc=P.st==='SUCCESS!!!'?'ok':(P.st==='FAILED!!!'||P.st==='ERROR')?'err':'warn';
+  var h='<div class="gdet-top">'+
+    '<span class="gsrv" style="background:'+col+'">'+esc(P.label)+'</span>'+
+    (P.st?'<span class="gstat '+stc+'">'+(P.st==='SUCCESS!!!'?SG('check'):(P.st==='FAILED!!!'||P.st==='ERROR')?SG('x'):'')+esc(P.st)+'</span>':'')+
+    '<span class="gtime">'+esc(P.t||e.t)+'</span></div>';
+  var metas=P.chips.concat(P.plain);
+  if(metas.length||P.kvrows.length||P.free.length){
+    h+='<div class="kgrid">';
+    for(var mi2=0;mi2<metas.length;mi2++){
+      var mt=String(metas[mi2]),
+          mm=/^([A-Za-z_][\w.\[\]]{0,40}:)(.*)$/.exec(mt),
+          mv=mm?(mm[2]===''?'-':mm[2]):mt, mk=mm?mm[1]:'';
+      if(mm)h+='<div class="kg">'+SG(KICO(mk))+'<span class="kk">'+esc(mk)+'</span><span class="kv'+kvClass(mk,mv)+'">'+esc(mv)+'</span></div>';
+      else h+='<div class="kg free"><span class="kv">'+esc(mt)+'</span></div>';
+    }
+    for(var i=0;i<P.kvrows.length;i++){
+      var r=P.kvrows[i],vv=String(r[1]),
+          vd=(/(^|\.)dataType$/.test(r[0])&&RDT[vv])?vv+' · '+RDT[vv]:vv;
+      if(r[0]===''){h+='<div class="kg wide free"><span class="kv">'+esc(vd)+'</span></div>';continue;}
+      h+='<div class="kg">'+SG(KICO(r[0]+':'))+'<span class="kk" title="'+esc(r[0])+'">'+esc(labelPath(r[0]))+'</span><span class="kv'+kvClass(r[0],vv)+'">'+esc(vd)+'</span></div>';
+    }
+    for(var f=0;f<P.free.length;f++)h+='<div class="kg wide free"><span class="kv">'+esc(P.free[f])+'</span></div>';
+    h+='</div>';
+  }
+  h+='<div class="gdet-raw">'+rawHtml(P.dsp!==undefined?P.dsp:e.body)+'</div>'; /* lembar gelap — isi UTUH (r50/r95) */
+  return h;
 }
 /* r93 — gToken: satu token → HTML berikon inline SEUKURAN FONT (owner: "full icon
    tapi size nya sesuai dengan font size aja jangan diperbesar"). Ikon dari isi token,
@@ -1344,7 +1243,6 @@ function cardHtml(c,idx){
   /* r98 — ikon kartu = SVG per peran (emoji kawat → EMAP, label server → ikon server,
      cadangan = tingkat keparahan) — SEUKURAN FONT, warna ikut server */
   var iname=EMAP[P.ico]||SVRICO[String(P.label).toLowerCase()]||(cat==='err'?'alert':cat==='warn'?'warn':'gear');
-  if(cat==='err')iname='alert';else if(cat==='warn')iname='warn'; /* r110: ikon error/warning selalu jelas */
   /* r98 — JENIS REPORT = badge enum ReportDataType ASLI main.min.js (RDT @891249):
      sumber pertama = baris server sendiri ("report 3 EnterGame" — report.js r98),
      sumber kedua = token dataType (baris lama). Verbatim — nol karangan. */
@@ -1366,15 +1264,11 @@ function cardHtml(c,idx){
   /* r102 Bagian A — loginchecknative = widget khas (endpoint HTTP ASLI login-server,
      dex singersmooth.onLoginFinished — bukti server/login-server/index.js:413) */
   var lcn=!mdel&&String(P.label).toLowerCase()==='login-server'&&nm==='loginchecknative';
-  /* r112 — kartu reporting = aliran report sdk-server (bukan delivery :9000,
-     bukan battle, bukan loginchecknative); ERROR/WARN tetap merah/amber (r110) */
-  var rep=!lcn&&!resc&&!mbtl&&(cat==='ok'||cat==='rpc')&&String(P.label).toLowerCase()==='sdk-server';
-  if(rep)iname='send'; /* r112: kartu reporting = ikon send (report terkirim) */
   var stc=P.st==='SUCCESS!!!'?'ok':(P.st==='FAILED!!!'||P.st==='ERROR')?'err':'warn';
   /* r102 Bagian A — BARIS ATAS = DUA WIDGET: [chip server] + [pil status] (+ waktu) */
-  var h='<div class="gcard '+cat+(mbtl?' btl':'')+(lcn?' lcn':'')+(resc?' res':'')+(rep?' rep':'')+(open?' open':'')+'" data-gi="'+idx+'"'+((cat==='ok'||cat==='rpc')&&!lcn&&!resc&&!rep?' style="border-left-color:'+col+'"':'')+'>'+
+  var h='<div class="gcard '+cat+(mbtl?' btl':'')+(lcn?' lcn':'')+(resc?' res':'')+(open?' open':'')+'" data-gi="'+idx+'"'+((cat==='ok'||cat==='rpc')&&!lcn&&!resc?' style="border-left-color:'+col+'"':'')+'>'+
     '<div class="gmain"><div class="gtop">'+
-      '<span class="gico" style="'+(cat==='err'?'background:#dc2626;color:#fff;border:1px solid #dc2626':cat==='warn'?'background:#d97706;color:#fff;border:1px solid #d97706':rep?'background:#0284c7;color:#fff;border:1px solid #0284c7':'color:'+col+';background:'+col+'1f;border:1px solid '+col+'44')+'">'+SG(iname)+'</span>'+
+      '<span class="gico" style="color:'+col+';background:'+col+'1f;border:1px solid '+col+'44">'+SG(iname)+'</span>'+
       '<span class="gsrv" style="background:'+col+'">'+esc(P.label)+'</span>'+
       (mdel?
         '<span class="gmeth'+(/^POST$/.test(mdel[1])?' post':'')+'">'+esc(mdel[1])+'</span>'+
@@ -1383,64 +1277,31 @@ function cardHtml(c,idx){
       (P.st?'<span class="gstat '+stc+'">'+(P.st==='SUCCESS!!!'?SG('check'):(P.st==='FAILED!!!'||P.st==='ERROR')?SG('x'):'')+esc(P.st)+'</span>':'')+
       (c.n>1?'<span class="gmult">×'+c.n+'</span>':'')+
       '<span class="gtime">'+esc(P.t||e.t)+'</span></div>';
-  /* r109 — kartu http-only (init/getNotice — tanpa kartu event logis): chip makna
-     dari jawaban server (data.*) di badan kartu — bukan cuma path; result/msg kosong
-     dilewati; log tetap UTUH di Copy/Unduh/Ekspor */
-  var dataChips='';
-  if(mdel&&cat!=='err'&&cat!=='warn'){
-    var dc=0;
-    for(var di2=0;di2<P.kvrows.length&&dc<4;di2++){
-      var kr=P.kvrows[di2],kk=String(kr[0]),kv=String(kr[1]);
-      if(!/^data\./.test(kk)||/\.result$|\.msg$/.test(kk))continue;
-      if(kv===''||kv==='null'||kv==='{}'||kv==='[]'||kv==='—'||kv==='-')continue; /* r113: nilai kosong ('—' dari jsonRows) = bukan makna — chip "Data –" sampah tidak ditampilkan; log UTUH di Copy/Unduh/Ekspor */
-      var vd=(/(^|\.)dataType$/.test(kk)&&RDT[kv])?kv+' · '+RDT[kv]:kv;
-      /* r114 — titik dua di dalam teks label + satu baris blok per k:v (.rep-rows,
-         hanya kartu report): salinan kartu = "Login Types:1" per baris — bukan
-         gumpalan "Login Types1Pay Types / Pay Type Id1…" (keluhan owner) */
-      dataChips+='<span class="gm-it">'+SG(KICO(kk+':'))+'<span class="mk">'+esc(labelPath(kk))+(rep?':':'')+'</span><span class="kv'+kvClass(kk,kv)+'">'+esc(vd)+'</span></span>';
-      dc++;
-    }
-  }
   /* r102 — KETERANGAN DI BAWAH WIDGET */
   if(mdel){
-    /* r114 — kartu report http-only tak lagi TANPA NAMA (owner: "kok masih kosong
-       aja . !! ini log apa kan GK jelas ...") — plat keterangan = REPLBL (kata
-       ASLI sumber, lihat di atas); kartu lain: ms saja persis r110 */
-    var rpl=rep?(REPLBL[String(mdel[2])]||''):'';
-    if(rpl||mdel[4])h+='<div class="gsub">'+(rpl?'<span class="gname">'+esc(rpl)+'</span>':'')+(mdel[4]?'<span class="gmsc">'+SG('bolt')+esc(mdel[4])+'ms</span>':'')+'</div>';
+    h+='<div class="gsub"><span class="gpath">'+esc(mdel[2])+'</span>'+
+       (mdel[4]?'<span class="gmsc">'+SG('bolt')+esc(mdel[4])+'ms</span>':'')+'</div>';
   } else if(lcn){
     h+='<div class="gsub"><span class="lcntag">'+SG('login')+esc(nm)+'</span></div>'+
        '<div class="lcnid">';
     for(var li=0;li<metas.length&&li<12;li++)h+=lidHtml(String(metas[li]));
     h+='</div>';
   } else {
-    var ctr=(!renum&&String(nm).length<=24)?' gsub-center':''; /* r110: keterangan pendek di tengah */
-    h+='<div class="gsub'+ctr+'"><span class="gname">'+esc(nm)+'</span>'+
+    /* r113 — HANYA baris report ("report gameReady" dst., kata ASLI log) yg plat
+       keterangannya diperbagus — ikon send + cyan; nama verbatim, nol kata baru;
+       plat keterangan kartu lain = r106 UTUH (owner: teks report inilah yg dimaksud) */
+    var repn=/^report /.test(nm);
+    h+='<div class="gsub"><span class="gname'+(repn?' repnm':'')+'">'+(repn?SG('send'):'')+esc(nm)+'</span>'+
        (renum?'<span class="renum">'+SG('send')+esc(renum)+'</span>':'')+'</div>';
-
   }
-  if(metas.length&&!lcn&&cat!=='err'&&cat!=='warn'){ /* r108: error/warn = badan padat (dua widget + keterangan), data penuh di rincian */
+  if(metas.length&&!lcn){
     h+='<div class="gmeta">';
     for(var i=0;i<metas.length&&i<MAXM;i++)h+=gToken(metas[i]);
     if(metas.length>MAXM)h+='<span class="gmore">+'+(metas.length-MAXM)+' '+SG('chev')+'</span>';
     h+='</div>';
   }
-  /* r107 (owner: "saat log di klik muncul bagian yg sama seperti di gambar
-     kesannya jadi duplikat" + "ini sebenernya sudah di terjemahan di atasnya" +
-     "untuk log error itu yg perlu di klik dan rinci dengan detail") — kartu
-     SUKSES tidak punya rincian lagi: isi kartu (chip k:v + keterangan) = sudah
-     lengkap, rincian lama hanya mengulanginya + raw mentah yang memang sudah
-     "diterjemahkan" di atas; kartu ERROR/WARN TETAP punya rincian penuh
-     (strip kepala + grid chip + lembar raw gelap) dan terbuka sendiri (r93) —
-     log tetap UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan yang berubah) */
-  if(cat==='err'||cat==='warn'){
-    h+='<div class="gdet"><div class="gdi"><div class="gdc">'+detailHtml(e,P)+'</div></div></div>';
-  }
-    /* r114 — kartu report: isi report = BARIS UTUH per k:v (.rep-rows) — bukan
-       pil abu inline yang menyatu jadi gumpalan saat disalin; kartu non-report:
-       pil r110 persis (tidak disentuh) */
-    if(dataChips)h+='<div class="gmeta'+(rep?' rep-rows':'')+'">'+dataChips+'</div>';
-    h+='</div>'+((cat==='err'||cat==='warn')?'<div class="gopen">'+SG('chev')+'</div>':'')+'</div>';
+  h+='<div class="gdet"><div class="gdi"><div class="gdc">'+detailHtml(e,P)+'</div></div></div></div>'+
+     '<div class="gopen">'+SG('chev')+'</div></div>';
   return h;
 }
 function buildGroups(){ /* urutan waktu; ulangan berurutan identik → 1 grup ×N */
@@ -1536,7 +1397,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r114'; /* r113: nilai ikut setiap perubahan panel; alasan semula r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
+var PANEL_R='r115'; /* r115 (owner 31 Des malam: "KEMBALIKAN KE SEBELUMNYA" + "KEMBALI KE KEMARIN APK" + "YG DI MAKSUD REPORTING BAGUS YAA DI PERBAGUS TEKS INI : report gameReady"): PANEL KEMBALI PERSIS r106 (KEMARIN APK — checkpoint APK terakhir yg benar, cf9c8be) + SATU-satunya perubahan = plat teks report sdk-server ("report gameReady" dst.) diperbagus — ikon send + keluarga cyan; resource path (teks hilang r110-r112) KEMBALI via .gpath r106; widget SDK config & tumpukan k:v r109-r114 DIHAPUS balik; PANEL_R 114→115 (ronde r107-r114 = percobaan yg dibatalkan owner) — "check server itu di dalam apk dengan tujuan apakah ada file baru di folder root sehingga apk selalu baca isi folder Root server selalu terbaru, bukan malah tambah tab di website" — bukti cek tetap hidup di Console sebagai kartu RES (r103: GET /bs/manifest.json · 200 · SUCCESS!!! per buka APK) + ring /net · plat serif r103 & lembar raw gelap r103 tetap · log UTUH (r50), mesin log index.js tidak berubah */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
