@@ -452,10 +452,12 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
   transition:border-color .15s,background .15s,box-shadow .15s;animation:fadeUp .18s ease-out}
 .gcard:hover{border-color:#c7d1de;box-shadow:0 2px 10px rgba(15,23,42,.07)}
 .gcard.ok{box-shadow:0 2px 12px rgba(13,148,136,.08)}
-.gcard.err{border-left:4px solid #dc2626;background:linear-gradient(180deg,rgba(220,38,38,.06),rgba(220,38,38,.01) 58%),#fff;
-  box-shadow:0 4px 18px rgba(220,38,38,.12)}
-.gcard.warn{border-left:4px solid #d97706;background:linear-gradient(180deg,rgba(217,119,6,.06),rgba(217,119,6,.01) 58%),#fff;
-  box-shadow:0 4px 18px rgba(217,119,6,.10)}
+.gcard.err{border:1.5px solid rgba(220,38,38,.55);border-left:4px solid #dc2626;
+  background:linear-gradient(180deg,rgba(220,38,38,.14),rgba(220,38,38,.04) 60%),#fff;
+  box-shadow:0 4px 18px rgba(220,38,38,.18)} /* r109: baris error jelas merah */
+.gcard.warn{border:1.5px solid rgba(217,119,6,.55);border-left:4px solid #d97706;
+  background:linear-gradient(180deg,rgba(217,119,6,.14),rgba(217,119,6,.04) 60%),#fff;
+    box-shadow:0 4px 18px rgba(217,119,6,.15)} /* r109: baris warning jelas kuning */
 .gcard.btl{border-left:4px solid #ea580c;background:linear-gradient(180deg,rgba(234,88,12,.07),rgba(234,88,12,.01) 58%),#fff;
   box-shadow:0 4px 18px rgba(234,88,12,.10)}
 .gmain{flex:1;min-width:0}
@@ -945,10 +947,26 @@ function render(){ /* r97: SATU aliran log = kartu 5 server SAJA (r93) — boot/
      tetap UTUH di Copy/Unduh/Ekspor (ALL raw, tidak dibuang). r103: entri cek
      resource server = KARTU RES — keluar dari kelompok senyap (permintaan owner). */
   var groups=buildGroups().filter(function(c){return visible(c.last)&&(srvGroup(c.P)!=='sistem'||isResCheck(c))&&!/^:\d+ online$/.test(String(c.P.name));});
+  /* r109 — PASANGAN rpc+http DILEBUR (owner: kartu http "itu cuma path" — bedanya apa dengan kartu event di sebelahnya): kartu http sdk-server yang BERADJA
+     dengan kartu event logisnya (server sama, nama event berakhir dengan segmen terakhir path, SUCCESS) dilebur — path chip + ms pindah ke kartu event;
+     kartu http-only (init/getNotice — tanpa event logis) tetap tampil + kini membawa chip makna dari jawaban server (data.*) di badan */
+  for(var gi=0;gi<groups.length-1;gi++){
+    var Bi=groups[gi],Hi=groups[gi+1];
+    if(!Bi.P||!Hi.P||/^http (GET|POST) /.test(String(Bi.P.name||'')))continue;
+    if(String((Hi.last&&Hi.last.comp)||'').toLowerCase()!=='sdk-server')continue;
+    if(Hi.P.st!=='SUCCESS!!!')continue;
+    var mh=/^http (GET|POST) (\/\S+?)(?: · (\d+))?(?: · (\d+)ms)?$/.exec(String(Hi.P.name||''));
+    if(!mh)continue;
+    var tail=mh[2].split('/').pop().toLowerCase();
+    if(String(Bi.P.name||'').toLowerCase().indexOf(tail)<0)continue;
+    Bi.httpInfo={path:mh[2],ms:mh[4],status:mh[3]};
+    Hi.skip=true;
+  }
   var from=Math.max(0,groups.length-MANSHOW);
   var h='',prev='';
   if(from>0)h+='<div class="gload">▲ '+from+'</div>';
   for(var i=from;i<groups.length;i++){
+    if(groups[i].skip)continue; /* r109: kartu http yang melebur ke kartu event */
     var c=groups[i],cT=c.P.t||c.last.t;
     if(prev){var d=timeSec(cT)-timeSec(prev);if(d>=60)h+='<div class="gdiv"><span>'+esc(prev)+'</span></div>';}
     h+=(isGameSrv(srvGroup(c.P))||isResCheck(c))?cardHtml(c,i):qrowHtml(c,i); /* r103: res check = kartu */
@@ -1284,7 +1302,7 @@ function cardHtml(c,idx){
   /* r102 Bagian A — BARIS ATAS = DUA WIDGET: [chip server] + [pil status] (+ waktu) */
   var h='<div class="gcard '+cat+(mbtl?' btl':'')+(lcn?' lcn':'')+(resc?' res':'')+(open?' open':'')+'" data-gi="'+idx+'"'+((cat==='ok'||cat==='rpc')&&!lcn&&!resc?' style="border-left-color:'+col+'"':'')+'>'+
     '<div class="gmain"><div class="gtop">'+
-      '<span class="gico" style="color:'+col+';background:'+col+'1f;border:1px solid '+col+'44">'+SG(iname)+'</span>'+
+      '<span class="gico" style="'+(cat==='err'?'background:#dc2626;color:#fff;border:1px solid #dc2626':cat==='warn'?'background:#d97706;color:#fff;border:1px solid #d97706':'color:'+col+';background:'+col+'1f;border:1px solid '+col+'44')+'">'+SG(iname)+'</span>'+
       '<span class="gsrv" style="background:'+col+'">'+esc(P.label)+'</span>'+
       (mdel?
         '<span class="gmeth'+(/^POST$/.test(mdel[1])?' post':'')+'">'+esc(mdel[1])+'</span>'+
@@ -1293,6 +1311,21 @@ function cardHtml(c,idx){
       (P.st?'<span class="gstat '+stc+'">'+(P.st==='SUCCESS!!!'?SG('check'):(P.st==='FAILED!!!'||P.st==='ERROR')?SG('x'):'')+esc(P.st)+'</span>':'')+
       (c.n>1?'<span class="gmult">×'+c.n+'</span>':'')+
       '<span class="gtime">'+esc(P.t||e.t)+'</span></div>';
+  /* r109 — kartu http-only (init/getNotice — tanpa kartu event logis): chip makna
+     dari jawaban server (data.*) di badan kartu — bukan cuma path; result/msg kosong
+     dilewati; log tetap UTUH di Copy/Unduh/Ekspor */
+  var dataChips='';
+  if(mdel&&cat!=='err'&&cat!=='warn'){
+    var dc=0;
+    for(var di2=0;di2<P.kvrows.length&&dc<4;di2++){
+      var kr=P.kvrows[di2],kk=String(kr[0]),kv=String(kr[1]);
+      if(!/^data\./.test(kk)||/\.result$|\.msg$/.test(kk))continue;
+      if(kv===''||kv==='null'||kv==='{}'||kv==='[]')continue;
+      var vd=(/(^|\.)dataType$/.test(kk)&&RDT[kv])?kv+' · '+RDT[kv]:kv;
+      dataChips+='<span class="gm-it">'+SG(KICO(kk+':'))+'<span class="mk">'+esc(labelPath(kk))+'</span><span class="kv'+kvClass(kk,kv)+'">'+esc(vd)+'</span></span>';
+      dc++;
+    }
+  }
   /* r102 — KETERANGAN DI BAWAH WIDGET */
   if(mdel){
     h+='<div class="gsub"><span class="gpathc">'+SG('path')+'<span>'+esc(mdel[2])+'</span></span>'+
@@ -1305,6 +1338,8 @@ function cardHtml(c,idx){
   } else {
     h+='<div class="gsub"><span class="gname">'+esc(nm)+'</span>'+
        (renum?'<span class="renum">'+SG('send')+esc(renum)+'</span>':'')+'</div>';
+    if(c.httpInfo)h+='<div class="gsub"><span class="gpathc">'+SG('path')+'<span>'+esc(c.httpInfo.path)+'</span></span>'+
+       (c.httpInfo.ms?'<span class="gmsc">'+SG('bolt')+esc(c.httpInfo.ms)+'ms</span>':'')+'</div>';
   }
   if(metas.length&&!lcn&&cat!=='err'&&cat!=='warn'){ /* r108: error/warn = badan padat (dua widget + keterangan), data penuh di rincian */
     h+='<div class="gmeta">';
@@ -1323,7 +1358,8 @@ function cardHtml(c,idx){
   if(cat==='err'||cat==='warn'){
     h+='<div class="gdet"><div class="gdi"><div class="gdc">'+detailHtml(e,P)+'</div></div></div>';
   }
-  h+='</div>'+((cat==='err'||cat==='warn')?'<div class="gopen">'+SG('chev')+'</div>':'')+'</div>';
+    if(dataChips)h+='<div class="gmeta">'+dataChips+'</div>';
+    h+='</div>'+((cat==='err'||cat==='warn')?'<div class="gopen">'+SG('chev')+'</div>':'')+'</div>';
   return h;
 }
 function buildGroups(){ /* urutan waktu; ulangan berurutan identik → 1 grup ×N */
@@ -1419,7 +1455,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r106'; /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
+var PANEL_R='r107'; /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
