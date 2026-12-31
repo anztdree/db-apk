@@ -8,6 +8,17 @@
 <style>
 /* ═══════════════════════════════════════════════════════════════════
 /* ═══════════════════════════════════════════════════════════════════
+   DEBUG CONSOLE HD — r116 (owner 1 Jan, screenshot r115 di HP build 2026123109 +
+   "lihat gambar!! ngapain log itu beda sendiri!! siapa suruh baris log kaya gitu!!" +
+   "ngapain cuma baca path taruh di log .. kalau emang niatnya baca path ya bukan baca path nya" +
+   "/v1/system/init itu kan bisa di ganti jadi SDK System Prepare For initializing atau bahasa yg sam dengan main.min.js" +
+   "/v1/system/getNotice ... contoh jadi SDK - Get Notice lalu bawahnya isinya" +
+   "log gak boleh di klik untuk muncul detail!! dan log detail muncul hanya jika ada error"):
+   (1) DASAR r115 (KEMARIN APK r106 + plat repnm) TETAP — SDK config kartu biasa, repnm report, kartu event/battle/loginchecknative — nol sentuh;
+   (2) PATH MENTAH → NAMA BERMAKNA — kartu init = "SDK System Prepare For initializing" (usulan owner; teks init TIDAK ada di main.min.js — rg 0 hit), kartu getNotice = "SDK - Get Notice" (getNotice verbatim main.min.js t.getNotice) + isi notice dari jawaban server di bawahnya kalau ada (config kosong = tanpa isi, pengalaman asli), kartu resource server = nama BERKAS (manifest.json · setting_BS_Android.bin · base.version · resource.version — tanpa direktori, ?v= ikut dibuang); kartu delivery lain tetap .gpath r115;
+   (3) RINCIAN = HANYA ERROR — kartu sukses/rpc TANPA .gdet & tanpa chevron (klik tidak memunculkan apa pun); toggle klik hanya kartu err/warn/FAILED!!! (terbuka sendiri);
+   (4) mesin log index.js NOL perubahan; log UTUH r50 — Copy/Unduh/Ekspor tak berubah;
+   ───────────────────────────────────────────────────────────────
    DEBUG CONSOLE HD — ronde-104 (owner 30 Des malam, screenshot HP r102:
    "check server itu di dalam apk dengan tujuan apakah ada file baru di folder
    root sehingga apk selalu baca isi folder Root server selalu terbaru, bukan
@@ -901,6 +912,9 @@ document.getElementById('console').addEventListener('click',function(ev){
   var gi=parseInt(card.getAttribute('data-gi'),10);
   if(isNaN(gi)||!render._g||!render._g[gi])return;
   var c=render._g[gi],k=gKey(c);
+  /* r116 (owner: "log gak boleh di klik untuk muncul detail!! dan log detail muncul hanya jika ada error") — toggle rincian HANYA kartu error/warn/FAILED!!!; kartu lain tanpa rincian → klik tidak memunculkan apa pun */
+  var ce=render._g[gi].last,cb=ce.sev==='err'||ce.sev==='warn'||render._g[gi].P.st==='FAILED!!!'||render._g[gi].P.st==='ERROR';
+  if(!cb)return;
   var isOpen=card.classList.contains('open');
   GOPEN[k]=isOpen?0:1;
   card.classList.toggle('open',!isOpen);
@@ -1279,8 +1293,23 @@ function cardHtml(c,idx){
       '<span class="gtime">'+esc(P.t||e.t)+'</span></div>';
   /* r102 — KETERANGAN DI BAWAH WIDGET */
   if(mdel){
-    h+='<div class="gsub"><span class="gpath">'+esc(mdel[2])+'</span>'+
+    /* r116 (owner: "ngapain cuma baca path taruh di log !! kalau emang niatnya baca path ya bukan baca path nya" + "/v1/system/init itu kan bisa di ganti jadi SDK System Prepare For initializing atau bahasa yg sam dengan main.min.js" + "/v1/system/getNotice ... contoh jadi SDK - Get Notice lalu bawahnya isinya") — path mentah DIGANTI NAMA BERMAKNA: init → "SDK System Prepare For initializing" (usulan owner; teks init TIDAK ada di main.min.js — rg 0 hit), getNotice → "SDK - Get Notice" (getNotice = verbatim main.min.js t.getNotice) + isi notice dari jawaban server di bawahnya kalau ada (config kosong = tanpa isi, pengalaman asli); kartu resource server → nama BERKAS saja (tanpa direktori, ?v= ikut dibuang); kartu delivery lain = r115 UTUH (.gpath). Log UTUH r50 — Copy/Unduh/Ekspor tak berubah */
+    var dnm='';
+    if(mres)dnm=String(mres[2]||'').split('?')[0].split('/').pop()||'';
+    else if(mhttp&&String(P.label).toLowerCase()==='sdk-server'){
+      if(/\/v1\/system\/init$/.test(String(mhttp[2])))dnm='SDK System Prepare For initializing';
+      else if(/\/v1\/system\/getNotice$/.test(String(mhttp[2])))dnm='SDK - Get Notice';
+    }
+    h+='<div class="gsub">'+(dnm?'<span class="gname">'+esc(dnm)+'</span>':'<span class="gpath">'+esc(mdel[2])+'</span>')+
        (mdel[4]?'<span class="gmsc">'+SG('bolt')+esc(mdel[4])+'ms</span>':'')+'</div>';
+    if(dnm==='SDK - Get Notice'&&P.kvrows){
+      for(var gi3=0;gi3<P.kvrows.length;gi3++){
+        var krn=P.kvrows[gi3];
+        if(/content/i.test(String(krn[0]))&&String(krn[1]).trim()&&String(krn[1])!=='—'){
+          h+='<div class="gsub"><span class="gname">'+esc(krn[1])+'</span></div>';break;
+        }
+      }
+    }
   } else if(lcn){
     h+='<div class="gsub"><span class="lcntag">'+SG('login')+esc(nm)+'</span></div>'+
        '<div class="lcnid">';
@@ -1300,8 +1329,13 @@ function cardHtml(c,idx){
     if(metas.length>MAXM)h+='<span class="gmore">+'+(metas.length-MAXM)+' '+SG('chev')+'</span>';
     h+='</div>';
   }
-  h+='<div class="gdet"><div class="gdi"><div class="gdc">'+detailHtml(e,P)+'</div></div></div></div>'+
-     '<div class="gopen">'+SG('chev')+'</div></div>';
+  /* r116 (owner: "log detail muncul hanya jika ada error") — kartu sukses/rpc TANPA rincian & tanpa chevron: klik tidak memunculkan apa pun; rincian penuh HANYA kartu err/warn (terbuka sendiri r93). Log UTUH r50 di Copy/Unduh/Ekspor */
+  if(cat==='err'||cat==='warn'){
+    h+='<div class="gdet"><div class="gdi"><div class="gdc">'+detailHtml(e,P)+'</div></div></div></div>'+
+       '<div class="gopen">'+SG('chev')+'</div></div>';
+  } else {
+    h+='</div></div>';
+  }
   return h;
 }
 function buildGroups(){ /* urutan waktu; ulangan berurutan identik → 1 grup ×N */
@@ -1397,7 +1431,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r115'; /* r115 (owner 31 Des malam: "KEMBALIKAN KE SEBELUMNYA" + "KEMBALI KE KEMARIN APK" + "YG DI MAKSUD REPORTING BAGUS YAA DI PERBAGUS TEKS INI : report gameReady"): PANEL KEMBALI PERSIS r106 (KEMARIN APK — checkpoint APK terakhir yg benar, cf9c8be) + SATU-satunya perubahan = plat teks report sdk-server ("report gameReady" dst.) diperbagus — ikon send + keluarga cyan; resource path (teks hilang r110-r112) KEMBALI via .gpath r106; widget SDK config & tumpukan k:v r109-r114 DIHAPUS balik; PANEL_R 114→115 (ronde r107-r114 = percobaan yg dibatalkan owner) — "check server itu di dalam apk dengan tujuan apakah ada file baru di folder root sehingga apk selalu baca isi folder Root server selalu terbaru, bukan malah tambah tab di website" — bukti cek tetap hidup di Console sebagai kartu RES (r103: GET /bs/manifest.json · 200 · SUCCESS!!! per buka APK) + ring /net · plat serif r103 & lembar raw gelap r103 tetap · log UTUH (r50), mesin log index.js tidak berubah */
+var PANEL_R='r116'; /* r116 (owner 1 Jan: "ngapain cuma baca path taruh di log" + "/v1/system/init itu kan bisa di ganti jadi SDK System Prepare For initializing" + "contoh jadi SDK - Get Notice lalu bawahnya isinya" + "log gak boleh di klik untuk muncul detail!! dan log detail muncul hanya jika ada error"): path mentah diganti nama berarti (init/getNotice = usulan+verbatim owner, resource = nama berkas), rincian hanya kartu error — r115 (owner 31 Des malam: "KEMBALIKAN KE SEBELUMNYA" + "KEMBALI KE KEMARIN APK" + "YG DI MAKSUD REPORTING BAGUS YAA DI PERBAGUS TEKS INI : report gameReady"): PANEL KEMBALI PERSIS r106 (KEMARIN APK — checkpoint APK terakhir yg benar, cf9c8be) + SATU-satunya perubahan = plat teks report sdk-server ("report gameReady" dst.) diperbagus — ikon send + keluarga cyan; resource path (teks hilang r110-r112) KEMBALI via .gpath r106; widget SDK config & tumpukan k:v r109-r114 DIHAPUS balik; PANEL_R 114→115 (ronde r107-r114 = percobaan yg dibatalkan owner) — "check server itu di dalam apk dengan tujuan apakah ada file baru di folder root sehingga apk selalu baca isi folder Root server selalu terbaru, bukan malah tambah tab di website" — bukti cek tetap hidup di Console sebagai kartu RES (r103: GET /bs/manifest.json · 200 · SUCCESS!!! per buka APK) + ring /net · plat serif r103 & lembar raw gelap r103 tetap · log UTUH (r50), mesin log index.js tidak berubah */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
