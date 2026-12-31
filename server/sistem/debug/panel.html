@@ -8,6 +8,24 @@
 <style>
 /* ═══════════════════════════════════════════════════════════════════
 /* ═══════════════════════════════════════════════════════════════════
+   DEBUG CONSOLE HD — ronde-111 (owner 31 Des, 2 screenshot r110: "ituu kotak
+   aja ngapain di Bikin melengkung jadi gk pas kan tulisannya" + "dan itu serasa
+   judul nya ada 2 baris" + "khusus reporting di bikin menarik beda dan jelasss"):
+   (1) JUDUL SATU BARIS + PLAT KOTAK — nama event yang semula di baris kedua
+       sendiri (.gsub, pill membulat 13px) NAIK KE BARIS WIDGET (.gtop): judul
+       kini SATU baris [icon][chip server][nama event][pil status][jam]; plat
+       nama event = KOTAK (border-radius 4px) dengan padding pas — tulisan
+       tidak sesak, identitas dash gradien emas r103 tetap; gsub-center r110
+       gugur bersama baris kedua itu; loginchecknative: tag ikut ke baris judul
+       (strip identitas .lcnid tetap di bawah);
+   (2) KARTU REPORTING KHAS — seluruh aliran report sdk-server (SDK config ·
+       POST /v1/... · user registerVisitor · report N Type) = keluarga sendiri:
+       garis kiri cyan solid + tint cyan + ikon kotak cyan SOLID (putih) +
+       ikon send; badge ReportDataType (RDT verbatim main.min.js @891249)
+       inline di judul; error/warn sdk-server TETAP merah/amber (r110 menang);
+   panel.html = satu-satunya file yang berubah (tampilan saja; log UTUH r50;
+   mesin log index.js tidak berubah; tanpa auto-refresh).
+   ═══════════════════════════════════════════════════════════════════
    DEBUG CONSOLE HD — ronde-107 (owner 31 Des, review r106: "saat log di klik
    muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah
    "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg
@@ -501,20 +519,22 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gmeta .gm-it{display:inline-flex;align-items:center;gap:4px;padding:2.5px 9px 2.5px 7px;border-radius:999px;border:1px solid #e2e8f0;background:#f1f5f9}
 .gmeta .gm-it .sgi{width:11px;height:11px;color:#b45309}
 
-/* ─── r102 Bagian A: KARTU DUA WIDGET — baris atas = [chip server] + [pill status]
-   saja; keterangan (nama event + badge enum) pindah ke bawah (.gsub) ─── */
+/* ─── r102 Bagian A: KARTU DUA WIDGET — baris atas = [chip server] + [pill status];
+   r111: nama event ikut baris atas itu (judul SATU baris) ─── */
 .gsub{display:flex;align-items:center;gap:6px;margin-top:7px;min-width:0;flex-wrap:wrap}
-/* r103 — SUB-JUDUL ELEGAN (owner: "kalau hanya di bold terasa kurang elegan mewah
-   menarik") — plat serif italic + dash gradien emas (gaya utitle/brand), bukan
-   bold polos; tanpa emoji, tanpa gambar */
-.gsub{display:flex;align-items:center;gap:6px;margin-top:7px;min-width:0;flex-wrap:wrap}
-.gsub.center{justify-content:center}
-.gsub .gname{display:inline-flex;align-items:center;gap:8px;max-width:100%;
-  padding:7px 16px;border-radius:13px;background:linear-gradient(180deg,#ffffff,#f6f8fb);
-  border:1px solid var(--gold-line);box-shadow:0 1px 5px rgba(180,83,9,.10);
-  font:italic 700 13px/1.4 var(--serif);color:#1f2937;
+/* r111 — PLAT KOTAK DI BARIS JUDUL (owner 31 Des: "itu kotak aja ngapain di bikin
+   melengkung jadi gk pas kan tulisannya" + "dan itu serasa judul nya ada 2 baris")
+   — nama event NAIK ke baris widget (.gtop) sehingga judul = SATU baris
+   [chip server][nama event][pil status][jam], dan platnya KOTAK (border-radius
+   4px — bukan membulat 13px) dengan padding pas agar tulisan rapi tidak sesak;
+   dash gradien emas tetap (identitas elegan r103, gaya utitle/brand); tanpa
+   emoji, tanpa gambar */
+.gtop .gname{flex:none;display:inline-flex;align-items:center;gap:7px;max-width:100%;
+  padding:4.5px 11px;border-radius:4px;background:linear-gradient(180deg,#ffffff,#f6f8fb);
+  border:1px solid var(--gold-line);box-shadow:0 1px 4px rgba(180,83,9,.10);
+  font:italic 700 12.5px/1.3 var(--serif);color:#1f2937;
   overflow-wrap:anywhere;word-break:break-word}
-.gsub .gname::before{content:'';width:14px;height:2px;border-radius:2px;flex:none;
+.gtop .gname::before{content:'';width:12px;height:2px;border-radius:1px;flex:none;
   background:linear-gradient(90deg,var(--gold),var(--gold2))}
 /* r103 — KARTU RES = cek resource server (:9000) khas cyan, bukan baris senyap */
 .gcard.res{border-left:4px solid #0891b2;
@@ -527,7 +547,7 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
   background:linear-gradient(180deg,rgba(13,148,136,.07),rgba(13,148,136,.01) 58%),#fff;
   box-shadow:0 4px 18px rgba(13,148,136,.10)}
 .gcard.lcn.err{border-left-color:#dc2626}
-.gcard.lcn .gsub .lcntag{flex:none;display:inline-flex;align-items:center;gap:4px;
+.gcard.lcn .lcntag{flex:none;display:inline-flex;align-items:center;gap:4px; /* r111: tag pindah ke baris judul — selepas dari .gsub */
   font:800 9px/1 var(--mono);letter-spacing:.6px;color:#0f766e;padding:4px 9px;border-radius:999px;
   border:1px solid rgba(13,148,136,.35);background:rgba(13,148,136,.08);text-transform:uppercase}
 .gcard.lcn.err .lcntag{color:#b91c1c;border-color:rgba(220,38,38,.35);background:rgba(220,38,38,.08)}
@@ -540,6 +560,17 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gcard.lcn .lcnid .lid .lv{overflow-wrap:anywhere;word-break:break-word;min-width:0}
 .gcard.lcn .lcnid .lid.tok-ok{border-color:rgba(5,150,105,.4);background:rgba(5,150,105,.07)}
 .gcard.lcn .lcnid .lid.tok-bad{border-color:rgba(220,38,38,.4);background:rgba(220,38,38,.06)}
+
+/* ─── r111: KARTU REPORTING (owner: "khusus reporting di bikin menarik beda dan
+   jelasss") — aliran report sdk-server (SDK config · POST /v1/... · user
+   registerVisitor · report N Type) = keluarga khas: garis kiri cyan solid +
+   tint cyan + ikon kotak cyan SOLID (putih di atas cyan) — beda sekali lirik
+   dari kartu server lain; badge ReportDataType (RDT verbatim main.min.js
+   @891249) inline di judul; kartu error/warn sdk-server TETAP merah/amber
+   penuh (r110 menang); tanpa emoji, tanpa gambar */
+.gcard.rep{border-left:4px solid #0284c7;
+  background:linear-gradient(180deg,rgba(2,132,199,.07),rgba(2,132,199,.015) 58%),#fff;
+  box-shadow:0 4px 18px rgba(2,132,199,.10)}
 
 /* ─── r102 Bagian A: RINCIAN KLIK = GRID CHIP k:v (tabel kvt ganti grid chip) ─── */
 .kgrid{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
@@ -1247,9 +1278,10 @@ function gToken(t){
 }
 /* cardHtml — kartu widget r102 Bagian A (rencana owner "layout kartu dua widget
    [server] chip + [SUCCESS!!!] pill dengan keterangan di bawah"): baris atas kartu
-   = DUA widget saja — chip server berwarna + pil status SOLID — lalu keterangan di
-   bawah (.gsub: nama event + badge enum report); token k:v tetap chip berikon di
-   bawahnya; kartu error TERBUKA OTOMATIS (r93); baris http = widget delivery
+   = DUA widget saja — chip server berwarna + pil status SOLID — r111: nama event
+   (+ badge enum report) NAIK ke baris widget itu (judul SATU baris, plat kotak);
+   token k:v tetap chip berikon di bawahnya; kartu error TERBUKA OTOMATIS (r93);
+   baris http = widget delivery
    (metode+status di baris widget, path+ms di keterangan); kartu battle khas
    (BattleStart/BattleEnd — kata ASLI game); WIDGET loginchecknative = kartu khas
    teal dengan strip identitas (kunci ASLI baris — uid/username/token/usermode/os/
@@ -1276,6 +1308,7 @@ function cardHtml(c,idx){
      cadangan = tingkat keparahan) — SEUKURAN FONT, warna ikut server */
   var iname=EMAP[P.ico]||SVRICO[String(P.label).toLowerCase()]||(cat==='err'?'alert':cat==='warn'?'warn':'gear');
   if(cat==='err')iname='alert';else if(cat==='warn')iname='warn'; /* r110: ikon error/warning selalu jelas */
+  if(rep)iname='send'; /* r111: kartu reporting = ikon send (report terkirim) */
   /* r98 — JENIS REPORT = badge enum ReportDataType ASLI main.min.js (RDT @891249):
      sumber pertama = baris server sendiri ("report 3 EnterGame" — report.js r98),
      sumber kedua = token dataType (baris lama). Verbatim — nol karangan. */
@@ -1297,12 +1330,23 @@ function cardHtml(c,idx){
   /* r102 Bagian A — loginchecknative = widget khas (endpoint HTTP ASLI login-server,
      dex singersmooth.onLoginFinished — bukti server/login-server/index.js:413) */
   var lcn=!mdel&&String(P.label).toLowerCase()==='login-server'&&nm==='loginchecknative';
+  /* r111 — kartu reporting = aliran report sdk-server (bukan delivery :9000,
+     bukan battle, bukan loginchecknative); ERROR/WARN tetap merah/amber (r110) */
+  var rep=!lcn&&!resc&&!mbtl&&(cat==='ok'||cat==='rpc')&&String(P.label).toLowerCase()==='sdk-server';
   var stc=P.st==='SUCCESS!!!'?'ok':(P.st==='FAILED!!!'||P.st==='ERROR')?'err':'warn';
-  /* r102 Bagian A — BARIS ATAS = DUA WIDGET: [chip server] + [pil status] (+ waktu) */
-  var h='<div class="gcard '+cat+(mbtl?' btl':'')+(lcn?' lcn':'')+(resc?' res':'')+(open?' open':'')+'" data-gi="'+idx+'"'+((cat==='ok'||cat==='rpc')&&!lcn&&!resc?' style="border-left-color:'+col+'"':'')+'>'+
+  /* r102 Bagian A — BARIS ATAS = DUA WIDGET: [chip server] + [pil status] (+ waktu);
+     r111: + nama event (plat KOTAK) & badge RDT — judul SATU baris */
+  var ttl='';
+  if(!mdel){ /* r111: nama event di baris judul — bukan baris kedua lagi */
+    if(lcn)ttl='<span class="lcntag">'+SG('login')+esc(nm)+'</span>';
+    else if(nm)ttl='<span class="gname">'+esc(nm)+'</span>'+
+      (renum?'<span class="renum">'+SG('send')+esc(renum)+'</span>':'');
+  }
+  var h='<div class="gcard '+cat+(mbtl?' btl':'')+(lcn?' lcn':'')+(resc?' res':'')+(rep?' rep':'')+(open?' open':'')+'" data-gi="'+idx+'"'+((cat==='ok'||cat==='rpc')&&!lcn&&!resc?' style="border-left-color:'+col+'"':'')+'>'+
     '<div class="gmain"><div class="gtop">'+
-      '<span class="gico" style="'+(cat==='err'?'background:#dc2626;color:#fff;border:1px solid #dc2626':cat==='warn'?'background:#d97706;color:#fff;border:1px solid #d97706':'color:'+col+';background:'+col+'1f;border:1px solid '+col+'44')+'">'+SG(iname)+'</span>'+
+      '<span class="gico" style="'+(cat==='err'?'background:#dc2626;color:#fff;border:1px solid #dc2626':cat==='warn'?'background:#d97706;color:#fff;border:1px solid #d97706':rep?'background:#0284c7;color:#fff;border:1px solid #0284c7':'color:'+col+';background:'+col+'1f;border:1px solid '+col+'44')+'">'+SG(iname)+'</span>'+
       '<span class="gsrv" style="background:'+col+'">'+esc(P.label)+'</span>'+
+      ttl+
       (mdel?
         '<span class="gmeth'+(/^POST$/.test(mdel[1])?' post':'')+'">'+esc(mdel[1])+'</span>'+
         (mdel[3]?'<span class="gstt '+(+mdel[3]>=400?'bad':'ok')+'">'+esc(mdel[3])+'</span>':'')
@@ -1329,15 +1373,13 @@ function cardHtml(c,idx){
   if(mdel){
     if(mdel[4])h+='<div class="gsub"><span class="gmsc">'+SG('bolt')+esc(mdel[4])+'ms</span></div>'; /* r110: path mentah tak lagi di badan — ms saja */
   } else if(lcn){
-    h+='<div class="gsub"><span class="lcntag">'+SG('login')+esc(nm)+'</span></div>'+
-       '<div class="lcnid">';
+    /* r111: tag loginchecknative pindah ke baris judul — strip identitas tetap */
+    h+='<div class="lcnid">';
     for(var li=0;li<metas.length&&li<12;li++)h+=lidHtml(String(metas[li]));
     h+='</div>';
   } else {
-    var ctr=(!renum&&String(nm).length<=24)?' gsub-center':''; /* r110: keterangan pendek di tengah */
-    h+='<div class="gsub'+ctr+'"><span class="gname">'+esc(nm)+'</span>'+
-       (renum?'<span class="renum">'+SG('send')+esc(renum)+'</span>':'')+'</div>';
-
+    /* r111: nama event + badge ReportDataType sudah di baris judul (SATU baris,
+       plat kotak) — tanpa baris keterangan kedua; token k:v tetap chip di bawah */
   }
   if(metas.length&&!lcn&&cat!=='err'&&cat!=='warn'){ /* r108: error/warn = badan padat (dua widget + keterangan), data penuh di rincian */
     h+='<div class="gmeta">';
@@ -1453,7 +1495,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r108'; /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
+var PANEL_R='r109'; /* r111 (owner 31 Des: "ituu kotak aja ngapain di Bikin melengkung jadi gk pas kan tulisannya" + "dan itu serasa judul nya ada 2 baris" + "khusus reporting di bikin menarik beda dan jelasss"): judul kartu SATU baris — nama event (+ badge ReportDataType verbatim) naik ke baris widget, plat KOTAK 4px bukan membulat; kartu reporting sdk-server khas cyan (ikon kotak solid + ikon send); loginchecknative tag di baris judul; log UTUH (r50), mesin log tidak berubah */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
