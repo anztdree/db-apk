@@ -507,10 +507,12 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 /* r103 — SUB-JUDUL ELEGAN (owner: "kalau hanya di bold terasa kurang elegan mewah
    menarik") — plat serif italic + dash gradien emas (gaya utitle/brand), bukan
    bold polos; tanpa emoji, tanpa gambar */
+.gsub{display:flex;align-items:center;gap:6px;margin-top:7px;min-width:0;flex-wrap:wrap}
+.gsub.center{justify-content:center}
 .gsub .gname{display:inline-flex;align-items:center;gap:8px;max-width:100%;
-  padding:6px 14px;border-radius:12px;background:linear-gradient(180deg,#ffffff,#f6f8fb);
-  border:1px solid var(--line);box-shadow:0 1px 3px rgba(15,23,42,.06);
-  font:italic 700 12.5px/1.4 var(--serif);color:#1f2937;
+  padding:7px 16px;border-radius:13px;background:linear-gradient(180deg,#ffffff,#f6f8fb);
+  border:1px solid var(--gold-line);box-shadow:0 1px 5px rgba(180,83,9,.10);
+  font:italic 700 13px/1.4 var(--serif);color:#1f2937;
   overflow-wrap:anywhere;word-break:break-word}
 .gsub .gname::before{content:'';width:14px;height:2px;border-radius:2px;flex:none;
   background:linear-gradient(90deg,var(--gold),var(--gold2))}
@@ -562,11 +564,7 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 /* r103 — RINCIAN KLIK MEWAH (owner: "terlihat sangat polos, tidak rapi, tidak
    enak di pandang") — strip kepala + lembar terminal gelap beraksen warna */
 .gdet-top{display:none} /* r108: dihapus — duplikat widget row */
-.gsub .gpathc{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:4px 10px;
-  border-radius:9px;border:1px solid rgba(2,132,199,.30);background:rgba(2,132,199,.06);
-  font:600 11px/1.4 var(--mono);color:#0c4a6e;min-width:0}
-.gsub .gpathc .sgi{width:11px;height:11px;color:#0284c7;flex:none}
-.gsub .gpathc span{overflow-wrap:anywhere;word-break:break-all;min-width:0}
+ /* r110: .gpathc dihapus — path mentah tidak lagi di badan kartu (Network/Copy) */
 .gdet-raw{margin-top:9px;border-radius:10px;background:#0f172a;color:#cbd5e1;
   font:500 10.5px/1.6 var(--mono);padding:10px 12px;white-space:pre-wrap;word-break:break-word;
   overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px rgba(148,163,184,.14)}
@@ -791,7 +789,7 @@ function KICO(k){
 /* gaya R19-R22: regex emoji WAJIB alternation literal + u-flag (bukan charclass — bug surrogate r19) */
 var RE2=new RegExp('^\\[(\\d{2}:\\d{2}:\\d{2})\\] (🚀|🎫|⚔️|💬|🏰|🐞|🛰️|☕|⚙️|🔧|🚨|⚠️|🧹|✅|🌐|❌|📨|🔌|⏳|🛠️|📄) \\[([A-Za-z-]+)\\](\\[ERROR\\]|\\[WARN\\])? ?\\n?([\\s\\S]*)$','u'); /* r42: + 🛠️📄 · r49: label boleh kapital (SISTEM) */
 var RE=/^\[(\d{2}:\d{2}:\d{2})\] \[([a-z-]+)\](\[ERROR\]|\[WARN\])? ?(.*)$/;
-function isErr(s){return /🚨|❌|\[ERROR\]|crashed|GAGAL|FATAL/i.test(s);}
+function isErr(s){return /🚨|❌|\[ERROR\]|crashed|GAGAL|FATAL|FAILED/i.test(s);} /* r110: +FAILED — kartu Downloading … FAILED. putih → merah */
 function isWarn(s){return /⚠️|\[WARN\]|⏳/.test(s);}
 /* r94 — pil ALL/ERROR dihapus bersama dua tab log (owner: "2 log ini tetep tidak
    efektif .. saya mau 1 pakai yg CONSOLE tab saja"): filter tinggal SRV (chip 5
@@ -805,7 +803,7 @@ function parseEntry(l){
   if(m){t=m[1];ico=m[2];comp=m[3].toLowerCase();tag=m[4]||'';body=m[5].replace(/^\n/,'');}
   else if(m2){t=m2[1];ico='';comp=m2[2].toLowerCase();tag=m2[3]||'';body=m2[4];}
   var isEcho=false; /* r32: baris gema ↳ dihapus — gema 404 kini teks ASLI klien, INFO */
-  var isE=!isEcho&&(tag==='[ERROR]'||isErr(body)),isW=!isEcho&&!isE&&(tag==='[WARN]'||isWarn(body));
+  var isE=!isEcho&&(tag==='[ERROR]'||(!tag&&isErr(body))),isW=!isEcho&&!isE&&(tag==='[WARN]'||(!tag&&isWarn(body))); /* r110: tag server = kebenaran — baris [WARN] tetap kuning walau badan memuat FAILED */
   /* r42: body ber-label "[ label ]" (format contoh owner) — klasifikasi rpc/net dari PESAN setelah label */
   var lm=/ \[ [^\]]+ \] /.exec(body);var msg=lm?body.slice(lm.index+lm[0].length):body;
   var sev=isE?'err':isW?'warn':/^GET |^POST |^http /.test(msg)?'net':/ SUCCESS!!!| FAILED!!!/.test(msg)||/^connect |^server disconnect|^verify /.test(msg)?'rpc':'log';
@@ -1277,6 +1275,7 @@ function cardHtml(c,idx){
   /* r98 — ikon kartu = SVG per peran (emoji kawat → EMAP, label server → ikon server,
      cadangan = tingkat keparahan) — SEUKURAN FONT, warna ikut server */
   var iname=EMAP[P.ico]||SVRICO[String(P.label).toLowerCase()]||(cat==='err'?'alert':cat==='warn'?'warn':'gear');
+  if(cat==='err')iname='alert';else if(cat==='warn')iname='warn'; /* r110: ikon error/warning selalu jelas */
   /* r98 — JENIS REPORT = badge enum ReportDataType ASLI main.min.js (RDT @891249):
      sumber pertama = baris server sendiri ("report 3 EnterGame" — report.js r98),
      sumber kedua = token dataType (baris lama). Verbatim — nol karangan. */
@@ -1328,18 +1327,17 @@ function cardHtml(c,idx){
   }
   /* r102 — KETERANGAN DI BAWAH WIDGET */
   if(mdel){
-    h+='<div class="gsub"><span class="gpathc">'+SG('path')+'<span>'+esc(mdel[2])+'</span></span>'+
-       (mdel[4]?'<span class="gmsc">'+SG('bolt')+esc(mdel[4])+'ms</span>':'')+'</div>';
+    if(mdel[4])h+='<div class="gsub"><span class="gmsc">'+SG('bolt')+esc(mdel[4])+'ms</span></div>'; /* r110: path mentah tak lagi di badan — ms saja */
   } else if(lcn){
     h+='<div class="gsub"><span class="lcntag">'+SG('login')+esc(nm)+'</span></div>'+
        '<div class="lcnid">';
     for(var li=0;li<metas.length&&li<12;li++)h+=lidHtml(String(metas[li]));
     h+='</div>';
   } else {
-    h+='<div class="gsub"><span class="gname">'+esc(nm)+'</span>'+
+    var ctr=(!renum&&String(nm).length<=24)?' gsub-center':''; /* r110: keterangan pendek di tengah */
+    h+='<div class="gsub'+ctr+'"><span class="gname">'+esc(nm)+'</span>'+
        (renum?'<span class="renum">'+SG('send')+esc(renum)+'</span>':'')+'</div>';
-    if(c.httpInfo)h+='<div class="gsub"><span class="gpathc">'+SG('path')+'<span>'+esc(c.httpInfo.path)+'</span></span>'+
-       (c.httpInfo.ms?'<span class="gmsc">'+SG('bolt')+esc(c.httpInfo.ms)+'ms</span>':'')+'</div>';
+
   }
   if(metas.length&&!lcn&&cat!=='err'&&cat!=='warn'){ /* r108: error/warn = badan padat (dua widget + keterangan), data penuh di rincian */
     h+='<div class="gmeta">';
@@ -1455,7 +1453,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r107'; /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
+var PANEL_R='r108'; /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}

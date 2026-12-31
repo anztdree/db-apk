@@ -255,7 +255,7 @@ function ICON(line, sev, tag) {
   EPS.sort();
   srv.listen(c.port, c.host || '127.0.0.1', function () {
     LOG('sdk-server :' + c.port + ' online SUCCESS!!! · serverurl:http://' + (c.host || '127.0.0.1') + ':' + c.port + ' · ready:' + (EPS.length ? EPS.join(' + ') : 'files:0 · answer data:{} empty')); /* r45: nama server + fase · r47: ready dari disk · r108 dipulihkan (owner: bukan di hapus tapi di perjelas) */
-    LOG('sdk config SUCCESS!!! · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
+    LOG('SDK config SUCCESS!!! · loginTypes:' + JSON.stringify((c.answer && c.answer.loginTypes) || ['1']) +
         ' · uid:' + ((c.answer && c.answer.user && c.answer.user.uid) || '1001'));
     /* r68: SELF-CHECK FILE CAMPURAN — bukti HP 26 Des: sistem/debug sudah r67 tapi
        folder sdk-server masih lama (log "uid:?") → menu user panel KOSONG tanpa
