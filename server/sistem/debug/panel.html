@@ -460,7 +460,7 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
     box-shadow:0 4px 18px rgba(217,119,6,.15)} /* r109: baris warning jelas kuning */
 .gcard.btl{border-left:4px solid #ea580c;background:linear-gradient(180deg,rgba(234,88,12,.07),rgba(234,88,12,.01) 58%),#fff;
   box-shadow:0 4px 18px rgba(234,88,12,.10)}
-/* r111: kartu REPORTING — identitas pink khusus (owner: dibikin menarik beda dan jelas) */
+/* r111 revisi: kartu REPORTING — identitas pink khusus (owner: menarik beda dan jelas) */
 .gcard.rep{border:1.5px solid rgba(219,39,119,.5);border-left:4px solid #db2777;
   background:linear-gradient(180deg,rgba(219,39,119,.10),rgba(219,39,119,.02) 60%),#fff;
   box-shadow:0 4px 18px rgba(219,39,119,.14)}
@@ -509,15 +509,15 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 
 /* ─── r102 Bagian A: KARTU DUA WIDGET — baris atas = [chip server] + [pill status]
    saja; keterangan (nama event + badge enum) pindah ke bawah (.gsub) ─── */
-.gsub{display:flex;align-items:center;gap:6px;margin-top:5px;min-width:0;flex-wrap:wrap}
+.gsub{display:flex;align-items:center;gap:6px;margin-top:7px;min-width:0;flex-wrap:wrap}
 /* r103 — SUB-JUDUL ELEGAN (owner: "kalau hanya di bold terasa kurang elegan mewah
    menarik") — plat serif italic + dash gradien emas (gaya utitle/brand), bukan
    bold polos; tanpa emoji, tanpa gambar */
-.gsub{display:flex;align-items:center;gap:6px;margin-top:5px;min-width:0;flex-wrap:wrap}
+.gsub{display:flex;align-items:center;gap:6px;margin-top:7px;min-width:0;flex-wrap:wrap}
 .gsub.center{justify-content:center}
 .gsub .gname{display:inline-flex;align-items:center;gap:8px;max-width:100%;
   font:italic 700 13.5px/1.4 var(--serif);color:#1f2937;
-  overflow-wrap:anywhere;word-break:break-word} /* r111: kotak dihapus — subtitle bersih, tulisan pas */
+  overflow-wrap:anywhere;word-break:break-word} /* r111 revisi: kotak dihapus — subtitle bersih */
 .gsub .gname::before{content:'';width:14px;height:2px;border-radius:2px;flex:none;
   background:linear-gradient(90deg,var(--gold),var(--gold2))}
 /* r103 — KARTU RES = cek resource server (:9000) khas cyan, bukan baris senyap */
@@ -1279,9 +1279,8 @@ function cardHtml(c,idx){
   /* r98 — ikon kartu = SVG per peran (emoji kawat → EMAP, label server → ikon server,
      cadangan = tingkat keparahan) — SEUKURAN FONT, warna ikut server */
   var iname=EMAP[P.ico]||SVRICO[String(P.label).toLowerCase()]||(cat==='err'?'alert':cat==='warn'?'warn':'gear');
-  if(cat==='err')iname='alert';else if(cat==='warn')iname='warn'; /* r110: ikon error/warning selalu jelas */
-  var rep=/^report( |BattlleLog|$)/.test(nm); /* r111: kartu reporting */
-  if(rep&&cat!=='err'&&cat!=='warn')iname='send';
+  if(cat==='err')iname='alert';else if(cat==='warn')iname='warn';
+  if(rep&&cat!=='err'&&cat!=='warn')iname='send'; /* r110: ikon error/warning selalu jelas */
   /* r98 — JENIS REPORT = badge enum ReportDataType ASLI main.min.js (RDT @891249):
      sumber pertama = baris server sendiri ("report 3 EnterGame" — report.js r98),
      sumber kedua = token dataType (baris lama). Verbatim — nol karangan. */
@@ -1305,7 +1304,7 @@ function cardHtml(c,idx){
   var lcn=!mdel&&String(P.label).toLowerCase()==='login-server'&&nm==='loginchecknative';
   var stc=P.st==='SUCCESS!!!'?'ok':(P.st==='FAILED!!!'||P.st==='ERROR')?'err':'warn';
   /* r102 Bagian A — BARIS ATAS = DUA WIDGET: [chip server] + [pil status] (+ waktu) */
-  var rep=/^report( |BattlleLog|$)/.test(nm); /* r109 naming: report N Enum · reportBattlleLog · report ACK */
+  var rep=/^report( |BattlleLog|$)/.test(nm); /* r111 revisi: kartu reporting identitas pink */
   var h='<div class="gcard '+cat+(mbtl?' btl':'')+(lcn?' lcn':'')+(resc?' res':'')+(rep?' rep':'')+(open?' open':'')+'" data-gi="'+idx+'"'+((cat==='ok'||cat==='rpc')&&!lcn&&!resc?' style="border-left-color:'+col+'"':'')+'>'+
     '<div class="gmain"><div class="gtop">'+
       '<span class="gico" style="'+(cat==='err'?'background:#dc2626;color:#fff;border:1px solid #dc2626':cat==='warn'?'background:#d97706;color:#fff;border:1px solid #d97706':rep?'background:#db2777;color:#fff;border:1px solid #db2776':'color:'+col+';background:'+col+'1f;border:1px solid '+col+'44')+'">'+SG(iname)+'</span>'+
@@ -1460,7 +1459,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r111'; /* r111: kotak keterangan dihapus (subtitle bersih — tulisan pas) + kartu REPORTING identitas pink (badge enum solid) */ /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
+var PANEL_R='r111'; /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
