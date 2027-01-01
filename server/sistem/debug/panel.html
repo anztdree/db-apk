@@ -503,11 +503,14 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .rephead .rl .sgi{width:13px;height:13px}
 .repbadge{font:800 10.5px/1.2 var(--mono);padding:4px 9px;border-radius:4px;
   background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);color:#fff}
-.repfail{font:800 10.5px/1.2 var(--mono);padding:4px 9px;border-radius:4px;background:rgba(0,0,0,.3);color:#fff}
 .rephead .rtime{margin-left:auto;font:600 9.5px var(--mono);color:rgba(255,255,255,.85)}
-.repbody{padding:10px 14px 12px;font:600 11.5px/1.7 var(--mono);color:#fff;
-  white-space:pre-wrap;word-break:break-word}
-.gmain{flex:1;min-width:0}.gmain{flex:1;min-width:0}
+.repbody{padding:10px 14px 12px}
+.rb-ev{font:800 12.5px/1.5 var(--mono);color:#fff}
+.rb-py{font:600 11.5px/1.7 var(--mono);color:rgba(255,255,255,.9);
+  white-space:pre-wrap;word-break:break-word;margin-top:4px}
+.rb-free{font:500 10.5px/1.6 var(--mono);color:rgba(255,255,255,.72);
+  white-space:pre-wrap;word-break:break-word;margin-top:4px}
+.gmain{flex:1;min-width:0}
 .gtop{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;flex-wrap:wrap}
 .gico{flex:none;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center}
 .gico .sgi{width:13px;height:13px}
@@ -1345,9 +1348,13 @@ function cardHtml(c,idx){
         '<span class="rl">'+SG('send')+'REPORT</span>'+
         (renum?'<span class="repbadge">'+esc(renum)+'</span>':'')+
         (c.n>1?'<span class="repbadge">×'+c.n+'</span>':'')+
-        (cat==='err'?'<span class="repfail">FAILED!!!</span>':'')+
         '<span class="rtime">'+esc(P.t||e.t)+'</span></div>'+
-      '<div class="repbody">'+esc(P.dsp!==undefined?P.dsp:e.body)+'</div></div>';
+      '<div class="repbody">'+
+        '<div class="rb-ev">'+esc(nm)+'</div>'+
+        (metas.length?'<div class="rb-py">'+esc(metas.join('  ·  '))+'</div>':'')+
+        (P.kvrows.length?'<div class="rb-py">'+esc(P.kvrows.map(function(r){return r[0]?r[0]+': '+r[1]:r[1];}).join('\n'))+'</div>':'')+
+        (P.free.length?'<div class="rb-free">'+esc(P.free.join('\n'))+'</div>':'')+
+      '</div></div>';
     return h;
   }
   /* r102 — KETERANGAN DI BAWAH WIDGET */
@@ -1478,7 +1485,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r115'; /* r113: oval→kotak 4px · chip Data– hilang · request sama merge ×N (ms tak memecah) · kartu resource = nama berkas + path · badge enum tanpa uppercase */ /* r112 (owner 1 Jan, 5 poin): nol oval & nol klik — rincian hanya error/bug, selalu tampil · kartu resource bermakna (path chip berkasnya) · loginchecknative kartu biasa (12 chip UTUH, widget khas dihapus) · badge report gameReady = gameReady2Report (verbatim main.min.js) · warn/err baris kuning/merah jelas — log UTUH (r50) */ /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
+var PANEL_R='r116'; /* r113: oval→kotak 4px · chip Data– hilang · request sama merge ×N (ms tak memecah) · kartu resource = nama berkas + path · badge enum tanpa uppercase */ /* r112 (owner 1 Jan, 5 poin): nol oval & nol klik — rincian hanya error/bug, selalu tampil · kartu resource bermakna (path chip berkasnya) · loginchecknative kartu biasa (12 chip UTUH, widget khas dihapus) · badge report gameReady = gameReady2Report (verbatim main.min.js) · warn/err baris kuning/merah jelas — log UTUH (r50) */ /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
