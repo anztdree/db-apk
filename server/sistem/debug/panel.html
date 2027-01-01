@@ -1069,14 +1069,6 @@ var MANSHOW=400,MANCACHE={}; /* r93: cache parse per entri · r112: GOPEN dihapu
 var GCC={'login-server':'#d97706','main-server':'#0d9488','chat-server':'#7c3aed','dungeon-server':'#ea580c',
   'sdk-server':'#0284c7','sistem':'#2563eb','resource':'#0891b2','debug':'#db2777',
   'engine-java':'#64748b','client-java':'#7c3aed','process':'#2563eb'}; /* r92: warna per nama server (bracket) · r96: warna 'client' dihapus — tidak ada elemen client (owner) */
-/* r114 — RFILE: peran berkas resource (keterangan kartu resource) — SEMUA sumber verbatim:
-   setting_BS_Android.bin ← native_setting/Android (config_BS.properties EntryPoint1 base64:
-     http://127.0.0.1:9006/bs/sdk/native_setting/Android + endpoint seed bs/sdk/native_setting/Android.js)
-   serversetting.json ← setting.loginserver (main.min.js: console.log("setting.loginserver:"+n.loginserver)
-     sesudah RES.getResByUrl(o+"resource/properties/serversetting.json?v="+Math.random()))
-   manifest.json ← Process (main.min.js: Process.prototype.process → XHR open("GET","./manifest.json?v="+Math.random()))
-   index-native.html / base.version / resource.version ← nama berkasnya sendiri (fakta disk r47) */
-var RFILE={'setting_BS_Android.bin':'native_setting/Android','serversetting.json':'setting.loginserver','manifest.json':'Process'};
 /* r93: chip = 5 server SAJA (owner: "elemen judul cuma ada 5") — SISTEM bukan chip &
    bukan kartu; r96: entri client tidak ada lagi (semua entri :9005 = kartu sdk-server) */
 var SRVCHIP=[['login-server','#d97706'],['main-server','#0d9488'],['chat-server','#7c3aed'],
@@ -1279,7 +1271,7 @@ function cardHtml(c,idx){
      cadangan = tingkat keparahan) — SEUKURAN FONT, warna ikut server */
   var rep=/^report( |BattlleLog|$)/.test(String(P.name||'')); /* r111: kartu reporting */
   var iname=EMAP[P.ico]||SVRICO[String(P.label).toLowerCase()]||(cat==='err'?'alert':cat==='warn'?'warn':'gear');
-  if(cat==='err')iname='alert';else if(cat==='warn')iname='warn';else if(rep)iname='send'; /* r110/r112 */ /* r110: ikon error/warning selalu jelas */
+  if(rep)iname='send';else if(cat==='err')iname='alert';else if(cat==='warn')iname='warn'; /* r113: ikon reporting SELALU send */ /* r110/r112 */ /* r110: ikon error/warning selalu jelas */
   /* r98 — JENIS REPORT = badge enum ReportDataType ASLI main.min.js (RDT @891249):
      sumber pertama = baris server sendiri ("report 3 EnterGame" — report.js r98),
      sumber kedua = token dataType (baris lama). Verbatim — nol karangan. */
@@ -1305,13 +1297,13 @@ function cardHtml(c,idx){
   var rep=/^report( |BattlleLog|$)/.test(nm); /* r111 revisi: kartu reporting identitas pink */
   var h='<div class="gcard '+cat+(mbtl?' btl':'')+(resc?' res':'')+(rep?' rep':'')+'" data-gi="'+idx+'"'+((cat==='ok'||cat==='rpc')&&!resc?' style="border-left-color:'+col+'"':'')+'>'+
     '<div class="gmain"><div class="gtop">'+
-      '<span class="gico" style="'+(cat==='err'?'background:#dc2626;color:#fff;border:1px solid #dc2626':cat==='warn'?'background:#d97706;color:#fff;border:1px solid #d97706':rep?'background:#db2777;color:#fff;border:1px solid #db2776':'color:'+col+';background:'+col+'1f;border:1px solid '+col+'44')+'">'+SG(iname)+'</span>'+
+      '<span class="gico" style="'+(rep?'background:#db2777;color:#fff;border:1px solid #db2776':cat==='err'?'background:#dc2626;color:#fff;border:1px solid #dc2626':cat==='warn'?'background:#d97706;color:#fff;border:1px solid #d97706':'color:'+col+';background:'+col+'1f;border:1px solid '+col+'44')+'">'+SG(iname)+'</span>'+
       '<span class="gsrv" style="background:'+col+'">'+esc(P.label)+'</span>'+
       (mdel?
         '<span class="gmeth'+(/^POST$/.test(mdel[1])?' post':'')+'">'+esc(mdel[1])+'</span>'+
         (mdel[3]?'<span class="gstt '+(+mdel[3]>=400?'bad':'ok')+'">'+esc(mdel[3])+'</span>':'')
         :'')+
-      (P.st?'<span class="gstat '+stc+'">'+(P.st==='SUCCESS!!!'?SG('check'):(P.st==='FAILED!!!'||P.st==='ERROR')?SG('x'):'')+esc(P.st)+'</span>':'')+
+      (P.st&&!rep?'<span class="gstat '+stc+'">'+(P.st==='SUCCESS!!!'?SG('check'):(P.st==='FAILED!!!'||P.st==='ERROR')?SG('x'):'')+esc(P.st)+'</span>':'')+ /* r113: kartu reporting TANPA pil status — itu cuma laporan (owner) */
       (c.n>1?'<span class="gmult">×'+c.n+'</span>':'')+
       '<span class="gtime">'+esc(P.t||e.t)+'</span></div>';
   /* r109 — kartu http-only (init/getNotice — tanpa kartu event logis): chip makna
@@ -1334,12 +1326,10 @@ function cardHtml(c,idx){
   }
   /* r102 — KETERANGAN DI BAWAH WIDGET */
   if(mdel){
-    if(resc){
-      var fb=mdel[2].split('/').pop();
-      var rl=RFILE[fb]||fb; /* r114: keterangan = PERAN berkas (native_setting/Android · setting.loginserver · Process) — bukan pengulangan path */
-      var ctr2=(rl.length<=24)?' gsub-center':'';
-      h+='<div class="gsub'+ctr2+'"><span class="gname">'+esc(rl)+'</span><span class="gpathc">'+SG('path')+'<span>'+esc(mdel[2])+'</span></span>'+
-       (mdel[4]?'<span class="gmsc">'+SG('bolt')+esc(mdel[4])+'ms</span>':'')+'</div>';
+    if(resc){ /* r113: keterangan = fase LOAD RESOURCE (main.min.js verbatim: reportLogToPP("endLoadResource") — fase muat resource) + path = berkasnya, dua baris terpisah */
+      h+='<div class="gsub gsub-center"><span class="gname">LoadResource</span></div>'+
+         '<div class="gsub"><span class="gpathc">'+SG('path')+'<span>'+esc(mdel[2])+'</span></span>'+
+         (mdel[4]?'<span class="gmsc">'+SG('bolt')+esc(mdel[4])+'ms</span>':'')+'</div>';
     }
     else if(mdel[4])h+='<div class="gsub"><span class="gmsc">'+SG('bolt')+esc(mdel[4])+'ms</span></div>';
   } else {
@@ -1462,7 +1452,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r114'; /* r113: oval→kotak 4px · chip Data– hilang · request sama merge ×N (ms tak memecah) · kartu resource = nama berkas + path · badge enum tanpa uppercase */ /* r112 (owner 1 Jan, 5 poin): nol oval & nol klik — rincian hanya error/bug, selalu tampil · kartu resource bermakna (path chip berkasnya) · loginchecknative kartu biasa (12 chip UTUH, widget khas dihapus) · badge report gameReady = gameReady2Report (verbatim main.min.js) · warn/err baris kuning/merah jelas — log UTUH (r50) */ /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
+var PANEL_R='r113'; /* r113: oval→kotak 4px · chip Data– hilang · request sama merge ×N (ms tak memecah) · kartu resource = nama berkas + path · badge enum tanpa uppercase */ /* r112 (owner 1 Jan, 5 poin): nol oval & nol klik — rincian hanya error/bug, selalu tampil · kartu resource bermakna (path chip berkasnya) · loginchecknative kartu biasa (12 chip UTUH, widget khas dihapus) · badge report gameReady = gameReady2Report (verbatim main.min.js) · warn/err baris kuning/merah jelas — log UTUH (r50) */ /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
