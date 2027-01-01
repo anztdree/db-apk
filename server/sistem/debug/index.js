@@ -482,7 +482,7 @@ var rpt = HTTP.createServer(function (req, res) {
         var name404 = (m404 && m404[1]) || (p404 && p404[1]) || null;
         if (name404 && hit404(name404)) {
           /* gema 404: entri ⚠️-nya sudah ada dari :9000 — cukup 1 baris INFO */
-          if (echo404(name404)) LOG('[WARN] ' + String(msg), 'sdk-server'); /* r33: FULL · r110: [WARN] — sejajar gate :9000, kartu kuning bukan putih */
+          if (echo404(name404)) LOGE(String(msg), 'sdk-server'); /* r33: FULL · r113: gema 404 = ERROR merah (owner) — sejajar gate */
         } else if (dupSeen(dupKey(kind, msg))) {
           /* bug identik berulang ≤15 dtk — entrinya sudah ada, jangan banjiri panel */
         } else {
