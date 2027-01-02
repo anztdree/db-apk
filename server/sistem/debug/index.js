@@ -339,7 +339,24 @@ var hs = HTTP.createServer(function (req, res) {
     var SU0 = userStore();
     if (!SU0.listAccounts) { res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: storeErr(SU0), storeTag: (SU0.tag && SU0.tag()) || null })); }
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, max-age=0' });
-    return res.end(JSON.stringify({ ok: true, users: SU0.listAccounts(), guestUid: (SU0.guest && SU0.guest().uid) || '1001', storeTag: (SU0.tag && SU0.tag()) || null }));
+    var urows = SU0.listAccounts();
+    /* r121: DATA PEMAIN GAME — u.state dipersist utuh oleh enterGame (u.state = st):
+       zeni/permata/item = state.totalProps._items (102=zeni 10000, 131=permata 1000,
+       134=50, 9015=1 — nilai produksi capture r28), hero = state.heros, task = state.curMainTask */
+    try { urows.forEach(function (u) {
+      var rec = null; try { rec = SU0.load(String(u.uid)); } catch (e) { }
+      var st = rec && rec.state;
+      if (st) {
+        u.game = {};
+        try { var it = (st.totalProps && st.totalProps._items) || {};
+          Object.keys(it).forEach(function (k) { var x = it[k]; var num = x && (x._num !== undefined ? x._num : x.num); if (num !== undefined) u.game['item' + k] = num; });
+        } catch (e) { }
+        try { var hs = st.heros || {}; var hk = Object.keys(hs); if (hk.length) { u.game.heroCount = hk.length; var h0 = hs[hk[0]]; var lv = h0 && h0._heroBaseAttr && h0._heroBaseAttr._level; if (lv !== undefined) u.game.heroLevel = lv; } } catch (e) { }
+        try { var t = st.curMainTask; if (t && t._id !== undefined) u.game.task = t._id; } catch (e) { }
+        try { if (rec.enterGameCount) u.game.enterCount = rec.enterGameCount; } catch (e) { }
+      }
+    }); } catch (e) { }
+    return res.end(JSON.stringify({ ok: true, users: urows, guestUid: (SU0.guest && SU0.guest().uid) || '1001', storeTag: (SU0.tag && SU0.tag()) || null }));
   }
   if (url === '/users/edit' && req.method === 'POST') {
     return readJSON(function (je, jo) {
