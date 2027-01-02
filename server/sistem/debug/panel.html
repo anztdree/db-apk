@@ -491,35 +491,20 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gcard.btl{border-left:4px solid #ea580c;background:linear-gradient(180deg,rgba(234,88,12,.07),rgba(234,88,12,.01) 58%),#fff;
   box-shadow:0 4px 18px rgba(234,88,12,.10)}
 /* r111 revisi: kartu REPORTING — identitas pink khusus (owner: menarik beda dan jelas) */
-/* r115: SLIP LAPORAN — kartu gelap bergradien penuh, teks putih — beda total dari kartu aksi putih */
-.gcard.rep{display:block;border:none;border-radius:12px;
-  background:linear-gradient(160deg,#db2777,#9d174d);color:#fff;
-  box-shadow:0 6px 20px rgba(157,23,77,.35);margin-bottom:8px}
-.gcard.rep.err{background:linear-gradient(160deg,#dc2626,#7f1d1d);
-  box-shadow:0 6px 20px rgba(153,27,27,.35)}
-.rephead{display:flex;align-items:center;gap:8px;padding:9px 14px;
-  border-bottom:1px solid rgba(255,255,255,.25)}
-.rephead .rl{display:inline-flex;align-items:center;gap:6px;font:800 11px/1 var(--mono);letter-spacing:2px;color:#fff}
-.rephead .rl .sgi{width:13px;height:13px}
-.repbadge{font:800 10.5px/1.2 var(--mono);padding:4px 9px;border-radius:4px;
-  background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);color:#fff}
-.rephead .rtime{margin-left:auto;font:600 9.5px var(--mono);color:rgba(255,255,255,.85)}
-.repbody{padding:10px 14px 12px}
-.rb-ev{display:flex;align-items:center;gap:8px;font:800 12.5px/1.4 var(--serif);
-  font-style:italic;color:#fff;margin-bottom:6px}
-.rb-ev .sgi{width:14px;height:14px;flex:none;opacity:.9}
-.rrow{display:flex;align-items:center;gap:7px;padding:4px 6px;margin:2px 0;min-width:0;
-  background:rgba(255,255,255,.08);border-radius:6px}
-.rrow .ric{flex:none;width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,.16);
+/* r119: BANNER NOTIFIKASI LAPORAN — satu strip padat, beda total dari kartu log putih */
+.repnotif{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:8px;
+  border-radius:10px;background:linear-gradient(90deg,#db2777,#be185d);color:#fff;
+  box-shadow:0 3px 12px rgba(157,23,77,.3)}
+.repnotif.err{background:linear-gradient(90deg,#dc2626,#b91c1c);box-shadow:0 3px 12px rgba(153,27,27,.3)}
+.rn-ic{flex:none;width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,.22);
   display:flex;align-items:center;justify-content:center}
-.rrow .ric .sgi{width:12px;height:12px;color:#fff}
-.rrow .rk{font:600 10.5px/1.4 var(--mono);color:rgba(255,255,255,.82);flex:none;
-  overflow-wrap:anywhere;word-break:break-word;max-width:40%}
-.rrow .rd{flex:1;min-width:10px;border-bottom:1px dotted rgba(255,255,255,.4)}
-.rrow .rv{font:700 11.5px/1.4 var(--mono);color:#fff;text-align:right;flex:none;max-width:50%;
-  overflow-wrap:anywhere;word-break:break-word}
-.rrow.pl{display:flex;align-items:flex-start}
-.rrow.pl .rv{text-align:left;flex:1;font-weight:600;color:rgba(255,255,255,.92)}
+.rn-ic .sgi{width:16px;height:16px;color:#fff}
+.rn-main{flex:1;min-width:0}
+.rn-t{font:800 11px/1.3 var(--mono);letter-spacing:1px;color:#fff}
+.rn-d{font:600 11px/1.5 var(--mono);color:rgba(255,255,255,.9);
+  overflow-wrap:anywhere;word-break:break-word;margin-top:2px}
+.rn-n{flex:none;font:800 10.5px/1 var(--mono);padding:3px 8px;border-radius:4px;background:rgba(255,255,255,.22)}
+.rn-time{flex:none;font:600 9.5px var(--mono);color:rgba(255,255,255,.85)}
 .gmain{flex:1;min-width:0}
 .gtop{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;flex-wrap:wrap}
 .gico{flex:none;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center}
@@ -665,6 +650,8 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .ubtn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ubtn:hover{color:var(--gold);border-color:var(--gold-line);background:var(--gold-soft)}
 .ubtn.del:hover{color:var(--red);border-color:rgba(220,38,38,.4);background:var(--red-soft)}
+.ubtn.lbl{width:auto;padding:0 10px;display:flex;align-items:center;gap:4px;font:700 10.5px var(--sans)}
+.ubtn.lbl.del:hover{color:var(--red);border-color:rgba(220,38,38,.4);background:var(--red-soft)}
 .uform{display:none;padding:10px 12px;background:#f7f9fc;border-bottom:1px solid #eef2f6}
 .uform.open{display:block;animation:fadeUp .16s ease-out}
 .uform .fin{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;align-items:center}
@@ -1354,30 +1341,16 @@ function cardHtml(c,idx){
     }
   }
   /* r114 — KARTU REPORTING = SLIP LAPORAN (owner: "khusus reporting di bikin beda dan jelas — itu cuma laporan", "BARIS VISUAL DI BIKIN BEDA") — struktur beda total dari kartu aksi: pita REPORT di atas (ikon send + badge jenis + waktu), isi = chip payload pink; TANPA baris widget, TANPA pil status; report gagal = pita merah + rincian tampil */
-  if(rep){ /* r115: SLIP LAPORAN — kartu gelap bergradien, teks putih, NOL bentuk kartu biasa (owner: rombak style, bukan ganti warna) */
-    var bcol=(cat==='err')?'linear-gradient(160deg,#dc2626,#7f1d1d)':'linear-gradient(160deg,#db2777,#9d174d)';
-    var h='<div class="gcard rep'+(cat==='err'?' err':'')+'" data-gi="'+idx+'">'+
-      '<div class="rephead">'+
-        '<span class="rl">'+SG('send')+'REPORT</span>'+
-        (renum?'<span class="repbadge">'+esc(renum)+'</span>':'')+
-        (c.n>1?'<span class="repbadge">×'+c.n+'</span>':'')+
-        '<span class="rtime">'+esc(P.t||e.t)+'</span></div>'+
-      '<div class="repbody">'+
-        '<div class="rb-ev">'+SG('send')+esc(nm)+'</div>';
-    /* r118: baris struk IKONIK — ikon chip per baris + kunci · titik-dua · nilai */
-    var rows=[];
-    for(var ri=0;ri<metas.length;ri++){
-      var mt=String(metas[ri]),m1=/^([A-Za-z_][\w.\[\]]{0,40}):(.*)$/.exec(mt);
-      rows.push(m1?[m1[1],m1[2]===''?'—':m1[2]]:['',mt]);
-    }
-    for(var rj=0;rj<P.kvrows.length;rj++){var r3=P.kvrows[rj];rows.push([r3[0],String(r3[1])]);}
-    for(var rk2=0;rk2<P.free.length;rk2++)rows.push(['',P.free[rk2]]);
-    for(var rl2=0;rl2<rows.length;rl2++){
-      var rw=rows[rl2];
-      if(rw[0])h+='<div class="rrow"><span class="ric">'+SG(KICO(rw[0]+':'))+'</span><span class="rk">'+esc(labelPath(rw[0]))+'</span><span class="rd"></span><span class="rv">'+esc(rw[1])+'</span></div>';
-      else h+='<div class="rrow pl"><span class="ric">'+SG('info')+'</span><span class="rv">'+esc(rw[1])+'</span></div>';
-    }
-      h+='</div></div>';
+  if(rep){ /* r119: BANNER NOTIFIKASI LAPORAN — satu strip pink/merah padat, beda total dari kartu log putih (owner: BEDA!! rombak style!!) */
+    var bcol=(cat==='err')?'linear-gradient(90deg,#dc2626,#b91c1c)':'linear-gradient(90deg,#db2777,#be185d)';
+    var h='<div class="repnotif'+(cat==='err'?' err':'')+'">'+
+      '<span class="rn-ic">'+SG('send')+'</span>'+
+      '<div class="rn-main">'+
+        '<div class="rn-t">REPORT'+(renum?' · '+esc(renum):'')+'</div>'+
+        '<div class="rn-d">'+esc(nm)+(metas.length?' · '+esc(metas.join(' · ')):'')+'</div>'+
+      '</div>'+
+      (c.n>1?'<span class="rn-n">×'+c.n+'</span>':'')+
+      '<span class="rn-time">'+esc(P.t||e.t)+'</span></div>';
     return h;
   }
   /* r102 — KETERANGAN DI BAWAH WIDGET */
@@ -1508,7 +1481,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r118'; /* r113: oval→kotak 4px · chip Data– hilang · request sama merge ×N (ms tak memecah) · kartu resource = nama berkas + path · badge enum tanpa uppercase */ /* r112 (owner 1 Jan, 5 poin): nol oval & nol klik — rincian hanya error/bug, selalu tampil · kartu resource bermakna (path chip berkasnya) · loginchecknative kartu biasa (12 chip UTUH, widget khas dihapus) · badge report gameReady = gameReady2Report (verbatim main.min.js) · warn/err baris kuning/merah jelas — log UTUH (r50) */ /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
+var PANEL_R='r119'; /* r119: kartu reporting = BANNER NOTIFIKASI padat + tombol Users berlabel teks */ /* r113: oval→kotak 4px · chip Data– hilang · request sama merge ×N (ms tak memecah) · kartu resource = nama berkas + path · badge enum tanpa uppercase */ /* r112 (owner 1 Jan, 5 poin): nol oval & nol klik — rincian hanya error/bug, selalu tampil · kartu resource bermakna (path chip berkasnya) · loginchecknative kartu biasa (12 chip UTUH, widget khas dihapus) · badge report gameReady = gameReady2Report (verbatim main.min.js) · warn/err baris kuning/merah jelas — log UTUH (r50) */ /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
@@ -1545,8 +1518,8 @@ function renderUsers(err){
       '<div class="ukv"><span class="uk">karakter</span><span class="uv">'+(u.hasData?'ada':'tidak ada')+'</span></div>'+
       '<div class="ukv"><span class="uk">tipe</span><span class="uv">'+(u.isGuest?'tamu':'akun biasa')+'</span></div></div>'+
       '<div class="uact">'+
-      '<div class="ubtn" data-act="edit" title="Edit user (username / password)"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div>'+
-      '<div class="ubtn del" data-act="del" data-u="'+esc(u.username)+'" title="Hapus user"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>'+
+      '<div class="ubtn lbl" data-act="edit" title="Edit user (username / password)"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Edit</span></div>'+
+      '<div class="ubtn lbl del" data-act="del" data-u="'+esc(u.username)+'" title="Hapus user"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Hapus</span></div>'+
       '</div></div>'+
       '<div class="uform"><div class="fin">'+
       '<input type="text" data-f="nu" placeholder="Username baru (kosong = tetap)" autocomplete="off">'+
