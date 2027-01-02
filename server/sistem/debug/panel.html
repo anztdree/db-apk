@@ -491,20 +491,30 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .gcard.btl{border-left:4px solid #ea580c;background:linear-gradient(180deg,rgba(234,88,12,.07),rgba(234,88,12,.01) 58%),#fff;
   box-shadow:0 4px 18px rgba(234,88,12,.10)}
 /* r111 revisi: kartu REPORTING — identitas pink khusus (owner: menarik beda dan jelas) */
-/* r119: BANNER NOTIFIKASI LAPORAN — satu strip padat, beda total dari kartu log putih */
-.repnotif{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:8px;
-  border-radius:10px;background:linear-gradient(90deg,#db2777,#be185d);color:#fff;
-  box-shadow:0 3px 12px rgba(157,23,77,.3)}
-.repnotif.err{background:linear-gradient(90deg,#dc2626,#b91c1c);box-shadow:0 3px 12px rgba(153,27,27,.3)}
-.rn-ic{flex:none;width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,.22);
+/* r120: KARTU REPORTING RICH — pink/merah penuh: header laporkan + baris struk berikon */
+.gcard.rep{display:block;border:none;border-radius:12px;
+  background:linear-gradient(160deg,#db2777,#9d174d);color:#fff;
+  box-shadow:0 6px 20px rgba(157,23,77,.35);margin-bottom:8px}
+.gcard.rep.err{background:linear-gradient(160deg,#dc2626,#7f1d1d);
+  box-shadow:0 6px 20px rgba(153,27,27,.35)}
+.rn-head{display:flex;align-items:center;gap:8px;padding:10px 14px 8px;
+  border-bottom:1px solid rgba(255,255,255,.25)}
+.rn-hl{display:inline-flex;align-items:center;gap:6px;font:800 11px/1 var(--mono);letter-spacing:2px;color:#fff}
+.rn-hl .sgi{width:13px;height:13px}
+.rn-bd{font:800 10.5px/1.2 var(--mono);padding:4px 9px;border-radius:4px;
+  background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);color:#fff}
+.rn-tm{margin-left:auto;font:600 9.5px var(--mono);color:rgba(255,255,255,.85)}
+.rn-rows{padding:6px 10px 10px}
+.rrow2{display:flex;align-items:center;gap:8px;padding:4px 6px;margin:2px 0;min-width:0;
+  background:rgba(255,255,255,.08);border-radius:6px}
+.ric2{flex:none;width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,.16);
   display:flex;align-items:center;justify-content:center}
-.rn-ic .sgi{width:16px;height:16px;color:#fff}
-.rn-main{flex:1;min-width:0}
-.rn-t{font:800 11px/1.3 var(--mono);letter-spacing:1px;color:#fff}
-.rn-d{font:600 11px/1.5 var(--mono);color:rgba(255,255,255,.9);
-  overflow-wrap:anywhere;word-break:break-word;margin-top:2px}
-.rn-n{flex:none;font:800 10.5px/1 var(--mono);padding:3px 8px;border-radius:4px;background:rgba(255,255,255,.22)}
-.rn-time{flex:none;font:600 9.5px var(--mono);color:rgba(255,255,255,.85)}
+.ric2 .sgi{width:12px;height:12px;color:#fff}
+.rk2{font:600 10.5px/1.4 var(--mono);color:rgba(255,255,255,.82);flex:none;max-width:38%;
+  overflow-wrap:anywhere;word-break:break-word}
+.rd2{flex:1;min-width:10px;border-bottom:1px dotted rgba(255,255,255,.4)}
+.rv2{font:700 11.5px/1.4 var(--mono);color:#fff;text-align:right;flex:none;max-width:50%;
+  overflow-wrap:anywhere;word-break:break-word}
 .gmain{flex:1;min-width:0}
 .gtop{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;flex-wrap:wrap}
 .gico{flex:none;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center}
@@ -642,8 +652,11 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .uinfo{flex:1;min-width:0}
 .uname{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);overflow-wrap:anywhere;line-height:1.3}
 .ukv{display:flex;gap:10px;font:600 10.5px/1.5 var(--mono);margin-top:3px;min-width:0}
-.ukv .uk{flex:none;width:92px;color:var(--dim)}
+.ukv .uk{flex:none;width:110px;color:var(--dim)}
 .ukv .uv{flex:1;min-width:0;color:var(--ink);overflow-wrap:anywhere;word-break:break-word}
+.ubdg{display:inline-block;font:700 9.5px/1 var(--sans);padding:3px 8px;border-radius:4px;
+  margin:2px 4px 2px 0;background:var(--gold-soft);border:1px solid var(--gold-line);color:#92400e}
+.ubdg.ses{background:rgba(37,99,235,.1);border-color:rgba(37,99,235,.3);color:#1d4ed8}
 .uact{flex:none;display:flex;gap:6px}
 .ubtn{width:30px;height:30px;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;
   border:1px solid #dbe2ea;background:#fff;color:var(--dim);transition:all .15s;user-select:none}
@@ -1341,16 +1354,25 @@ function cardHtml(c,idx){
     }
   }
   /* r114 — KARTU REPORTING = SLIP LAPORAN (owner: "khusus reporting di bikin beda dan jelas — itu cuma laporan", "BARIS VISUAL DI BIKIN BEDA") — struktur beda total dari kartu aksi: pita REPORT di atas (ikon send + badge jenis + waktu), isi = chip payload pink; TANPA baris widget, TANPA pil status; report gagal = pita merah + rincian tampil */
-  if(rep){ /* r119: BANNER NOTIFIKASI LAPORAN — satu strip pink/merah padat, beda total dari kartu log putih (owner: BEDA!! rombak style!!) */
-    var bcol=(cat==='err')?'linear-gradient(90deg,#dc2626,#b91c1c)':'linear-gradient(90deg,#db2777,#be185d)';
-    var h='<div class="repnotif'+(cat==='err'?' err':'')+'">'+
-      '<span class="rn-ic">'+SG('send')+'</span>'+
-      '<div class="rn-main">'+
-        '<div class="rn-t">REPORT'+(renum?' · '+esc(renum):'')+'</div>'+
-        '<div class="rn-d">'+esc(nm)+(metas.length?' · '+esc(metas.join(' · ')):'')+'</div>'+
-      '</div>'+
-      (c.n>1?'<span class="rn-n">×'+c.n+'</span>':'')+
-      '<span class="rn-time">'+esc(P.t||e.t)+'</span></div>';
+  if(rep){ /* r120: KARTU REPORTING RICH — kartu pink/merah penuh: header laporkan + BARIS STRUK BERIKON (kunci · titik-dua · nilai) — menarik, beda total dari kartu log putih (owner) */
+    var bcol=(cat==='err')?'linear-gradient(160deg,#dc2626,#b91c1c)':'linear-gradient(160deg,#db2777,#9d174d)';
+    var h='<div class="gcard rep'+(cat==='err'?' err':'')+'" data-gi="'+idx+'">'+
+      '<div class="rn-head"><span class="rn-hl">'+SG('send')+'REPORT</span>'+(renum?'<span class="rn-bd">'+esc(renum)+'</span>':'')+'<span class="rn-tm">'+esc(P.t||e.t)+'</span></div>'+
+      '<div class="rn-rows">'+
+        '<div class="rrow2"><span class="ric2">'+SG('doc')+'</span><span class="rk2">Laporan</span><span class="rd2"></span><span class="rv2">'+esc(nm)+'</span></div>';
+    var rows=[];
+    for(var ri=0;ri<metas.length;ri++){
+      var mt=String(metas[ri]),m1=/^([A-Za-z_][\w.\[\]]{0,40}):(.*)$/.exec(mt);
+      rows.push(m1?[m1[1],m1[2]===''?'—':m1[2]]:['',mt]);
+    }
+    for(var rj=0;rj<P.kvrows.length;rj++){var r3=P.kvrows[rj];rows.push([r3[0],String(r3[1])]);}
+    for(var rk2=0;rk2<P.free.length;rk2++)rows.push(['',P.free[rk2]]);
+    for(var rl2=0;rl2<rows.length;rl2++){
+      var rw=rows[rl2];
+      if(rw[0])h+='<div class="rrow2"><span class="ric2">'+SG(KICO(rw[0]+':'))+'</span><span class="rk2">'+esc(labelPath(rw[0]))+'</span><span class="rd2"></span><span class="rv2">'+esc(rw[1])+'</span></div>';
+      else h+='<div class="rrow2"><span class="ric2">'+SG('info')+'</span><span class="rv2">'+esc(rw[1])+'</span></div>';
+    }
+      h+='</div></div>';
     return h;
   }
   /* r102 — KETERANGAN DI BAWAH WIDGET */
@@ -1481,7 +1503,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r119'; /* r119: kartu reporting = BANNER NOTIFIKASI padat + tombol Users berlabel teks */ /* r113: oval→kotak 4px · chip Data– hilang · request sama merge ×N (ms tak memecah) · kartu resource = nama berkas + path · badge enum tanpa uppercase */ /* r112 (owner 1 Jan, 5 poin): nol oval & nol klik — rincian hanya error/bug, selalu tampil · kartu resource bermakna (path chip berkasnya) · loginchecknative kartu biasa (12 chip UTUH, widget khas dihapus) · badge report gameReady = gameReady2Report (verbatim main.min.js) · warn/err baris kuning/merah jelas — log UTUH (r50) */ /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
+var PANEL_R='r120'; /* r119: kartu reporting = BANNER NOTIFIKASI padat + tombol Users berlabel teks */ /* r113: oval→kotak 4px · chip Data– hilang · request sama merge ×N (ms tak memecah) · kartu resource = nama berkas + path · badge enum tanpa uppercase */ /* r112 (owner 1 Jan, 5 poin): nol oval & nol klik — rincian hanya error/bug, selalu tampil · kartu resource bermakna (path chip berkasnya) · loginchecknative kartu biasa (12 chip UTUH, widget khas dihapus) · badge report gameReady = gameReady2Report (verbatim main.min.js) · warn/err baris kuning/merah jelas — log UTUH (r50) */ /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
@@ -1510,13 +1532,19 @@ function renderUsers(err){
   for(var i=0;i<USERS.length;i++){
     var u=USERS[i];
     h+='<div class="urow"><div class="uavatar'+(u.isGuest?' g':'')+'">'+esc(String(u.uid||'?').slice(-4))+'</div>'+
-      '<div class="uinfo"><div class="uname">'+esc(u.username)+'</div>'+
-      /* r118: detail user LENGKAP label:nilai — tiap fakta baris sendiri, nol terpotong */
+      '<div class="uinfo"><div class="uname">'+esc(u.username)+(u.session?'<span class="ubdg ses">Sesi berjalan</span>':'')+'</div>'+
+      /* r120: DATA PEMAIN LENGKAP (acctRow store r86 — roleName/level/server/email/lastEvent) — tiap fakta baris sendiri, nol terpotong */
       '<div class="ukv"><span class="uk">uid</span><span class="uv">'+esc(String(u.uid))+'</span></div>'+
-      '<div class="ukv"><span class="uk">dibuat</span><span class="uv">'+esc(fmtWhen(u.created))+'</span></div>'+
-      '<div class="ukv"><span class="uk">login terakhir</span><span class="uv">'+esc(fmtWhen(u.lastLogin))+'</span></div>'+
-      '<div class="ukv"><span class="uk">karakter</span><span class="uv">'+(u.hasData?'ada':'tidak ada')+'</span></div>'+
-      '<div class="ukv"><span class="uk">tipe</span><span class="uv">'+(u.isGuest?'tamu':'akun biasa')+'</span></div></div>'+
+      (u.roleName?'<div class="ukv"><span class="uk">Role Name</span><span class="uv">'+esc(u.roleName)+'</span></div>':'')+
+      (u.level?'<div class="ukv"><span class="uk">Level</span><span class="uv">'+esc(u.level)+'</span></div>':'')+
+      (u.server?'<div class="ukv"><span class="uk">Server</span><span class="uv">'+esc(u.server)+'</span></div>':'')+
+      (u.email?'<div class="ukv"><span class="uk">Email</span><span class="uv">'+esc(u.email)+'</span></div>':'')+
+      '<div class="ukv"><span class="uk">Dibuat</span><span class="uv">'+esc(fmtWhen(u.created))+'</span></div>'+
+      '<div class="ukv"><span class="uk">Login terakhir</span><span class="uv">'+esc(fmtWhen(u.lastLogin))+'</span></div>'+
+      (u.lastEvent?'<div class="ukv"><span class="uk">Event terakhir</span><span class="uv">'+esc(u.lastEvent.type+' · '+fmtWhen(u.lastEvent.at))+'</span></div>':'')+
+      '<div class="ukv"><span class="uk">Karakter</span><span class="uv">'+(u.hasData?'ada':'tidak ada')+'</span></div>'+
+      '<div class="ukv"><span class="uk">Tipe</span><span class="uv">'+(u.isGuest?'tamu':'akun biasa')+'</span></div>'+
+      '<div class="ubdgs">'+(u.passSet?'<span class="ubdg">Password terpasang</span>':'')+(u.isNewUser?'<span class="ubdg">Baru</span>':'')+(u.edited?'<span class="ubdg">Diedit '+esc(fmtWhen(u.edited))+'</span>':'')+'</div></div>'+
       '<div class="uact">'+
       '<div class="ubtn lbl" data-act="edit" title="Edit user (username / password)"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Edit</span></div>'+
       '<div class="ubtn lbl del" data-act="del" data-u="'+esc(u.username)+'" title="Hapus user"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Hapus</span></div>'+
