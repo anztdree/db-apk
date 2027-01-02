@@ -655,17 +655,20 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .uinfo{flex:1;min-width:0}
 .uname{font-family:var(--sans);font-size:12.5px;font-weight:700;color:var(--ink);overflow-wrap:anywhere;line-height:1.3}
 .ukv{display:flex;gap:10px;font:600 10.5px/1.5 var(--mono);margin-top:3px;min-width:0}
-.ukv .uk{flex:none;width:106px;color:var(--dim);display:flex;align-items:center;gap:5px}
+.ukv .uk{flex:none;width:124px;color:var(--dim);display:flex;align-items:center;gap:5px;white-space:nowrap}
 .ukv .uk .sgi{width:11px;height:11px;opacity:.75}
 .ukv .uv{flex:1;min-width:0;color:var(--ink);overflow-wrap:anywhere;word-break:break-word}
-/* r123: baris item ikonik — chip ikon + warna kualitas config thingsID */
-.crow{display:flex;align-items:center;gap:8px;padding:4px 6px;margin:2px 0;min-width:0;border-radius:6px;background:rgba(100,116,139,.06)}
+/* r124: tabel item RAPI — kolom ikon · NAMA · ID · JUMLAH + header eksplisit */
+.chead{display:grid;grid-template-columns:24px 1fr 40px 78px;gap:8px;align-items:center;padding:2px 6px;margin-top:8px}
+.chead span{font:800 8.5px/1 var(--mono);letter-spacing:1.2px;color:#92400e}
+.chead .chi,.chead .chv{text-align:right}
+.crow{display:grid;grid-template-columns:24px 1fr 40px 78px;gap:8px;align-items:center;padding:4px 6px;margin:2px 0;min-width:0;border-radius:6px;background:rgba(100,116,139,.06)}
 .crow.blue{background:rgba(37,99,235,.08)}
 .crow.orange{background:rgba(217,119,6,.09)}
 .crow.purple{background:rgba(147,51,234,.08)}
 .crow.green{background:rgba(22,163,74,.08)}
 .crow.red{background:rgba(220,38,38,.07)}
-.cic{flex:none;width:24px;height:24px;border-radius:6px;background:#fff;border:1px solid #dbe2ea;display:flex;align-items:center;justify-content:center}
+.cic{width:24px;height:24px;border-radius:6px;background:#fff;border:1px solid #dbe2ea;display:flex;align-items:center;justify-content:center}
 .cic .sgi{width:13px;height:13px}
 .crow.blue .cic .sgi{color:#2563eb}
 .crow.orange .cic .sgi{color:#d97706}
@@ -673,9 +676,9 @@ body{color:var(--ink);font:14px/1.5 var(--sans);overflow:hidden;
 .crow.green .cic .sgi{color:#16a34a}
 .crow.red .cic .sgi{color:#dc2626}
 .crow.sys .cic .sgi{color:var(--dim)}
-.ck{font:600 10.5px/1.4 var(--mono);color:var(--dim);flex:none;max-width:46%;overflow-wrap:anywhere;word-break:break-word}
-.cd{flex:1;min-width:10px;border-bottom:1px dotted #cbd5e1}
-.cv{font:800 11.5px/1.4 var(--mono);color:var(--ink);text-align:right;flex:none;max-width:50%;overflow-wrap:anywhere;word-break:break-word}
+.ck{font:700 10.5px/1.4 var(--mono);color:var(--ink);min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.cid{font:600 9.5px/1.4 var(--mono);color:var(--dim);text-align:right}
+.cv{font:800 11.5px/1.4 var(--mono);color:var(--ink);text-align:right}
 .cv.z{opacity:.4;font-weight:600}
 .crow.blue .cv{color:#1d4ed8}
 .crow.orange .cv{color:#b45309}
@@ -1542,7 +1545,7 @@ function loadNet(){
    Pill atas = ringkasan engine (/status). EDIT = username/password baru; HAPUS =
    akun + data karakter pindah ke .trash (bisa dipulihkan manual). --- */
 var USERS=[],ENGST=null,USTAG='';
-var PANEL_R='r123'; /* r119: kartu reporting = BANNER NOTIFIKASI padat + tombol Users berlabel teks */ /* r113: oval→kotak 4px · chip Data– hilang · request sama merge ×N (ms tak memecah) · kartu resource = nama berkas + path · badge enum tanpa uppercase */ /* r112 (owner 1 Jan, 5 poin): nol oval & nol klik — rincian hanya error/bug, selalu tampil · kartu resource bermakna (path chip berkasnya) · loginchecknative kartu biasa (12 chip UTUH, widget khas dihapus) · badge report gameReady = gameReady2Report (verbatim main.min.js) · warn/err baris kuning/merah jelas — log UTUH (r50) */ /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
+var PANEL_R='r124'; /* r119: kartu reporting = BANNER NOTIFIKASI padat + tombol Users berlabel teks */ /* r113: oval→kotak 4px · chip Data– hilang · request sama merge ×N (ms tak memecah) · kartu resource = nama berkas + path · badge enum tanpa uppercase */ /* r112 (owner 1 Jan, 5 poin): nol oval & nol klik — rincian hanya error/bug, selalu tampil · kartu resource bermakna (path chip berkasnya) · loginchecknative kartu biasa (12 chip UTUH, widget khas dihapus) · badge report gameReady = gameReady2Report (verbatim main.min.js) · warn/err baris kuning/merah jelas — log UTUH (r50) */ /* r105 (owner 31 Des: "saat log di klik muncul bagian yg sama seperti di gambar kesannya jadi duplikat" + raw mentah "ini sebenernya sudah di terjemahan di atasnya" + "untuk log error itu yg perlu di klik dan rinci dengan detail" — kasus log hijau tapi perilaku game salah = rincian penuh error wajib ada): kartu SUKSES (ok/rpc/net) TANPA rincian — isi kartu sudah lengkap (chip k:v + keterangan), rincian lama menduplikasi; kartu ERROR/WARN tetap rincian penuh (strip kepala + grid chip + lembar raw gelap) + terbuka sendiri (r93); log UTUH di Copy/Unduh/Ekspor (r50 — hanya tampilan) */
 function tagOk(tag,min){var s=String(tag||''),m=/r(\d+)/i.exec(s);if(m)return parseInt(m[1],10)>=min;return !!s&&s!=='?';} /* r92: tag non-r (final/r91) = informasi, bukan alarm merah — hot update 2 file sengaja tidak menyentuh folder lain */
 function fmtWhen(iso){var s=String(iso||'');return (s&&s.length>=16)?s.slice(0,10)+' '+s.slice(11,16):'–';}
 function uptimeTxt(up){var h=Math.floor(up/3600),m=Math.floor(up%3600/60);return h+'j '+m+'m '+(up%60)+'d';}
@@ -1567,6 +1570,7 @@ var THINGS={"101":{"k":"diamond","q":"blue"},"102":{"k":"gold","q":"blue"},"103"
 /* r123: ICOI = ikon per keyName (coin/gem/cap/star/box); SQ = kelas warna kualitas config */
 function ICOI(k){return k==='diamond'||k==='soulStone'?'gem':(/coin$/.test(k)||k==='gold'?'coin':(k==='expCapsule'||k==='godWater'?'cap':(/^experience/.test(k)?'star':'box')));}
 function SQ(q){return q==='superOrange'||q==='flickerOrange'?'orange':q;}
+function fmtN(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');} /* r124: 10000 → 10.000 (tampilan saja, state tetap mentah) */
 function renderUsers(err){
   /* r74: banner chip per baris (Tamu/Karakter/Tanpa karakter) DIHAPUS — status masuk
      rincian bracket yang jelas: "[ uid : N ] - [ dibuat : … ] - [ login terakhir : … ]" */
@@ -1593,16 +1597,17 @@ function renderUsers(err){
       '<div class="ubdgs">'+(u.passSet?'<span class="ubdg">Password terpasang</span>':'')+(u.isNewUser?'<span class="ubdg">Baru</span>':'')+(u.edited?'<span class="ubdg">Diedit '+esc(fmtWhen(u.edited))+'</span>':'')+'</div>'+
       /* r121: DATA PEMAIN GAME (u.game dari /users — state.totalProps._items via setBackpack: _id/_num;
          main.min.js TIDAK punya tabel nama item → label id verbatim, nol nama karangan) */
-      /* r123: baris item IKONIK — chip ikon + warna kualitas dari config thingsID (quality asli) */
+      /* r124: tabel item RAPI — kolom sejajar ikon · NAMA · ID · JUMLAH + baris header */
+      '<div class="chead"><span></span><span class="chn">ITEM</span><span class="chi">ID</span><span class="chv">JUMLAH</span></div>'+
       (u.game?Object.keys(u.game).map(function(gk2){
-        var gv=u.game[gk2];
+        var gv=u.game[gk2],vx=fmtN(gv);
         if(gk2.indexOf('item')===0){
-          var gid=gk2.slice(4),tg=THINGS[gid]||null,nm=tg?tg.k+' · '+gid:'item · '+gid,ic='box',qc='';
+          var gid=gk2.slice(4),tg=THINGS[gid]||null,nm=tg?tg.k:'item',ic='box',qc='';
           if(tg){ic=ICOI(tg.k);qc=tg.q?SQ(tg.q):'';}
-          return '<div class="crow'+(qc?' '+qc:'')+'"><span class="cic">'+SG(ic)+'</span><span class="ck">'+esc(nm)+'</span><span class="cd"></span><span class="cv'+(Number(gv)?'':' z')+'">'+esc(String(gv))+'</span></div>';
+          return '<div class="crow'+(qc?' '+qc:'')+'"><span class="cic">'+SG(ic)+'</span><span class="ck">'+esc(nm)+'</span><span class="cid">'+esc(gid)+'</span><span class="cv'+(Number(gv)?'':' z')+'">'+esc(vx)+'</span></div>';
         }
         var rb=gk2==='heroCount'?['Hero','swords']:(gk2==='heroLevel'?['Level hero','star']:(gk2==='task'?['Task','doc']:['Masuk game','bolt']));
-        return '<div class="crow sys"><span class="cic">'+SG(rb[1])+'</span><span class="ck">'+esc(rb[0])+'</span><span class="cd"></span><span class="cv'+(Number(gv)?'':' z')+'">'+esc(String(gv))+'</span></div>';
+        return '<div class="crow sys"><span class="cic">'+SG(rb[1])+'</span><span class="ck">'+esc(rb[0])+'</span><span class="cid"></span><span class="cv'+(Number(gv)?'':' z')+'">'+esc(vx)+'</span></div>';
       }).join(''):'')+
       '<div class="uact2">'+
       '<div class="ubtn lbl" data-act="edit" title="Edit user (username / password)"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Edit</span></div>'+
