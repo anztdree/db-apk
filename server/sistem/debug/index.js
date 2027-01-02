@@ -364,13 +364,41 @@ var hs = HTTP.createServer(function (req, res) {
       var SU = userStore(), uname = String((jo && jo.username) || '');
       if (!SU.listAccounts) { LOGE('/users/edit FAILED!!! · ' + storeErr(SU)); res.writeHead(500, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: storeErr(SU) })); }
       if (!uname) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'username empty' })); }
-      if (!(jo.newUsername || jo.newPassword)) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'nothing to change (username/password empty)' })); }
-      var r = SU.renameAccount(uname, { newUsername: jo.newUsername ? String(jo.newUsername) : '', newPassword: jo.newPassword ? String(jo.newPassword) : '' });
-      if (!r) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'user not found' })); }
-      if (r.error) { LOGE('/users/edit FAILED!!! · username:' + uname + ' · ' + r.error); res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: r.error })); }
-      LOG('/users/edit SUCCESS!!! · username:' + uname + ' → ' + r.username); /* r42 */
+      /* r122: EDIT ITEM BEBAS — jo.items {itemNNN: jumlah} ditulis ke rec.state.totalProps._items
+         (struktur via setBackpack main.min.js: entry {_id, _num}; keyName = config thingsID).
+         Ditulis via SU.save(rec) — berlaku saat karakter masuk game berikutnya. */
+      var wantItems = (jo.items && typeof jo.items === 'object' && Object.keys(jo.items).length) ? jo.items : null;
+      var r = null;
+      if (jo.newUsername || jo.newPassword) {
+        r = SU.renameAccount(uname, { newUsername: jo.newUsername ? String(jo.newUsername) : '', newPassword: jo.newPassword ? String(jo.newPassword) : '' });
+        if (!r) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'user not found' })); }
+        if (r.error) { LOGE('/users/edit FAILED!!! · username:' + uname + ' · ' + r.error); res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: r.error })); }
+        LOG('/users/edit SUCCESS!!! · username:' + uname + ' → ' + r.username); /* r42 */
+      } else {
+        var rowsE = SU.listAccounts();
+        for (var re = 0; re < rowsE.length; re++) if (String(rowsE[re].username) === uname) r = rowsE[re];
+        if (!r) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: 'user not found' })); }
+      }
+      var itemsDone = 0;
+      if (wantItems) {
+        var recE = null; try { recE = SU.load(String(r.uid)); } catch (eE) { }
+        var stE = recE && recE.state;
+        var itE = stE && stE.totalProps && stE.totalProps._items;
+        if (itE) {
+          Object.keys(wantItems).forEach(function (ik) {
+            var mid = /^item(\d+)$/.exec(String(ik)); if (!mid) return;
+            var num = Number(wantItems[ik]); if (!isFinite(num) || num < 0) return;
+            if (itE[ik]) itE[ik]._num = num; else itE[ik] = { _id: Number(mid[1]), _num: num }; /* setBackpack: a=n[o]._id, r=n[o]._num */
+            itemsDone++;
+          });
+          try { SU.save(recE); } catch (eS) { }
+          LOG('/users/items SUCCESS!!! · username:' + (r.username || uname) + ' · uid:' + (r.uid || '?') + ' · ' + itemsDone + ' item · state dipersist'); /* r42 */
+        } else {
+          LOGE('/users/items FAILED!!! · username:' + (r.username || uname) + ' · state belum ada (karakter belum pernah masuk game)');
+        }
+      }
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ ok: true, user: { username: r.username, uid: String(r.uid || ''), created: r.created || '', lastLogin: r.lastLogin || '' } }));
+      return res.end(JSON.stringify({ ok: true, user: { username: r.username, uid: String(r.uid || ''), created: r.created || '', lastLogin: r.lastLogin || '' }, items: itemsDone }));
     });
   }
   if (url === '/users/delete' && req.method === 'POST') {
